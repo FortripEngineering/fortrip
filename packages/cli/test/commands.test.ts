@@ -74,6 +74,8 @@ const STAY = ["--check-in", CHECK_IN, "--check-out", CHECK_OUT];
 
 const HOTEL = `htl_${"a1".repeat(10)}`;
 const HOTEL_2 = `htl_${"b2".repeat(10)}`;
+const ROOM_TYPE = `rmt_${"c3".repeat(10)}`;
+const ROOM_TYPE_2 = `rmt_${"d4".repeat(10)}`;
 const OFFER = `off_${"c3".repeat(10)}`;
 const ORDER = `ord_${"d4".repeat(10)}`;
 const CLAIM = `clm_${"e5".repeat(10)}`;
@@ -202,6 +204,20 @@ const CASES: {
       limitPerHotel: 3,
       locale: "en",
       currency: "USD",
+    },
+  },
+  {
+    name: "hotels offers",
+    argv: [
+      ...["--hotel", HOTEL, ...STAY, "--room", "2"],
+      ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
+    ],
+    method: "POST",
+    path: API.hotelOffers,
+    body: {
+      hotelIds: [HOTEL],
+      stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] },
+      roomTypeIds: [ROOM_TYPE, ROOM_TYPE_2],
     },
   },
   {

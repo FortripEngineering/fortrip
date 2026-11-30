@@ -847,6 +847,7 @@ describe("COMMANDS", () => {
       "require-breakfast": "filters.requireBreakfast",
       "require-free-cancellation": "filters.requireFreeCancellation",
       "limit-per-hotel": "limitPerHotel",
+      "room-type": "roomTypeIds",
       locale: "locale",
       currency: "currency",
     });
@@ -920,6 +921,7 @@ describe("COMMANDS", () => {
       "hotels search amenity",
       "hotels offers hotel",
       "hotels offers room",
+      "hotels offers room-type",
       "orders create guest",
     ]);
   });
@@ -1110,6 +1112,7 @@ describe("COMMANDS", () => {
     assert.equal(placeholder("hotels search", "check-in"), "YYYY-MM-DD");
     assert.equal(placeholder("hotels offers", "hotel"), "<htl_>");
     assert.equal(placeholder("hotels offers", "room"), "<adults[:age,…]>");
+    assert.equal(placeholder("hotels offers", "room-type"), "<rmt_>");
     assert.equal(placeholder("orders create", "offer"), "<off_>");
     assert.equal(placeholder("orders create", "guest"), "<room>:<first>:<last>");
     assert.equal(placeholder("orders cancel", "max-penalty"), "<amount>");
