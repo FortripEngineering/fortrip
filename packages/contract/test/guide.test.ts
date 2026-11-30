@@ -812,6 +812,18 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
+  it("order_in_progress is a cancellation that must wait, with nothing of an order being created", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const text = flat(renderGuide(surface, "main"));
+      const again = surface === "cli" ? "run the command again with identical flags" : "call again with the same details";
+      assert.ok(
+        text.includes(`| \`order_in_progress\` | The order is still being confirmed with the hotel, so it can't be cancelled yet: wait as long as the error says, then ${again} |`),
+        surface,
+      );
+      assert.doesNotMatch(text, /still being created/, surface);
+    }
+  });
+
   it("the planning guide says an offer can be ordered later, and what the order then answers", () => {
     for (const surface of SURFACES) {
       const create = renderText("{{tool:orders create}}", surface);

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { ERROR_CODES, ERROR_DETAILS, LIMITS, SUPPLIER_OUTCOME_STATUS } from "@fortrip/agent-contract";
 
-import { RETRY_WAYS } from "../lib/prose/retries.ts";
+import { RETRY_DOCS, RETRY_WAYS } from "../lib/prose/retries.ts";
 import { detailFields, ERROR_ROWS } from "../lib/reference/error-docs.ts";
 
 test("every contract error code has exactly one row, with its status and retry rule", () => {
@@ -71,6 +71,11 @@ test("the meanings say what the contract and its guide say", () => {
   );
   // One offer, one order (the guide's offer_already_ordered row).
   assert.match(meaning("offer_already_ordered"), /An offer is ordered once, even when its order failed, expired or was closed/);
+  // A cancellation that must wait (the guide's order_in_progress row): no order being created answers it.
+  assert.equal(meaning("order_in_progress"), "The order is still being confirmed with the hotel, so `cancel_order` can't act on it yet. Retry after `retryAfterSeconds`.");
+  const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
+  assert.doesNotMatch(createAgain, /order_in_progress/);
+  assert.match(createAgain, / A call made while the first is still running answers the same order too\.$/);
 });
 
 test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {

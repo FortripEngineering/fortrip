@@ -259,9 +259,9 @@ const FULL: ListForm = { compact: false, keep: Infinity };
 
 /**
  * The room types a call for one hotel found, after its offers. A line is
- * not an offer: its price is the lowest total quoted for the room type, not
- * held, and nothing can be ordered from it, so no line says "Offer" and the
- * heading says so.
+ * not an offer: its price is the lowest total quoted for the room type, and
+ * nothing can be ordered from it, so no line says "Offer" and the heading
+ * says so.
  * `hotelId` names the hotel when its lines stand apart from its offers.
  * `form` shortens the list when the whole result would be too long to read:
  * the lines leave out the room type's facts, then the dearest are not listed

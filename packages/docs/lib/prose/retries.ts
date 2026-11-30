@@ -16,7 +16,7 @@ export const PAY_AFTER_TIMEOUT =
 
 /**
  * How to retry each code a retry can help: once with the same details, again
- * until it answers (the first call is still running), or by reading the order
+ * until it answers (the order is still being confirmed), or by reading the order
  * (another payment is under way). error-docs.test.ts checks these are exactly
  * the codes `ERROR_CODES` marks retryable.
  */
@@ -39,7 +39,7 @@ export const RETRY_WAYS = {
 export const RETRY_DOCS: readonly RetryDoc[] = [
   {
     tools: ["create_order"],
-    again: `Safe. The same details answer the same order: HTTP ${ORDER_HTTP.replayedStatus} with \`${ORDER_HTTP.replayedHeader}: true\`, or \`_meta["ai.fortrip/replayed"]\` over MCP. The same details are the same \`offerId\`, contact, guests in each room and special requests; spacing in a name, the email's letter case, and spaces and punctuation in the phone don't count (a leading \`+\` does). Other details answer \`offer_already_ordered\`, even when the offer's order failed, expired or was closed. While the first call is still running, the answer is \`order_in_progress\`: send it again after \`retryAfterSeconds\`.`,
+    again: `Safe. The same details answer the same order: HTTP ${ORDER_HTTP.replayedStatus} with \`${ORDER_HTTP.replayedHeader}: true\`, or \`_meta["ai.fortrip/replayed"]\` over MCP. The same details are the same \`offerId\`, contact, guests in each room and special requests; spacing in a name, the email's letter case, and spaces and punctuation in the phone don't count (a leading \`+\` does). Other details answer \`offer_already_ordered\`, even when the offer's order failed, expired or was closed. A call made while the first is still running answers the same order too.`,
   },
   {
     tools: ["pay_order"],

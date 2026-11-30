@@ -1307,7 +1307,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Use an id an earlier answer showed, exactly as shown\.$/,
     // offer_unavailable, and the new offer of offer_changed
     /^Offer /,
-    /^Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer\.$/,
+    /^Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer\.$/,
     // offer_changed
     /^Changes:$/,
     /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,

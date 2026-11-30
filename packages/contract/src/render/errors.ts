@@ -75,7 +75,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   not_found: "no such hotel, or no such order for this user.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
-  order_in_progress: "the order is still being created, or still being confirmed with the hotel.",
+  order_in_progress: "the order is still being confirmed with the hotel.",
   cancellation_changed: "the penalty for cancelling is now higher than the one sent, and nothing was cancelled.",
   order_not_cancellable: "the order can't be cancelled or closed the way that was asked, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
@@ -101,8 +101,12 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
 
 /** What happened, for the tools whose words differ from the code's. */
 const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, string>>>> = {
+  create_order: {
+    not_found: "no such offer for this user.",
+  },
   request_price_match: {
     not_found: "no such offer.",
+    offer_unavailable: "no price check was started.",
   },
   get_price_match: {
     not_found: "no such price match for this user.",
@@ -269,7 +273,7 @@ function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurf
 }
 
 /** What happened in detail and what to do next, by code. */
-function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean): Ours[] {
+function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean, tool?: ToolName): Ours[] {
   // `id` is an order's id, or the placeholder for one.
   const getOrder = (id: Ours) => (surface === "cli" ? ours`\`fortrip orders get ${id}\`` : ours`get_order`);
   switch (e.code) {
@@ -291,7 +295,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "forbidden":
       return [ours`Tell the user. Sending it again won't help.`];
     case "not_found":
-      return [ours`Use an id an earlier answer showed, exactly as shown.`];
+      return [
+        tool === "create_order"
+          ? ours`Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.`
+          : ours`Use an id an earlier answer showed, exactly as shown.`,
+      ];
     case "offer_changed":
       return [
         ours`Changes:`,
@@ -368,10 +376,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           : ours`Check-in ${token("date", e.details.checkIn)} is already past: ask the user for new dates.`,
       ];
     case "offer_unavailable":
-      // The one reason a price-match request alone answers.
+      // The one reason a price-match request alone answers: its head says
+      // that no check was started.
       if (e.details.reason === "price_changed") {
         return [
-          ours`Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer.`,
+          ours`Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer.`,
         ];
       }
       return [
@@ -469,7 +478,7 @@ export function renderError(
     retryLine(body.retryable, body.retryAfterSeconds),
   ];
   if (typeof body.pointer === "string") lines.push(ours`Field: ${token("pointer", body.pointer)}`);
-  if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false));
+  if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false, options.tool));
   else if (body.details !== undefined) lines.push(ours`Details: ${raw(body.details)}`);
   // The CLI ends every error with its request id. Over MCP only the error
   // whose words ask for it does (an internal one): a tool's text holds what

@@ -16,12 +16,19 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - An offer has no `expiresAt`.
 - `offer_expired` is gone. An old offer is ordered like any other: `create_order` answers `offer_changed` when its price or terms moved, and `not_found` once the service no longer has it.
 - A matched offer ordered after `matchedOffer.expiresAt` answers `offer_changed`, at Fortrip's own price.
-- `request_price_match` answers `offer_unavailable` with `reason: "price_changed"` where it answered `offer_expired`.
+- `request_price_match` no longer answers `offer_expired`. An offer of any age is checked; one whose own price has changed since it was made answers `offer_unavailable` with `reason: "price_changed"`.
 - `create_order` no longer answers `order_in_progress` to a second call for the same offer: it answers the same order.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
 Cancellation times are stated in UTC; the hotel's time zone is still given as data.
+
+### Package
+
+- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired`.
+- The `reason` of `ERROR_DETAILS.offer_unavailable` has `price_changed`.
+- The `Offer` type and the `offer` schema have no `expiresAt`. A TypeScript build that reads it must change.
+- `renderError` with `options.tool` words `not_found` for `create_order` and `offer_unavailable` for `request_price_match`; it no longer words `offer_expired`.
 
 ## 7.1.0
 

@@ -2875,17 +2875,63 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
+  // The head says no check was started; the line says the price changed and to get offers again.
   it("a price-match request on an offer whose price moved is told to get offers again", () => {
     const moved = error({ code: "offer_unavailable", details: { offerId: "off_00000000000000000001", reason: "price_changed" } });
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderError(moved, 422, surface, { tool: "request_price_match" });
-      assert.match(text, /price for this room changed.*no check was started.*get offers again/is, surface);
-      assert.ok(
-        text.split("\n").includes("Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer."),
-        text,
-      );
-      assert.doesNotMatch(text, /^Details: /m, surface);
+      assert.match(text, /no price check was started.*price for this room changed.*get offers again/is, surface);
+      assert.deepEqual(text.split("\n"), [
+        "Error offer_unavailable (HTTP 422): no price check was started.",
+        "Not retryable.",
+        "Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer.",
+        ...(surface === "cli" ? ["Request id: req_1"] : []),
+      ]);
     }
+  });
+
+  it("a price-match request on a sold-out offer has the tool's head, and an order of it the code's", () => {
+    const gone = error({ code: "offer_unavailable", details: { offerId: "off_00000000000000000001", reason: "sold_out" } });
+    const line = "Offer off_00000000000000000001: sold out. Other offers for the same room may be gone too: get offers again.";
+    assert.deepEqual(renderError(gone, 422, "mcp", { tool: "request_price_match" }).split("\n"), [
+      "Error offer_unavailable (HTTP 422): no price check was started.",
+      "Not retryable.",
+      line,
+    ]);
+    for (const tool of ["create_order", undefined] as const) {
+      assert.deepEqual(renderError(gone, 422, "mcp", { tool }).split("\n"), [
+        "Error offer_unavailable (HTTP 422): the offer can no longer be ordered, and nothing was ordered.",
+        "Not retryable.",
+        line,
+      ]);
+    }
+  });
+
+  // What an agent gets for an offer too old to be kept.
+  it("not_found on create_order speaks of the offer, and says an old one may no longer be kept", () => {
+    const missing = error({ code: "not_found" });
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.deepEqual(renderError(missing, 422, surface, { tool: "create_order" }).split("\n"), [
+        "Error not_found (HTTP 422): no such offer for this user.",
+        "Not retryable.",
+        "Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.",
+        ...(surface === "cli" ? ["Request id: req_1"] : []),
+      ]);
+    }
+    // Every other tool keeps its line.
+    for (const tool of ["get_order", "request_price_match", "get_price_match", undefined] as const) {
+      assert.equal(renderError(missing, 404, "mcp", { tool }).split("\n").at(-1), "Use an id an earlier answer showed, exactly as shown.", String(tool));
+    }
+  });
+
+  // create_order answers the same order to a call made while the first is running.
+  it("order_in_progress is a cancel that must wait: the order is still being confirmed", () => {
+    const waiting = error({ code: "order_in_progress", retryable: true, retryAfterSeconds: 5, details: { orderId: "ord_0123456789abcdefABCD" } });
+    assert.deepEqual(renderError(waiting, 409, "mcp", { tool: "cancel_order" }).split("\n"), [
+      "Error order_in_progress (HTTP 409): the order is still being confirmed with the hotel.",
+      "Retryable: retry after 5 s.",
+      "Order ord_0123456789abcdefABCD: wait, then send the same call again with the same details.",
+    ]);
   });
 
   it("a matched price says until when, and what ordering it later costs", () => {
