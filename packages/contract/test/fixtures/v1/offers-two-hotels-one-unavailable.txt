@@ -8,7 +8,7 @@ Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside000
 Unknown: the meals of 1 of these 3 offers. A statement about the meals of every one of them (that none includes breakfast, that all are room only) is not known to be true: make it only about the offers that state their meals.
 Unknown: the cancellation terms of 1 of these 3 offers. A statement about the cancellation of every one of them (that none is free to cancel, that all are refundable) is not known to be true: make it only about the offers that state their terms.
 Not shown: 4 beaten by or the same as another offer for the same room, 1 unreadable.
-Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone, or a filtered request (requireBreakfast / requireFreeCancellation), may show them — don't conclude they don't exist.
+Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone, or a filtered request (requireBreakfast / requireFreeCancellation), may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.
 
 Unavailable:
 - Hotel htl_PearlTower0000000000: sold out

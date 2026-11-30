@@ -1191,6 +1191,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Live offers · /,
     /^total = the whole stay and every room, /,
     /^No hotel has offers for this stay\.$/,
+    /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
     /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers\. /,
     /^Not shown: /,

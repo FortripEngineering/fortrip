@@ -11,7 +11,7 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 Not released yet.
 
-Nothing that worked before changes. A call for one hotel alone can now see every room type that has an offer, and ask for the offers of the ones it names:
+Nothing that worked before changes. A call for one hotel alone now lists every room type that has an offer, and can ask for the offers of the ones it names:
 
 - **See every room type.** An offers call for one hotel alone lists, in `roomTypes`, every room type that has an offer for the stay under the call's filters, shown or not. Each has its `roomTypeId`, its name and facts, its lowest total (`fromTotal`, a quote: nothing can be ordered from it) and how many offers it has (`offerCount`), cheapest first. A call for several hotels has `roomTypes` `null`.
 - **Get the offers of a room type.** The new `roomTypeIds` argument (`--room-type` on the CLI, repeatable) takes up to 10 ids from that list, for one hotel only, and returns the offers of the room types named. When none of them has an offer, the hotel is `unavailable` with the reason `no_matching_offers`, and its `roomTypes` still lists the room types that do.

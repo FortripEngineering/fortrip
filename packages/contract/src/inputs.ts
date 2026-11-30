@@ -443,7 +443,7 @@ export const hotelOffersInput = strictInput({
     })
     .optional()
     .describe(
-      `The room types to return offers for, by their ids from an answer for this hotel alone (roomTypeId); hotelIds must then be one hotel. 1 to ${LIMITS.offersRoomTypes}, no repeats.`,
+      `The room types to return offers for, by their ids from a recent answer for this hotel (roomTypeId); hotelIds must then be one hotel. 1 to ${LIMITS.offersRoomTypes}, no repeats.`,
     ),
   limitPerHotel: wholeNumber("limitPerHotel", 1, LIMITS.offersPerHotelMax)
     .optional()

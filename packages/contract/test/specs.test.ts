@@ -1337,6 +1337,10 @@ describe("offers by room type", () => {
     const two = hotelOffersInput.safeParse({ ...base, hotelIds: [HTL_A, HTL_B], roomTypeIds: [RMT_A] });
     assert.ok(!two.success);
     assert.deepEqual(two.error.issues[0]?.path, ["roomTypeIds"]);
+    assert.equal(two.error.issues[0]?.message, "roomTypeIds takes room types of one hotel: send one hotelId with it");
+    const none = hotelOffersInput.safeParse({ ...base, roomTypeIds: [] });
+    assert.ok(!none.success);
+    assert.equal(none.error.issues[0]?.message, "roomTypeIds must list 1 to 10 distinct roomTypeIds");
   });
 
   it("an offers answer closes over roomTypeId, roomTypes and byRoomTypes", () => {

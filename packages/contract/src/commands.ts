@@ -389,7 +389,7 @@ const offersFlags = flagsOf(hotelOffersInput, [
     type: "string",
     multiple: true,
     placeholder: "<rmt_>",
-    description: `A room type to return offers for, by its id from \`hotels offers\` for this hotel alone (roomTypeId); repeat for each, up to ${LIMITS.offersRoomTypes}.`,
+    description: `A room type to return offers for, by its id from a recent \`hotels offers\` answer for this hotel (roomTypeId); repeat for each, up to ${LIMITS.offersRoomTypes}.`,
   },
   localeFlag,
   currencyFlag,

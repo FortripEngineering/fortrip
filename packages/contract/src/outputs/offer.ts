@@ -125,7 +125,7 @@ const roomTypes = z
   .array(offersRoomType)
   .nullable()
   .describe(
-    "The hotel's room types, cheapest fromTotal first, to ask for by roomTypeId. null: not listed: the call priced more than one hotel.",
+    "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel.",
   );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
@@ -183,7 +183,7 @@ export const hotelOffersResult = openObject({
     openObject({
       hotelId,
       reason: openEnum(UNAVAILABLE_REASONS).describe(
-        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
+        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       roomTypes,

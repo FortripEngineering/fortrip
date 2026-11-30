@@ -60,7 +60,7 @@ One offers call answers a bounded number of offers, however many hotels it price
 
 Every hotel that has offers gets the same cap: the per-hotel limit, or an even share of the call's total when that is smaller. Each hotel keeps a spread of choices: the cheapest, the cheapest free to cancel, the cheapest with breakfast, and other rooms, listed cheapest first.
 
-To see more, call again with fewer hotels, or with one hotel and a higher `limitPerHotel`, or narrow the offers with `filters.requireBreakfast` or `filters.requireFreeCancellation`. Each hotel's `omitted` counts what the call left out, and its `byCallLimit` what a call for that hotel alone would add.
+To see more, call again for one hotel alone and ask for the room types you want with `roomTypeIds` (the room type list is below), or with fewer hotels, or with one hotel and a higher `limitPerHotel`, or narrow the offers with `filters.requireBreakfast` or `filters.requireFreeCancellation`. Each hotel's `omitted` counts what the call left out, and its `byCallLimit` what a call for that hotel alone would add.
 
 **Room types.** A call for one hotel alone also lists every room type that has an offer for the stay under the call's filters, shown or not, in `roomTypes`, cheapest first. Each entry has the room type's `roomTypeId`, its name and facts (`roomType`), its lowest total (`fromTotal`) and how many offers it has (`offerCount`). `fromTotal` is a quote, not an offer: nothing can be ordered from it. A hotel that is `unavailable` with nothing to list has an empty list. A call for several hotels has no list (`roomTypes` is `null`: not listed, not none), but each of its offers still has its `roomTypeId`.
 

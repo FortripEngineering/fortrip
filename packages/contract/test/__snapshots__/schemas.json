@@ -5519,7 +5519,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The hotel's room types, cheapest fromTotal first, to ask for by roomTypeId. null: not listed: the call priced more than one hotel."
+              "description": "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel."
             },
             "omitted": {
               "type": "object",
@@ -5618,7 +5618,7 @@
                   "type": "string"
                 }
               ],
-              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
+              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
             },
             "omitted": {
               "anyOf": [
@@ -5888,7 +5888,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The hotel's room types, cheapest fromTotal first, to ask for by roomTypeId. null: not listed: the call priced more than one hotel."
+              "description": "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel."
             }
           },
           "required": [
