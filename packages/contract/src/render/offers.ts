@@ -7,6 +7,9 @@ import { code, joined, type Ours, ours, own, theirs, token } from "./third-party
 
 /* `get_hotel_offers` (spec §9), and the terms orders and errors share. */
 
+/** Under this a tool result fits the tool-result caps of the clients measured. */
+export const BUDGET_CHARS = 48_000;
+
 type Meals = Offer["meals"];
 type Cancellation = Offer["cancellation"];
 type PayAtProperty = Offer["payAtProperty"];
@@ -250,14 +253,22 @@ function roomTypesOf(entry: { roomTypes: OffersRoomType[] | null }): OffersRoomT
   return entry.roomTypes !== null && entry.roomTypes.length > 0 ? entry.roomTypes : null;
 }
 
+/** How much of a room type list the text shows: its lines in full, or
+ *  compact, and only the `keep` cheapest of them. */
+type ListForm = { compact: boolean; keep: number };
+const FULL: ListForm = { compact: false, keep: Infinity };
+
 /**
  * The room types a call for one hotel found, after its offers. A line is
  * not an offer: its price is the lowest total quoted for the room type, not
  * held, and nothing can be ordered from it, so no line says "Offer" and the
  * heading says so.
  * `hotelId` names the hotel when its lines stand apart from its offers.
+ * `form` shortens the list when the whole result would be too long to read:
+ * the lines leave out the room type's facts, then the dearest are not listed
+ * and a last line says how many, and that they exist.
  */
-function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, hotelId?: string): Ours[] {
+function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, form: ListForm, hotelId?: string): Ours[] {
   if (!list) return [];
   const how =
     surface === "cli"
@@ -266,13 +277,32 @@ function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, ho
   const stay = hotelId === undefined ? ours`this stay` : ours`this stay at hotel ${token("id", hotelId)}`;
   // An unavailable hotel shows no offer: its list is not "shown or not".
   const shown = hotelId === undefined ? ours`, shown or not` : ours``;
-  return [
-    ours`Room types with an offer for ${stay}: all of them under the request's filters${shown}. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. To get a room type's offers, ${how}.`,
-    ...list.map(
-      (r) =>
-        ours`- Room type ${token("id", r.roomTypeId)} · ${roomTypeText(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`,
+  const kept = list.slice(0, form.keep);
+  const which = kept.length < list.length ? ours`the cheapest of them` : ours`all of them`;
+  const getOffers = ours`To get a room type's offers, ${how}.`;
+  const ending = form.compact
+    ? ours`This list is shortened to fit: each line leaves out the room type's beds, size, occupancy and window, which its offers show. ${getOffers}`
+    : getOffers;
+  const lines = [
+    ours`Room types with an offer for ${stay}: ${which} under the request's filters${shown}. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. ${ending}`,
+    ...kept.map((r) =>
+      form.compact
+        ? ours`- Room type ${token("id", r.roomTypeId)} · ${nameOf(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`
+        : ours`- Room type ${token("id", r.roomTypeId)} · ${roomTypeText(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`,
     ),
   ];
+  if (kept.length < list.length) {
+    const { filters } = limitWords(surface);
+    lines.push(
+      ours`- Not listed here: ${plural(list.length - kept.length, "more room type")} with an offer, the dearer ones. Room types not listed still exist and have offers — don't conclude they don't exist. A filtered request (${filters}) can shorten this list.`,
+    );
+  }
+  return lines;
+}
+
+/** A room type's name alone, for a compact list line. */
+function nameOf(r: RoomType): Ours {
+  return r.name ? theirs(r.name.text) : ours`room name not listed`;
 }
 
 function omittedText(o: Record<string, unknown>): Ours {
@@ -306,7 +336,34 @@ function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
   return label(UNAVAILABLE, u.reason, ours`reason not recognized`);
 }
 
-export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp"): string {
+/**
+ * The text of an offers answer. `reserve` is what the caller adds after it
+ * (the presentation hint on MCP). When the whole would not stay under
+ * `BUDGET_CHARS`, the room type lists alone are shortened: every room type
+ * on a compact line, else only the cheapest that fit. The JSON is never
+ * shortened.
+ */
+export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp", reserve = 0): string {
+  const fits = (form: ListForm) => {
+    const text = offersText(r, surface, form);
+    return text.length + reserve < BUDGET_CHARS ? text : null;
+  };
+  const longest = Math.max(0, ...r.hotels.map((h) => h.roomTypes?.length ?? 0), ...r.unavailable.map((u) => u.roomTypes?.length ?? 0));
+  const compact = { compact: true, keep: Infinity };
+  const cheapest = (keep: number) => ({ compact: true, keep });
+  const found = fits(FULL) ?? fits(compact);
+  if (found !== null) return found;
+  // Fewer lines is shorter: the most that fit, or none when even that is too long.
+  let [low, high] = [0, longest - 1];
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(cheapest(mid)) !== null) low = mid;
+    else high = mid - 1;
+  }
+  return offersText(r, surface, cheapest(low));
+}
+
+function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm): string {
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
     ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC, then the hotel's time zone.`,
@@ -327,7 +384,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
     const roomTypes = roomTypesOf(h);
     const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface);
     if (limit) lines.push(ours`Limit: ${limit}.`);
-    lines.push(...roomTypeLines(roomTypes, surface));
+    lines.push(...roomTypeLines(roomTypes, surface, form));
   }
   if (r.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
@@ -335,7 +392,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
       const why = ours`- Hotel ${token("id", u.hotelId)}: ${unavailableReason(u)}`;
       const roomTypes = roomTypesOf(u);
       const omitted = u.omitted && joined([omittedText(u.omitted), limitText(u.omitted, r.limitPerHotel, u.roomTypes, surface)], "; ");
-      lines.push(omitted ? ours`${why} (${omitted})` : why, ...roomTypeLines(roomTypes, surface, u.hotelId));
+      lines.push(omitted ? ours`${why} (${omitted})` : why, ...roomTypeLines(roomTypes, surface, form, u.hotelId));
     }
   }
   return lines.join("\n");

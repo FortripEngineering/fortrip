@@ -76,8 +76,8 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: { tokenPay?: boolean } = {},
 ): string {
-  const text = resultText(tool, options.tokenPay === false ? withoutTokenRequest(data) : data, surface);
-  return surface === "mcp" && HOTEL_TOOLS.has(tool) ? `${text}\n\n${PRESENTATION_HINT}` : text;
+  const hint = surface === "mcp" && HOTEL_TOOLS.has(tool) ? `\n\n${PRESENTATION_HINT}` : "";
+  return resultText(tool, options.tokenPay === false ? withoutTokenRequest(data) : data, surface, hint.length) + hint;
 }
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
@@ -98,7 +98,8 @@ function withoutTokenRequest(value: unknown): unknown {
 /** A page of orders, whatever its orders are: each is read on its own. */
 const orderPage = openObject({ data: z.array(z.unknown()), nextCursor: z.string().nullable() });
 
-function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface): string {
+/** `after` is the length of what the caller adds after this text, for the budget. */
+function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, after: number): string {
   const schema = tool === "list_orders" ? orderPage : TOOLS.find((t) => t.name === tool)?.output;
   let parsed: unknown;
   try {
@@ -122,7 +123,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface): 
     case "get_hotel":
       return renderHotel(parsed as Hotel);
     case "get_hotel_offers":
-      return renderOffers(parsed as HotelOffersResult, surface);
+      return renderOffers(parsed as HotelOffersResult, surface, after);
     case "request_price_match":
     case "get_price_match":
       return renderPriceMatch(parsed as PriceMatch, surface);
