@@ -219,7 +219,7 @@ function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: O
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
   const listed = roomTypes !== null && roomTypes.length > 0;
-  const { limit, filters, sent: was, roomTypes: roomTypesArg } = limitWords(surface);
+  const { roomTypes: roomTypesArg } = limitWords(surface);
   const cut = ours`${plural(n, "more offer")} not shown`;
   const exist = ours`may show them — don't conclude they don't exist`;
   const ask = ours`asking for a room type listed below with ${roomTypesArg}`;
