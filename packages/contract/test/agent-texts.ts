@@ -77,7 +77,6 @@ const OFFER = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers
 const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   invalid_request: { issues: [{ pointer: "/stay", message: "must be a stay" }] },
   cursor_invalid: { reason: "expired" },
-  offer_expired: { offerId: OFFER.offerId, expiredAt: "2026-11-01T00:00:00Z" },
   offer_changed: {
     changes: [
       {

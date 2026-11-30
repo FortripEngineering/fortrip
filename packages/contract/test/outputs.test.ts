@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { z } from "zod";
@@ -19,6 +20,7 @@ import {
   orderList,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
+import { matchedOffer } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
@@ -186,7 +188,6 @@ const offerFixture = {
   offerId: OFF,
   hotelId: HTL,
   roomTypeId: RMT,
-  expiresAt: "2026-10-24T09:00:00Z",
   roomType: {
     name: { text: "Deluxe King", locale: "en" },
     beds: null,
@@ -285,7 +286,6 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   unauthenticated: undefined,
   forbidden: undefined,
   not_found: undefined,
-  offer_expired: { offerId: OFF, expiredAt: "2026-10-24T09:00:00Z" },
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
   order_in_progress: { orderId: ORD },
@@ -867,7 +867,7 @@ const PUBLIC_KEYS = new Set([
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
   "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
-  "en", "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiredAt", "expiresAt", "field",
+  "en", "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line", "listed",
@@ -1149,5 +1149,33 @@ describe("field descriptions", () => {
       descriptionAt(order, "manageUrl"),
       "The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page.",
     );
+  });
+});
+
+describe("an offer has no expiry", () => {
+  const fixtureText = (name: string) => readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8");
+
+  it("an offer has no expiry", () => {
+    assert.equal("expiresAt" in offer.shape, false);
+    for (const name of ["offers-named-room-types", "offers-one-hotel-room-types", "offers-two-hotels-one-unavailable"]) {
+      assert.doesNotMatch(fixtureText(name), /"expiresAt"/, name);
+    }
+  });
+
+  it("offer_expired is no error code, and has no details", () => {
+    assert.equal(Object.hasOwn(ERROR_CODES, "offer_expired"), false);
+    assert.equal(Object.hasOwn(ERROR_DETAILS, "offer_expired"), false);
+  });
+
+  // The strict copy: the open enum reads any reason.
+  it("offer_unavailable can say that the price changed", () => {
+    assert.equal(
+      strictOutput(ERROR_DETAILS.offer_unavailable).safeParse({ offerId: "off_00000000000000000001", reason: "price_changed" }).success,
+      true,
+    );
+  });
+
+  it("a matched offer keeps its deadline", () => {
+    assert.equal("expiresAt" in matchedOffer.shape, true);
   });
 });

@@ -34,8 +34,6 @@ const MEANINGS: Record<ErrorCode, string> = {
   forbidden: "The token is valid but doesn't allow this call.",
   not_found:
     "No such hotel, offer, order or price match, or the order or price match belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
-  offer_expired:
-    "The offer's `expiresAt` has passed. Get offers again and order a new one. A price-match request also answers it when Fortrip's own price for the offer's room changed since the offer was made.",
   offer_changed:
     "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)).",
   offer_already_ordered:
@@ -70,7 +68,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   stay_in_past:
     "Check-in is already past in the hotel's time zone. Ask the user for new dates.",
   offer_unavailable:
-    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
+    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again. A price-match request also answers it, with `price_changed`, when Fortrip's own price for the offer's room changed since the offer was made: no check was started, so get offers again and ask on the new offer.",
   currency_unavailable:
     "Prices in the currency asked for (`currency`) aren't available yet. Tell the user, and ask whether to see USD prices.",
   rate_limited:

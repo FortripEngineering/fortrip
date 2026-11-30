@@ -298,7 +298,7 @@ describe("the three pinned rules are in the result they govern", () => {
       const lines = renderError({ error }, 409, surface).split("\n");
       assert.ok(lines.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."), surface);
       // After the changes and the new offer: the rule comes after its data.
-      assert.ok(lines.indexOf("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.") > lines.indexOf("New offer, held for ordering:"), surface);
+      assert.ok(lines.indexOf("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.") > lines.indexOf("New offer:"), surface);
     }
   });
 

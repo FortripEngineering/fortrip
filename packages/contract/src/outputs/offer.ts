@@ -90,7 +90,6 @@ export const offer = openObject({
   offerId,
   hotelId,
   roomTypeId,
-  expiresAt: instant,
   roomType,
   roomCount: z.number().int(),
   meals,

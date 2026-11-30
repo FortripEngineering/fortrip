@@ -26,7 +26,7 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 
 ## Setup
 
-Run every command as `npx -y fortrip@latest <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags. `fortrip hotels search`, `fortrip hotels offers` and `fortrip orders create` also take `--body '<json>'` (or `--body @file.json`), the raw request body; flags override its fields. Add `--json` to any command that calls Fortrip to get its answer as one line of JSON instead of text.
+Run every command as `npx -y fortrip@8.0.0-rc.0 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags. `fortrip hotels search`, `fortrip hotels offers` and `fortrip orders create` also take `--body '<json>'` (or `--body @file.json`), the raw request body; flags override its fields. Add `--json` to any command that calls Fortrip to get its answer as one line of JSON instead of text.
 
 Running `fortrip whoami` when the user first asks about hotels lets the sign-in happen while they answer your follow-up questions.
 
@@ -145,11 +145,9 @@ Give the user, for each offer, what its line shows:
 
 - the room type (name, beds, size) and the total, as above;
 - the meals: breakfast, lunch, dinner or all inclusive, and how many guests per room they cover. Fewer than the guests in the room means not everyone gets the meals (breakfast for 1 with 2 adults in the room): say who is covered. "More main meals (not named)" counts main meals the hotel didn't name. "Meals not stated" means the meals are unknown: say so, and don't call it room only;
-- cancellation: free until a time, a partial penalty now, non-refundable or unknown, with each penalty and when it starts. Times are in UTC, then in the hotel's time zone: give the user the hotel's;
+- cancellation: free until a time, a partial penalty now, non-refundable or unknown, with each penalty and when it starts. Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;
 - confirmation: instant, or on request (within the minutes shown);
 - fees payable at the property ("fees not in the total"), in the property's currency. "Fees not fully disclosed" means there can be fees not listed: say so.
-
-An offer expires at the time its line gives, about 30 minutes after it was made; after that, get offers again.
 
 `fortrip hotels offers` shows a bounded number of offers: up to 15 per hotel, and fewer each when the call's hotels share its 45 offers. Offers not shown still exist: don't conclude they don't. Each hotel says how many more a call for it alone would show. A call for one hotel alone also lists every room type that has an offer, each with its room type id and its lowest total: a "from" price, not an offer: nothing can be ordered from it. A call for several hotels has no room type list, so "not listed" there never means the hotel has no other room types. To see the offers of the room types the user wants, call that hotel alone again with `--room-type` (up to 10 room types), by ids from a recent answer for the same hotel. A higher `--limit-per-hotel`, up to 30, shows more offers in all.
 
@@ -203,7 +201,6 @@ An error on stderr starts with "Error" and its code, then says what happened, wh
 | Code | Do this |
 |---|---|
 | `offer_changed` | The price or terms changed since the offer: the error lists every change (marking those worse for the user) and the new offer. Show the user every change and ask again; if they still want it, order the new offer |
-| `offer_expired` | Get offers again and let the user choose again |
 | `offer_unavailable` | The offer is sold out or was refused, and other offers for the same room may be gone too: get offers again and let the user choose again |
 | `order_in_progress` | The order is still being created, or still being confirmed when cancelling it: wait as long as the error says, then run the command again with identical flags |
 | `offer_already_ordered` | This offer was already ordered with other details: show the order the error names instead. An offer is ordered once, even when its order failed, expired or was closed: to order with other details, get offers again |

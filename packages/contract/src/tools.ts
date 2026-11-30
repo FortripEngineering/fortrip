@@ -226,7 +226,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "get_hotel_offers",
     title: "Live offers",
-    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersHotels} hotels and one stay. Every room in stay.rooms must have the same party: for different parties, call once per party. Each offer has its room type, the meals included, the total in the request's currency for the whole stay and every room (what is charged), fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order with the time it expires. Hotels with nothing to offer are listed as unavailable with the reason. Up to limitPerHotel offers per hotel (default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers), picked to span price, free cancellation, breakfast and rooms, listed cheapest first. Offers not shown still exist: a call for one hotel alone lists every room type that has an offer, with its lowest total, and roomTypeIds returns the offers of the room types you name.`,
+    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersHotels} hotels and one stay. Every room in stay.rooms must have the same party: for different parties, call once per party. Each offer has its room type, the meals included, the total in the request's currency for the whole stay and every room (what is charged), fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order. Hotels with nothing to offer are listed as unavailable with the reason. Up to limitPerHotel offers per hotel (default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers), picked to span price, free cancellation, breakfast and rooms, listed cheapest first. Offers not shown still exist: a call for one hotel alone lists every room type that has an offer, with its lowest total, and roomTypeIds returns the offers of the room types you name.`,
     annotations: READ,
     input: hotelOffersInput,
     output: hotelOffersResult,
@@ -268,7 +268,7 @@ const SPECS: readonly WrittenSpec[] = [
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
-    // same details answer the same order while the offer is held.
+    // same details answer the same order.
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,

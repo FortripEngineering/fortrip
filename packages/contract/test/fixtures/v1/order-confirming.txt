@@ -3,7 +3,7 @@ Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside000
 Room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: "Noor Haddad"
 Special requests: none
-Terms: free cancellation until 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai), then USD 182.50 from 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai) · confirmation on request, within 120 min · nothing to pay at the property
+Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC · confirmation on request, within 120 min · nothing to pay at the property
 Hotel confirmation number: none yet
 Contact: "Noor Haddad" · "noor.haddad@example.com" · "+971 50 555 0170"
 Total: USD 365.00 · payment authorized (held, not yet charged)

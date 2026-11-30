@@ -317,6 +317,12 @@ describe("TOOLS", () => {
     }
   });
 
+  it("get_hotel_offers no longer promises a time", () => {
+    const { description } = tool("get_hotel_offers");
+    assert.doesNotMatch(description, /expire/i);
+    assert.ok(description.includes(" the confirmation mode, and an offerId for create_order. Hotels with nothing to offer "), description);
+  });
+
   // A directory's review asks of each description when the tool is used.
   it("every tool a client without payment by token is offered says first when it is used", () => {
     for (const spec of index.toolsFor({ tokenPay: false })) {
@@ -407,7 +413,7 @@ describe("TOOLS", () => {
     );
   });
 
-  // The same details answer the same order while the offer is held.
+  // The same details answer the same order.
   it("create_order's and pay_order's hints are destructive, idempotent, open world", () => {
     for (const name of ["create_order", "pay_order"] as const) {
       assert.deepEqual(tool(name).annotations, {

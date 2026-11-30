@@ -1,5 +1,5 @@
 Live offers · 2026-11-14 → 2026-11-16 (2 nights) · 1 room: 2 adults
-total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC, then the hotel's time zone.
+total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC.
 
 No offers to show for this request.
 

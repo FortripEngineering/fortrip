@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
-import { hotelOffersResult } from "../src/outputs/offer.ts";
+import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
 import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS } from "../src/outputs/order.ts";
@@ -686,35 +686,13 @@ describe("other errors", () => {
     );
   });
 
-  it("words not_found and offer_expired for the price-match tool that answered them", () => {
+  it("words not_found for the price-match tool that answered it", () => {
     const notFound = envelope({ code: "not_found", retryable: false });
     const head = (tool?: ToolName) => renderError(notFound, 404, "mcp", { tool }).split("\n")[0];
     assert.equal(head(), "Error not_found (HTTP 404): no such hotel, or no such order for this user.");
     assert.equal(head("get_order"), "Error not_found (HTTP 404): no such hotel, or no such order for this user.");
     assert.equal(head("request_price_match"), "Error not_found (HTTP 404): no such offer.");
     assert.equal(head("get_price_match"), "Error not_found (HTTP 404): no such price match for this user.");
-
-    const expired = envelope({
-      code: "offer_expired",
-      retryable: false,
-      details: { offerId: "off_0123456789abcdefABCD", expiredAt: "2026-11-01T00:00:00Z" },
-    });
-    const forOrder = renderError(expired, 409, "mcp", { tool: "create_order" });
-    assert.ok(forOrder.startsWith("Error offer_expired (HTTP 409): the offer expired, and nothing was ordered."));
-    assert.match(forOrder, /expired at 2026-11-01 00:00 UTC: get offers again/);
-    const lines = renderError(expired, 409, "mcp", { tool: "request_price_match" }).split("\n");
-    assert.equal(
-      lines[0],
-      "Error offer_expired (HTTP 409): the offer expired, or Fortrip's own price for its room changed since the offer was made; no check was started.",
-    );
-    assert.equal(
-      lines.at(-1),
-      "Offer off_0123456789abcdefABCD can't be price-matched: get offers again, let the user choose again, then call request_price_match again with the new offer.",
-    );
-    assert.match(
-      renderError(expired, 409, "cli", { tool: "request_price_match" }),
-      /then run `fortrip hotels price-match` again with the new offer\./,
-    );
   });
 
   it("an unknown reason of a known code renders the raw reason", () => {
@@ -1153,8 +1131,8 @@ describe("unknowns carry their own negation inline", () => {
     const text = render(load("offers-two-hotels-one-unavailable"));
     const line = offerLines(text).find((l) => l.includes("off_BundNonRefundable000"))!;
     assert.ok(
-      line.includes(
-        "fees not in the total: tax CNY 15.00, basis unknown, mandatory; fee of a kind not stated, amount not stated, basis unknown, optional; fees not fully disclosed (fees or amounts may be missing) · offer expires 2026-11-01 09:30 UTC",
+      line.endsWith(
+        " · fees not in the total: tax CNY 15.00, basis unknown, mandatory; fee of a kind not stated, amount not stated, basis unknown, optional; fees not fully disclosed (fees or amounts may be missing)",
       ),
       line,
     );
@@ -1171,12 +1149,11 @@ describe("unknowns carry their own negation inline", () => {
     };
     const line = render(fixture).split("\n").find((l) => l.includes(offer.offerId))!;
     assert.ok(
-      line.includes(
-        "fees not in the total: " +
+      line.endsWith(
+        " · fees not in the total: " +
           ["tax", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
             .map((kind) => `${kind} CNY 50.00, per stay, mandatory`)
-            .join("; ") +
-          " · offer expires",
+            .join("; "),
       ),
       line,
     );
@@ -1463,7 +1440,7 @@ describe("orders and the consent rule", () => {
   it("the terms are the stay's: cancellation, confirmation and fees, the confirmation mode written out when not on record", () => {
     assert.match(
       render(load("order-confirmed")),
-      /^Terms: partial penalty now: USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC \(2026-11-19 00:00 Asia\/Shanghai\) · confirmation on request, within 60 min · fees not in the total: /m,
+      /^Terms: partial penalty now: USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: /m,
     );
     assert.match(
       render(load("order-website-checkout")),
@@ -1639,7 +1616,7 @@ describe("orders and the consent rule", () => {
     const data = fixture.data as Record<string, any>;
     assert.deepEqual(data.cancel, { action: "cancel", blockedBy: null, penalty: data.total, refund: { amount: "0.00", currency: "EUR" } });
     const text = render(fixture);
-    assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC \(2026-11-15 00:00 Europe\/Lisbon\), then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
+    assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
     assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     // A rate that keeps the whole total from booking reads the same way: it is cancelled, not blocked.
@@ -2799,7 +2776,7 @@ describe("price match", () => {
 
   it("a match says how to order the new offer, on each surface, and leaves consent to the order", () => {
     const matched = data("price-match-matched");
-    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, before it expires\.$/m);
+    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, before it expires; after that it costs Fortrip's own price\.$/m);
     assert.ok(!renderToolResult("get_price_match", matched).includes(ORDER_NEXT_STEP));
   });
 
@@ -2869,5 +2846,80 @@ describe("price match", () => {
 
   it("a result not in the expected shape names the command on the CLI", () => {
     assert.match(renderToolResult("get_price_match", { unexpected: true }, "cli"), /^This fortrip hotels price-match-status result is not in the expected shape; as JSON: /);
+  });
+});
+
+describe("an offer has no time of its own, and a cancellation time one clock", () => {
+  const OFFER_FIXTURES = ["offers-named-room-types", "offers-one-hotel-room-types", "offers-two-hotels-one-unavailable"] as const;
+  const data = (name: Golden) => (load(name) as ToolFixture).data as Record<string, any>;
+  const error = (body: Record<string, unknown>) => ({ error: { message: "Something happened.", retryable: false, requestId: "req_1", ...body } });
+
+  it("no line of an offer gives it a time", () => {
+    for (const name of OFFER_FIXTURES) assert.doesNotMatch(renderToolResult("get_hotel_offers", data(name)), /expire/i, name);
+  });
+
+  it("offer_changed shows the new offer and does not call it held", () => {
+    const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
+    const changed = error({
+      code: "offer_changed",
+      details: { changes: [{ field: "cancellation", previous: was.cancellation, current: now.cancellation, worse: false }], offer: now },
+    });
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderError(changed, 409, surface, { tool: "create_order" });
+      assert.match(text, /^New offer:$/m, surface);
+      assert.ok(text.includes(`\nNew offer:\nOffer ${now.offerId} · `), surface);
+      assert.doesNotMatch(text, /held|expire/i, surface);
+      // Its cancellation times, in the change and in the new offer, are in one clock too.
+      assert.equal(text.split("free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC").length - 1, 2, surface);
+      assert.doesNotMatch(text, /UTC \(\d{4}-/, surface);
+    }
+  });
+
+  it("a price-match request on an offer whose price moved is told to get offers again", () => {
+    const moved = error({ code: "offer_unavailable", details: { offerId: "off_00000000000000000001", reason: "price_changed" } });
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderError(moved, 422, surface, { tool: "request_price_match" });
+      assert.match(text, /price for this room changed.*no check was started.*get offers again/is, surface);
+      assert.ok(
+        text.split("\n").includes("Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer."),
+        text,
+      );
+      assert.doesNotMatch(text, /^Details: /m, surface);
+    }
+  });
+
+  it("a matched price says until when, and what ordering it later costs", () => {
+    for (const name of ["price-match-matched", "price-match-partial"] as const) {
+      const text = renderToolResult("get_price_match", data(name));
+      assert.match(text, /expires 20\d\d-/, name);
+      assert.match(text, /, as for any offer, before it expires; after that it costs Fortrip's own price\.$/, name);
+    }
+  });
+
+  it("a cancellation time is printed in UTC and in no second clock", () => {
+    for (const name of GOLDENS) {
+      const fixture = load(name);
+      for (const surface of ["mcp", "cli"] as const) {
+        const text = "tool" in fixture ? renderToolResult(fixture.tool, fixture.data, surface) : renderError(fixture.envelope, fixture.status, surface);
+        assert.doesNotMatch(text, /UTC \(\d{4}-\d{2}-\d{2} \d{2}:\d{2} /, `${name} (${surface})`);
+      }
+    }
+    assert.match(renderToolResult("get_hotel_offers", data(OFFER_FIXTURES[0])), /free cancellation until 2026-11-12 16:00 UTC, then USD 182\.50 from 2026-11-12 16:00 UTC · /);
+    assert.match(renderToolResult("get_order", data("order-confirmed")), /USD 366\.00 from 2026-11-18 16:00 UTC · /);
+  });
+
+  it("the legend of an offers answer names one clock", () => {
+    for (const name of [...OFFER_FIXTURES, "offers-named-room-type-empty"] as const) {
+      const text = renderToolResult("get_hotel_offers", data(name));
+      assert.match(text, /not converted\. Times are UTC\.$/m, name);
+      assert.doesNotMatch(text, /hotel's time zone/, name);
+    }
+  });
+
+  it("the data keeps the hotel's time zone", () => {
+    assert.equal("timeZone" in cancellation.shape, true);
+    assert.equal(data(OFFER_FIXTURES[0]).hotels[0].offers[1].cancellation.timeZone, "Asia/Shanghai");
+    assert.equal(data("order-confirmed").items[0].hotel.timeZone, "Asia/Shanghai");
+    assert.match(renderToolResult("get_order", data("order-confirmed")), / · time zone Asia\/Shanghai$/m);
   });
 });

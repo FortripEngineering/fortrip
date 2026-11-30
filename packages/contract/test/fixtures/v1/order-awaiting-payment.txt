@@ -3,7 +3,7 @@ Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside000
 Room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: "Mary Smith", "Tom Smith"
 Special requests: none
-Terms: free cancellation until 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai), then USD 182.50 from 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai) · instant confirmation · nothing to pay at the property
+Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC · instant confirmation · nothing to pay at the property
 Hotel confirmation number: none yet
 Contact: "Mary Smith" · "mary.smith@example.com" · "+1 415 555 0134"
 Total: USD 365.00 · payment unpaid · on the payment link's page, the user's card may pay in its local currency

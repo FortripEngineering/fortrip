@@ -366,8 +366,8 @@ describe("the helpers", () => {
     assert.deepEqual(uses, {
       // What happened, by code; the cancel rule.
       "errors.ts": 2,
-      // A number's digits (2), a count's noun, a table's entry, an instant's digits (3), JSON text.
-      "format.ts": 8,
+      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text.
+      "format.ts": 7,
       // The tool's or the command's name.
       "index.ts": 1,
       // What an omitted count is of.
@@ -375,17 +375,15 @@ describe("the helpers", () => {
     });
   });
 
-  it("when reads an RFC 3339 instant, and shows anything else whole, in quotes", () => {
-    assert.equal(when("2026-11-12T16:00:00Z", null), "2026-11-12 16:00 UTC");
-    assert.equal(when("2026-11-12T16:00:00.250Z", "Asia/Shanghai"), "2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai)");
-    assert.equal(when("2026-11-12T16:00:00Z", "Mars/Olympus"), "2026-11-12 16:00 UTC");
-    assert.equal(when("yesterday", null), '"yesterday"');
+  it("when reads an instant alone, and takes no time zone; anything else is shown whole, in quotes", () => {
+    assert.equal(when("2026-11-12T16:00:00Z"), "2026-11-12 16:00 UTC");
+    assert.equal(when("2026-11-12T16:00:00.250Z"), "2026-11-12 16:00 UTC");
+    assert.equal(when.length, 1);
+    assert.equal(when("yesterday"), '"yesterday"');
     // No part of a value that is no instant is cut out and printed bare.
     for (const value of [`\r\n${HOSTILE[2]}`, `2026-11-12\n${HOSTILE[0]}`, HOSTILE[1]!, "Cancel:"]) {
-      assert.equal(when(value, null), theirs(value), value);
-      assert.equal(when(value, "Asia/Shanghai"), theirs(value), value);
+      assert.equal(when(value), theirs(value), value);
     }
-    assert.equal(when("2026-11-12T16:00:00Z", `Asia/Shanghai\n${HOSTILE[2]}`), "2026-11-12 16:00 UTC");
   });
 
   it("code shows a value only when it reads as a code", () => {
@@ -1307,13 +1305,14 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Tell the user(?:\. Sending it again won't help\.$|, and try again later(?:\.$|: no sooner than the retry line above says\.$)|; for help they email )/,
     // not_found
     /^Use an id an earlier answer showed, exactly as shown\.$/,
-    // offer_expired, offer_unavailable, and the new offer of offer_changed
+    // offer_unavailable, and the new offer of offer_changed
     /^Offer /,
+    /^Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer\.$/,
     // offer_changed
     /^Changes:$/,
     /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,
     /^- Change to /,
-    /^New offer, held for ordering:$/,
+    /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
     // offer_already_ordered, order_in_progress, order_not_payable, payment_in_progress
     /^Order /,
@@ -1525,7 +1524,7 @@ describe("every string of a result, replaced by a hostile one", () => {
       ],
     }),
     sample("cursor_invalid", { reason: "expired" }),
-    sample("offer_expired", { offerId: heldOffer.offerId, expiredAt: "2026-11-01T12:30:00Z" }),
+    sample("offer_unavailable", { offerId: heldOffer.offerId, reason: "price_changed" }),
     sample("offer_changed", {
       changes: ["total", "meals", "cancellation", "confirmation", "payAtProperty"].map(changed),
       offer: otherOffer,

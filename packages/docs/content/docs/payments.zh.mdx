@@ -5,7 +5,7 @@ description: 从实时报价到酒店确认的预订。创建订单、和用户�
 
 ## 流程 [#flow]
 
-1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`、条款，以及可下单的截止时间 `expiresAt`。
+1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。
 2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 为一个报价创建未付款的订单。不会扣款。
 3. **和用户确认**（[要展示什么](#confirm)），等用户明确同意。
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。

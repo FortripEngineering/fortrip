@@ -558,7 +558,6 @@ describe("the full guides", () => {
         /[Aa]nother order of the stay.{0,200}?get offers again.{0,200}?pay only the new link/,
         /`offer_already_ordered`.{0,200}?ordered once, even when its order failed, expired or was closed.{0,120}?get offers again/,
         /`order_in_progress`/,
-        /`offer_expired`/,
         /`ordering_paused`/,
       ]) {
         assert.match(text, pattern, String(pattern));
@@ -794,6 +793,34 @@ describe("a client not offered payment by token", () => {
     // The planning guides have nothing about paying: they render the same either way.
     for (const surface of ["mcp", "claude-skill"] as const) {
       assert.equal(renderGuide(surface, "planning", { tokenPay: false }), renderGuide(surface, "planning"));
+    }
+  });
+});
+
+describe("an offer has no lifetime, and a cancellation time one clock", () => {
+  it("the guide says in whose clock to give a cancellation time", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const text = flat(renderGuide(surface, "main"));
+      assert.match(text, /Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;/, surface);
+      assert.doesNotMatch(text, /give the user the hotel's/, surface);
+    }
+  });
+
+  it("no text an agent reads gives an offer a lifetime", () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /about 30 minutes|offers? expires?|offer_expired/i, label);
+    }
+  });
+
+  it("the planning guide says an offer can be ordered later, and what the order then answers", () => {
+    for (const surface of SURFACES) {
+      const create = renderText("{{tool:orders create}}", surface);
+      assert.ok(
+        flat(renderGuide(surface, "planning")).includes(
+          `takes about 15 seconds. An offer can be ordered later too: \`${create}\` checks its price and terms again, and answers \`offer_changed\` with the new offer when they moved. If the request needs more hotels`,
+        ),
+        surface,
+      );
     }
   });
 });

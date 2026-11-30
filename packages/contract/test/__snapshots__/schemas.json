@@ -267,59 +267,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "offer_expired"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "offerId": {
-                    "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
-                  },
-                  "expiredAt": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                  }
-                },
-                "required": [
-                  "offerId",
-                  "expiredAt"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "offer_changed"
               },
               "message": {
@@ -1226,10 +1173,6 @@
                         "type": "string",
                         "pattern": "^rmt_[0-9A-Za-z]{20}$"
                       },
-                      "expiresAt": {
-                        "type": "string",
-                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                      },
                       "roomType": {
                         "type": "object",
                         "properties": {
@@ -1791,7 +1734,6 @@
                       "offerId",
                       "hotelId",
                       "roomTypeId",
-                      "expiresAt",
                       "roomType",
                       "roomCount",
                       "meals",
@@ -3479,7 +3421,8 @@
                         "type": "string",
                         "enum": [
                           "sold_out",
-                          "refused"
+                          "refused",
+                          "price_changed"
                         ]
                       },
                       {
@@ -4738,10 +4681,6 @@
                     "type": "string",
                     "pattern": "^rmt_[0-9A-Za-z]{20}$"
                   },
-                  "expiresAt": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                  },
                   "roomType": {
                     "type": "object",
                     "properties": {
@@ -5303,7 +5242,6 @@
                   "offerId",
                   "hotelId",
                   "roomTypeId",
-                  "expiresAt",
                   "roomType",
                   "roomCount",
                   "meals",
@@ -8683,7 +8621,7 @@
           "expiresAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-            "description": "When the new offer can no longer be ordered."
+            "description": "Until when the matched total can be ordered. After it the offer is ordered at Fortrip's own price, and `create_order` says so with `offer_changed`."
           },
           "saved": {
             "type": "object",

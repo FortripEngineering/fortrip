@@ -123,8 +123,8 @@ bookings are subject to its [terms](https://fortrip.ai/terms).
 - **Price or terms changed:** the offer changed after Claude checked it.
   Claude shows you every change and asks you to confirm the new price and
   terms.
-- **Offer expired or unavailable:** offers last about 30 minutes, and a room
-  can sell out. Claude gets offers again so you can pick another.
+- **Offer unavailable:** a room can sell out. Claude gets offers again so you
+  can pick another.
 - **Booking failed after payment:** no stay was booked and the payment is
   released or refunded in full. Claude tells you whether the rate was no
   longer available or the hotel's booking system refused the order. A hotel's

@@ -100,13 +100,13 @@ describe("unwrap", () => {
   });
 
   it("keeps the envelope and the status on the error", () => {
-    const body = envelope("offer_expired", "The offer expired", {
-      details: { offerId: "off_1", expiredAt: "2026-11-10T00:00:00Z" },
+    const body = envelope("offer_already_ordered", "The offer was already ordered", {
+      details: { orderId: "ord_1" },
     });
     const error = failureOf(() => unwrap(response(409, body)));
     assert.deepEqual(error.envelope, body);
     assert.equal(error.details.status, 409);
-    assert.equal(error.message, "The offer expired");
+    assert.equal(error.message, "The offer was already ordered");
   });
 
   it("a body that isn't the envelope falls back to the status", () => {

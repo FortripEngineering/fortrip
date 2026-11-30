@@ -49,7 +49,9 @@ export const priceSeen = openObject({
 export const matchedOffer = openObject({
   offerId: offerId.describe("The new offer's offerId, to order as any offer."),
   total: money.describe("The new offer's total."),
-  expiresAt: instant.describe("When the new offer can no longer be ordered."),
+  expiresAt: instant.describe(
+    "Until when the matched total can be ordered. After it the offer is ordered at Fortrip's own price, and `create_order` says so with `offer_changed`.",
+  ),
   saved: money.describe("How much less than the original offer's total it is."),
 });
 

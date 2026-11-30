@@ -169,7 +169,7 @@ describe("the largest offers result of a call for one hotel", () => {
   const listLines = (text: string) => text.split("\n").filter((line) => line.startsWith("- Room type "));
   const rows: [number, number][] = [
     [80, 50],
-    [80, 128],
+    [100, 128],
     [150, 23],
     [400, 128],
   ];

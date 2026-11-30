@@ -62,6 +62,10 @@ const STALE: readonly RegExp[] = [
   /\bmaxAmount\b/,
   /\bhub(?:Total)?\b/,
   /include: "rooms"/,
+  // Contract 8: an offer has no lifetime, and no error for one.
+  /offer_expired/,
+  /offers? (?:expires?|last)/i,
+  /about 30 minutes/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

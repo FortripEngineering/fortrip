@@ -5,7 +5,7 @@ description: From a live offer to a confirmed booking. Create the order, confirm
 
 ## The flow [#flow]
 
-1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, its terms, and the `expiresAt` it can be ordered until.
+1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms.
 2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order for one offer. Nothing is charged.
 3. **Confirm with the user** ([what to show](#confirm)), and wait for a yes.
 4. **Pay.** The user pays on the order's payment link, or an agent pays with a token the user approved.

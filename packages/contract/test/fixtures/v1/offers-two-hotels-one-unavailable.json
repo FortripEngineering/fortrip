@@ -25,7 +25,6 @@
             "offerId": "off_BundNonRefundable000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundStandard00000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": null,
               "beds": null,
@@ -94,7 +93,6 @@
             "offerId": "off_BundKingBreakfast000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundDeluxeKing000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "Deluxe King Room",
@@ -161,7 +159,6 @@
             "offerId": "off_BundHalfBoard0000000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundRiverTwin0000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "江景双床房",

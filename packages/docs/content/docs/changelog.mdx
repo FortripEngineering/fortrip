@@ -7,6 +7,22 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 8.0.0
+
+Not released yet.
+
+A major release, with no compatibility with earlier versions. What breaks, and what to do:
+
+- An offer has no `expiresAt`.
+- `offer_expired` is gone. An old offer is ordered like any other: `create_order` answers `offer_changed` when its price or terms moved, and `not_found` once the service no longer has it.
+- A matched offer ordered after `matchedOffer.expiresAt` answers `offer_changed`, at Fortrip's own price.
+- `request_price_match` answers `offer_unavailable` with `reason: "price_changed"` where it answered `offer_expired`.
+- `create_order` no longer answers `order_in_progress` to a second call for the same offer: it answers the same order.
+- A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
+- Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
+
+Cancellation times are stated in UTC; the hotel's time zone is still given as data.
+
 ## 7.1.0
 
 Released 2026-11-30.

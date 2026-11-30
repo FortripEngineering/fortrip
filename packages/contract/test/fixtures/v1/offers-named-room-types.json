@@ -25,7 +25,6 @@
             "offerId": "off_BundKingRoomOnly0000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundDeluxeKing000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "Deluxe King Room",
@@ -87,7 +86,6 @@
             "offerId": "off_BundKingBreakfast000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundDeluxeKing000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "Deluxe King Room",

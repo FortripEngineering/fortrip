@@ -150,7 +150,6 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
     paths: [
       "hotels[0].hotelId",
       "hotels[0].offers[0].offerId",
-      "hotels[0].offers[0].expiresAt",
       "hotels[0].offers[0].total",
       "hotels[0].offers[0].cancellation.status",
       "hotels[0].offers[0].cancellation.freeCancellationEndsAt",

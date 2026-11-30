@@ -7,7 +7,7 @@ import {
   openUnion,
   type OpenFallback,
 } from "../conventions/open.ts";
-import { instant, localDate } from "../conventions/time.ts";
+import { localDate } from "../conventions/time.ts";
 import { ERROR_CODES, type ErrorCode, SUPPLIER_STATUSES } from "../errors.ts";
 import { offer } from "./offer.ts";
 import { money } from "../conventions/money.ts";
@@ -48,7 +48,6 @@ export const ERROR_DETAILS = {
   unauthenticated: null,
   forbidden: null,
   not_found: null,
-  offer_expired: openObject({ offerId, expiredAt: instant }),
   offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
   offer_already_ordered: openObject({ orderId }),
   order_in_progress: openObject({ orderId }),
@@ -125,7 +124,7 @@ export const ERROR_DETAILS = {
   }),
   offer_unavailable: openObject({
     offerId,
-    reason: openEnum(["sold_out", "refused"]),
+    reason: openEnum(["sold_out", "refused", "price_changed"]),
   }),
   currency_unavailable: openObject({ currency: z.string() }),
   rate_limited: openObject({

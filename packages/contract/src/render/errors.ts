@@ -10,7 +10,7 @@ import {
 } from "../outputs/error-details.ts";
 import type { OfferChange } from "../outputs/order.ts";
 import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
-import { km, label, money, named, num, plural, raw, when } from "./format.ts";
+import { km, label, money, named, num, plural, raw } from "./format.ts";
 import {
   cancellationText,
   confirmationText,
@@ -73,7 +73,6 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   unauthenticated: "the user is not signed in to Fortrip, or the sign-in is no longer accepted.",
   forbidden: "this sign-in is not allowed to make this call.",
   not_found: "no such hotel, or no such order for this user.",
-  offer_expired: "the offer expired, and nothing was ordered.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
   order_in_progress: "the order is still being created, or still being confirmed with the hotel.",
@@ -104,8 +103,6 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
 const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, string>>>> = {
   request_price_match: {
     not_found: "no such offer.",
-    offer_expired:
-      "the offer expired, or Fortrip's own price for its room changed since the offer was made; no check was started.",
   },
   get_price_match: {
     not_found: "no such price match for this user.",
@@ -272,7 +269,7 @@ function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurf
 }
 
 /** What happened in detail and what to do next, by code. */
-function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean, tool?: ToolName): Ours[] {
+function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean): Ours[] {
   // `id` is an order's id, or the placeholder for one.
   const getOrder = (id: Ours) => (surface === "cli" ? ours`\`fortrip orders get ${id}\`` : ours`get_order`);
   switch (e.code) {
@@ -295,22 +292,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [ours`Tell the user. Sending it again won't help.`];
     case "not_found":
       return [ours`Use an id an earlier answer showed, exactly as shown.`];
-    case "offer_expired":
-      if (tool === "request_price_match") {
-        const again =
-          surface === "cli" ? ours`run \`fortrip hotels price-match\` again` : ours`call request_price_match again`;
-        return [
-          ours`Offer ${token("id", e.details.offerId)} can't be price-matched: get offers again, let the user choose again, then ${again} with the new offer.`,
-        ];
-      }
-      return [
-        ours`Offer ${token("id", e.details.offerId)} expired at ${when(e.details.expiredAt, null)}: get offers again and let the user choose again.`,
-      ];
     case "offer_changed":
       return [
         ours`Changes:`,
         ...e.details.changes.map(changeLine),
-        ours`New offer, held for ordering:`,
+        ours`New offer:`,
         offerLine(e.details.offer),
         ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
       ];
@@ -382,6 +368,12 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           : ours`Check-in ${token("date", e.details.checkIn)} is already past: ask the user for new dates.`,
       ];
     case "offer_unavailable":
+      // The one reason a price-match request alone answers.
+      if (e.details.reason === "price_changed") {
+        return [
+          ours`Fortrip's own price for this room changed since the offer was made, so no check was started: get offers again and ask on the new offer.`,
+        ];
+      }
       return [
         ours`Offer ${token("id", e.details.offerId)}: ${label({ sold_out: "sold out", refused: "can no longer be booked" }, e.details.reason, ours`unavailable, for a reason not recognized`)}. Other offers for the same room may be gone too: get offers again.`,
       ];
@@ -477,7 +469,7 @@ export function renderError(
     retryLine(body.retryable, body.retryAfterSeconds),
   ];
   if (typeof body.pointer === "string") lines.push(ours`Field: ${token("pointer", body.pointer)}`);
-  if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false, options.tool));
+  if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false));
   else if (body.details !== undefined) lines.push(ours`Details: ${raw(body.details)}`);
   // The CLI ends every error with its request id. Over MCP only the error
   // whose words ask for it does (an internal one): a tool's text holds what

@@ -57,7 +57,7 @@ export function cancellationText(c: Cancellation): Ours {
   if (c.status === "unknown") return unknown;
   const steps = joined(
     c.penalties.map(
-      (p) => ours`${money(p.amount)} from ${p.startsAt === null ? "booking" : when(p.startsAt, c.timeZone)}`,
+      (p) => ours`${money(p.amount)} from ${p.startsAt === null ? "booking" : when(p.startsAt)}`,
     ),
     "; ",
   );
@@ -65,7 +65,7 @@ export function cancellationText(c: Cancellation): Ours {
     const head =
       c.freeCancellationEndsAt === null
         ? ours`free cancellation until check-in`
-        : ours`free cancellation until ${when(c.freeCancellationEndsAt, c.timeZone)}`;
+        : ours`free cancellation until ${when(c.freeCancellationEndsAt)}`;
     return steps ? ours`${head}, then ${steps}` : head;
   }
   const head = label(PENALTY_STATUSES, c.status, unknown);
@@ -142,7 +142,6 @@ export function offerLine(o: Offer): Ours {
       cancellationText(o.cancellation),
       confirmationText(o.confirmation),
       feesText(o.payAtProperty),
-      ours`offer expires ${when(o.expiresAt, null)}`,
     ],
     " · ",
   );
@@ -366,7 +365,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm): string {
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
-    ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC, then the hotel's time zone.`,
+    ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC.`,
   ];
   if (r.hotels.length === 0) {
     // Room types with an offer under an unavailable hotel's name: it is not that no hotel has offers.

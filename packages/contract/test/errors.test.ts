@@ -20,7 +20,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   unauthenticated: [[401], false],
   forbidden: [[403], false],
   not_found: [[404, 422], false],
-  offer_expired: [[409], false],
   offer_changed: [[409], false],
   offer_already_ordered: [[409], false],
   order_in_progress: [[409], true],

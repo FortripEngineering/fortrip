@@ -165,7 +165,7 @@ function outcomeLines(o: Order): Ours[] {
   if (o.status === "cancelled") {
     lines.push(
       o.cancelled
-        ? ours`Cancelled ${when(o.cancelled.at, null)}: penalty kept ${money(o.cancelled.penalty)}, refund ${money(o.cancelled.refund)}`
+        ? ours`Cancelled ${when(o.cancelled.at)}: penalty kept ${money(o.cancelled.penalty)}, refund ${money(o.cancelled.refund)}`
         : ours`Cancelled: the penalty kept and the refund are not on record`,
     );
   }
@@ -189,7 +189,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   if (p.url !== null) {
     lines.push(
       p.expiresAt !== null
-        ? ours`Payment link (expires ${when(p.expiresAt, null)}): ${token("url", p.url)}`
+        ? ours`Payment link (expires ${when(p.expiresAt)}): ${token("url", p.url)}`
         : ours`Payment link: ${token("url", p.url)}`,
     );
   } else if (o.status === "awaiting_payment" && p.status === "unpaid") {
@@ -222,7 +222,7 @@ function tokenLine(
   const unit = u.currency === "usd" ? "cents" : "the currency's minor unit";
   const limits = ours`max_amount ${u.max_amount} (${unit}), currency ${token("currency", u.currency)}, expires_at ${u.expires_at}`;
   const until = tokenUsageLimits.shape.expires_at.safeParse(u.expires_at).success
-    ? ours`${limits} (${when(new Date(u.expires_at * 1000).toISOString(), null)})`
+    ? ours`${limits} (${when(new Date(u.expires_at * 1000).toISOString())})`
     : limits;
   return ours`Pay without the link: ${pay} with a shared payment token via ${token("handlerType", h.type)} (handler ${token("id", h.id)}, business_profile ${token("id", h.config.business_profile)}); usage limits for the token request: ${until}.`;
 }
@@ -310,7 +310,7 @@ export class UnreadableOrder {
 
 export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {
   return [
-    ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt, null)} · updated ${when(o.updatedAt, null)}`,
+    ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt)} · updated ${when(o.updatedAt)}`,
     ...outcomeLines(o),
     ...o.items.flatMap(itemLines),
     contactLine(o.contact),

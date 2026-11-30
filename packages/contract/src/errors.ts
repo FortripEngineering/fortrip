@@ -5,7 +5,6 @@ export type ErrorCode =
   | "unauthenticated"
   | "forbidden"
   | "not_found"
-  | "offer_expired"
   | "offer_changed"
   | "offer_already_ordered"
   | "order_in_progress"
@@ -47,7 +46,6 @@ export const ERROR_CODES: Readonly<
   unauthenticated: { status: [401], retryable: false },
   forbidden: { status: [403], retryable: false },
   not_found: { status: [404, 422], retryable: false },
-  offer_expired: { status: [409], retryable: false },
   offer_changed: { status: [409], retryable: false },
   offer_already_ordered: { status: [409], retryable: false },
   order_in_progress: { status: [409], retryable: true },
