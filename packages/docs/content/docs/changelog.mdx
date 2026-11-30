@@ -7,6 +7,30 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 7.1.0
+
+Not released yet.
+
+Nothing that worked before changes. A call for one hotel alone can now see every room type that has an offer, and ask for the offers of the ones it names:
+
+- **See every room type.** An offers call for one hotel alone lists, in `roomTypes`, every room type that has an offer for the stay under the call's filters, shown or not. Each has its `roomTypeId`, its name and facts, its lowest total (`fromTotal`, a quote: nothing can be ordered from it) and how many offers it has (`offerCount`), cheapest first. A call for several hotels has `roomTypes` `null`.
+- **Get the offers of a room type.** The new `roomTypeIds` argument (`--room-type` on the CLI, repeatable) takes up to 10 ids from that list, for one hotel only, and returns the offers of the room types named. When none of them has an offer, the hotel is `unavailable` with the reason `no_matching_offers`, and its `roomTypes` still lists the room types that do.
+- **Every offer has its `roomTypeId`**, in a call for several hotels too, and so does the offer an `offer_changed` error carries. The hotel's `omitted` has `byRoomTypes`, the offers left out because the request named other room types.
+- For integrators: a `roomTypeId` is taken from a recent answer for the same hotel. It is not an identifier to store. One the hotel no longer has is treated as a room type with no offers.
+
+See [the offers budget](/errors#offers-budget).
+
+### Package
+
+- New `roomTypeId`, the `rmt_` id schema, and `roomTypeIds` on `hotelOffersInput`.
+- `Offer` has `roomTypeId`; the offers answer has `roomTypes` on each hotel and unavailable entry, the new `OffersRoomType` type and its `offersRoomType` schema, and `omitted.byRoomTypes`.
+- New `LIMITS.offersRoomTypes`, 10.
+- New CLI flag `fortrip hotels offers --room-type`.
+
+### 7.1.0-rc.0
+
+The first release candidate of 7.1.0, with every change described above.
+
 ## 7.0.0
 
 Released 2026-11-27.

@@ -533,6 +533,18 @@ describe("TOOLS", () => {
     );
   });
 
+  it("get_hotel_offers says a call for one hotel lists every room type, and roomTypeIds asks for them", () => {
+    const { description } = tool("get_hotel_offers");
+    assert.ok(
+      description.includes(
+        "a call for one hotel alone lists every room type that has an offer, with its lowest total, and roomTypeIds returns the offers of the room types you name.",
+      ),
+      description,
+    );
+    assert.ok(description.length <= 1024, String(description.length));
+    assert.match(description, /^Use this when the user /);
+  });
+
   // C2: the result is an unpaid order with a payment link.
   it("create_order says it answers an unpaid order with a payment link, and where changes go", () => {
     const { description } = tool("create_order");
