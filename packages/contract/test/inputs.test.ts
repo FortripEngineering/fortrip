@@ -657,6 +657,20 @@ describe("hotelOffersInput", () => {
     assert.deepEqual(json.required, ["hotelIds", "stay"]);
   });
 
+  it("exports roomTypeIds as the schema an MCP client sees, one hotel only", () => {
+    const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
+    const ids = json.properties?.roomTypeIds as any;
+    assert.equal(ids.type, "array");
+    assert.equal(ids.minItems, 1);
+    assert.equal(ids.maxItems, 10);
+    assert.match(ids.items.pattern, /rmt_/);
+    assert.equal(
+      ids.description,
+      "The room types to return offers for, by their ids from a recent answer for this hotel (roomTypeId); hotelIds must then be one hotel. 1 to 10, no repeats.",
+    );
+    assert.deepEqual(json.required, ["hotelIds", "stay"]);
+  });
+
   it("describes limitPerHotel by the rule that resolves it", () => {
     const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
     assert.equal(

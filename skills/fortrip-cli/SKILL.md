@@ -151,7 +151,7 @@ Give the user, for each offer, what its line shows:
 
 An offer expires at the time its line gives, about 30 minutes after it was made; after that, get offers again.
 
-`fortrip hotels offers` shows a bounded number of offers: up to 15 per hotel, and fewer each when the call's hotels share its 45 offers. Each hotel says how many more a call for it alone would show: to see more for one hotel, get offers for that hotel alone, with `--limit-per-hotel` up to 30 if needed. Offers not shown still exist: don't conclude they don't.
+`fortrip hotels offers` shows a bounded number of offers: up to 15 per hotel, and fewer each when the call's hotels share its 45 offers. Offers not shown still exist: don't conclude they don't. Each hotel says how many more a call for it alone would show. A call for one hotel alone also lists every room type that has an offer, each with its room type id and its lowest total: a "from" price, not an offer: nothing can be ordered from it. A call for several hotels has no room type list, so "not listed" there never means the hotel has no other room types. To see the offers of the room types the user wants, call that hotel alone again with `--room-type` (up to 10 room types), by ids from a recent answer for the same hotel. A higher `--limit-per-hotel`, up to 30, shows more offers in all.
 
 "Not listed" is not "no": "not listed", "not stated" and "unknown" mean the source didn't say. Tell the user it's unknown instead of turning it into "no".
 

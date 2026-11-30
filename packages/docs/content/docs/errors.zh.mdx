@@ -60,6 +60,10 @@ description: HTTP API、MCP 工具和 CLI 共用同一个错误信封、同一�
 
 每家有报价的酒店上限相同：取每家酒店的上限与该次调用总额平均分配后的较小值。每家酒店都会保留多样的选择：最便宜的、可免费取消中最便宜的、含早餐中最便宜的，以及其他房型，按价格从低到高排列。
 
-想看更多，可以减少酒店数量重新调用，或只查一家酒店并提高 `limitPerHotel`，或用 `filters.requireBreakfast` 或 `filters.requireFreeCancellation` 缩小报价范围。每家酒店的 `omitted` 统计了这次调用省略了多少，`byCallLimit` 统计了只查这一家酒店时会多出多少。
+想看更多，可以只查一家酒店，用 `roomTypeIds` 指定想要的房型（房型列表见下文），或减少酒店数量重新调用，或只查一家酒店并提高 `limitPerHotel`，或用 `filters.requireBreakfast` 或 `filters.requireFreeCancellation` 缩小报价范围。每家酒店的 `omitted` 统计了这次调用省略了多少，`byCallLimit` 统计了只查这一家酒店时会多出多少。
+
+**房型。**只查一家酒店时，`roomTypes` 还会列出该次住宿在当前筛选条件下有报价的所有房型（无论报价有没有显示），按价格从低到高排列。每一项包含房型的 `roomTypeId`、名称和基本信息（`roomType`）、最低总价（`fromTotal`）以及该房型的报价数量（`offerCount`）。`fromTotal` 只是一个参考价，不是报价，不能据此下单。没有可订房型的 `unavailable` 酒店，列表为空。同时查多家酒店时不返回列表（`roomTypes` 为 `null`，表示没有列出，不是没有房型），但每个报价仍带有自己的 `roomTypeId`。
+
+想看某几个房型的报价，请只查这一家酒店，并传入 `roomTypeIds`：最多 <Fact path="LIMITS.offersRoomTypes" /> 个，取自这家酒店最近一次的返回结果（CLI 中用 `--room-type`，可重复）。查多家酒店时指定房型会被拒绝，返回 `invalid_request`。指定房型后，每家酒店的报价上限不变；`omitted.byRoomTypes` 统计了因属于其他房型而未返回的报价数量。如果指定的房型都没有报价，这家酒店会出现在 `unavailable` 中，原因为 `no_matching_offers`，其 `roomTypes` 仍会列出有报价的房型。`roomTypeId` 取自最近的返回结果，不要保存下来长期使用。
 
 没有显示的报价仍然存在：不要因为某次调用没有列出，就告诉用户某个房间或价格不可订。

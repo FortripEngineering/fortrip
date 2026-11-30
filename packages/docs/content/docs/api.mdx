@@ -52,7 +52,7 @@ The standard OAuth device authorization flow (RFC 8628). The [API quickstart](/a
 
 ## Conventions [#conventions]
 
-- Fields are camelCase. Ids are opaque strings with a prefix: `htl_` hotels, `off_` offers, `ord_` orders and `plc_` places. Pass them back exactly as received.
+- Fields are camelCase. Ids are opaque strings with a prefix: `htl_` hotels, `off_` offers, `ord_` orders, `plc_` places and `rmt_` room types. Pass them back exactly as received.
 - Instants end in `At` and are RFC 3339 in UTC. Dates are `yyyy-MM-dd` in the hotel's calendar, and times of day `HH:mm` in the hotel's time zone, its IANA `timeZone`.
 - Coordinates are `{ lat, lng }` in WGS84; distances are in meters.
 - Names with an English and a Chinese form are `name`, in the requested `locale`, plus `names: { en, zh }`. Other text from the catalogue is `{ text, locale }`, with `locale` `null` when unknown. Messages the API writes are in English.

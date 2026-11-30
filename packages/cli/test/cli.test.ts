@@ -143,6 +143,17 @@ describe("requests", () => {
     }
   });
 
+  it("hotels offers --room-type sends the room type ids, and prints the room type list", async () => {
+    const { tool, data } = await fixture("offers-named-room-type-empty");
+    reply = { status: 200, body: data };
+    const ids = [`rmt_${"e5".repeat(10)}`, `rmt_${"f6".repeat(10)}`];
+    const { code, stdout, stderr } = await cli([...OFFERS, "--room-type", ids[0]!, "--room-type", ids[1]!]);
+    assert.equal(code, 0, stderr);
+    assert.deepEqual((requests[0]?.body as { roomTypeIds?: string[] }).roomTypeIds, ids);
+    assert.equal(stdout, `${renderToolResult(tool, data, "cli")}\n`);
+    assert.match(stdout, /Room type rmt_/);
+  });
+
   it("orders cancel posts only the penalty the user agreed to, in the order's currency, the order in the path", async () => {
     replies = [{ status: 200, body: (await fixture("order-confirmed")).data }, reply];
     const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.5"]);

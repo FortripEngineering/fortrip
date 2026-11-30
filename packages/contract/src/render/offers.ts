@@ -1,5 +1,5 @@
 import type { RoomType } from "../outputs/hotel.ts";
-import type { HotelOffersResult, Offer } from "../outputs/offer.ts";
+import type { HotelOffersResult, Offer, OffersRoomType } from "../outputs/offer.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
@@ -126,12 +126,14 @@ export function roomTypeText(r: RoomType): Ours {
   return joined([r.name ? theirs(r.name.text) : ours`room name not listed`, ...roomFacts(r)], ", ");
 }
 
-/** One offer on one line: "Offer", then its id. */
+/** One offer on one line: "Offer", then its id. It names its room type's id
+ *  after the room's facts. */
 export function offerLine(o: Offer): Ours {
   return joined(
     [
       ours`Offer ${token("id", o.offerId)}`,
       ours`${plural(o.roomCount, "room")}: ${roomTypeText(o.roomType)}`,
+      ours`room type ${token("id", o.roomTypeId)}`,
       ours`${money(o.total)} total (average ${money(o.perRoomNight)} per room-night)`,
       mealsWithLabel(o.meals),
       cancellationText(o.cancellation),
@@ -178,25 +180,29 @@ function unknownTermLines(offers: readonly Offer[]): Ours[] {
 const OMITTED: Record<string, string> = {
   byNationality: "restricted by nationality",
   byFilters: "removed by the filters",
+  byRoomTypes: "of other room types than the ones named",
   dominated: "beaten by or the same as another offer for the same room",
   unreadable: "unreadable",
 };
 
-/** How `surface` names the per-hotel limit and the two filters. */
+/** How `surface` names the per-hotel limit, the two filters and the room types argument. */
 function limitWords(surface: RenderSurface) {
   return surface === "cli"
-    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given" } as const)
-    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent" } as const);
+    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given", roomTypes: "--room-type" } as const)
+    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent", roomTypes: "roomTypeIds" } as const);
 }
 
 /** Offers left out because the call's hotels share its offers: a call for
  *  the hotel alone shows them, with the limit the call gave when it gave
- *  one (`sent`): without it such a call takes the default again. */
-function callLimitText(o: Record<string, unknown>, sent: number | null, surface: RenderSurface): Ours | null {
+ *  one (`sent`): without it such a call takes the default again. A call for
+ *  one hotel also lists every room type, where this call listed none
+ *  (`roomTypes` is null). */
+function callLimitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
   const n = o.byCallLimit;
   if (typeof n !== "number" || n <= 0) return null;
   const alone = sent === null ? ours`A call for this hotel alone` : ours`A call for this hotel alone with the same ${limitWords(surface).limit}`;
-  return ours`${alone} would show ${plural(n, "more offer")}: this call's offers are shared among its hotels`;
+  const shows = ours`would show ${plural(n, "more offer")}: this call's offers are shared among its hotels`;
+  return roomTypes === null ? ours`${alone} lists every room type with an offer and ${shows}` : ours`${alone} ${shows}`;
 }
 
 /**
@@ -204,26 +210,78 @@ function callLimitText(o: Record<string, unknown>, sent: number | null, surface:
  * by the limit that cut them. `sent` is the limit the call gave, or null:
  * then the default cut them, and no parameter is named as the caller's.
  * A limit already at the most there is leaves only a filter to show more.
+ * With the room type list (a call for one hotel) the way to the offers cut
+ * is first to ask for their room type, from the list under the line. Where
+ * the call priced several hotels (`roomTypes` is null) the line says instead
+ * that a call for this hotel alone lists every room type with an offer.
  */
-function limitText(o: Record<string, unknown>, sent: number | null, surface: RenderSurface): Ours | null {
+function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
-  const { limit, filters, sent: was } = limitWords(surface);
+  const listed = roomTypes !== null && roomTypes.length > 0;
+  const { roomTypes: roomTypesArg } = limitWords(surface);
   const cut = ours`${plural(n, "more offer")} not shown`;
   const exist = ours`may show them — don't conclude they don't exist`;
+  const ask = ours`asking for a room type listed below with ${roomTypesArg}`;
+  const text = limitSentence(cut, exist, ask, sent, listed, surface);
+  return roomTypes === null ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
+}
+
+function limitSentence(cut: Ours, exist: Ours, ask: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
+  const { limit, filters, sent: was } = limitWords(surface);
   if (sent === null) {
-    return ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${limit} up to ${LIMITS.offersPerHotelMax} in a call for this hotel alone, or a filtered request (${filters}), ${exist}`;
+    return listed
+      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${ask}, a ${limit} up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
+      : ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${limit} up to ${LIMITS.offersPerHotelMax} in a call for this hotel alone, or a filtered request (${filters}), ${exist}`;
   }
-  return sent >= LIMITS.offersPerHotelMax
-    ? ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`
+  if (sent >= LIMITS.offersPerHotelMax) {
+    return listed
+      ? ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; ${ask} or a filtered request (${filters}) ${exist}`
+      : ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`;
+  }
+  return listed
+    ? ours`${cut}: over your ${limit} (${sent}); ${ask}, a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
     : ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`;
+}
+
+/** The room types to list for a hotel: none when the answer has no list
+ *  (null) or an empty one. */
+function roomTypesOf(entry: { roomTypes: OffersRoomType[] | null }): OffersRoomType[] | null {
+  return entry.roomTypes !== null && entry.roomTypes.length > 0 ? entry.roomTypes : null;
+}
+
+/**
+ * The room types a call for one hotel found, after its offers. A line is
+ * not an offer: its price is the lowest total quoted for the room type, not
+ * held, and nothing can be ordered from it, so no line says "Offer" and the
+ * heading says so.
+ * `hotelId` names the hotel when its lines stand apart from its offers.
+ */
+function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, hotelId?: string): Ours[] {
+  if (!list) return [];
+  const how =
+    surface === "cli"
+      ? ours`run this again with --room-type and the id of each room type wanted, up to ${LIMITS.offersRoomTypes}`
+      : ours`call this hotel again with the ids of the room types wanted in roomTypeIds, up to ${LIMITS.offersRoomTypes}`;
+  const stay = hotelId === undefined ? ours`this stay` : ours`this stay at hotel ${token("id", hotelId)}`;
+  // An unavailable hotel shows no offer: its list is not "shown or not".
+  const shown = hotelId === undefined ? ours`, shown or not` : ours``;
+  return [
+    ours`Room types with an offer for ${stay}: all of them under the request's filters${shown}. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. To get a room type's offers, ${how}.`,
+    ...list.map(
+      (r) =>
+        ours`- Room type ${token("id", r.roomTypeId)} · ${roomTypeText(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`,
+    ),
+  ];
 }
 
 function omittedText(o: Record<string, unknown>): Ours {
   return joined(
     Object.entries(OMITTED).map(([key, words]) => {
       const n = o[key];
-      return typeof n === "number" && n > 0 && ours`${n} ${own(words)}`;
+      if (typeof n !== "number" || n <= 0) return false;
+      const what = own(words);
+      return key === "byRoomTypes" ? ours`${plural(n, "offer")} ${what}` : ours`${n} ${what}`;
     }),
     ", ",
   );
@@ -239,29 +297,45 @@ const UNAVAILABLE: Record<string, string> = {
   stay_in_past: "check-in is already past",
 };
 
+/** Why a hotel has no offers. A hotel whose named room types had none says
+ *  so, not that the filters left none. */
+function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
+  if (u.reason === "no_matching_offers" && u.omitted && u.omitted.byRoomTypes > 0) {
+    return u.omitted.byFilters > 0 ? ours`no offer of the room types named under the filters` : ours`no offer of the room types named`;
+  }
+  return label(UNAVAILABLE, u.reason, ours`reason not recognized`);
+}
+
 export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp"): string {
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
     ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC, then the hotel's time zone.`,
   ];
-  if (r.hotels.length === 0) lines.push(ours``, ours`No hotel has offers for this stay.`);
+  if (r.hotels.length === 0) {
+    // Room types with an offer under an unavailable hotel's name: it is not that no hotel has offers.
+    const listed = r.unavailable.some((u) => roomTypesOf(u) !== null);
+    lines.push(ours``, listed ? ours`No offers to show for this request.` : ours`No hotel has offers for this stay.`);
+  }
   for (const h of r.hotels) {
     lines.push(ours``, ours`Hotel: ${named(h.name, h.names)} · ${token("id", h.hotelId)} · ${plural(h.offers.length, "offer")}`);
     h.offers.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o)}`));
     lines.push(...unknownTermLines(h.offers));
     const omitted = omittedText(h.omitted);
     if (omitted) lines.push(ours`Not shown: ${omitted}.`);
-    const callLimit = callLimitText(h.omitted, r.limitPerHotel, surface);
+    const callLimit = callLimitText(h.omitted, r.limitPerHotel, h.roomTypes, surface);
     if (callLimit) lines.push(ours`${callLimit}.`);
-    const limit = limitText(h.omitted, r.limitPerHotel, surface);
+    const roomTypes = roomTypesOf(h);
+    const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface);
     if (limit) lines.push(ours`Limit: ${limit}.`);
+    lines.push(...roomTypeLines(roomTypes, surface));
   }
   if (r.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
     for (const u of r.unavailable) {
-      const why = ours`- Hotel ${token("id", u.hotelId)}: ${label(UNAVAILABLE, u.reason, ours`reason not recognized`)}`;
-      const omitted = u.omitted && joined([omittedText(u.omitted), limitText(u.omitted, r.limitPerHotel, surface)], "; ");
-      lines.push(omitted ? ours`${why} (${omitted})` : why);
+      const why = ours`- Hotel ${token("id", u.hotelId)}: ${unavailableReason(u)}`;
+      const roomTypes = roomTypesOf(u);
+      const omitted = u.omitted && joined([omittedText(u.omitted), limitText(u.omitted, r.limitPerHotel, u.roomTypes, surface)], "; ");
+      lines.push(omitted ? ours`${why} (${omitted})` : why, ...roomTypeLines(roomTypes, surface, u.hotelId));
     }
   }
   return lines.join("\n");

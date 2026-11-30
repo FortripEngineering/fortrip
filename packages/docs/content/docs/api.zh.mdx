@@ -52,7 +52,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 ## 约定 [#conventions]
 
-- 字段使用 camelCase。ID 是带前缀的不透明字符串：`htl_` 酒店、`off_` 报价、`ord_` 订单、`plc_` 地点。请原样传回。
+- 字段使用 camelCase。ID 是带前缀的不透明字符串：`htl_` 酒店、`off_` 报价、`ord_` 订单、`plc_` 地点、`rmt_` 房型。请原样传回。
 - 时间点以 `At` 结尾，为 UTC 的 RFC 3339 格式。日期为酒店当地日历的 `yyyy-MM-dd`，一天中的时间为酒店时区（其 IANA `timeZone`）的 `HH:mm`。
 - 坐标为 WGS84 的 `{ lat, lng }`；距离单位为米。
 - 有英文和中文两种形式的名称：`name` 使用请求的 `locale`，另附 `names: { en, zh }`。目录中的其他文本为 `{ text, locale }`，未知语言时 `locale` 为 `null`。API 自己生成的消息为英文。

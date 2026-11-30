@@ -35,9 +35,9 @@ const fixture = (
 const hotel = fixture.hotels[0]!;
 const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a).length ? b : a));
 
-const id = (prefix: "htl" | "off", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
+const id = (prefix: "htl" | "off" | "rmt", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
 
-const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12 };
+const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12, byRoomTypes: 12 };
 
 function unavailableLine(u: HotelOffersResult["unavailable"][number]): string {
   return renderToolResult("get_hotel_offers", { ...fixture, hotels: [], unavailable: [u] })
@@ -51,6 +51,7 @@ const longestUnavailable = UNAVAILABLE_REASONS.map((reason) => ({
   hotelId: id("htl", 0),
   reason,
   omitted: omittedEvery,
+  roomTypes: null,
 })).reduce((a, b) => (unavailableLine(b).length > unavailableLine(a).length ? b : a));
 
 /** `hotels` hotels of `each` offers, each hotel with offers left out for
@@ -122,6 +123,51 @@ describe("the largest offers result", () => {
         assert.equal(hotels + unavailable, LIMITS.offersHotels);
         assert.ok(chars < BUDGET_CHARS, `${hotels} hotels, ${offers} offers, ${unavailable} unavailable: ${chars} characters`);
       }
+    }
+  });
+});
+
+describe("the largest offers result of a call for one hotel", () => {
+  it(`with ${LIMITS.offersPerHotelMax} offers and 80 room types is under ${BUDGET_CHARS} characters`, () => {
+    const one = (JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")) as {
+      data: HotelOffersResult;
+    }).data;
+    // The budget is checked for a hotel with 80 room types whose names average 50 characters, above the
+    // highest per-hotel average measured (46) on about 2,400 live room types; single names reached 128
+    // and the largest hotel had 62 room types. Nothing enforces these: a catalogue that outgrows them
+    // needs this test revisited.
+    const roomType = {
+      name: { text: "N".repeat(50), locale: "en" },
+      beds: { text: "B".repeat(28), locale: "en" },
+      areaSqm: { min: 100, max: 120 },
+      maxOccupancy: 10,
+      window: "partial",
+    } as typeof longest.roomType;
+    const listed = {
+      roomTypeId: id("rmt", 0),
+      roomType,
+      fromTotal: longest.total,
+      offerCount: LIMITS.offersPerHotelMax,
+    };
+    const data: HotelOffersResult = {
+      ...one,
+      limitPerHotel: LIMITS.offersPerHotelMax,
+      hotels: [
+        {
+          ...one.hotels[0]!,
+          offers: Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...longest, roomType, offerId: id("off", o), roomTypeId: id("rmt", o) })),
+          roomTypes: Array.from({ length: 80 }, (_, r) => ({ ...listed, roomTypeId: id("rmt", r) })),
+          omitted: omittedEvery,
+        },
+      ],
+      unavailable: [],
+    };
+    strictOutput(hotelOffersResult).parse(data);
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderToolResult("get_hotel_offers", data, surface);
+      assert.equal(text.split("\n").filter((line) => line.startsWith("- Room type ")).length, 80);
+      if (surface === "mcp") assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`));
+      assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
     }
   });
 });

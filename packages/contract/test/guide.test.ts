@@ -152,7 +152,7 @@ describe("the settled rules (design §3.4)", () => {
     const tools = flat(
       TOOLS.map((t) => `${t.description} ${JSON.stringify(z.toJSONSchema(t.input, { io: "input" }))}`).join(" "),
     );
-    assert.match(tools, /the total, in the request's currency, for the whole stay and every room \(what is charged\)/);
+    assert.match(tools, /the total in the request's currency for the whole stay and every room \(what is charged\)/);
     assert.match(tools, /for different parties, call once per party/);
     assert.match(tools, /offer_changed with every change and a new offer/);
     assert.match(tools, /in Latin letters as on the passport/);
@@ -631,16 +631,18 @@ describe("renderText", () => {
       const text = renderGuide(surface, "main");
       const offers = renderText("{{tool:hotels offers}}", surface);
       const limit = renderText("{{arg:limitPerHotel}}", surface);
+      const roomTypes = renderText("{{arg:roomTypeIds}}", surface);
+      assert.equal(roomTypes, surface === "cli" ? "--room-type" : "roomTypeIds");
       assert.ok(
         text.includes(
-          `\`${offers}\` shows a bounded number of offers: up to ${LIMITS.offersPerHotelDefault} per hotel, and fewer each when the call's hotels share its ${LIMITS.offersPerCallDefault} offers. Each hotel says how many more a call for it alone would show: to see more for one hotel, get offers for that hotel alone, with \`${limit}\` up to ${LIMITS.offersPerHotelMax} if needed. Offers not shown still exist: don't conclude they don't.`,
+          `\`${offers}\` shows a bounded number of offers: up to ${LIMITS.offersPerHotelDefault} per hotel, and fewer each when the call's hotels share its ${LIMITS.offersPerCallDefault} offers. Offers not shown still exist: don't conclude they don't. Each hotel says how many more a call for it alone would show. A call for one hotel alone also lists every room type that has an offer, each with its room type id and its lowest total: a "from" price, not an offer: nothing can be ordered from it. A call for several hotels has no room type list, so "not listed" there never means the hotel has no other room types. To see the offers of the room types the user wants, call that hotel alone again with \`${roomTypes}\` (up to ${LIMITS.offersRoomTypes} room types), by ids from a recent answer for the same hotel. A higher \`${limit}\`, up to ${LIMITS.offersPerHotelMax}, shows more offers in all.`,
         ),
         surface,
       );
     }
     // Not in the server instructions, which have a budget: the tool's description says it there.
     assert.doesNotMatch(renderGuide("mcp", "main"), /bounded number of offers/);
-    assert.match(TOOLS.find((tool) => tool.name === "get_hotel_offers")!.description, /how many more a call for that hotel alone would show/);
+    assert.match(TOOLS.find((tool) => tool.name === "get_hotel_offers")!.description, /a call for one hotel alone lists every room type that has an offer/);
   });
 
   it("the CLI skill lists every exit code the CLI has, the one for an outdated CLI included", () => {

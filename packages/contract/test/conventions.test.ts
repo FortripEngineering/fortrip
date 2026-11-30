@@ -7,6 +7,7 @@ import {
   offerId,
   orderId,
   placeId,
+  roomTypeId,
 } from "../src/conventions/ids.ts";
 import {
   instant,
@@ -73,6 +74,7 @@ describe("ids", () => {
     assert.equal(hotelId.safeParse(`htl_${B62}`).success, true);
     assert.equal(offerId.safeParse(`off_${B62}`).success, true);
     assert.equal(orderId.safeParse(`ord_${B62}`).success, true);
+    assert.equal(roomTypeId.safeParse(`rmt_${B62}`).success, true);
   });
 
   it("rejects short ids, long ids, bad characters and the wrong prefix", () => {
@@ -82,6 +84,8 @@ describe("ids", () => {
     assert.equal(hotelId.safeParse(`off_${B62}`).success, false);
     assert.equal(offerId.safeParse(`htl_${B62}`).success, false);
     assert.equal(orderId.safeParse(`ord_${B62}\n`).success, false);
+    assert.equal(roomTypeId.safeParse(`off_${B62}`).success, false);
+    assert.equal(roomTypeId.safeParse(`rmt_${B62.slice(1)}`).success, false);
   });
 
   it("accepts plc_ with 1 to 12 digits only", () => {

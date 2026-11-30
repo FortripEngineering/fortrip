@@ -10,6 +10,8 @@ function prefixed(prefix: string, name: string) {
 
 export const hotelId = prefixed("htl", "hotelId");
 export const offerId = prefixed("off", "offerId");
+/** A room type of one hotel, from its offers answer. */
+export const roomTypeId = prefixed("rmt", "roomTypeId");
 export const orderId = prefixed("ord", "orderId");
 /** A price-match check, from the moment it starts. */
 export const claimId = prefixed("clm", "claimId");

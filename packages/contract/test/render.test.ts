@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
+import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
 import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS } from "../src/outputs/order.ts";
@@ -42,6 +43,9 @@ const GOLDENS = [
   "hotel-long-description",
   "hotel-json-policy",
   "offers-two-hotels-one-unavailable",
+  "offers-one-hotel-room-types",
+  "offers-named-room-type-empty",
+  "offers-named-room-types",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -989,6 +993,133 @@ describe("hotel detail", () => {
 });
 
 describe("offers", () => {
+
+  describe("room types", () => {
+    const single = () => (load("offers-one-hotel-room-types") as ToolFixture).data as Record<string, any>;
+    const ROOM_TYPES: { roomTypeId: string }[] = single().hotels[0].roomTypes;
+    const EMPTY_LIST: { roomTypeId: string }[] = ((load("offers-named-room-type-empty") as ToolFixture).data as Record<string, any>)
+      .unavailable[0].roomTypes;
+    const HEADING = /^Room types with an offer for this stay/m;
+    const text = (data: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("get_hotel_offers", data, surface);
+    const listLines = (t: string) => t.split("\n").filter((l) => l.startsWith("- Room type "));
+
+    it("a call for one hotel lists every room type after its offers", () => {
+      const mcp = text(single());
+      for (const rt of ROOM_TYPES) assert.ok(mcp.includes(rt.roomTypeId), rt.roomTypeId); // all 4, shown or not
+      assert.match(mcp, HEADING);
+      assert.match(mcp, /not an offer/); // the heading says a from-price can't be ordered
+      assert.match(mcp, /roomTypeIds/); // and how to get a room type's offers
+      assert.ok(mcp.indexOf(ROOM_TYPES[0]!.roomTypeId) < mcp.lastIndexOf(ROOM_TYPES[0]!.roomTypeId)); // on its offer line and in the list
+      const cli = text(single(), "cli");
+      assert.match(cli, /--room-type/);
+      assert.doesNotMatch(cli, /roomTypeIds/);
+    });
+
+    it("each list line is one room type and is not mistaken for an offer", () => {
+      const lines = listLines(text(single()));
+      assert.equal(lines.length, 4);
+      assert.ok(lines.every((l) => !/Offer/.test(l)), lines.join("\n"));
+      assert.equal(lines[0], '- Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 total · 2 offers');
+      // A room type with no name in the catalogue says so.
+      assert.match(lines[1]!, /^- Room type rmt_BundGardenStudio0000 · room name not listed, /);
+      // After the offers and what was left out, in this order.
+      const all = text(single()).split("\n");
+      const at = (re: RegExp) => all.findIndex((l) => re.test(l));
+      assert.ok(at(/^3\. Offer /) < at(/^Limit: /) && at(/^Limit: /) < at(HEADING) && at(HEADING) < at(/^- Room type /));
+    });
+
+    it("the offer line names its room type after the room's facts", () => {
+      const line = text(single()).split("\n").find((l) => l.startsWith("1. Offer "))!;
+      assert.match(line, /window · room type rmt_BundDeluxeKing000000 · USD 340\.00 total/);
+    });
+
+    it("the limit sentence of a call for one hotel points at the list before a higher limit", () => {
+      const fixture = copy(load("offers-one-hotel-room-types")) as ToolFixture;
+      const limit = (surface: "mcp" | "cli") => text(fixture.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
+      assert.equal(
+        limit("mcp"),
+        "Limit: 2 more offers not shown: over your limitPerHotel (3); asking for a room type listed below with roomTypeIds, a higher limitPerHotel, up to 30, or a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist.",
+      );
+      assert.match(limit("cli")!, /asking for a room type listed below with --room-type, a higher --limit-per-hotel/);
+      (fixture.data as Record<string, any>).limitPerHotel = null;
+      assert.match(limit("mcp")!, /no limitPerHotel was sent, so a hotel gets at most 15; asking for a room type listed below with roomTypeIds, a limitPerHotel up to 30, /);
+      (fixture.data as Record<string, any>).limitPerHotel = 30;
+      assert.match(limit("mcp")!, /over your limitPerHotel \(30\), the most a hotel gets; asking for a room type listed below with roomTypeIds or a filtered request/);
+    });
+
+    it("several hotels: no list, and the call-limit sentence says where one is", () => {
+      const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
+      (fixture.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = 6;
+      const mcp = text(fixture.data);
+      assert.doesNotMatch(mcp, HEADING);
+      assert.match(mcp, /A call for this hotel alone[^.]*lists every room type/);
+      assert.ok(mcp.includes("A call for this hotel alone lists every room type with an offer and would show 6 more offers: this call's offers are shared among its hotels."));
+      // The limit sentence of a hotel without a list says the same.
+      assert.ok(
+        mcp.split("\n").includes(
+          "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone, or a filtered request (requireBreakfast / requireFreeCancellation), may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        ),
+        mcp,
+      );
+      // The other variants of the sentence say it too, and the CLI's names its own flags.
+      const sentLine = (limit: number, surface: "mcp" | "cli") => {
+        const f = copy(fixture);
+        (f.data as Record<string, any>).limitPerHotel = limit;
+        return text(f.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
+      };
+      assert.ok(sentLine(5, "mcp")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
+      assert.ok(sentLine(30, "cli")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
+    });
+
+    it("a call that named room types shows their offers only, what it left out, and the full list", () => {
+      const fixture = load("offers-named-room-types") as ToolFixture;
+      assert.ok(strictOutput(hotelOffersResult).safeParse(fixture.data).success);
+      const t = text(fixture.data);
+      assert.ok(t.split("\n").includes("Not shown: 3 offers of other room types than the ones named."), t);
+      assert.equal(t.split("\n").filter((l) => /^\d+\. Offer /.test(l)).length, 2);
+      assert.equal(listLines(t).length, 4);
+    });
+
+    it("a named room type with nothing: the reason, then what the stay does have", () => {
+      const t = text((load("offers-named-room-type-empty") as ToolFixture).data);
+      assert.match(t, /no offer of the room types named/);
+      assert.match(t, /3 offers of other room types than the ones named/);
+      for (const rt of EMPTY_LIST) assert.ok(t.includes(rt.roomTypeId), rt.roomTypeId);
+      const lines = t.split("\n");
+      assert.ok(lines.findIndex((l) => HEADING.test(l)) > lines.findIndex((l) => l.startsWith("- Hotel ")));
+      assert.match(t, /^Room types with an offer for this stay at hotel htl_BundRiverside0000000: all of them under the request's filters\. Each price/m);
+      // Nothing is shown, so no line says that no hotel has offers, and the heading does not say "shown or not".
+      assert.ok(t.split("\n").includes("No offers to show for this request."));
+      assert.doesNotMatch(t, /No hotel has offers|shown or not/);
+    });
+
+    it("a named room type with no offer says so in the reason, not as a filter's doing", () => {
+      const reason = (byRoomTypes: number, byFilters: number, why = "no_matching_offers") => {
+        const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
+        const u = (fixture.data.unavailable as { reason: string; omitted: Record<string, number> }[])[0]!;
+        u.reason = why;
+        Object.assign(u.omitted, { byRoomTypes, byFilters });
+        return text(fixture.data).split("\n").find((l) => l.startsWith("- Hotel "));
+      };
+      assert.equal(reason(3, 0), "- Hotel htl_BundRiverside0000000: no offer of the room types named (3 offers of other room types than the ones named)");
+      assert.equal(
+        reason(3, 2),
+        "- Hotel htl_BundRiverside0000000: no offer of the room types named under the filters (2 removed by the filters, 3 offers of other room types than the ones named)",
+      );
+      // Everything else keeps its label: filters alone, another reason.
+      assert.equal(reason(0, 2), "- Hotel htl_BundRiverside0000000: no offer matches the filters (2 removed by the filters)");
+      assert.match(reason(3, 0, "sold_out")!, /: sold out \(3 offers of other room types/);
+    });
+
+    it("an empty list says nothing, and a hotel that has no list is not given one", () => {
+      const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
+      (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = [];
+      assert.doesNotMatch(text(fixture.data), HEADING);
+      assert.ok(text(fixture.data).split("\n").includes("No hotel has offers for this stay."));
+      (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = null;
+      assert.doesNotMatch(text(fixture.data), HEADING);
+    });
+  });
   it("writes out unknown meals, cancellation, fees and confirmation", () => {
     const text = render(load("offers-two-hotels-one-unavailable"));
     for (const part of [
@@ -1126,20 +1257,20 @@ describe("unknowns carry their own negation inline", () => {
     omitted.byCallLimit = 6;
     for (const surface of ["mcp", "cli"] as const) {
       const lines = renderToolResult("get_hotel_offers", fixture.data, surface).split("\n");
-      const at = lines.indexOf("A call for this hotel alone would show 6 more offers: this call's offers are shared among its hotels.");
+      const at = lines.indexOf("A call for this hotel alone lists every room type with an offer and would show 6 more offers: this call's offers are shared among its hotels.");
       assert.ok(at > 0, surface);
       // Then the offers a higher limit or a filter may show.
       assert.match(lines[at + 1]!, /^Limit: 2 more offers not shown: /, surface);
     }
     omitted.byCallLimit = 1;
     omitted.byLimit = 0;
-    assert.ok(render(fixture).includes("\nA call for this hotel alone would show 1 more offer: this call's offers are shared among its hotels.\n"));
+    assert.ok(render(fixture).includes("\nA call for this hotel alone lists every room type with an offer and would show 1 more offer: this call's offers are shared among its hotels.\n"));
     // With a limit of the caller's, the call for one hotel shows them only with that limit again.
     fixture.data.limitPerHotel = 20;
     strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
-    assert.ok(render(fixture).includes("\nA call for this hotel alone with the same limitPerHotel would show 1 more offer: this call's offers are shared among its hotels.\n"));
+    assert.ok(render(fixture).includes("\nA call for this hotel alone with the same limitPerHotel lists every room type with an offer and would show 1 more offer: this call's offers are shared among its hotels.\n"));
     assert.ok(
-      renderToolResult("get_hotel_offers", fixture.data, "cli").includes("\nA call for this hotel alone with the same --limit-per-hotel would show 1 more offer: this call's offers are shared among its hotels.\n"),
+      renderToolResult("get_hotel_offers", fixture.data, "cli").includes("\nA call for this hotel alone with the same --limit-per-hotel lists every room type with an offer and would show 1 more offer: this call's offers are shared among its hotels.\n"),
     );
   });
 
@@ -1161,11 +1292,11 @@ describe("unknowns carry their own negation inline", () => {
       assert.equal((load("offers-two-hotels-one-unavailable") as ToolFixture).data.limitPerHotel, null);
       assert.equal(
         limitLine(null, 2),
-        "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone, or a filtered request (requireBreakfast / requireFreeCancellation), may show them — don't conclude they don't exist.",
+        "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone, or a filtered request (requireBreakfast / requireFreeCancellation), may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
       );
       assert.equal(
         limitLine(null, 1, "cli"),
-        "Limit: 1 more offer not shown: no --limit-per-hotel was given, so a hotel gets at most 15; --limit-per-hotel up to 30 in a call for this hotel alone, or a filtered request (--require-breakfast / --require-free-cancellation), may show them — don't conclude they don't exist.",
+        "Limit: 1 more offer not shown: no --limit-per-hotel was given, so a hotel gets at most 15; --limit-per-hotel up to 30 in a call for this hotel alone, or a filtered request (--require-breakfast / --require-free-cancellation), may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
       );
       // The golden is such a call.
       assert.ok(render(load("offers-two-hotels-one-unavailable")).includes(`\n${limitLine(null, 2)}\n`));
@@ -1174,11 +1305,11 @@ describe("unknowns carry their own negation inline", () => {
     it("a limit was sent: it is the caller's, with its value, and a higher one shows more", () => {
       assert.equal(
         limitLine(20, 7),
-        "Limit: 7 more offers not shown: over your limitPerHotel (20); a higher limitPerHotel, up to 30, or a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist.",
+        "Limit: 7 more offers not shown: over your limitPerHotel (20); a higher limitPerHotel, up to 30, or a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
       );
       assert.equal(
         limitLine(5, 3, "cli"),
-        "Limit: 3 more offers not shown: over your --limit-per-hotel (5); a higher --limit-per-hotel, up to 30, or a filtered request (--require-breakfast / --require-free-cancellation) may show them — don't conclude they don't exist.",
+        "Limit: 3 more offers not shown: over your --limit-per-hotel (5); a higher --limit-per-hotel, up to 30, or a filtered request (--require-breakfast / --require-free-cancellation) may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
       );
       // A limit equal to the default is still the caller's.
       assert.match(limitLine(15, 2)!, /^Limit: 2 more offers not shown: over your limitPerHotel \(15\); a higher limitPerHotel, up to 30, /);
@@ -1187,7 +1318,7 @@ describe("unknowns carry their own negation inline", () => {
     it("the limit sent is the most there is: only a filter shows more", () => {
       assert.equal(
         limitLine(30, 4),
-        "Limit: 4 more offers not shown: over your limitPerHotel (30), the most a hotel gets; a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist.",
+        "Limit: 4 more offers not shown: over your limitPerHotel (30), the most a hotel gets; a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
       );
       assert.doesNotMatch(limitLine(30, 4, "cli")!, /higher/);
     });

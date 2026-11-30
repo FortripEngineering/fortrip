@@ -27,6 +27,11 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     String(l.offersHotels),
     "`hotelIds` in one offers request.",
   ],
+  offersRoomTypes: (l) => [
+    "Room types per offers call",
+    String(l.offersRoomTypes),
+    "`roomTypeIds` in one offers request, which then names one hotel.",
+  ],
   offersPerHotelDefault: (l) => [
     "Offers per hotel",
     `1–${l.offersPerHotelMax}, default ${l.offersPerHotelDefault}`,

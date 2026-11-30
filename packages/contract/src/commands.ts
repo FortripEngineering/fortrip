@@ -383,6 +383,14 @@ const offersFlags = flagsOf(hotelOffersInput, [
     type: "boolean",
   },
   { flag: "limit-per-hotel", field: "limitPerHotel", type: "number", placeholder: COUNT },
+  {
+    flag: "room-type",
+    field: "roomTypeIds",
+    type: "string",
+    multiple: true,
+    placeholder: "<rmt_>",
+    description: `A room type to return offers for, by its id from a recent \`hotels offers\` answer for this hotel (roomTypeId); repeat for each, up to ${LIMITS.offersRoomTypes}.`,
+  },
   localeFlag,
   currencyFlag,
 ]);
