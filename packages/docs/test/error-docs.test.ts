@@ -75,7 +75,7 @@ test("the meanings say what the contract and its guide say", () => {
   assert.equal(meaning("order_in_progress"), "The order is still being confirmed with the hotel, so `cancel_order` can't act on it yet. Retry after `retryAfterSeconds`.");
   const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
   assert.doesNotMatch(createAgain, /order_in_progress/);
-  assert.match(createAgain, / A call made while the first is still running answers the same order too\.$/);
+  assert.match(createAgain, / A call with the same details made while the first is still running answers the same order too\.$/);
 });
 
 test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {

@@ -824,6 +824,16 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
+  it("not_found names the offer too, and says an old one may no longer be kept", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const lines = renderGuide(surface, "main").split("\n");
+      assert.ok(
+        lines.includes("- `not_found`: no such hotel, offer or order for this user. An offer made days ago may no longer be kept: get offers again."),
+        surface,
+      );
+    }
+  });
+
   it("the planning guide says an offer can be ordered later, and what the order then answers", () => {
     for (const surface of SURFACES) {
       const create = renderText("{{tool:orders create}}", surface);

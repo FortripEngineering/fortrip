@@ -2907,19 +2907,21 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  // What an agent gets for an offer too old to be kept.
-  it("not_found on create_order speaks of the offer, and says an old one may no longer be kept", () => {
+  // What an agent gets for an offer too old to be kept, from either tool that takes an offerId.
+  it("not_found on a tool that takes an offerId speaks of the offer, and says an old one may no longer be kept", () => {
     const missing = error({ code: "not_found" });
-    for (const surface of ["mcp", "cli"] as const) {
-      assert.deepEqual(renderError(missing, 422, surface, { tool: "create_order" }).split("\n"), [
-        "Error not_found (HTTP 422): no such offer for this user.",
-        "Not retryable.",
-        "Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.",
-        ...(surface === "cli" ? ["Request id: req_1"] : []),
-      ]);
+    for (const tool of ["create_order", "request_price_match"] as const) {
+      for (const surface of ["mcp", "cli"] as const) {
+        assert.deepEqual(renderError(missing, 422, surface, { tool }).split("\n"), [
+          "Error not_found (HTTP 422): no such offer.",
+          "Not retryable.",
+          "Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.",
+          ...(surface === "cli" ? ["Request id: req_1"] : []),
+        ], `${tool} (${surface})`);
+      }
     }
     // Every other tool keeps its line.
-    for (const tool of ["get_order", "request_price_match", "get_price_match", undefined] as const) {
+    for (const tool of ["get_order", "get_hotel", "get_price_match", undefined] as const) {
       assert.equal(renderError(missing, 404, "mcp", { tool }).split("\n").at(-1), "Use an id an earlier answer showed, exactly as shown.", String(tool));
     }
   });

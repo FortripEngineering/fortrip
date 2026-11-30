@@ -102,7 +102,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
 /** What happened, for the tools whose words differ from the code's. */
 const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, string>>>> = {
   create_order: {
-    not_found: "no such offer for this user.",
+    not_found: "no such offer.",
   },
   request_price_match: {
     not_found: "no such offer.",
@@ -112,6 +112,9 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
     not_found: "no such price match for this user.",
   },
 };
+
+/** The tools that take an offerId: what they don't find is an offer. */
+const OFFER_TOOLS: ReadonlySet<ToolName> = new Set(["create_order", "request_price_match"]);
 
 const CURSOR_WORDS: Record<string, string> = {
   expired: "has expired",
@@ -296,7 +299,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [ours`Tell the user. Sending it again won't help.`];
     case "not_found":
       return [
-        tool === "create_order"
+        tool !== undefined && OFFER_TOOLS.has(tool)
           ? ours`Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.`
           : ours`Use an id an earlier answer showed, exactly as shown.`,
       ];
