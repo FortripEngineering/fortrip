@@ -35,7 +35,7 @@ const fixture = (
 const hotel = fixture.hotels[0]!;
 const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a).length ? b : a));
 
-const id = (prefix: "htl" | "off", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
+const id = (prefix: "htl" | "off" | "rmt", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
 
 const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12, byRoomTypes: 12 };
 
@@ -123,6 +123,41 @@ describe("the largest offers result", () => {
         assert.equal(hotels + unavailable, LIMITS.offersHotels);
         assert.ok(chars < BUDGET_CHARS, `${hotels} hotels, ${offers} offers, ${unavailable} unavailable: ${chars} characters`);
       }
+    }
+  });
+});
+
+describe("the largest offers result of a call for one hotel", () => {
+  it(`with ${LIMITS.offersPerHotelMax} offers and 80 room types is under ${BUDGET_CHARS} characters`, () => {
+    const one = (JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")) as {
+      data: HotelOffersResult;
+    }).data;
+    // The longest room type line the renderer writes, repeated: the room of the longest offer.
+    const roomType = {
+      roomTypeId: id("rmt", 0),
+      roomType: longest.roomType,
+      fromTotal: longest.total,
+      offerCount: LIMITS.offersPerHotelMax,
+    };
+    const data: HotelOffersResult = {
+      ...one,
+      limitPerHotel: LIMITS.offersPerHotelMax,
+      hotels: [
+        {
+          ...one.hotels[0]!,
+          offers: Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...longest, offerId: id("off", o), roomTypeId: id("rmt", o) })),
+          roomTypes: Array.from({ length: 80 }, (_, r) => ({ ...roomType, roomTypeId: id("rmt", r) })),
+          omitted: omittedEvery,
+        },
+      ],
+      unavailable: [],
+    };
+    strictOutput(hotelOffersResult).parse(data);
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderToolResult("get_hotel_offers", data, surface);
+      assert.equal(text.split("\n").filter((line) => line.startsWith("- Room type ")).length, 80);
+      if (surface === "mcp") assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`));
+      assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
     }
   });
 });

@@ -1,0 +1,82 @@
+{
+  "tool": "get_hotel_offers",
+  "data": {
+    "stay": {
+      "checkIn": "2026-11-14",
+      "checkOut": "2026-11-16",
+      "rooms": [
+        {
+          "adults": 2,
+          "childrenAges": []
+        }
+      ]
+    },
+    "limitPerHotel": null,
+    "hotels": [],
+    "unavailable": [
+      {
+        "hotelId": "htl_BundRiverside0000000",
+        "reason": "no_matching_offers",
+        "omitted": {
+          "byNationality": 0,
+          "byFilters": 0,
+          "dominated": 0,
+          "unreadable": 0,
+          "byLimit": 0,
+          "byCallLimit": 0,
+          "byRoomTypes": 3
+        },
+        "roomTypes": [
+          {
+            "roomTypeId": "rmt_BundDeluxeKing000000",
+            "roomType": {
+              "name": {
+                "text": "Deluxe King Room",
+                "locale": "en"
+              },
+              "beds": {
+                "text": "1 king bed",
+                "locale": "en"
+              },
+              "areaSqm": {
+                "min": 35,
+                "max": 35
+              },
+              "maxOccupancy": 2,
+              "window": "yes"
+            },
+            "fromTotal": {
+              "amount": "340.00",
+              "currency": "USD"
+            },
+            "offerCount": 2
+          },
+          {
+            "roomTypeId": "rmt_BundRiverTwin0000000",
+            "roomType": {
+              "name": {
+                "text": "江景双床房",
+                "locale": "zh"
+              },
+              "beds": {
+                "text": "2 张单人床",
+                "locale": "zh"
+              },
+              "areaSqm": {
+                "min": 30,
+                "max": 38
+              },
+              "maxOccupancy": 3,
+              "window": "partial"
+            },
+            "fromTotal": {
+              "amount": "410.00",
+              "currency": "USD"
+            },
+            "offerCount": 1
+          }
+        ]
+      }
+    ]
+  }
+}

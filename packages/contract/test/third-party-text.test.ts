@@ -1194,8 +1194,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^\d+\. Offer /,
     /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers\. /,
     /^Not shown: /,
-    /^A call for this hotel alone would show /,
+    /^A call for this hotel alone (?:lists every room type with an offer and )?would show /,
     /^Limit: /,
+    /^Room types with an offer for this stay(?: at hotel (?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*"))?: /,
+    /^- Room type (?:[A-Za-z0-9_-]+|"(?:[^"\\]|\\.)*") · /,
     /^Unavailable:$/,
     /^- Hotel /,
     // The rule after the data, on MCP
