@@ -10,7 +10,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { claimId, hotelId, offerId, orderId, placeId } from "./conventions/ids.ts";
+export { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
 export { formatMoney, money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export {
   openEnum,
@@ -108,12 +108,14 @@ export {
   hotelOffersResult,
   meals,
   offer,
+  offersRoomType,
   omitted,
   payAtProperty,
   UNAVAILABLE_REASONS,
   type FeeKind,
   type HotelOffersResult,
   type Offer,
+  type OffersRoomType,
   type Omitted,
 } from "./outputs/offer.ts";
 export {

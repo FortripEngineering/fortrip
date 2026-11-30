@@ -7,6 +7,8 @@ export const LIMITS = {
   nightsFortrip: 30,
   nightsSupplier: 15,
   offersHotels: 15,
+  /** Room types one offers call can ask for. */
+  offersRoomTypes: 10,
   /** Offers per hotel when the request gives no `limitPerHotel`, while the
    *  call's hotels fit `offersPerCallDefault`. */
   offersPerHotelDefault: 15,

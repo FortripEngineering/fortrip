@@ -24,6 +24,7 @@ import {
   requestPriceMatchInput,
   searchHotelsInput,
 } from "../src/inputs.ts";
+import { strictOutput } from "../src/conventions/open.ts";
 import * as index from "../src/index.ts";
 import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
 import { readFileSync } from "node:fs";
@@ -1286,5 +1287,58 @@ describe("the tools of a client not offered payment by token", () => {
     assert.equal(index.toolsFor(), index.TOOLS);
     assert.equal(index.toolsFor({ tokenPay: true }), index.TOOLS);
     assert.match(index.TOOLS.find((tool) => tool.name === "create_order")?.description ?? "", /paid, on that page or with pay_order;/);
+  });
+});
+
+describe("offers by room type", () => {
+  const HTL_A = "htl_0123456789abcdefABCD";
+  const HTL_B = "htl_0123456789abcdefABCE";
+  const RMT_A = "rmt_0123456789abcdefABCD";
+  const rmt = (i: number) => `rmt_${String(i).padStart(20, "0")}`;
+  const STAY = { checkIn: "2026-11-14", checkOut: "2026-11-16", rooms: [{ adults: 2, childrenAges: [] }] };
+  const fixture = () =>
+    JSON.parse(
+      readFileSync(new URL("fixtures/v1/offers-two-hotels-one-unavailable.json", import.meta.url), "utf8"),
+    ).data;
+
+  it("get_hotel_offers takes up to 10 room types, for one hotel only", () => {
+    const base = { hotelIds: [HTL_A], stay: STAY };
+    assert.ok(hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A] }).success);
+    assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [] }).success);
+    assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A, RMT_A] }).success);
+    assert.ok(
+      !hotelOffersInput.safeParse({
+        ...base,
+        roomTypeIds: Array.from({ length: LIMITS.offersRoomTypes + 1 }, (_, i) => rmt(i)),
+      }).success,
+    );
+    assert.ok(
+      hotelOffersInput.safeParse({
+        ...base,
+        roomTypeIds: Array.from({ length: LIMITS.offersRoomTypes }, (_, i) => rmt(i)),
+      }).success,
+    );
+    assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: ["htl_00000000000000000001"] }).success);
+    const two = hotelOffersInput.safeParse({ ...base, hotelIds: [HTL_A, HTL_B], roomTypeIds: [RMT_A] });
+    assert.ok(!two.success);
+    assert.deepEqual(two.error.issues[0]?.path, ["roomTypeIds"]);
+  });
+
+  it("an offers answer closes over roomTypeId, roomTypes and byRoomTypes", () => {
+    const strict = strictOutput(hotelOffersResult);
+    assert.ok(strict.safeParse(fixture()).success);
+    // each is required: an answer without it is refused
+    const without = (edit: (data: ReturnType<typeof fixture>) => void) => {
+      const data = fixture();
+      edit(data);
+      return data;
+    };
+    for (const drop of [
+      (d: ReturnType<typeof fixture>) => delete d.hotels[0].offers[0].roomTypeId,
+      (d: ReturnType<typeof fixture>) => delete d.hotels[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.unavailable[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.hotels[0].omitted.byRoomTypes,
+    ])
+      assert.ok(!strict.safeParse(without(drop)).success);
   });
 });

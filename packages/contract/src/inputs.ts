@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { CARD_NUMBER_MESSAGE, containsCardNumber } from "./card-number.ts";
 import { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
-import { claimId, hotelId, offerId, orderId, placeId } from "./conventions/ids.ts";
+import { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -386,6 +386,8 @@ export type GetHotelInput = z.input<typeof getHotelInput>;
 
 const hotelIdsError = `hotelIds must list 1 to ${LIMITS.offersHotels} distinct hotelIds`;
 
+const roomTypeIdsError = `roomTypeIds must list 1 to ${LIMITS.offersRoomTypes} distinct roomTypeIds`;
+
 /**
  * How many offers each hotel of an offers call gets: what `limitPerHotel`
  * resolves to, on every surface. `limitPerHotel` is the request's, or
@@ -432,6 +434,17 @@ export const hotelOffersInput = strictInput({
   })
     .optional()
     .describe("Filters every offer must pass."),
+  roomTypeIds: z
+    .array(roomTypeId, { error: roomTypeIdsError })
+    .min(1, { error: roomTypeIdsError })
+    .max(LIMITS.offersRoomTypes, { error: roomTypeIdsError })
+    .refine((ids) => new Set(ids).size === ids.length, {
+      error: roomTypeIdsError,
+    })
+    .optional()
+    .describe(
+      `The room types to return offers for, by their ids from an answer for this hotel alone (roomTypeId); hotelIds must then be one hotel. 1 to ${LIMITS.offersRoomTypes}, no repeats.`,
+    ),
   limitPerHotel: wholeNumber("limitPerHotel", 1, LIMITS.offersPerHotelMax)
     .optional()
     .describe(
@@ -441,6 +454,14 @@ export const hotelOffersInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(`${currencyDescription} An order made from these offers is charged in this currency.`),
+}).superRefine((input, ctx) => {
+  if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["roomTypeIds"],
+      message: "roomTypeIds takes room types of one hotel: send one hotelId with it",
+    });
+  }
 });
 
 export type HotelOffersInput = z.input<typeof hotelOffersInput>;

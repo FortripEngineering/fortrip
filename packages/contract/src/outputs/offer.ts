@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { hotelId, offerId } from "../conventions/ids.ts";
+import { hotelId, offerId, roomTypeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
@@ -89,6 +89,7 @@ export const confirmation = openObject({
 export const offer = openObject({
   offerId,
   hotelId,
+  roomTypeId,
   expiresAt: instant,
   roomType,
   roomCount: z.number().int(),
@@ -105,6 +106,27 @@ export const offer = openObject({
 });
 
 export type Offer = z.infer<typeof offer>;
+
+export const offersRoomType = openObject({
+  roomTypeId,
+  roomType,
+  fromTotal: money.describe(
+    "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown.",
+  ),
+  offerCount: z
+    .number()
+    .int()
+    .describe("How many offers this room type has."),
+});
+
+export type OffersRoomType = z.infer<typeof offersRoomType>;
+
+const roomTypes = z
+  .array(offersRoomType)
+  .nullable()
+  .describe(
+    "The hotel's room types, cheapest fromTotal first, to ask for by roomTypeId. null: not listed: the call priced more than one hotel.",
+  );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
 
@@ -123,6 +145,7 @@ export const omitted = openObject({
   byCallLimit: removed(
     `because the call's hotels share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given): a call for this hotel alone shows this many more`,
   ),
+  byRoomTypes: removed("because the request named other room types"),
 }).describe("How many offers each selection step left out.");
 
 export type Omitted = z.infer<typeof omitted>;
@@ -152,6 +175,7 @@ export const hotelOffersResult = openObject({
       name: z.string(),
       names,
       offers: z.array(offer),
+      roomTypes,
       omitted,
     }),
   ),
@@ -162,6 +186,7 @@ export const hotelOffersResult = openObject({
         "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
+      roomTypes,
     }),
   ),
 });

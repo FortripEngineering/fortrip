@@ -44,6 +44,7 @@ const stay = {
 };
 const HTL = "htl_0123456789abcdefABCD";
 const OFF = "off_0123456789abcdefABCD";
+const RMT = "rmt_0123456789abcdefABCD";
 const ORD = "ord_0123456789abcdefABCD";
 
 const searchFixture = {
@@ -184,6 +185,7 @@ const payAtProperty = {
 const offerFixture = {
   offerId: OFF,
   hotelId: HTL,
+  roomTypeId: RMT,
   expiresAt: "2026-10-24T09:00:00Z",
   roomType: {
     name: { text: "Deluxe King", locale: "en" },
@@ -201,14 +203,14 @@ const offerFixture = {
   perRoomNight: usd("66.20"),
 };
 
-const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, byLimit: 3, byCallLimit: 4 };
+const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, byLimit: 3, byCallLimit: 4, byRoomTypes: 0 };
 const offersFixture = {
   stay,
   limitPerHotel: null,
-  hotels: [{ hotelId: HTL, name: "Hotel A", names: { en: "Hotel A", zh: null }, offers: [offerFixture], omitted }],
+  hotels: [{ hotelId: HTL, name: "Hotel A", names: { en: "Hotel A", zh: null }, offers: [offerFixture], roomTypes: null, omitted }],
   unavailable: [
-    { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted },
-    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "supplier_unavailable", omitted: null },
+    { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
+    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "supplier_unavailable", omitted: null, roomTypes: null },
   ],
 };
 
@@ -859,25 +861,25 @@ describe("shape rules", () => {
  *  is listed here, so a name from outside the public vocabulary can't slip in. */
 const PUBLIC_KEYS = new Set([
   "address", "adults", "available_instruments", "allInclusive", "amenities", "amount", "areaSqm",
-  "basis", "beds", "business_profile", "bookable", "breakfastServed", "byCallLimit", "byFilters", "byLimit", "byNationality",
+  "basis", "beds", "business_profile", "bookable", "breakfastServed", "byCallLimit", "byFilters", "byLimit", "byNationality", "byRoomTypes",
   "cancel", "cancellation", "candidates", "candidatesTotal", "caption", "center", "changes",
   "checkIn", "checkInTimes", "checkOut", "checkOutTimes", "childrenAges", "cityLike", "clientId",
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
   "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
   "en", "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiredAt", "expiresAt", "field",
-  "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay",
+  "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line", "listed",
   "lng", "localCharge", "localCurrencyAtCheckout", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
   "message", "min", "mode", "more", "name", "nameAsText", "names", "nextCursor",
-  "notes", "offer", "offerId", "offers", "omitted", "orderId", "otherMatches", "outcome",
+  "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches", "outcome",
   "payAtProperty", "payment", "penalties", "penalty", "perRoomNight", "phone", "photo", "photos", "place", "placeId",
   "pointer", "policies", "poolLimit", "poolRadiusMeters", "population", "previous",
   "priced", "pricing", "radiusMeters", "radiusSource", "rateLimit", "readAt", "reason", "reference", "refund",
   "region", "requestId", "required", "resolution", "retryAfterSeconds",
-  "retryable", "revocationEndpoint", "roomCount", "roomType", "roomTypes", "rooms", "schema", "scope", "scopes",
+  "retryable", "revocationEndpoint", "roomCount", "roomType", "roomTypeId", "roomTypes", "rooms", "schema", "scope", "scopes",
   "sort", "spec", "specialRequests", "stars", "startsAt", "status", "stay", "text", "textAnywhere", "timeZone",
   "tokenEndpoint", "topic", "total", "type", "unassigned", "unavailable", "unreadable",
   "unspecifiedMainMeals", "until", "updatedAt", "url", "userId", "version", "website", "window",
@@ -1001,6 +1003,9 @@ describe("field descriptions", () => {
         "hotels.omitted.unreadable",
         "hotels.omitted.byLimit",
         "hotels.omitted.byCallLimit",
+        "hotels.omitted.byRoomTypes",
+        "hotels.roomTypes",
+        "hotels.roomTypes.fromTotal",
         "unavailable.reason",
       ],
     ],

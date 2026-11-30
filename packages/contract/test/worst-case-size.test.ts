@@ -37,7 +37,7 @@ const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a
 
 const id = (prefix: "htl" | "off", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
 
-const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12 };
+const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12, byRoomTypes: 12 };
 
 function unavailableLine(u: HotelOffersResult["unavailable"][number]): string {
   return renderToolResult("get_hotel_offers", { ...fixture, hotels: [], unavailable: [u] })
@@ -51,6 +51,7 @@ const longestUnavailable = UNAVAILABLE_REASONS.map((reason) => ({
   hotelId: id("htl", 0),
   reason,
   omitted: omittedEvery,
+  roomTypes: null,
 })).reduce((a, b) => (unavailableLine(b).length > unavailableLine(a).length ? b : a));
 
 /** `hotels` hotels of `each` offers, each hotel with offers left out for

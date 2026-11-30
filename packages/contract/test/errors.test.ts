@@ -112,6 +112,7 @@ describe("LIMITS and friends", () => {
       nightsFortrip: 30,
       nightsSupplier: 15,
       offersHotels: 15,
+      offersRoomTypes: 10,
       offersPerHotelDefault: 15,
       offersPerHotelMax: 30,
       offersPerCallDefault: 45,
