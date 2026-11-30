@@ -1070,12 +1070,33 @@ describe("offers", () => {
 
     it("a named room type with nothing: the reason, then what the stay does have", () => {
       const t = text((load("offers-named-room-type-empty") as ToolFixture).data);
-      assert.match(t, /no offer matches/);
-      assert.match(t, /3 of other room types than the ones named/);
+      assert.match(t, /no offer of the room types named/);
+      assert.match(t, /3 offers of other room types than the ones named/);
       for (const rt of EMPTY_LIST) assert.ok(t.includes(rt.roomTypeId), rt.roomTypeId);
       const lines = t.split("\n");
       assert.ok(lines.findIndex((l) => HEADING.test(l)) > lines.findIndex((l) => l.startsWith("- Hotel ")));
       assert.match(t, /^Room types with an offer for this stay at hotel htl_BundRiverside0000000/m);
+    });
+
+    it("a named room type with no offer says so in the reason, not as a filter's doing", () => {
+      const reason = (byRoomTypes: number | undefined, byFilters: number, why = "no_matching_offers") => {
+        const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
+        const u = (fixture.data.unavailable as { reason: string; omitted: Record<string, number> }[])[0]!;
+        u.reason = why;
+        Object.assign(u.omitted, { byRoomTypes, byFilters });
+        if (byRoomTypes === undefined) delete u.omitted.byRoomTypes;
+        // Not through the parse step: an answer without byRoomTypes is a 7.0 server's.
+        return renderOffers(fixture.data as never).split("\n").find((l) => l.startsWith("- Hotel "));
+      };
+      assert.equal(reason(3, 0), "- Hotel htl_BundRiverside0000000: no offer of the room types named (3 offers of other room types than the ones named)");
+      assert.equal(
+        reason(3, 2),
+        "- Hotel htl_BundRiverside0000000: no offer of the room types named under the filters (2 removed by the filters, 3 offers of other room types than the ones named)",
+      );
+      // Everything else keeps its label: filters alone, no byRoomTypes (a 7.0 answer), another reason.
+      assert.equal(reason(0, 2), "- Hotel htl_BundRiverside0000000: no offer matches the filters (2 removed by the filters)");
+      assert.match(reason(undefined, 0)!, /^- Hotel htl_BundRiverside0000000: no offer matches the filters$/);
+      assert.match(reason(3, 0, "sold_out")!, /: sold out \(3 offers of other room types/);
     });
 
     it("an empty list says nothing, and a hotel that has no list is not given one", () => {
@@ -1093,6 +1114,14 @@ describe("offers", () => {
           const t = renderOffers(old as never, surface);
           assert.doesNotMatch(t, /undefined|rmt_|Room types with an offer|asking for a room type|lists every room type|other room types/, name);
         }
+      }
+      // A 7.0 answer has no list at all, so no sentence says a call for one hotel lists one.
+      const shared = without71Fields((load("offers-two-hotels-one-unavailable") as ToolFixture).data as Record<string, any>);
+      shared.hotels[0].omitted.byCallLimit = 6;
+      for (const surface of ["mcp", "cli"] as const) {
+        const t = renderOffers(shared as never, surface);
+        assert.ok(t.includes("\nA call for this hotel alone would show 6 more offers: this call's offers are shared among its hotels.\n"), surface);
+        assert.doesNotMatch(t, /lists every room type/, surface);
       }
       // And the same text a 7.0 renderer wrote: the golden, less the room type ids.
       const old = without71Fields((load("offers-two-hotels-one-unavailable") as ToolFixture).data as Record<string, any>);

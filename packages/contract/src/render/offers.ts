@@ -268,7 +268,9 @@ function omittedText(o: Record<string, unknown>): Ours {
   return joined(
     Object.entries(OMITTED).map(([key, words]) => {
       const n = o[key];
-      return typeof n === "number" && n > 0 && ours`${n} ${own(words)}`;
+      if (typeof n !== "number" || n <= 0) return false;
+      const what = own(words);
+      return key === "byRoomTypes" ? ours`${plural(n, "offer")} ${what}` : ours`${n} ${what}`;
     }),
     ", ",
   );
@@ -283,6 +285,16 @@ const UNAVAILABLE: Record<string, string> = {
   supplier_unavailable: "offers could not be fetched this time",
   stay_in_past: "check-in is already past",
 };
+
+/** Why a hotel has no offers. A hotel whose named room types had none says
+ *  so, not that the filters left none; a 7.0 answer has no `byRoomTypes`. */
+function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
+  const byRoomTypes = u.omitted?.byRoomTypes;
+  if (u.reason === "no_matching_offers" && typeof byRoomTypes === "number" && byRoomTypes > 0) {
+    return u.omitted!.byFilters > 0 ? ours`no offer of the room types named under the filters` : ours`no offer of the room types named`;
+  }
+  return label(UNAVAILABLE, u.reason, ours`reason not recognized`);
+}
 
 export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp"): string {
   const lines: Ours[] = [
@@ -306,7 +318,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
   if (r.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
     for (const u of r.unavailable) {
-      const why = ours`- Hotel ${token("id", u.hotelId)}: ${label(UNAVAILABLE, u.reason, ours`reason not recognized`)}`;
+      const why = ours`- Hotel ${token("id", u.hotelId)}: ${unavailableReason(u)}`;
       const roomTypes = roomTypesOf(u);
       const omitted = u.omitted && joined([omittedText(u.omitted), limitText(u.omitted, r.limitPerHotel, roomTypes !== null, surface)], "; ");
       lines.push(omitted ? ours`${why} (${omitted})` : why, ...roomTypeLines(roomTypes, surface, u.hotelId));

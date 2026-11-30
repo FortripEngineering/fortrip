@@ -4,7 +4,7 @@ total = the whole stay and every room, the amount charged; the average per room-
 No hotel has offers for this stay.
 
 Unavailable:
-- Hotel htl_BundRiverside0000000: no offer matches the filters (3 of other room types than the ones named)
+- Hotel htl_BundRiverside0000000: no offer of the room types named (3 offers of other room types than the ones named)
 Room types with an offer for this stay at hotel htl_BundRiverside0000000: all of them under the request's filters, shown or not. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to 10.
 - Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 total · 2 offers
 - Room type rmt_BundRiverTwin0000000 · "江景双床房", beds: "2 张单人床", 30–38 m², max 3 guests, window in some rooms · from USD 410.00 total · 1 offer

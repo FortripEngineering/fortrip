@@ -132,10 +132,20 @@ describe("the largest offers result of a call for one hotel", () => {
     const one = (JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")) as {
       data: HotelOffersResult;
     }).data;
-    // The longest room type line the renderer writes, repeated: the room of the longest offer.
+    // The budget is checked for a hotel with 80 room types whose names average 50 characters, above the
+    // highest per-hotel average measured (46) on about 2,400 live room types; single names reached 128
+    // and the largest hotel had 62 room types. Nothing enforces these: a catalogue that outgrows them
+    // needs this test revisited.
     const roomType = {
+      name: { text: "N".repeat(50), locale: "en" },
+      beds: { text: "B".repeat(28), locale: "en" },
+      areaSqm: { min: 100, max: 120 },
+      maxOccupancy: 10,
+      window: "partial",
+    } as typeof longest.roomType;
+    const listed = {
       roomTypeId: id("rmt", 0),
-      roomType: longest.roomType,
+      roomType,
       fromTotal: longest.total,
       offerCount: LIMITS.offersPerHotelMax,
     };
@@ -145,8 +155,8 @@ describe("the largest offers result of a call for one hotel", () => {
       hotels: [
         {
           ...one.hotels[0]!,
-          offers: Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...longest, offerId: id("off", o), roomTypeId: id("rmt", o) })),
-          roomTypes: Array.from({ length: 80 }, (_, r) => ({ ...roomType, roomTypeId: id("rmt", r) })),
+          offers: Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...longest, roomType, offerId: id("off", o), roomTypeId: id("rmt", o) })),
+          roomTypes: Array.from({ length: 80 }, (_, r) => ({ ...listed, roomTypeId: id("rmt", r) })),
           omitted: omittedEvery,
         },
       ],
