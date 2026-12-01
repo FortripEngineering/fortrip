@@ -203,8 +203,13 @@ export const orderCancel = openObject({
 
 export type OrderCancel = z.infer<typeof orderCancel>;
 
-/** `FT-` and six characters with no 0, 1, I or O. */
-export const orderReference = z.string().regex(/^FT-[2-9A-HJ-NP-Z]{6}$/);
+/** The order's Fortrip reference, for support. Opaque: its format may
+ *  change, and orders keep the reference they were made with. */
+export const orderReference = z
+  .string()
+  .describe(
+    "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it.",
+  );
 
 /** A room of the order: its party, the guests named for it, and the room
  *  type and meals booked for it. */

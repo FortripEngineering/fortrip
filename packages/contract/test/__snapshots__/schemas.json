@@ -5843,7 +5843,7 @@
       },
       "reference": {
         "type": "string",
-        "pattern": "^FT-[2-9A-HJ-NP-Z]{6}$"
+        "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
       },
       "status": {
         "anyOf": [
@@ -7122,7 +7122,7 @@
             },
             "reference": {
               "type": "string",
-              "pattern": "^FT-[2-9A-HJ-NP-Z]{6}$"
+              "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
             },
             "status": {
               "anyOf": [

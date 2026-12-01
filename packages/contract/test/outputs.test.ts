@@ -818,15 +818,6 @@ describe("shape rules", () => {
     assert.equal(order.safeParse({ ...orderFixture, items: [] }).success, false);
   });
 
-  it("an order reference is FT- and six unambiguous characters", () => {
-    for (const reference of ["FT-7KQ2MX", "FT-ABCDEF", "FT-234567"]) {
-      assert.ok(order.safeParse({ ...orderFixture, reference }).success, reference);
-    }
-    for (const reference of ["FT-7KQ2M", "FT-7KQ2MXX", "FT-7KQ2M0", "FT-7KQ2MI", "FT-7KQ2MO", "FT-7KQ2M1", "ft-7KQ2MX", "FT-7kq2mx"]) {
-      assert.equal(order.safeParse({ ...orderFixture, reference }).success, false, reference);
-    }
-  });
-
   it("an offer change list is never empty", () => {
     assert.equal(
       errorEnvelope.safeParse(envelope("offer_changed", { changes: [], offer: offerFixture })).success,
