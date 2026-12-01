@@ -3,11 +3,14 @@ import { z } from "zod";
 import {
   cancelOrderInput,
   createOrderInput,
+  createPriceWatchInput,
+  deletePriceWatchInput,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  listPriceWatchesInput,
   payOrderInput,
   requestPriceMatchInput,
   searchHotelsInput,
@@ -17,6 +20,7 @@ import { hotel } from "./outputs/hotel.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
 import { priceMatch } from "./outputs/price-match.ts";
+import { priceWatch, priceWatchList } from "./outputs/price-watch.ts";
 import { searchResult } from "./outputs/search.ts";
 
 /*
@@ -40,7 +44,10 @@ export type ToolName =
   | "get_order"
   | "list_orders"
   | "cancel_order"
-  | "pay_order";
+  | "pay_order"
+  | "create_price_watch"
+  | "list_price_watches"
+  | "delete_price_watch";
 
 export interface ToolSpec {
   name: ToolName;
@@ -324,6 +331,46 @@ const SPECS: readonly WrittenSpec[] = [
     },
     input: payOrderInput,
     output: order,
+  },
+  {
+    name: "create_price_watch",
+    title: "Watch a stay's price",
+    description: `Use this when the user asks to be told when the price of a stay at one hotel drops. Give the hotelId, the stay as for get_hotel_offers, roomTypeIds and filters if the user wants only some offers, and the guests of each room and the contact as create_order takes them: an order paid from the drop email is for them. Before calling, tell the user what will be watched, that Fortrip emails their account's verified address and who the order would be for, and wait for a clear yes. The lowest total now is the price to beat. Fortrip prices the stay again about every ${LIMITS.priceWatchEveryHours} hours until check-in; when the lowest total falls below it and the hotel confirms the room, it emails the new price, until when to order it, and a button to pay at it. Each email lowers the price to beat; at most ${LIMITS.priceWatchAlerts} per watch. Nothing is charged unless the user pays. At most ${LIMITS.priceWatchesActive} active watches per account. Each call makes a new watch.`,
+    // A write that destroys nothing: it stores a watch, and orders, pays for
+    // and cancels nothing. Not idempotent: each call makes a watch.
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+      destructiveHint: false,
+    },
+    input: createPriceWatchInput,
+    output: priceWatch,
+  },
+  {
+    name: "list_price_watches",
+    title: "List price watches",
+    description:
+      "Use this when the user asks which stays Fortrip is watching for a price drop, or about a watch whose watchId you do not have. It returns the user's price watches, newest first: active ones and those ended recently, each with its stay, the price to beat, the last price found and when, and the drop emails sent. A next page is the cursor the answer gives.",
+    annotations: READ_OWN,
+    input: listPriceWatchesInput,
+    output: priceWatchList,
+  },
+  {
+    name: "delete_price_watch",
+    title: "Stop a price watch",
+    description:
+      "Use this when the user asks to stop watching a stay's price. Give the watchId. It ends the watch: no more drop emails, and the guests and contact stored for it are deleted. An order the user already made from a drop email is not touched. The same call again answers the ended watch.",
+    // Destructive: it deletes what the watch stored. Idempotent: an ended
+    // watch is answered as it is.
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: true,
+    },
+    input: deletePriceWatchInput,
+    output: priceWatch,
   },
 ];
 

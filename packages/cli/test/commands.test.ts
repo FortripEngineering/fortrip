@@ -79,6 +79,7 @@ const ROOM_TYPE_2 = `rmt_${"d4".repeat(10)}`;
 const OFFER = `off_${"c3".repeat(10)}`;
 const ORDER = `ord_${"d4".repeat(10)}`;
 const CLAIM = `clm_${"e5".repeat(10)}`;
+const WATCH = `pw_${"f6".repeat(10)}`;
 const PLACE = "plc_1850147";
 
 const CONTACT = [
@@ -94,7 +95,7 @@ const CONTACT = [
 const CASES: {
   name: string;
   argv: string[];
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "DELETE";
   path: string;
   body?: Record<string, unknown>;
   /** The input fields the path carries, which the body leaves out. */
@@ -339,6 +340,38 @@ const CASES: {
     path: `/v1/price-matches/${CLAIM}`,
   },
   {
+    name: "hotels watch",
+    argv: [
+      "--hotel", HOTEL, "--check-in", "2027-03-10", "--check-out", "2027-03-12", "--room", "2",
+      "--require-breakfast", "--require-free-cancellation", "--room-type", ROOM_TYPE,
+      "--guest", "1:Ada:Lovelace", "--name", "Ada Lovelace", "--email", "ada@example.com",
+      "--phone", "+14155550132", "--locale", "zh",
+    ],
+    method: "POST",
+    path: "/v1/price-watches",
+    body: {
+      hotelId: HOTEL,
+      stay: { checkIn: "2027-03-10", checkOut: "2027-03-12", rooms: [{ adults: 2, childrenAges: [] }] },
+      filters: { requireBreakfast: true, requireFreeCancellation: true },
+      roomTypeIds: [ROOM_TYPE],
+      rooms: [{ guests: [{ firstName: "Ada", lastName: "Lovelace" }] }],
+      contact: { name: "Ada Lovelace", email: "ada@example.com", phone: "+14155550132" },
+      locale: "zh",
+    },
+  },
+  {
+    name: "hotels watches",
+    argv: ["--cursor", "abc", "--locale", "en"],
+    method: "GET",
+    path: "/v1/price-watches?cursor=abc&locale=en",
+  },
+  {
+    name: "hotels unwatch",
+    argv: [WATCH, "--locale", "zh"],
+    method: "DELETE",
+    path: `/v1/price-watches/${WATCH}?locale=zh`,
+  },
+  {
     name: "orders pay",
     argv: [ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"],
     method: "POST",
@@ -371,6 +404,9 @@ describe("every command builds the request the contract accepts", () => {
       "hotels offers",
       "hotels price-match",
       "hotels price-match-status",
+      "hotels watch",
+      "hotels watches",
+      "hotels unwatch",
       "orders create",
       "orders get",
       "orders list",

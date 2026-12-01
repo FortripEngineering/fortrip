@@ -93,6 +93,9 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   stay_in_past: "the check-in date has passed.",
   offer_unavailable: "the offer can no longer be ordered, and nothing was ordered.",
   currency_unavailable: "prices in this currency aren't available.",
+  watch_limit_reached: "this account already has as many active price watches as it can, and no watch was made.",
+  email_required: "this account has no verified email for the drop emails, and no watch was made.",
+  no_offers: "the hotel has nothing to offer for this stay now, so there is no price to watch, and no watch was made.",
   rate_limited: "too many calls of this kind in a short time.",
   ordering_paused: "ordering is paused on Fortrip's side.",
   service_unavailable: "Fortrip couldn't answer this time.",
@@ -109,6 +112,9 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
   },
   get_price_match: {
     not_found: "no such price match for this user.",
+  },
+  delete_price_watch: {
+    not_found: "no such price watch for this user.",
   },
 };
 
@@ -128,6 +134,7 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
   orders_cancel: "cancellations",
   orders_pay: "payments",
   price_match: "price-match requests and reads",
+  price_watch: "price-watch calls",
 };
 
 type DetailSchemas = typeof ERROR_DETAILS;
@@ -389,6 +396,23 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         ours`Prices in ${token("currency", e.details.currency)} aren't available yet. Tell the user, and ask whether to see USD prices.`,
       ];
+    case "watch_limit_reached": {
+      const list = surface === "cli" ? ours`\`fortrip hotels watches\`` : ours`list_price_watches`;
+      const stop = surface === "cli" ? ours`\`fortrip hotels unwatch\`` : ours`delete_price_watch`;
+      return [
+        ours`At most ${plural(e.details.limit, "active price watch", "active price watches")} per account: show the user theirs with ${list}, and stop one with ${stop} only if they ask, before watching another.`,
+      ];
+    }
+    case "email_required":
+      return [
+        ours`Tell the user: the drop emails go to the account's verified email. They add and verify an email in their Fortrip account settings, then ask again.`,
+      ];
+    case "no_offers": {
+      const offers = surface === "cli" ? ours`\`fortrip hotels offers\`` : ours`get_hotel_offers`;
+      return [
+        ours`Hotel ${token("id", e.details.hotelId)}: no offer passes this stay's filters and room types now. Tell the user; ${offers} for other dates, rooms or hotels finds what can be booked.`,
+      ];
+    }
     case "rate_limited":
       return [
         ours`The limit reached counts ${label(RATE_LIMIT_WORDS, e.details.rateLimit, ours`calls of a kind not recognized`)}: wait, then retry once.`,

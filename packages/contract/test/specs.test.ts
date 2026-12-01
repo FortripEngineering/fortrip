@@ -241,6 +241,9 @@ const TOOL_NAMES = [
   "list_orders",
   "cancel_order",
   "pay_order",
+  "create_price_watch",
+  "list_price_watches",
+  "delete_price_watch",
 ] as const;
 
 describe("TOOLS", () => {
@@ -256,7 +259,7 @@ describe("TOOLS", () => {
     }
   });
 
-  it("lists the ten tools in call order", () => {
+  it("lists the thirteen tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),
       [...TOOL_NAMES],
@@ -278,6 +281,9 @@ describe("TOOLS", () => {
         list_orders: "List orders",
         cancel_order: "Cancel order",
         pay_order: "Pay order",
+        create_price_watch: "Watch a stay's price",
+        list_price_watches: "List price watches",
+        delete_price_watch: "Stop a price watch",
       },
     );
   });
@@ -369,10 +375,12 @@ describe("TOOLS", () => {
   // Claude's connector review asks destructiveHint: true "for tools that
   // modify or delete data": every tool that writes an order is destructive,
   // so the client confirms each call that creates, pays for or cancels one.
-  // request_price_match writes too, a check of a price, and destroys nothing.
-  it("states its title and all four hints on every tool; the order writes and request_price_match write, and every order write is destructive", () => {
+  // request_price_match writes too, a check of a price, and destroys nothing;
+  // so does create_price_watch. delete_price_watch deletes what a watch stored.
+  it("states its title and all four hints on every tool; the order writes, request_price_match and the price-watch writes write, and every order write and delete_price_watch is destructive", () => {
     const orderWrites = ["create_order", "cancel_order", "pay_order"];
-    const writes = [...orderWrites, "request_price_match"];
+    const destructive = [...orderWrites, "delete_price_watch"];
+    const writes = [...destructive, "request_price_match", "create_price_watch"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
@@ -383,10 +391,15 @@ describe("TOOLS", () => {
       // the tool's own.
       assert.equal(spec.annotations.title, spec.title, spec.name);
       assert.equal(spec.annotations.readOnlyHint, !writes.includes(spec.name), spec.name);
-      assert.equal(spec.annotations.destructiveHint, orderWrites.includes(spec.name), spec.name);
+      assert.equal(spec.annotations.destructiveHint, destructive.includes(spec.name), spec.name);
       // The same call again answers the same order: none repeats its effect.
-      // But request_price_match: a repeat can start another check.
-      assert.equal(spec.annotations.idempotentHint, spec.name !== "request_price_match", spec.name);
+      // But request_price_match: a repeat can start another check; and
+      // create_price_watch: each call makes a watch.
+      assert.equal(
+        spec.annotations.idempotentHint,
+        spec.name !== "request_price_match" && spec.name !== "create_price_watch",
+        spec.name,
+      );
     }
     assert.deepEqual(
       Object.fromEntries(
@@ -403,6 +416,9 @@ describe("TOOLS", () => {
         list_orders: false,
         cancel_order: true,
         pay_order: true,
+        create_price_watch: true,
+        list_price_watches: false,
+        delete_price_watch: false,
       },
     );
   });
@@ -713,6 +729,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
       "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
+      "hotels watch": { guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
     });
     for (const spec of COMMANDS) {
       for (const flag of spec.flags) {
@@ -775,13 +792,16 @@ describe("COMMAND_GROUPS", () => {
 });
 
 describe("COMMANDS", () => {
-  it("lists the fourteen commands, as typed, each with the tool it mirrors", () => {
+  it("lists the seventeen commands, as typed, each with the tool it mirrors", () => {
     const tools: Record<string, ToolName | null> = {
       "hotels search": "search_hotels",
       "hotels get": "get_hotel",
       "hotels offers": "get_hotel_offers",
       "hotels price-match": "request_price_match",
       "hotels price-match-status": "get_price_match",
+      "hotels watch": "create_price_watch",
+      "hotels watches": "list_price_watches",
+      "hotels unwatch": "delete_price_watch",
       "orders create": "create_order",
       "orders get": "get_order",
       "orders list": "list_orders",
@@ -871,6 +891,22 @@ describe("COMMANDS", () => {
       locale: "locale",
     });
     assert.deepEqual(fields("hotels price-match-status"), {});
+    assert.deepEqual(fields("hotels watch"), {
+      hotel: "hotelId",
+      "check-in": "stay.checkIn",
+      "check-out": "stay.checkOut",
+      room: "stay.rooms",
+      "require-breakfast": "filters.requireBreakfast",
+      "require-free-cancellation": "filters.requireFreeCancellation",
+      "room-type": "roomTypeIds",
+      guest: "rooms.guests",
+      name: "contact.name",
+      email: "contact.email",
+      phone: "contact.phone",
+      locale: "locale",
+    });
+    assert.deepEqual(fields("hotels watches"), { cursor: "cursor", locale: "locale" });
+    assert.deepEqual(fields("hotels unwatch"), { locale: "locale" });
     assert.deepEqual(fields("orders create"), {
       offer: "items.offerId",
       guest: "items.hotel.rooms.guests",
@@ -907,6 +943,9 @@ describe("COMMANDS", () => {
       "hotels offers": [],
       "hotels price-match": ["<offerId> offerId"],
       "hotels price-match-status": ["<claimId> claimId"],
+      "hotels watch": [],
+      "hotels watches": [],
+      "hotels unwatch": ["<watchId> watchId"],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
       "orders list": [],
@@ -934,6 +973,9 @@ describe("COMMANDS", () => {
       "hotels offers hotel",
       "hotels offers room",
       "hotels offers room-type",
+      "hotels watch room",
+      "hotels watch room-type",
+      "hotels watch guest",
       "orders create guest",
     ]);
   });
@@ -1019,6 +1061,8 @@ describe("COMMANDS", () => {
       "orders pay total",
       "orders cancel max-penalty",
       "hotels offers room",
+      "hotels watch room",
+      "hotels watch guest",
       "orders create guest",
     ]);
     for (const spec of COMMANDS) {
@@ -1105,6 +1149,9 @@ describe("COMMANDS", () => {
       "hotels offers --locale",
       "hotels offers --currency",
       "hotels price-match --locale",
+      "hotels watch --locale",
+      "hotels watches --locale",
+      "hotels unwatch --locale",
       "orders get --locale",
       "orders list --locale",
     ]);
@@ -1208,6 +1255,9 @@ describe("CLI-only options", () => {
       "hotels offers": ["body"],
       "hotels price-match": [],
       "hotels price-match-status": [],
+      "hotels watch": ["body"],
+      "hotels watches": [],
+      "hotels unwatch": [],
       "orders create": ["body"],
       "orders get": [],
       "orders list": [],

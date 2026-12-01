@@ -10,6 +10,7 @@ import type { Hotel } from "../src/outputs/hotel.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
+import type { PriceWatch, PriceWatchList } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
 import { renderHotel } from "../src/render/hotel.ts";
@@ -17,6 +18,7 @@ import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
+import { renderPriceWatch, renderPriceWatchList } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
 import { PRESENTATION_HINT, type RenderSurface, type ToolName } from "../src/tools.ts";
@@ -1225,6 +1227,22 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^State /,
   ];
 
+  /** How a line of a price watch, or of a list of them, begins. */
+  const PRICE_WATCH_OWN = [
+    /^$/,
+    NOT_IN_SHAPE,
+    /^Price watch(?: |es, newest first: )/,
+    /^No price watches on this page\.$/,
+    /^Stay: /,
+    /^Watching: /,
+    /^Price to beat: /,
+    /^Drop emails: /,
+    /^Fortrip prices this stay again about every /,
+    /^Ended: /,
+    /^Last page\.$/,
+    /^Next page: /,
+  ];
+
   /** The presentation paragraph begins as a hostile line does: it is ours
    *  only whole. */
   const PRESENTATION_WHOLE = [new RegExp(`^${PRESENTATION_HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`)];
@@ -1359,6 +1377,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Check-in \d{4}-\d{2}-\d{2} is already past/,
     // currency_unavailable
     /^Prices in /,
+    // watch_limit_reached, email_required, no_offers
+    /^At most [\d,]+ active price watch(?:es)? per account: /,
+    /^Tell the user: the drop emails go to the account's verified email\. /,
+    /^Hotel [A-Za-z0-9_-]+: no offer passes this stay's filters and room types now\. /,
     // rate_limited
     /^The limit reached counts /,
     // service_unavailable, supplier_unavailable
@@ -1422,10 +1444,14 @@ describe("every string of a result, replaced by a hostile one", () => {
     list_orders: (data, surface) => renderOrderList(data as OrderList, surface),
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
+    create_price_watch: (data, surface) => renderPriceWatch(data as PriceWatch, surface),
+    delete_price_watch: (data, surface) => renderPriceWatch(data as PriceWatch, surface),
+    list_price_watches: (data, surface) => renderPriceWatchList(data as PriceWatchList, surface),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
   const PRICE_MATCH_TOOLS = new Set<ToolName>(["request_price_match", "get_price_match"]);
+  const PRICE_WATCH_TOOLS = new Set<ToolName>(["create_price_watch", "list_price_watches", "delete_price_watch"]);
   const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
 
   /** Renders through the parse step; a result the schema refuses is checked
@@ -1435,7 +1461,9 @@ describe("every string of a result, replaced by a hostile one", () => {
       ? [ORDER_OWN, ORDER_LOOKALIKES]
       : PRICE_MATCH_TOOLS.has(tool)
         ? [PRICE_MATCH_OWN, []]
-        : [OWN, PRESENTATION_WHOLE];
+        : PRICE_WATCH_TOOLS.has(tool)
+          ? [PRICE_WATCH_OWN, []]
+          : [OWN, PRESENTATION_WHOLE];
     const text = renderToolResult(tool, data, surface);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
     assertOurs(text, where, own, lookalikes);
@@ -1546,6 +1574,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("stay_unsupported", { reason: "mixed_occupancy" }),
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
     sample("currency_unavailable", { currency: "CNY" }),
+    sample("watch_limit_reached", { limit: 10 }),
+    sample("no_offers", { hotelId: "htl_BundRiver00000000000" }),
+    sample("email_required"),
     sample("rate_limited", { rateLimit: "search" }),
     sample("supplier_unavailable", { outcome: "unknown" }),
     // No details: what to do is said from the code alone.

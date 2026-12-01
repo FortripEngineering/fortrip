@@ -20,6 +20,7 @@ import { PRESENTATION_HINT, TOOLS } from "../src/tools.ts";
 /** Tools the guide's fragments do not name yet: price match is taught by
  *  its tools' own descriptions and result text until the guide gets a line. */
 const PRICE_MATCH_TOOLS = new Set<string>(["request_price_match", "get_price_match"]);
+const PRICE_WATCH_TOOLS = new Set<string>(["create_price_watch", "list_price_watches", "delete_price_watch"]);
 
 const SURFACES: readonly GuideSurface[] = ["mcp", "claude-skill", "cli"];
 const TOPICS: readonly GuideTopic[] = ["main", "planning"];
@@ -397,10 +398,12 @@ describe("the MCP instructions", () => {
   });
 
   it("name every tool as the server does", () => {
-    assert.equal(TOOLS.length, 10);
+    assert.equal(TOOLS.length, 13);
     for (const { name } of TOOLS) {
-      // The guide does not teach price match yet; its tools carry their own words.
-      if (PRICE_MATCH_TOOLS.has(name)) continue;
+      // The guide does not teach price match yet; its tools carry their own
+      // words. So do the price-watch tools on MCP, where the instructions
+      // have no room for them.
+      if (PRICE_MATCH_TOOLS.has(name) || PRICE_WATCH_TOOLS.has(name)) continue;
       assert.match(text, new RegExp(`\`${name}\``), name);
     }
     assert.doesNotMatch(text, /fortrip:|fortrip hotels|fortrip orders|--room/);

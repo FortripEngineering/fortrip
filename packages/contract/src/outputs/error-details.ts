@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { offerId, orderId, placeId } from "../conventions/ids.ts";
+import { hotelId, offerId, orderId, placeId } from "../conventions/ids.ts";
 import {
   openEnum,
   openObject,
@@ -128,6 +128,11 @@ export const ERROR_DETAILS = {
     reason: openEnum(["sold_out", "refused"]),
   }),
   currency_unavailable: openObject({ currency: z.string() }),
+  watch_limit_reached: openObject({
+    limit: count.describe("Price watches an account can have active at once."),
+  }),
+  email_required: null,
+  no_offers: openObject({ hotelId: hotelId.describe("The hotel with nothing to offer for the stay.") }),
   rate_limited: openObject({
     rateLimit: openEnum([
       "search",
@@ -138,6 +143,7 @@ export const ERROR_DETAILS = {
       "orders_cancel",
       "orders_pay",
       "price_match",
+      "price_watch",
     ]).describe("Which rate limit was hit, by the kind of call it counts."),
   }),
   ordering_paused: null,

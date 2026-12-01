@@ -4,7 +4,7 @@ import type { ToolName } from "./tools.ts";
 export type HttpToolName = ToolName;
 
 export interface HttpRoute {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "DELETE";
   /** An OpenAPI path template, e.g. `/v1/orders/{orderId}/pay`. */
   path: string;
   /** Input fields that fill the template's `{braces}`. */
@@ -37,6 +37,9 @@ export const HTTP_ROUTES: Record<HttpToolName, HttpRoute> = {
   list_orders: route("GET", "/v1/orders", ["cursor", "limit", "locale"]),
   cancel_order: route("POST", "/v1/orders/{orderId}/cancel"),
   pay_order: route("POST", "/v1/orders/{orderId}/pay"),
+  create_price_watch: route("POST", "/v1/price-watches"),
+  list_price_watches: route("GET", "/v1/price-watches", ["cursor", "locale"]),
+  delete_price_watch: route("DELETE", "/v1/price-watches/{watchId}", ["locale"]),
 };
 
 /** The two endpoints that are not tools: who the caller is, and how to sign in. */

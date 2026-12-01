@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { CARD_NUMBER_MESSAGE, containsCardNumber } from "./card-number.ts";
 import { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
-import { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
+import { claimId, hotelId, offerId, orderId, placeId, roomTypeId, watchId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -411,6 +411,25 @@ export function offersPerHotel(
   return Math.min(limitPerHotel ?? LIMITS.offersPerHotelDefault, share);
 }
 
+/** The filters an offer must pass: the same for offers and a price watch. */
+const offerFilters = strictInput({
+  requireBreakfast: flag("requireBreakfast")
+    .optional()
+    .describe("Keep only offers that include breakfast."),
+  requireFreeCancellation: flag("requireFreeCancellation")
+    .optional()
+    .describe("Keep only offers that can still be cancelled free of charge."),
+});
+
+/** Room types of one hotel, by their ids. */
+const roomTypeIds = z
+  .array(roomTypeId, { error: roomTypeIdsError })
+  .min(1, { error: roomTypeIdsError })
+  .max(LIMITS.offersRoomTypes, { error: roomTypeIdsError })
+  .refine((ids) => new Set(ids).size === ids.length, {
+    error: roomTypeIdsError,
+  });
+
 /** `POST /v1/hotels/offers` and the MCP `get_hotel_offers` arguments. */
 export const hotelOffersInput = strictInput({
   hotelIds: z
@@ -424,23 +443,8 @@ export const hotelOffersInput = strictInput({
   stay: stay.describe(
     "Dates and party. One party per call: every room must be the same.",
   ),
-  filters: strictInput({
-    requireBreakfast: flag("requireBreakfast")
-      .optional()
-      .describe("Keep only offers that include breakfast."),
-    requireFreeCancellation: flag("requireFreeCancellation")
-      .optional()
-      .describe("Keep only offers that can still be cancelled free of charge."),
-  })
-    .optional()
-    .describe("Filters every offer must pass."),
-  roomTypeIds: z
-    .array(roomTypeId, { error: roomTypeIdsError })
-    .min(1, { error: roomTypeIdsError })
-    .max(LIMITS.offersRoomTypes, { error: roomTypeIdsError })
-    .refine((ids) => new Set(ids).size === ids.length, {
-      error: roomTypeIdsError,
-    })
+  filters: offerFilters.optional().describe("Filters every offer must pass."),
+  roomTypeIds: roomTypeIds
     .optional()
     .describe(
       `The room types to return offers for, by their ids from a recent answer for this hotel (roomTypeId); hotelIds must then be one hotel. 1 to ${LIMITS.offersRoomTypes}, no repeats.`,
@@ -523,6 +527,57 @@ const guestsError =
   "guests must list at least one guest per room, and rooms one entry per room of the offer, not one per adult";
 const maxGuestsPerRoom = LIMITS.adultsPerRoom + LIMITS.childrenPerRoom;
 
+/** Each room with its guests, one entry per room: the same in an order and
+ *  a price watch. */
+const roomsWithGuests = z
+  .array(
+    strictInput({
+      guests: z
+        .array(
+          strictInput({
+            firstName: guestName("firstName").describe(
+              "Guest's first name, in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
+            ),
+            lastName: guestName("lastName").describe(
+              "Guest's last name, in Latin letters as on the passport.",
+            ),
+          }),
+          { error: guestsError },
+        )
+        .min(1, { error: guestsError })
+        .max(maxGuestsPerRoom, {
+          error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
+        })
+        .describe(
+          "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
+        ),
+    }),
+    { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },
+  )
+  .min(1, { error: `rooms must list 1 to ${LIMITS.rooms} rooms` })
+  .max(LIMITS.rooms, {
+    error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
+  });
+
+/** The contact of an order: the same in an order and a price watch. */
+const contact = strictInput({
+  name: contactName.describe(
+    `Contact person's full name, in any script, at most ${LIMITS.contactName} characters.`,
+  ),
+  email: z
+    .string({ error: emailError })
+    .trim()
+    .pipe(z.email({ error: emailError }))
+    .describe("Contact email; the confirmation is sent here."),
+  // Only cards of 16+ digits: a phone number has at most 15 (E.164).
+  phone: cardFreeText(
+    "phone",
+    LIMITS.contactPhoneMin,
+    LIMITS.contactPhoneMax,
+    16,
+  ).describe("Contact phone number, with country code."),
+});
+
 /** `POST /v1/orders` and the MCP `create_order` arguments. `items` comes
  *  first: it is the first property a model reads, and the offer goes inside
  *  its item (a model that also sent a top-level `offerId` was refused). */
@@ -534,38 +589,9 @@ export const createOrderInput = strictInput({
           "The offer to order: an offerId from an offers response. It goes here, inside the item, and nowhere else in the request.",
         ),
         hotel: strictInput({
-          rooms: z
-            .array(
-              strictInput({
-                guests: z
-                  .array(
-                    strictInput({
-                      firstName: guestName("firstName").describe(
-                        "Guest's first name, in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
-                      ),
-                      lastName: guestName("lastName").describe(
-                        "Guest's last name, in Latin letters as on the passport.",
-                      ),
-                    }),
-                    { error: guestsError },
-                  )
-                  .min(1, { error: guestsError })
-                  .max(maxGuestsPerRoom, {
-                    error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
-                  })
-                  .describe(
-                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
-                  ),
-              }),
-              { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },
-            )
-            .min(1, { error: `rooms must list 1 to ${LIMITS.rooms} rooms` })
-            .max(LIMITS.rooms, {
-              error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
-            })
-            .describe(
-              "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.",
-            ),
+          rooms: roomsWithGuests.describe(
+            "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.",
+          ),
           specialRequests: cardFreeText(
             "specialRequests",
             0,
@@ -582,23 +608,7 @@ export const createOrderInput = strictInput({
     .describe(
       "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know. The offerId goes inside the item, not beside items.",
     ),
-  contact: strictInput({
-    name: contactName.describe(
-      `Contact person's full name, in any script, at most ${LIMITS.contactName} characters.`,
-    ),
-    email: z
-      .string({ error: emailError })
-      .trim()
-      .pipe(z.email({ error: emailError }))
-      .describe("Contact email; the confirmation is sent here."),
-    // Only cards of 16+ digits: a phone number has at most 15 (E.164).
-    phone: cardFreeText(
-      "phone",
-      LIMITS.contactPhoneMin,
-      LIMITS.contactPhoneMax,
-      16,
-    ).describe("Contact phone number, with country code."),
-  }).describe("Who the hotel and the confirmation reach."),
+  contact: contact.describe("Who the hotel and the confirmation reach."),
 });
 
 export type CreateOrderInput = z.input<typeof createOrderInput>;
@@ -765,3 +775,59 @@ export const getPriceMatchInput = strictInput({
 });
 
 export type GetPriceMatchInput = z.input<typeof getPriceMatchInput>;
+
+// ---------------------------------------------------------------------------
+// Price watch
+
+/** `POST /v1/price-watches` and the MCP `create_price_watch` arguments: the
+ *  stay to watch, as an offers call takes it for one hotel, and the guests
+ *  and the contact the order is made with when the user pays from the
+ *  drop email. */
+export const createPriceWatchInput = strictInput({
+  hotelId: hotelId.describe("The hotel to watch, by hotelId from a search or offers answer."),
+  stay: stay.describe(
+    `Dates and party, as for get_hotel_offers: every room the same. Check-in at most ${LIMITS.priceWatchDaysAhead} days from today.`,
+  ),
+  filters: offerFilters.optional().describe("Filters every watched offer must pass."),
+  roomTypeIds: roomTypeIds
+    .optional()
+    .describe(
+      `The room types to watch, by their ids from a recent offers answer for this hotel (roomTypeId); left out, every room type. 1 to ${LIMITS.offersRoomTypes}, no repeats.`,
+    ),
+  rooms: roomsWithGuests.describe(
+    "The guests of each room of stay.rooms, in the same order: as many entries as stay.rooms, not one per adult. The order made from the drop email is for them.",
+  ),
+  contact: contact.describe(
+    "Who the hotel and the confirmation of the order made from the drop email reach.",
+  ),
+  locale: locale.optional().describe("Language of the drop email and of the response: en or zh."),
+}).superRefine((input, ctx) => {
+  if (input.rooms.length !== input.stay.rooms.length) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["rooms"],
+      message: `rooms must list the guests of each room of stay.rooms: ${input.stay.rooms.length} ${input.stay.rooms.length === 1 ? "entry" : "entries"}, in the same order`,
+    });
+  }
+});
+
+export type CreatePriceWatchInput = z.input<typeof createPriceWatchInput>;
+
+/** `GET /v1/price-watches` and the MCP `list_price_watches` arguments. */
+export const listPriceWatchesInput = strictInput({
+  cursor: cursor
+    .optional()
+    .describe("The cursor the previous page of price watches gave for the next one (`nextCursor`)."),
+  locale: locale.optional(),
+});
+
+export type ListPriceWatchesInput = z.input<typeof listPriceWatchesInput>;
+
+/** `DELETE /v1/price-watches/{watchId}` and the MCP `delete_price_watch`
+ *  arguments. */
+export const deletePriceWatchInput = strictInput({
+  watchId: watchId.describe("The price watch's watchId."),
+  locale: locale.optional(),
+});
+
+export type DeletePriceWatchInput = z.input<typeof deletePriceWatchInput>;
