@@ -227,7 +227,7 @@ Any code:
 
 The order is then cancelling, and cancelled once the hotel has cancelled and the refund is issued: check it with `fortrip orders get`, which then says what the cancellation kept and returned. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to: read the order again and ask the user again. `order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one.
 
-Close an unpaid order only once the user says they no longer want it: run `fortrip orders cancel` with `--close`. It then reads as not paid, and nothing is charged. `payment_in_progress` means a payment of it is under way: read it again shortly. Without `--max-penalty` or `--close`, `fortrip orders cancel` is refused with exit 2 and nothing is sent: `fortrip orders get` shows the order's Cancel line, with the command to run.
+Close an unpaid order only once the user says they no longer want it: run `fortrip orders cancel` with `--close`. It then reads as not paid, and nothing is charged. Without `--max-penalty` or `--close`, `fortrip orders cancel` is refused with exit 2 and nothing is sent: `fortrip orders get` shows the order's Cancel line, with the command to run.
 
 ## Changes and support
 

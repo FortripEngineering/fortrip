@@ -174,7 +174,7 @@ Any code:
 
 The order is then cancelling, and cancelled once the hotel has cancelled and the refund is issued: check it with `fortrip:get_order`, which then says what the cancellation kept and returned. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to: read the order again and ask the user again. `order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one.
 
-Close an unpaid order only once the user says they no longer want it: call `fortrip:cancel_order` with `close: true`. It then reads as not paid, and nothing is charged. `payment_in_progress` means a payment of it is under way: read it again shortly.
+Close an unpaid order only once the user says they no longer want it: call `fortrip:cancel_order` with `close: true`. It then reads as not paid, and nothing is charged.
 
 ## Changes and support
 

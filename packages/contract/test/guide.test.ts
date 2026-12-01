@@ -372,7 +372,8 @@ describe("consent before cancelling an order", () => {
       );
       // As the order's first line then says it: the status is in words there.
       assert.match(text, /It then reads as not paid, and nothing is charged\./);
-      assert.match(text, /`payment_in_progress` means a payment of it is under way: read it again shortly\./);
+      // A payment under way is a blocker of order_not_cancellable, not a code of its own.
+      assert.doesNotMatch(text, /payment_in_progress/);
     });
   }
 });

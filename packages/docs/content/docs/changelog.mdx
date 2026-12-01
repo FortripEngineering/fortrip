@@ -18,6 +18,7 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - A matched offer ordered after `matchedOffer.expiresAt` answers `offer_changed`, at Fortrip's own price.
 - `request_price_match` no longer answers `offer_expired`: a price match can be asked on an older offer too. An offer whose own price has changed since it was made answers `offer_unavailable` with `reason: "price_changed"`.
 - `order_in_progress` is gone. A second `create_order` call for the same offer, with the same details, answers the same order, even while the first is still running. While the booking is still being confirmed with the hotel, `cancel_order` answers `order_not_cancellable` with `cancel.blockedBy: "confirming"`.
+- `cancel_order` no longer answers `payment_in_progress`. While a payment of the order is under way, it answers `order_not_cancellable` with `cancel.blockedBy: "payment_in_progress"`: read the order again shortly. `payment_in_progress` is answered by `pay_order` alone.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 

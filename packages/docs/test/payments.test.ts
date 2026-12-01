@@ -56,6 +56,10 @@ describe("order and payment guide", () => {
     const text = pageText("/payments");
     assert.match(text, /Send exactly one of maximumPenalty and close\. Nothing is ever cancelled or closed by the other mode/);
     assert.match(text, /close on an order paid meanwhile, answers order_not_cancellable with the order's cancel as it is now/);
+    // A payment under way is one of order_not_cancellable's blockers: payment_in_progress is pay_order's.
+    assert.match(text, /While a payment of the order is under way, its cancel reads blockedBy: "payment_in_progress", and closing answers order_not_cancellable with it: read the order again shortly\./);
+    assert.doesNotMatch(pageHtml("/payments"), /href="\/errors#code-payment_in_progress"/);
+    assert.match(pageText("/zh/payments"), /关闭会返回 order_not_cancellable 并附上它/);
     assert.match(text, /Exactly one of action and blockedBy is set\./);
     assert.match(text, /A cancelled order's cancelled holds what the cancellation kept and returned: \{ at, penalty, refund \}/);
     // A failed order never reads failure: null (the contract refuses it).

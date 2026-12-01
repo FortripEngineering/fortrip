@@ -139,6 +139,6 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 未付款的订单不需要关闭：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，发送 `close: true`（`fortrip orders cancel <orderId> --close`）。
 
-- 如果订单有一笔付款正在进行，关闭会返回 [`payment_in_progress`](/errors#code-payment_in_progress)：稍后再读取订单。
+- 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，关闭会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
 
 如需修改订单，或进行上述方式无法完成的取消，请用户发邮件到 <Fact path="SUPPORT_EMAIL" />，并附上订单的 `reference`。

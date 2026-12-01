@@ -599,7 +599,9 @@ describe("TOOLS", () => {
     assert.match(description, /^Use this when the user asks to cancel a paid order or to close an unpaid one\. It cancels a paid order under its terms, or closes an unpaid one\./);
     assert.match(description, /close: true closes it: nothing is charged, and it can no longer be paid\./);
     assert.match(description, /answers order_not_cancellable, which says which mode applies now or what blocks both: nothing is cancelled or closed by the other mode\./);
-    assert.match(description, /While a payment is under way the answer is payment_in_progress\./);
+    // A payment under way blocks both modes: order_not_cancellable says so.
+    // payment_in_progress is pay_order's alone.
+    assert.doesNotMatch(description, /payment_in_progress/);
     assert.ok(description.length <= 1024, String(description.length));
     assert.equal(annotations.destructiveHint, true);
     assert.equal(annotations.idempotentHint, true);

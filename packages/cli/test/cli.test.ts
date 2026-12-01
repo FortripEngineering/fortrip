@@ -300,15 +300,17 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { close: true });
   });
 
-  it("orders cancel --close answered payment_in_progress prints that error and exits 1", async () => {
+  // A payment that starts between the read and the close: the service answers
+  // order_not_cancellable with the order's cancel, never payment_in_progress.
+  it("orders cancel --close on an order whose payment began after the read prints order_not_cancellable and exits 1", async () => {
     const { data } = await fixture("order-awaiting-payment");
     const envelope = {
       error: {
-        code: "payment_in_progress",
-        message: "A payment of this order is under way.",
-        retryable: true,
+        code: "order_not_cancellable",
+        message: "This order can be neither cancelled nor closed now.",
+        retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER },
+        details: { orderId: ORDER, cancel: { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null } },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);
@@ -316,8 +318,8 @@ describe("requests", () => {
     const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
     assert.equal(code, 1);
     assert.equal(stdout, "");
-    assert.ok(stderr.startsWith(renderError(envelope, undefined, "cli")), stderr);
-    assert.doesNotMatch(stderr, /\bclosed\b/i);
+    assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
+    assert.ok(stderr.includes("\nThis order can be neither cancelled nor closed now: a payment is under way; read the order again shortly.\n"), stderr);
     assert.equal(requests.length, 2);
   });
 

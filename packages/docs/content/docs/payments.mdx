@@ -139,6 +139,6 @@ The order is `cancelling` while the hotel cancels, and `cancelled` once it has. 
 
 An unpaid order needs no closing: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `close: true` (`fortrip orders cancel <orderId> --close`).
 
-- While a payment of the order is under way, closing answers [`payment_in_progress`](/errors#code-payment_in_progress): read the order again shortly.
+- While a payment of the order is under way, its `cancel` reads `blockedBy: "payment_in_progress"`, and closing answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with it: read the order again shortly.
 
 For a change, or a cancellation these can't make, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

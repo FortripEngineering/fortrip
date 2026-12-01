@@ -2943,6 +2943,23 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
+  // payment_in_progress is pay_order's alone: a close, or a cancel, while a
+  // payment is under way answers order_not_cancellable with that blocker, in
+  // words that fit either mode.
+  it("cancelling or closing an order while a payment is under way answers order_not_cancellable, with its blocker", () => {
+    const cancel = { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null };
+    const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", cancel } });
+    strictOutput(errorEnvelope).parse(paying);
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [
+        "Error order_not_cancellable (HTTP 409): the order can't be cancelled or closed the way that was asked, and nothing changed.",
+        "Not retryable.",
+        "This order can be neither cancelled nor closed now: a payment is under way; read the order again shortly.",
+        ...(surface === "cli" ? ["Request id: req_1"] : []),
+      ], surface);
+    }
+  });
+
   it("a matched price says until when, and what ordering it later costs", () => {
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const text = renderToolResult("get_price_match", data(name));
