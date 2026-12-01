@@ -291,7 +291,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it. A next page is the cursor the answer gives.",
+      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it. Expired and closed orders older than 7 days are left out; get_order still returns them. A next page is the cursor the answer gives.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,

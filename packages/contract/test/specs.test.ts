@@ -293,6 +293,14 @@ describe("TOOLS", () => {
     assert.doesNotMatch(create?.description ?? "", /tell the user/);
   });
 
+  // A list leaves out what get_order still returns: an agent that misses an old
+  // expired or closed order reads it by its orderId.
+  it("list_orders says it leaves out expired and closed orders older than 7 days, and get_order still returns them", () => {
+    const list = TOOLS.find((t) => t.name === "list_orders")?.description ?? "";
+    assert.match(list, / Expired and closed orders older than 7 days are left out; get_order still returns them\. /);
+    assert.ok(list.length <= 1024, String(list.length));
+  });
+
   it("pay_order describes paying by token: who can, for which order, what it takes and answers", () => {
     const pay = TOOLS.find((t) => t.name === "pay_order")?.description ?? "";
     assert.match(pay, /^Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user's Link wallet/);

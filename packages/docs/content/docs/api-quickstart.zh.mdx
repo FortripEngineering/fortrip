@@ -77,6 +77,8 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 列出订单 [#list]
 
+订单按从新到旧排列。超过 7 天的 `expired` 和 `closed` 订单不在列表中；[`get_order`](/reference/get_order) 仍会返回它们。
+
 <Example name="list-orders" />
 
 响应（节选）：

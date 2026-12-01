@@ -60,6 +60,11 @@ describe("order and payment guide", () => {
     assert.match(text, /While a payment of the order is under way, its cancel reads blockedBy: "payment_in_progress", and closing answers order_not_cancellable with it: read the order again shortly\./);
     assert.doesNotMatch(pageHtml("/payments"), /href="\/errors#code-payment_in_progress"/);
     assert.match(pageText("/zh/payments"), /关闭会返回 order_not_cancellable 并附上它/);
+    // Any unpaid order can be closed, one started on the Fortrip website too.
+    assert.match(text, /An unpaid order, wherever it was made\./);
+    assert.doesNotMatch(text, /made through the API/);
+    assert.match(pageText("/zh/payments"), /未付款的订单，无论在哪里创建。/);
+    assert.doesNotMatch(pageText("/zh/payments"), /通过 API 创建的未付款订单/);
     assert.match(text, /Exactly one of action and blockedBy is set\./);
     assert.match(text, /A cancelled order's cancelled holds what the cancellation kept and returned: \{ at, penalty, refund \}/);
     // A failed order never reads failure: null (the contract refuses it).

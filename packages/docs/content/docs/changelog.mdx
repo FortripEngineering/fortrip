@@ -27,6 +27,8 @@ Cancellation times are stated in UTC; the hotel's time zone is still given as da
 
 A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, when the hotel takes no cancellation of the rate, or `cancel.action: "cancel"` with the whole total as the penalty: the order's `cancel` says which. Earlier versions said it always reads `action: "cancel"`.
 
+`list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, the order's `cancel.blockedBy` says whether waiting helps: `confirming` and `payment_in_progress` pass, the others don't.
+
 ### Package
 
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.

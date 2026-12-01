@@ -831,6 +831,20 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
+  // What blocks both says whether waiting helps: the two blockers that pass are
+  // named by their words, as the order's Cancel line gives them.
+  it("the errors table says which of order_not_cancellable's blockers pass by waiting", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const get = surface === "cli" ? "fortrip orders get" : "fortrip:get_order";
+      assert.ok(
+        renderGuide(surface, "main").split("\n").includes(
+          `| \`order_not_cancellable\` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel or a payment of it is under way: read it again later with \`${get}\`. Anything else that blocks both doesn't pass by waiting |`,
+        ),
+        surface,
+      );
+    }
+  });
+
   it("not_found names the offer too, and says an old one may no longer be kept", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       const lines = renderGuide(surface, "main").split("\n");

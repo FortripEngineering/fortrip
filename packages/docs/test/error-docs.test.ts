@@ -77,6 +77,9 @@ test("the meanings say what the contract and its guide say", () => {
   const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
   assert.doesNotMatch(createAgain, /order_in_progress/);
   assert.match(createAgain, / A call with the same details made while the first is still running answers the same order too\.$/);
+  // Whether waiting helps after order_not_cancellable is its blocker's to say.
+  const cancelAgain = RETRY_DOCS.find((doc) => doc.tools.includes("cancel_order"))?.again ?? "";
+  assert.match(cancelAgain, / Its `cancel\.blockedBy` says whether waiting helps: `confirming` and `payment_in_progress` pass, so read the order again later; the other blockers don't\.$/);
   // A price-match request on an offer whose price moved: offer_changed, as for an order.
   assert.match(meaning("offer_changed"), /A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`\.$/);
   assert.doesNotMatch(meaning("offer_unavailable"), /price|price-match/);

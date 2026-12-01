@@ -280,6 +280,13 @@ describe("the API quickstart", () => {
     assert.ok(existsSync(new URL("../components/example.tsx", import.meta.url)));
   });
 
+  // A list leaves out old expired and closed orders; reading one by id still works.
+  it("says which orders a list leaves out, and that get_order still returns them, in both languages and on the operation's page", () => {
+    assert.match(pageText("/api-quickstart"), /Orders come newest first\. expired and closed orders older than 7 days are left out; get_order still returns them\./);
+    assert.match(pageText("/zh/api-quickstart"), /超过 7 天的 expired 和 closed 订单不在列表中； ?get_order 仍会返回它们。/);
+    assert.match(pageText("/reference/list_orders"), /Expired and closed orders older than 7 days are left out; get_order still returns them\./);
+  });
+
   it("renders each example's curl and links to /payments", () => {
     for (const example of EXAMPLES) {
       const url = `${PUBLIC_ORIGINS.api}${routePath(example.route, example.fromUrl ?? {})}`;

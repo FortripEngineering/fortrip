@@ -154,6 +154,7 @@ A tool error starts with "Error" and its code, then says what happened, whether 
 | `currency_unavailable` | Prices in that currency aren't available yet: tell the user, and ask whether to see USD prices |
 | `stay_in_past` | Check-in has passed in the hotel's time zone: ask for new dates |
 | `ordering_paused` | Ordering is paused on Fortrip's side: tell the user, and try again only after the wait the error gives |
+| `order_not_cancellable` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel or a payment of it is under way: read it again later with `fortrip:get_order`. Anything else that blocks both doesn't pass by waiting |
 
 Any code:
 

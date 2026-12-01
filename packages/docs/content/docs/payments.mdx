@@ -111,7 +111,7 @@ Orders can't be changed through the API. [Cancel order](/reference/cancel_order)
 
 | | Cancel | Close |
 | --- | --- | --- |
-| For | A paid order, under its cancellation terms. | An unpaid order made through the API. |
+| For | A paid order, under its cancellation terms. | An unpaid order, wherever it was made. |
 | Send | `maximumPenalty` | `close: true` |
 | CLI | `--max-penalty <amount>` | `--close` |
 | Effect | The hotel booking is cancelled. The penalty is kept and the rest refunded. | Nothing is charged. The order is `closed` and can no longer be paid. |
