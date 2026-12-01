@@ -53,7 +53,7 @@ const PROMOTION_CODE_WORDS: Record<string, string> = {
   below_min_spend: "The order is below this code's minimum spend.",
   used_up: "This code has been fully redeemed.",
   already_used: "This code has already been used.",
-  held: "This code is on another unpaid order of the user: if they no longer want that order, it can be closed with their yes; otherwise the code is free once that order's time to pay ends.",
+  held: "This code is on another unpaid order of this user: close that order, or try again once its time to pay has ended.",
 };
 
 const SUPPLIER_OUTCOME_WORDS: Record<string, string> = {

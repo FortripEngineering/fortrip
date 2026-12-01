@@ -1065,7 +1065,7 @@ describe("createOrderInput", () => {
     assert.deepEqual(json.required, ["items", "contact"]);
     assert.equal(
       json.properties?.promotionCode?.description,
-      "A promotion code the user gave; never guess or try one. It is taken off the total; if it can't be used, nothing is ordered and the error says why. Sending the same details again returns the same order, with the code it was made with, if any, whatever code is sent.",
+      "A promotion code the user gave. It is taken off the total; if it can't be used, nothing is ordered and the error says why.",
     );
   });
 

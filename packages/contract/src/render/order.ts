@@ -187,7 +187,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     ),
   ];
   if (o.promotion) {
-    lines.push(ours`Promotion ${token("id", o.promotion.code)}: −${money(o.promotion.discount)} (already taken off the Total above).`);
+    lines.push(ours`Promotion ${token("id", o.promotion.code)}: −${money(o.promotion.discount)} (total is after it).`);
   }
   if (p.url !== null) {
     lines.push(
