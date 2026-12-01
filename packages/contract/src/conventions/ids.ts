@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-/** Opaque prefixed ids: a prefix plus 20 base62 characters. */
+/** Opaque prefixed ids: a prefix, then letters or digits. The prefix says
+ *  which kind of id it is; the length is not pinned, so the service can
+ *  change it. */
 function prefixed(prefix: string, name: string) {
-  const error = `${name} must be ${prefix}_ followed by 20 letters or digits`;
+  const error = `${name} must be ${prefix}_ followed by letters or digits`;
   return z
     .string({ error })
-    .regex(new RegExp(`^${prefix}_[0-9A-Za-z]{20}$`), { error });
+    .regex(new RegExp(`^${prefix}_[0-9A-Za-z]+$`), { error });
 }
 
 export const hotelId = prefixed("htl", "hotelId");
@@ -16,9 +18,10 @@ export const orderId = prefixed("ord", "orderId");
 /** A price-match check, from the moment it starts. */
 export const claimId = prefixed("clm", "claimId");
 
-/** `plc_` plus the GeoNames id in decimal (1 to 12 digits). */
+/** `plc_` plus letters or digits: opaque, like the other ids, so a place
+ *  from another source parses too. */
 export const placeId = z
-  .string({ error: "placeId must be plc_ followed by 1 to 12 digits" })
-  .regex(/^plc_\d{1,12}$/, {
-    error: "placeId must be plc_ followed by 1 to 12 digits",
+  .string({ error: "placeId must be plc_ followed by letters or digits" })
+  .regex(/^plc_[0-9A-Za-z]+$/, {
+    error: "placeId must be plc_ followed by letters or digits",
   });

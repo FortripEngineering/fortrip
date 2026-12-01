@@ -408,7 +408,7 @@ describe("requests", () => {
     for (const mode of [[], ["--close"], ["--max-penalty", "1.00"]]) {
       const bad = await cli(["orders", "cancel", "ao_1", ...mode]);
       assert.equal(bad.code, 2, mode.join(" "));
-      assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by 20 letters or digits$/m, mode.join(" "));
+      assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, mode.join(" "));
       assert.equal(requests.length, 0);
     }
     reply = {
@@ -470,14 +470,14 @@ describe("requests", () => {
       stderr,
       [
         "Error: Not sent: fortrip hotels offers was given an invalid request.",
-        "- --hotel: hotelId must be htl_ followed by 20 letters or digits",
+        "- --hotel: hotelId must be htl_ followed by letters or digits",
         "",
       ].join("\n"),
     );
     // With --json the issue is the API's, pointer and message, and the message names the flag.
     const json = JSON.parse((await cli(["hotels", "offers", "--hotel", "1", ...STAY, "--room", "2", "--json"])).stderr);
     assert.deepEqual(json.error.details.issues, [
-      { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by 20 letters or digits" },
+      { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
     ]);
     assert.equal(requests.length, 0);
   });
@@ -491,7 +491,7 @@ describe("requests", () => {
       stderr,
       [
         "Error: Not sent: fortrip orders create was given an invalid request.",
-        "- Field /items/0/offerId: offerId must be off_ followed by 20 letters or digits",
+        "- Field /items/0/offerId: offerId must be off_ followed by letters or digits",
         "- Field /offerId: Unknown field: offerId (belongs at /items/0/offerId)",
         "",
       ].join("\n"),
@@ -551,7 +551,8 @@ describe("requests", () => {
   });
 
   it("orders pay with a bad --token exits 2 before reading the order", async () => {
-    const { code } = await cli(["orders", "pay", ORDER, "--total", "880.00", "--token", "tok_1"]);
+    // The placeholder the order's pay command gives, sent as it stands.
+    const { code } = await cli(["orders", "pay", ORDER, "--total", "880.00", "--token", "<spt_…>"]);
     assert.equal(code, 2);
     assert.equal(requests.length, 0);
   });

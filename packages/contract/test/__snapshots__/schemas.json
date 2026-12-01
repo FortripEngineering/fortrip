@@ -1163,15 +1163,15 @@
                     "properties": {
                       "offerId": {
                         "type": "string",
-                        "pattern": "^off_[0-9A-Za-z]{20}$"
+                        "pattern": "^off_[0-9A-Za-z]+$"
                       },
                       "hotelId": {
                         "type": "string",
-                        "pattern": "^htl_[0-9A-Za-z]{20}$"
+                        "pattern": "^htl_[0-9A-Za-z]+$"
                       },
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -1792,7 +1792,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   }
                 },
                 "required": [
@@ -1874,7 +1874,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$",
+                    "pattern": "^ord_[0-9A-Za-z]+$",
                     "description": "The order the call was for."
                   },
                   "cancel": {
@@ -2044,7 +2044,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "status": {
                     "anyOf": [
@@ -2114,7 +2114,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   }
                 },
                 "required": [
@@ -2162,7 +2162,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "total": {
                     "type": "object",
@@ -2451,7 +2451,7 @@
                       "properties": {
                         "placeId": {
                           "type": "string",
-                          "pattern": "^plc_\\d{1,12}$"
+                          "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
                           "type": "string"
@@ -2533,7 +2533,7 @@
                               "properties": {
                                 "placeId": {
                                   "type": "string",
-                                  "pattern": "^plc_\\d{1,12}$"
+                                  "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
                                   "type": "string"
@@ -2749,7 +2749,7 @@
                       },
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       }
                     },
                     "required": [
@@ -2767,7 +2767,7 @@
                       },
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       },
                       "locality": {
                         "anyOf": [
@@ -2776,7 +2776,7 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
                                 "type": "string"
@@ -2920,7 +2920,7 @@
                               "properties": {
                                 "placeId": {
                                   "type": "string",
-                                  "pattern": "^plc_\\d{1,12}$"
+                                  "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
                                   "type": "string"
@@ -2985,7 +2985,7 @@
                                     "properties": {
                                       "placeId": {
                                         "type": "string",
-                                        "pattern": "^plc_\\d{1,12}$"
+                                        "pattern": "^plc_[0-9A-Za-z]+$"
                                       },
                                       "name": {
                                         "type": "string"
@@ -3097,7 +3097,7 @@
                                 "properties": {
                                   "placeId": {
                                     "type": "string",
-                                    "pattern": "^plc_\\d{1,12}$"
+                                    "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
                                     "type": "string"
@@ -3365,7 +3365,7 @@
                 "properties": {
                   "offerId": {
                     "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
+                    "pattern": "^off_[0-9A-Za-z]+$"
                   },
                   "reason": {
                     "anyOf": [
@@ -3733,7 +3733,7 @@
     "properties": {
       "hotelId": {
         "type": "string",
-        "pattern": "^htl_[0-9A-Za-z]{20}$"
+        "pattern": "^htl_[0-9A-Za-z]+$"
       },
       "name": {
         "type": "string"
@@ -3835,7 +3835,7 @@
                 "properties": {
                   "placeId": {
                     "type": "string",
-                    "pattern": "^plc_\\d{1,12}$"
+                    "pattern": "^plc_[0-9A-Za-z]+$"
                   },
                   "name": {
                     "type": "string"
@@ -4580,7 +4580,7 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
               "type": "string"
@@ -4622,15 +4622,15 @@
                 "properties": {
                   "offerId": {
                     "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
+                    "pattern": "^off_[0-9A-Za-z]+$"
                   },
                   "hotelId": {
                     "type": "string",
-                    "pattern": "^htl_[0-9A-Za-z]{20}$"
+                    "pattern": "^htl_[0-9A-Za-z]+$"
                   },
                   "roomTypeId": {
                     "type": "string",
-                    "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                    "pattern": "^rmt_[0-9A-Za-z]+$"
                   },
                   "roomType": {
                     "type": "object",
@@ -5214,7 +5214,7 @@
                     "properties": {
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -5487,7 +5487,7 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "reason": {
               "anyOf": [
@@ -5583,7 +5583,7 @@
                     "properties": {
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -5839,7 +5839,7 @@
     "properties": {
       "orderId": {
         "type": "string",
-        "pattern": "^ord_[0-9A-Za-z]{20}$"
+        "pattern": "^ord_[0-9A-Za-z]+$"
       },
       "reference": {
         "type": "string",
@@ -5939,7 +5939,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "pattern": "^htl_[0-9A-Za-z]{20}$"
+                          "pattern": "^htl_[0-9A-Za-z]+$"
                         },
                         {
                           "type": "null"
@@ -7118,7 +7118,7 @@
           "properties": {
             "orderId": {
               "type": "string",
-              "pattern": "^ord_[0-9A-Za-z]{20}$"
+              "pattern": "^ord_[0-9A-Za-z]+$"
             },
             "reference": {
               "type": "string",
@@ -7218,7 +7218,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^htl_[0-9A-Za-z]{20}$"
+                                "pattern": "^htl_[0-9A-Za-z]+$"
                               },
                               {
                                 "type": "null"
@@ -8428,7 +8428,7 @@
       },
       "offerId": {
         "type": "string",
-        "pattern": "^off_[0-9A-Za-z]{20}$",
+        "pattern": "^off_[0-9A-Za-z]+$",
         "description": "The offer the price match is about."
       },
       "site": {
@@ -8457,7 +8457,7 @@
       "claimId": {
         "description": "The price match's id, to read it again; absent only when it was declined before any check started.",
         "type": "string",
-        "pattern": "^clm_[0-9A-Za-z]{20}$"
+        "pattern": "^clm_[0-9A-Za-z]+$"
       },
       "progressUrl": {
         "description": "A page the user can follow the check on; present with claimId.",
@@ -8547,7 +8547,7 @@
         "properties": {
           "offerId": {
             "type": "string",
-            "pattern": "^off_[0-9A-Za-z]{20}$",
+            "pattern": "^off_[0-9A-Za-z]+$",
             "description": "The new offer's offerId, to order as any offer."
           },
           "total": {
@@ -8706,7 +8706,7 @@
                     "properties": {
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       },
                       "name": {
                         "type": "string"
@@ -8788,7 +8788,7 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
                                 "type": "string"
@@ -8933,7 +8933,7 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
                                 "type": "string"
@@ -9083,7 +9083,7 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
                                 "type": "string"
@@ -9475,7 +9475,7 @@
                           "properties": {
                             "placeId": {
                               "type": "string",
-                              "pattern": "^plc_\\d{1,12}$"
+                              "pattern": "^plc_[0-9A-Za-z]+$"
                             },
                             "name": {
                               "type": "string"
@@ -9540,7 +9540,7 @@
                                 "properties": {
                                   "placeId": {
                                     "type": "string",
-                                    "pattern": "^plc_\\d{1,12}$"
+                                    "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
                                     "type": "string"
@@ -9711,7 +9711,7 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
               "type": "string"
@@ -9810,7 +9810,7 @@
                       "properties": {
                         "placeId": {
                           "type": "string",
-                          "pattern": "^plc_\\d{1,12}$"
+                          "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
                           "type": "string"
@@ -10163,7 +10163,7 @@
                         "properties": {
                           "placeId": {
                             "type": "string",
-                            "pattern": "^plc_\\d{1,12}$"
+                            "pattern": "^plc_[0-9A-Za-z]+$"
                           },
                           "name": {
                             "type": "string"

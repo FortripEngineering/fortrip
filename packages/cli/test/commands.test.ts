@@ -475,11 +475,11 @@ describe("a request the contract refuses is not sent", () => {
   describe("an issue names the flag its value was typed as, and a pointer alone for a value from --body", () => {
     it("a value from a flag or an argument: the message starts with it", () => {
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", "266000", ...STAY, "--room", "2", "--limit-per-hotel", "99"])), [
-        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "--limit-per-hotel: limitPerHotel must be a whole number from 1 to 30" },
       ]);
       assert.deepEqual(issuesOf(() => parse("hotels get", ["266000", "--locale", "fr"])), [
-        { pointer: "/path/hotelId", message: "<hotelId>: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/path/hotelId", message: "<hotelId>: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/query/locale", message: "--locale: locale must be one of: en, zh" },
       ]);
       // A flag that sets a field inside an object or a list is named for every field under it.
@@ -523,7 +523,7 @@ describe("a request the contract refuses is not sent", () => {
 
     it("a value from --body: its pointer, and no flag, though a flag could give it", () => {
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: ["266000"], stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] } })])), [
-        { pointer: "/hotelIds/0", message: "hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "hotelId must be htl_ followed by letters or digits" },
       ]);
       // Missing from a body: the pointer too, as the API would say it.
       assert.deepEqual(issuesOf(() => parse("orders create", ["--body", JSON.stringify({ items: [{ offerId: OFFER, hotel: { rooms: [{ guests: [{ firstName: "A", lastName: "B" }] }] } }] })])), [
@@ -531,7 +531,7 @@ describe("a request the contract refuses is not sent", () => {
       ]);
       // A flag over a body: the flag's value is the flag's.
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: [HOTEL], limitPerHotel: 99 }), ...STAY, "--room", "2", "--hotel", "266000"])), [
-        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "limitPerHotel must be a whole number from 1 to 30" },
       ]);
     });
@@ -570,10 +570,11 @@ describe("a request the contract refuses is not sent", () => {
     assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--total", "125.00"])), [
       { pointer: "/sharedPaymentToken", message: "--token is required" },
     ]);
-    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "tok_1", "--total", "125.00"])), [
+    // The placeholder an order's pay command gives, sent as it stands.
+    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "<spt_…>", "--total", "125.00"])), [
       {
         pointer: "/sharedPaymentToken",
-        message: "--token: sharedPaymentToken must be a Stripe shared payment token: spt_ followed by letters and digits",
+        message: "--token: sharedPaymentToken must be the shared payment token the user's agent got from Stripe",
       },
     ]);
   });
@@ -1014,7 +1015,7 @@ describe("hotels price-match", () => {
 
   it("price-match-status takes a claimId", () => {
     assert.deepEqual(issuesOf(() => parse("hotels price-match-status", [ORDER])), [
-      { pointer: "/path/claimId", message: "<claimId>: claimId must be clm_ followed by 20 letters or digits" },
+      { pointer: "/path/claimId", message: "<claimId>: claimId must be clm_ followed by letters or digits" },
     ]);
   });
 

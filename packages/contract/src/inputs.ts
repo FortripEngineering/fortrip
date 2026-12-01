@@ -671,10 +671,16 @@ export const cancelOrderInput = strictInput({
 
 export type CancelOrderInput = z.input<typeof cancelOrderInput>;
 
-const sharedPaymentTokenRe = /^spt_[A-Za-z0-9]{1,250}$/;
+/** The longest shared payment token taken. Its format is Stripe's, so it is
+ *  not pinned here: the service and Stripe judge the token. */
+const SHARED_PAYMENT_TOKEN_MAX = 255;
+
+/** What an order's text puts in place of the token, in the pay call it
+ *  gives: ours, so sent as it stands it is refused here. */
+const SHARED_PAYMENT_TOKEN_PLACEHOLDER = "<spt_…>";
 
 const sharedPaymentTokenError =
-  "sharedPaymentToken must be a Stripe shared payment token: spt_ followed by letters and digits";
+  "sharedPaymentToken must be the shared payment token the user's agent got from Stripe";
 
 /** The ways an order is paid: the order's own link, or through `pay_order`
  *  a shared payment token, which the order offers as `payment.tokenRequest`. */
@@ -692,7 +698,11 @@ export const payOrderInput = strictInput({
   orderId: orderId.describe("The orderId of the order to pay."),
   sharedPaymentToken: z
     .string({ error: sharedPaymentTokenError })
-    .regex(sharedPaymentTokenRe, { error: sharedPaymentTokenError })
+    .min(1, { error: sharedPaymentTokenError })
+    .max(SHARED_PAYMENT_TOKEN_MAX, { error: sharedPaymentTokenError })
+    .refine((value) => value !== SHARED_PAYMENT_TOKEN_PLACEHOLDER, { error: sharedPaymentTokenError, abort: true })
+    // A card number is no token: it is refused as one, as in the booking fields.
+    .refine((value) => !containsCardNumber(value), { error: CARD_NUMBER_MESSAGE, abort: true })
     .describe(
       "The shared payment token (spt_…) the user approved for this order, requested with the usage limits the order gives for a token (payment.tokenRequest.usageLimits).",
     ),

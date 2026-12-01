@@ -28,7 +28,8 @@ import { pageHtml, pageText } from "./built-page.ts";
 const root = new URL("../examples/", import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
-// Ids in the contract's formats: a prefix and 20 letters or digits.
+// Ids as the service gives them today: a prefix and 20 letters or digits (the contract
+// takes any length after the prefix).
 const HOTEL = "htl_Qm3xK9vT2pLw7Hn4Rb8Z";
 const OFFER = "off_Bz6yN1cD5fGh8JkM2pQs";
 const ORDER = "ord_Wr4tY7uI0oPa3SdF6gHj";

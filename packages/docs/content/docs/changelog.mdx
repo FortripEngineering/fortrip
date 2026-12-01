@@ -22,8 +22,12 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - `cancel_order` no longer answers `payment_in_progress`. While a payment of the order is under way, it answers `order_not_cancellable` with `cancel.blockedBy: "payment_in_progress"`: read the order again shortly. `payment_in_progress` is answered by `pay_order` alone.
 - A stay that has started no longer blocks a cancellation, and the blocker that said so is gone: the order's `cancel` says what its terms allow. From the day after check-out, the order reads `cancel.blockedBy: "stay_over"` and `cancel_order` can't cancel it: for help, the user emails support.
 - An order's `reference` is an opaque string, with no pattern. New orders' references are longer, such as `FT-7KQ2MX9P`, and older orders keep theirs. Don't parse or validate its format: show it as given.
+- An id is its prefix and letters or digits, of any length: `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` are no longer 20 characters after the prefix. A `placeId` is `plc_` and letters or digits, not always a number. Pass ids back exactly as received; don't check their length or read a number out of a `placeId`.
+- `pay_order`'s `sharedPaymentToken` is text of 1 to 255 characters, with no pattern: its format is Stripe's, so the service and Stripe judge the token, and one without `spt_` is not refused before it is sent.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
+
+Formats that Fortrip may change, or doesn't control, are no longer pinned: an order's reference, the length of an id, a place's id and the payment token.
 
 Cancellation times are stated in UTC; the hotel's time zone is still given as data.
 
@@ -38,6 +42,7 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
 - `CANCEL_BLOCKERS` and the `CancelBlocker` type have `stay_over` in place of the blocker for a started stay. A TypeScript build that names that blocker must change.
 - `orderReference` is a plain string: it no longer checks a pattern.
+- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes a `sharedPaymentToken` of 1 to 255 characters with no pattern, and still refuses a card number, and the `<spt_…>` placeholder as it stands.
 
 ## 7.1.0
 
