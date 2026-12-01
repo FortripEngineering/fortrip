@@ -101,9 +101,8 @@ describe("stale statements stay fixed", () => {
     assert.match(meaning("payment_total_mismatch"), /same token/);
     assert.match(meaning("payment_total_mismatch"), /hasn't changed/);
     assert.match(meaning("payment_total_mismatch"), /charged nothing/);
-    // payment_method_unavailable: a token refused while the user pays on the
-    // payment page, among its reasons.
-    assert.match(meaning("payment_method_unavailable"), /`payment_open_on_page` \(the user has a payment open on the order's payment page/);
+    // payment_method_unavailable: the user pays by the payment link instead.
+    assert.match(meaning("payment_method_unavailable"), /The user pays by `payment\.url`\./);
     for (const code of ["payment_total_mismatch", "payment_method_unavailable"]) {
       assert.doesNotMatch(meaning(code), /`method`|Alipay|WeChat|`payment\.methods`/, code);
     }

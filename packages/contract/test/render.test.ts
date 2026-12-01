@@ -858,11 +858,7 @@ describe("other errors", () => {
         403,
         surface,
       );
-    assert.match(
-      refusal("payment_open_on_page"),
-      /^The user has a payment open on the order's payment page, so a token can't pay it: they finish paying on that page\. Read the order with get_order\. This call charged nothing\.$/m,
-    );
-    assert.match(refusal("payment_open_on_page", "cli"), /Read the order with `fortrip orders get <orderId>`\./);
+    assert.match(refusal("token_not_offered", "cli"), /Read the order with `fortrip orders get <orderId>`\./);
     const lines = new Set<string>();
     for (const reason of PAYMENT_METHOD_UNAVAILABLE_REASONS) {
       // The line after the head (the code and message) and the retry line.

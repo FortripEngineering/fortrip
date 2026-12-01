@@ -35,8 +35,6 @@ const CREDENTIAL_INVALID_WORDS: Record<string, string> = {
 /** Why `pay_order` takes no token for the order, and what the user does
  *  instead. */
 const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
-  payment_open_on_page:
-    "The user has a payment open on the order's payment page, so a token can't pay it: they finish paying on that page",
   token_not_offered: "This order takes no token now: the user pays by its payment link",
   charge_refused:
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",

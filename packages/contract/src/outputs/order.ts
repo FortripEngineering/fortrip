@@ -97,12 +97,10 @@ export const CREDENTIAL_INVALID_REASONS = [
 export type CredentialInvalidReason = (typeof CREDENTIAL_INVALID_REASONS)[number];
 
 /** Why `pay_order` takes no token for an order, whatever the token.
- *  `payment_open_on_page`: the user has a payment open on the order's
- *  payment page. `token_not_offered`: the order's `payment.tokenRequest` is null.
+ *  `token_not_offered`: the order's `payment.tokenRequest` is null.
  *  `charge_refused`: the charge was refused for a reason a new token
  *  wouldn't fix. */
 export const PAYMENT_METHOD_UNAVAILABLE_REASONS = [
-  "payment_open_on_page",
   "token_not_offered",
   "charge_refused",
 ] as const;
@@ -324,7 +322,7 @@ export const order = openObject({
     tokenRequest: paymentTokenRequest
       .nullable()
       .describe(
-        `What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $${LIMITS.tokenPaymentMaxUsd}, or when none can be taken now (too little time left to pay, the order's limit of tokens reached, or a payment open on its payment page); then the user pays by url.`,
+        `What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $${LIMITS.tokenPaymentMaxUsd}, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url.`,
       ),
   }),
   cancel: orderCancel,

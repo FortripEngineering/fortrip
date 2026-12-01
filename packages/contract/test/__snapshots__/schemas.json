@@ -2384,7 +2384,6 @@
                       {
                         "type": "string",
                         "enum": [
-                          "payment_open_on_page",
                           "token_not_offered",
                           "charge_refused"
                         ]
@@ -6850,7 +6849,7 @@
                 "type": "null"
               }
             ],
-            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, the order's limit of tokens reached, or a payment open on its payment page); then the user pays by url."
+            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
           }
         },
         "required": [
@@ -8129,7 +8128,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, the order's limit of tokens reached, or a payment open on its payment page); then the user pays by url."
+                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
                 }
               },
               "required": [

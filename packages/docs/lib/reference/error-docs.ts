@@ -54,7 +54,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   payment_action_required:
     "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by `payment.url`, which stays open.",
   payment_method_unavailable:
-    "No token can pay the order, whatever the token. `reason`: `payment_open_on_page` (the user has a payment open on the order's payment page, and finishes it there), `token_not_offered` (the order's `payment.tokenRequest` is `null`) or `charge_refused` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by `payment.url`. This call charged nothing.",
+    "No token can pay the order, whatever the token. `reason`: `token_not_offered` (the order's `payment.tokenRequest` is `null`) or `charge_refused` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by `payment.url`. This call charged nothing.",
   destination_ambiguous:
     `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. Ask the user which one is meant, then search it by \`placeId\`.`,
   destination_not_found:

@@ -49,7 +49,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   // order_not_cancellable carries the order's cancel, by its fields' names.
   assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", "`cancel`: `{ action; blockedBy; penalty; refund }`"]);
   assert.deepEqual(details("payment_method_unavailable"), [
-    '`reason`: `"payment_open_on_page" | "token_not_offered" | "charge_refused"`',
+    '`reason`: `"token_not_offered" | "charge_refused"`',
   ]);
   assert.equal(details("client_outdated"), null);
   for (const row of ERROR_ROWS) {

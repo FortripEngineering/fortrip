@@ -1329,7 +1329,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     // payment_credential_invalid
     /^The token /,
     // payment_method_unavailable
-    /^The user has a payment open on the order's payment page, /,
     /^This order takes no token now/,
     /^The charge was refused for a reason a new token wouldn't fix: /,
     // payment_declined
@@ -1535,7 +1534,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("payment_in_progress", { orderId: ORDER_ID }),
     sample("payment_credential_invalid", { reason: "expired" }),
     sample("payment_declined", { declineCode: "insufficient_funds" }),
-    sample("payment_method_unavailable", { reason: "payment_open_on_page" }),
+    sample("payment_method_unavailable", { reason: "token_not_offered" }),
     sample("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }),
     sample("destination_not_found", { reason: "unknown_id", placeId: "plc_9200010" }),
     sample("stay_unsupported", { reason: "max_nights", max: 30 }),

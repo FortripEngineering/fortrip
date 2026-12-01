@@ -95,7 +95,7 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   payment_total_mismatch: { orderId: ORDER, total: { amount: "365.00", currency: "USD" } },
   payment_credential_invalid: { reason: "currency" },
   payment_declined: { declineCode: null },
-  payment_method_unavailable: { reason: "payment_open_on_page" },
+  payment_method_unavailable: { reason: "token_not_offered" },
   destination_ambiguous: errorDetails("error-destination-ambiguous-suzhou"),
   destination_not_found: errorDetails("error-not-a-locality-patong"),
   search_too_broad: errorDetails("error-search-too-broad-bali"),

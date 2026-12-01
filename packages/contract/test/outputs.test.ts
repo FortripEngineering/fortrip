@@ -296,7 +296,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   payment_credential_invalid: { reason: "amount" },
   payment_declined: { declineCode: "insufficient_funds" },
   payment_action_required: undefined,
-  payment_method_unavailable: { reason: "payment_open_on_page" },
+  payment_method_unavailable: { reason: "charge_refused" },
   destination_ambiguous: {
     name: "Suzhou",
     countryCode: "CN",
