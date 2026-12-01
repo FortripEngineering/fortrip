@@ -711,7 +711,7 @@ describe("other errors", () => {
   it("retryable errors say when to retry", () => {
     const text = renderError(
       envelope({
-        code: "order_in_progress",
+        code: "payment_in_progress",
         retryable: true,
         retryAfterSeconds: 5,
         details: { orderId: "ord_0123456789abcdefABCD" },
@@ -2926,14 +2926,21 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  // create_order answers the same order to a call made while the first is running.
-  it("order_in_progress is a cancel that must wait: the order is still being confirmed", () => {
-    const waiting = error({ code: "order_in_progress", retryable: true, retryAfterSeconds: 5, details: { orderId: "ord_0123456789abcdefABCD" } });
-    assert.deepEqual(renderError(waiting, 409, "mcp", { tool: "cancel_order" }).split("\n"), [
-      "Error order_in_progress (HTTP 409): the order is still being confirmed with the hotel.",
-      "Retryable: retry after 5 s.",
-      "Order ord_0123456789abcdefABCD: wait, then send the same call again with the same details.",
-    ]);
+  // There is no order_in_progress: create_order answers the same order to a
+  // call made while the first is running, and cancel_order one answer for an
+  // order still being confirmed, its blocker.
+  it("cancelling an order still being confirmed answers order_not_cancellable, with its blocker", () => {
+    const cancel = { action: null, blockedBy: "confirming", penalty: null, refund: null };
+    const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", cancel } });
+    strictOutput(errorEnvelope).parse(confirming);
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
+        "Error order_not_cancellable (HTTP 409): the order can't be cancelled or closed the way that was asked, and nothing changed.",
+        "Not retryable.",
+        "This order can be neither cancelled nor closed now: the booking is still being confirmed with the hotel; read the order again later.",
+        ...(surface === "cli" ? ["Request id: req_1"] : []),
+      ], surface);
+    }
   });
 
   it("a matched price says until when, and what ordering it later costs", () => {

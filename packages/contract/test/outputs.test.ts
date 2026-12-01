@@ -288,7 +288,6 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   not_found: undefined,
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
-  order_in_progress: { orderId: ORD },
   cancellation_changed: undefined,
   order_not_cancellable: { orderId: ORD, cancel: cancelNow },
   order_not_payable: { orderId: ORD, status: "expired" },
@@ -1177,5 +1176,12 @@ describe("an offer has no expiry", () => {
 
   it("a matched offer keeps its deadline", () => {
     assert.equal("expiresAt" in matchedOffer.shape, true);
+  });
+});
+
+describe("one answer for cancelling an order still being confirmed", () => {
+  it("order_in_progress is no error code, and has no details", () => {
+    assert.equal(Object.hasOwn(ERROR_CODES, "order_in_progress"), false);
+    assert.equal(Object.hasOwn(ERROR_DETAILS, "order_in_progress"), false);
   });
 });

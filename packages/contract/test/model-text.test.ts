@@ -489,7 +489,6 @@ describe("the rules that moved out of descriptions are in the text that governs 
         lineWith(error("supplier_unavailable", { outcome: "unknown" }, surface), "Retry once"),
         "Retry once with the same details; if it fails again, tell the user.",
       );
-      assert.ok(lineWith(error("order_in_progress", { orderId: ORDER }, surface), "wait, then").endsWith(": wait, then send the same call again with the same details."));
     }
   });
 

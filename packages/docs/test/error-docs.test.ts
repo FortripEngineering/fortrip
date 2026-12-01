@@ -71,8 +71,9 @@ test("the meanings say what the contract and its guide say", () => {
   );
   // One offer, one order (the guide's offer_already_ordered row).
   assert.match(meaning("offer_already_ordered"), /An offer is ordered once, even when its order failed, expired or was closed/);
-  // A cancellation that must wait (the guide's order_in_progress row): no order being created answers it.
-  assert.equal(meaning("order_in_progress"), "The order is still being confirmed with the hotel, so `cancel_order` can't act on it yet. Retry after `retryAfterSeconds`.");
+  // No order_in_progress: an order still being confirmed answers cancel_order
+  // with order_not_cancellable, and a repeated create_order its order.
+  assert.deepEqual(ERROR_ROWS.filter((row) => row.code === ("order_in_progress" as string)), []);
   const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
   assert.doesNotMatch(createAgain, /order_in_progress/);
   assert.match(createAgain, / A call with the same details made while the first is still running answers the same order too\.$/);
@@ -93,6 +94,8 @@ test("the pay cutoff and supplier_unavailable's statuses come from the contract"
 test("the retry advice places exactly the codes a retry can help, each once", () => {
   const placed = Object.values(RETRY_WAYS).flat();
   assert.equal(new Set(placed).size, placed.length);
+  // A way with no code would print its advice with no code before it.
+  for (const [way, codes] of Object.entries(RETRY_WAYS)) assert.ok(codes.length > 0, way);
   assert.deepEqual(
     [...placed].sort(),
     ERROR_ROWS.filter((row) => row.retryable).map((row) => row.code).sort(),

@@ -50,7 +50,6 @@ export const ERROR_DETAILS = {
   not_found: null,
   offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
   offer_already_ordered: openObject({ orderId }),
-  order_in_progress: openObject({ orderId }),
   cancellation_changed: null,
   order_not_cancellable: openObject({
     orderId: orderId.describe("The order the call was for."),

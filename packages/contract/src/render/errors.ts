@@ -75,7 +75,6 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   not_found: "no such hotel, or no such order for this user.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
-  order_in_progress: "the order is still being confirmed with the hotel.",
   cancellation_changed: "the penalty for cancelling is now higher than the one sent, and nothing was cancelled.",
   order_not_cancellable: "the order can't be cancelled or closed the way that was asked, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
@@ -315,8 +314,6 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
       ];
-    case "order_in_progress":
-      return [ours`Order ${token("id", e.details.orderId)}: wait, then send the same call again with the same details.`];
     case "cancellation_changed":
       return [
         ours`Read the order again with ${getOrder(ours`<orderId>`)}, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,

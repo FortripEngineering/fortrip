@@ -66,6 +66,9 @@ const STALE: readonly RegExp[] = [
   /offer_expired/,
   /offers? (?:expires?|last)/i,
   /about 30 minutes/,
+  // Contract 8: an order still being confirmed answers cancel_order with
+  // order_not_cancellable, and a repeated create_order its order.
+  /order_in_progress/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

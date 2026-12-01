@@ -557,7 +557,6 @@ describe("the full guides", () => {
         // Purchases the protocol blocks (§10.1).
         /[Aa]nother order of the stay.{0,200}?get offers again.{0,200}?pay only the new link/,
         /`offer_already_ordered`.{0,200}?ordered once, even when its order failed, expired or was closed.{0,120}?get offers again/,
-        /`order_in_progress`/,
         /`ordering_paused`/,
       ]) {
         assert.match(text, pattern, String(pattern));
@@ -812,15 +811,15 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
-  it("order_in_progress is a cancellation that must wait, with nothing of an order being created", () => {
+  it("no guide names order_in_progress: what blocks a cancellation is order_not_cancellable's", () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /order_in_progress|still being created/, label);
+    }
     for (const surface of ["claude-skill", "cli"] as const) {
-      const text = flat(renderGuide(surface, "main"));
-      const again = surface === "cli" ? "run the command again with identical flags" : "call again with the same details";
       assert.ok(
-        text.includes(`| \`order_in_progress\` | The order is still being confirmed with the hotel, so it can't be cancelled yet: wait as long as the error says, then ${again} |`),
+        flat(renderGuide(surface, "main")).includes("`order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both"),
         surface,
       );
-      assert.doesNotMatch(text, /still being created/, surface);
     }
   });
 

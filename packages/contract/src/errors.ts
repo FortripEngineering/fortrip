@@ -7,7 +7,6 @@ export type ErrorCode =
   | "not_found"
   | "offer_changed"
   | "offer_already_ordered"
-  | "order_in_progress"
   | "cancellation_changed"
   | "order_not_cancellable"
   | "order_not_payable"
@@ -48,7 +47,6 @@ export const ERROR_CODES: Readonly<
   not_found: { status: [404, 422], retryable: false },
   offer_changed: { status: [409], retryable: false },
   offer_already_ordered: { status: [409], retryable: false },
-  order_in_progress: { status: [409], retryable: true },
   cancellation_changed: { status: [409], retryable: false },
   order_not_cancellable: { status: [409], retryable: false },
   order_not_payable: { status: [409], retryable: false },

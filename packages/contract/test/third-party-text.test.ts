@@ -1314,7 +1314,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^- Change to /,
     /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
-    // offer_already_ordered, order_in_progress, order_not_payable, payment_in_progress
+    // offer_already_ordered, order_not_payable, payment_in_progress
     /^Order /,
     // cancellation_changed
     /^Read the order again with /,
@@ -1530,7 +1530,6 @@ describe("every string of a result, replaced by a hostile one", () => {
       offer: otherOffer,
     }),
     sample("offer_already_ordered", { orderId: ORDER_ID }),
-    sample("order_in_progress", { orderId: ORDER_ID }),
     sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: null, blockedBy: "stay_started", penalty: null, refund: null } }, "blocked"),
     sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "cancel", blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }, "cancel applies"),
     sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "close", blockedBy: null, penalty: null, refund: null } }, "close applies"),

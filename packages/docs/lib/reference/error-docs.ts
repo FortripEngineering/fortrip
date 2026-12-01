@@ -38,8 +38,6 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)).",
   offer_already_ordered:
     "The offer was ordered with different details. An offer is ordered once, even when its order failed, expired or was closed: read the order in `orderId`, or get a new offer.",
-  order_in_progress:
-    "The order is still being confirmed with the hotel, so `cancel_order` can't act on it yet. Retry after `retryAfterSeconds`.",
   cancellation_changed:
     "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. Read the order, show the user its `cancel.penalty` and `cancel.refund`, and ask again.",
   order_not_cancellable:

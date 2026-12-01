@@ -22,7 +22,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   not_found: [[404, 422], false],
   offer_changed: [[409], false],
   offer_already_ordered: [[409], false],
-  order_in_progress: [[409], true],
   cancellation_changed: [[409], false],
   order_not_cancellable: [[409], false],
   order_not_payable: [[409], false],

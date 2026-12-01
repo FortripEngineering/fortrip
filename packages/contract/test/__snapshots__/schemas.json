@@ -1818,54 +1818,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "order_in_progress"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "orderId": {
-                    "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
-                  }
-                },
-                "required": [
-                  "orderId"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "cancellation_changed"
               },
               "message": {

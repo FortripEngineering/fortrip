@@ -15,14 +15,12 @@ export const PAY_AFTER_TIMEOUT =
   "read the order (`get_order`). If it is still `awaiting_payment`, pay again with the same token, never a new one.";
 
 /**
- * How to retry each code a retry can help: once with the same details, again
- * until it answers (the order is still being confirmed), or by reading the order
- * (another payment is under way). error-docs.test.ts checks these are exactly
- * the codes `ERROR_CODES` marks retryable.
+ * How to retry each code a retry can help: once with the same details, or by
+ * reading the order (another payment is under way). error-docs.test.ts checks
+ * these are exactly the codes `ERROR_CODES` marks retryable.
  */
 export const RETRY_WAYS = {
   once: ["rate_limited", "ordering_paused", "service_unavailable", "supplier_unavailable"],
-  untilAnswered: ["order_in_progress"],
   readOrder: ["payment_in_progress"],
 } as const satisfies Record<string, readonly ErrorCode[]>;
 
