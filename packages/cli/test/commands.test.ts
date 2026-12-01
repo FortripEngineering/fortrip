@@ -570,8 +570,8 @@ describe("a request the contract refuses is not sent", () => {
     assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--total", "125.00"])), [
       { pointer: "/sharedPaymentToken", message: "--token is required" },
     ]);
-    // The placeholder an order's pay command gives, sent as it stands.
-    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "<spt_…>", "--total", "125.00"])), [
+    // Over 255 characters: no token is that long.
+    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "s".repeat(256), "--total", "125.00"])), [
       {
         pointer: "/sharedPaymentToken",
         message: "--token: sharedPaymentToken must be the shared payment token the user's agent got from Stripe",

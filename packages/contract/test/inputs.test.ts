@@ -1194,22 +1194,18 @@ describe("payOrderInput", () => {
   });
 
   it("takes any token up to 255 characters, Stripe's to judge, and holds the total to Money in USD, the one currency a token pays in", () => {
-    // The token's format is Stripe's: one without spt_, or with other characters, is not refused here.
-    for (const sharedPaymentToken of ["tok_1", "spt_", "spt_a-b", "x", "s".repeat(255)]) {
+    // The token's format is Stripe's: anything else it is sent is the caller's to get right, and
+    // Stripe refuses a non-token with payment_credential_invalid.
+    for (const sharedPaymentToken of ["tok_1", "spt_", "spt_a-b", "x", "<spt_…>", "4242424242424242", "s".repeat(255)]) {
       assertAccepted(payOrderInput, { orderId, sharedPaymentToken, total });
     }
-    // The placeholder an order's pay call gives is ours: sent as it stands, it is refused.
-    for (const sharedPaymentToken of ["", "s".repeat(256), "<spt_…>", 5, null]) {
+    for (const sharedPaymentToken of ["", "s".repeat(256), 5, null]) {
       assert.deepEqual(
         refusalOf(payOrderInput, { orderId, sharedPaymentToken, total }),
         [{ path: "sharedPaymentToken", message: tokenError }],
         JSON.stringify(sharedPaymentToken),
       );
     }
-    // A card number is no token, and is refused as a card number.
-    assert.deepEqual(refusalOf(payOrderInput, { orderId, sharedPaymentToken: "4242424242424242", total }), [
-      { path: "sharedPaymentToken", message: CARD_NUMBER_MESSAGE },
-    ]);
     assertRefusedAt(
       payOrderInput,
       { orderId, sharedPaymentToken: token, total: { amount: "132.40", currency: "EUR" } },

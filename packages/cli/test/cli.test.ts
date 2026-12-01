@@ -551,8 +551,8 @@ describe("requests", () => {
   });
 
   it("orders pay with a bad --token exits 2 before reading the order", async () => {
-    // The placeholder the order's pay command gives, sent as it stands.
-    const { code } = await cli(["orders", "pay", ORDER, "--total", "880.00", "--token", "<spt_…>"]);
+    // Over 255 characters: no token is that long.
+    const { code } = await cli(["orders", "pay", ORDER, "--total", "880.00", "--token", "s".repeat(256)]);
     assert.equal(code, 2);
     assert.equal(requests.length, 0);
   });

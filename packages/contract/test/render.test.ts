@@ -2570,8 +2570,6 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         assert.deepEqual(pay, { tool: "pay_order", input: { orderId: data.orderId, sharedPaymentToken: "<spt_…>", total: { amount: "365.00", currency: "USD" } } });
         assert.deepEqual(close, { tool: "cancel_order", input: { orderId: data.orderId, close: true } });
         assert.ok(inputOf("pay_order").safeParse({ ...pay!.input, sharedPaymentToken: "spt_1TestToken0123456789" }).success);
-        // As it stands, with the placeholder, it is refused: the token is the one thing to fill in.
-        assert.deepEqual(inputOf("pay_order").safeParse(pay!.input).error?.issues.map((i) => i.path.join(".")), ["sharedPaymentToken"]);
       }
     });
 

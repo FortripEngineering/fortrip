@@ -43,7 +43,7 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
 - `CANCEL_BLOCKERS` and the `CancelBlocker` type have `stay_over` in place of the blocker for a started stay. A TypeScript build that names that blocker must change.
 - `orderReference` is a plain string: it no longer checks a pattern.
-- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes a `sharedPaymentToken` of 1 to 255 characters with no pattern, and still refuses a card number, and the `<spt_…>` placeholder as it stands.
+- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
 
 ## 7.1.0
 
