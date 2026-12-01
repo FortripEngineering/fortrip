@@ -16,7 +16,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
 | `fortrip orders create` | An unpaid order for one offer, with its terms and a payment link |
 | `fortrip orders get` | One order and its status, including whether the hotel confirmed it |
-| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website |
+| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; closes an unpaid one |
 | `fortrip orders pay` | Pays an order without its link, by a shared payment token from the user's wallet |
 
@@ -196,7 +196,7 @@ Check the order with `fortrip orders get`; its first line has the status:
 
 ## Errors
 
-An error on stderr starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Ordering errors:
+An error on stderr starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Offer and order errors:
 
 | Code | Do this |
 |---|---|

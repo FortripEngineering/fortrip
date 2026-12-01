@@ -16,7 +16,7 @@ The tools are on Fortrip's MCP server, named `fortrip` in this plugin (a Fortrip
 | `fortrip:get_hotel_offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
 | `fortrip:create_order` | An unpaid order for one offer, with its terms and a payment link |
 | `fortrip:get_order` | One order and its status, including whether the hotel confirmed it |
-| `fortrip:list_orders` | The user's orders, newest first, including those made on the Fortrip website |
+| `fortrip:list_orders` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip:get_order` still returns them |
 | `fortrip:cancel_order` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; closes an unpaid one |
 
 In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.
@@ -143,7 +143,7 @@ If your interface can show rich elements, show each hotel as a card with only wh
 
 ## Errors
 
-A tool error starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Ordering errors:
+A tool error starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Offer and order errors:
 
 | Code | Do this |
 |---|---|

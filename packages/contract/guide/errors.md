@@ -1,7 +1,7 @@
 {{#if claude-skill cli}}
 ## Errors
 
-{{#if claude-skill}}A tool error{{/if}}{{#if cli}}An error on stderr{{/if}} starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Ordering errors:
+{{#if claude-skill}}A tool error{{/if}}{{#if cli}}An error on stderr{{/if}} starts with "Error" and its code, then says what happened, whether a retry can help and after how many seconds, and what to do next. Search errors are under Search. Offer and order errors:
 
 | Code | Do this |
 |---|---|

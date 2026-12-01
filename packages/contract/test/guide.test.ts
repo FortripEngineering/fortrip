@@ -845,6 +845,21 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
+  // The table holds a cancelling row as well as the ordering ones, and the
+  // tool list says what a list leaves out, in the tool description's words.
+  it("the errors table is headed for offers and orders, and the tool list says what list_orders leaves out", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const lines = renderGuide(surface, "main").split("\n");
+      const [list, get] = surface === "cli" ? ["fortrip orders list", "fortrip orders get"] : ["fortrip:list_orders", "fortrip:get_order"];
+      assert.ok(
+        lines.includes(`| \`${list}\` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; \`${get}\` still returns them |`),
+        surface,
+      );
+      assert.ok(lines.some((line) => line.endsWith(" Search errors are under Search. Offer and order errors:")), surface);
+      assert.doesNotMatch(lines.join("\n"), /Ordering errors/, surface);
+    }
+  });
+
   it("not_found names the offer too, and says an old one may no longer be kept", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       const lines = renderGuide(surface, "main").split("\n");

@@ -22,7 +22,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `{{tool:hotels offers}}` | Live offers (room type, meals, total and currency, cancellation terms) for up to {{limit:offersHotels}} hotels |
 | `{{tool:orders create}}` | An unpaid order for one offer, with its terms and a payment link |
 | `{{tool:orders get}}` | One order and its status, including whether the hotel confirmed it |
-| `{{tool:orders list}}` | The user's orders, newest first, including those made on the Fortrip website |
+| `{{tool:orders list}}` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `{{tool:orders get}}` still returns them |
 | `{{tool:orders cancel}}` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; closes an unpaid one |
 {{#if token-pay}}
 | `{{tool:orders pay}}` | Pays an order without its link, by a shared payment token from the user's wallet |
