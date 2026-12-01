@@ -124,6 +124,27 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     String(l.tokensPerOrder),
     "Shared payment tokens one order can take, declined ones included; past it, `payment_method_unavailable`.",
   ],
+  priceWatchesActive: (l) => [
+    "Active price watches",
+    String(l.priceWatchesActive),
+    "Per account; past it, `watch_limit_reached`.",
+  ],
+  priceWatchDaysAhead: (l) => [
+    "Price watch check-in",
+    `Within ${l.priceWatchDaysAhead} days`,
+    "From today, for a watched stay's check-in.",
+  ],
+  priceWatchAlerts: (l) => [
+    "Drop emails per price watch",
+    String(l.priceWatchAlerts),
+    `Each lowers the price to beat; the watch ends after the last. A stay is priced again about every ${l.priceWatchEveryHours} hours.`,
+  ],
+  priceWatchEveryHours: null,
+  priceWatchesPageSize: (l) => [
+    "Price watches per list page",
+    String(l.priceWatchesPageSize),
+    "`list_price_watches`, newest first.",
+  ],
 };
 
 /** The rows of the limits table. Takes the limits as an argument so a test
@@ -145,6 +166,9 @@ export const OPERATION_NAMES: Record<ToolName, string> = {
   list_orders: "order lists",
   cancel_order: "order cancellations",
   pay_order: "order payments",
+  create_price_watch: "price watches made",
+  list_price_watches: "price watch lists",
+  delete_price_watch: "price watches stopped",
 };
 
 /** The rate limits the contract names (its type also admits any other string). */
@@ -162,6 +186,7 @@ const SCOPES: Record<Scope, { operations: ToolName[] }> = {
   orders_cancel: { operations: ["cancel_order"] },
   orders_pay: { operations: ["pay_order"] },
   price_match: { operations: ["request_price_match", "get_price_match"] },
+  price_watch: { operations: ["create_price_watch", "list_price_watches", "delete_price_watch"] },
 };
 
 export interface RateLimitRow {

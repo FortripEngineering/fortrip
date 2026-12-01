@@ -6,6 +6,7 @@ import offersBody from "../../examples/bodies/offers.json" with { type: "json" }
 import orderBody from "../../examples/bodies/order.json" with { type: "json" };
 import payTokenBody from "../../examples/bodies/pay-token.json" with { type: "json" };
 import priceMatchBody from "../../examples/bodies/price-match.json" with { type: "json" };
+import priceWatchBody from "../../examples/bodies/price-watch.json" with { type: "json" };
 import searchBody from "../../examples/bodies/search.json" with { type: "json" };
 import { EXAMPLE_IDS, type OperationId } from "./responses.ts";
 
@@ -44,6 +45,9 @@ export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
   list_orders: [{ name: "list-orders", title: "List orders", params: { limit: 10 } }],
   cancel_order: [{ name: "cancel", title: "Cancel order", params: { orderId: EXAMPLE_IDS.orderId }, body: cancelBody }],
   pay_order: [{ name: "pay-token", title: "Link token", params: { orderId: EXAMPLE_IDS.orderId }, body: payTokenBody }],
+  create_price_watch: [{ name: "price-watch", title: "Watch a stay's price", body: priceWatchBody }],
+  list_price_watches: [{ name: "list-price-watches", title: "List price watches", params: {} }],
+  delete_price_watch: [{ name: "delete-price-watch", title: "Stop a price watch", params: { watchId: EXAMPLE_IDS.watchId } }],
   me: [{ name: "me", title: "Account" }],
   auth_config: [{ name: "device-login", title: "OAuth sign-in settings" }],
 };

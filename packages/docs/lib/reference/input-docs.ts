@@ -21,4 +21,7 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType> = {
   list_orders: inputOf("list_orders"),
   cancel_order: inputOf("cancel_order"),
   pay_order: inputOf("pay_order"),
+  create_price_watch: inputOf("create_price_watch"),
+  list_price_watches: inputOf("list_price_watches"),
+  delete_price_watch: inputOf("delete_price_watch"),
 };

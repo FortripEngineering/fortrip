@@ -12,6 +12,8 @@ import priceMatchNotLower from "./fixtures/price-match-declined-not-lower.json" 
 import priceMatchNotOffered from "./fixtures/price-match-declined-not-offered.json" with { type: "json" };
 import priceMatchPartial from "./fixtures/price-match-partial.json" with { type: "json" };
 import priceMatchUnreadable from "./fixtures/price-match-declined-unreadable.json" with { type: "json" };
+import priceWatchActive from "./fixtures/price-watch-active.json" with { type: "json" };
+import priceWatchEnded from "./fixtures/price-watch-ended.json" with { type: "json" };
 import search from "./fixtures/search-hotels.json" with { type: "json" };
 
 /*
@@ -28,6 +30,7 @@ export const EXAMPLE_IDS = {
   offerId: offers.hotels[0]!.offers[0]!.offerId,
   orderId: order.orderId,
   claimId: priceMatchChecking.claimId,
+  watchId: priceWatchActive.watchId,
 } as const;
 
 /** The answer of each operation (by its OpenAPI id) to its example request. */
@@ -42,6 +45,9 @@ export const RESPONSES = {
   list_orders: { data: [order], nextCursor: null },
   cancel_order: cancelling,
   pay_order: paidByToken,
+  create_price_watch: priceWatchActive,
+  list_price_watches: { data: [priceWatchActive], nextCursor: null },
+  delete_price_watch: priceWatchEnded,
   me,
   auth_config: authConfig,
 } as const;
@@ -164,6 +170,12 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },
+  "price-watch": { answer: priceWatchActive, paths: ["watchId", "state", "priceToBeat", "alertsMax", "notifyEmail"] },
+  "list-price-watches": {
+    answer: RESPONSES.list_price_watches,
+    paths: ["data[].watchId", "data[].state", "data[].priceToBeat", "data[].lastTotal", "nextCursor"],
+  },
+  "delete-price-watch": { answer: priceWatchEnded, paths: ["watchId", "state", "endedReason"] },
 };
 
 /** An example's answer, abridged (`ABRIDGED`). */

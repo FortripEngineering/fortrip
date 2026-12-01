@@ -27,7 +27,7 @@ import { ERRORS, errorExampleFor, type OperationId, PAY_RESPONSES, PRICE_MATCH_R
 import { pageHtml, pageText } from "./built-page.ts";
 
 const doc = buildOpenApi();
-const METHODS = ["get", "post"] as const;
+const METHODS = ["get", "post", "delete"] as const;
 
 /** Every operation: `[path, method, operation]`. */
 const operations = Object.entries(doc.paths ?? {}).flatMap(([path, item]) =>
@@ -76,8 +76,8 @@ describe("OpenAPI document", () => {
   });
 
   it("has an operation per route, named by its tool", () => {
-    assert.equal(operations.length, 12);
-    assert.equal(Object.keys(doc.paths ?? {}).length, 11);
+    assert.equal(operations.length, 15);
+    assert.equal(Object.keys(doc.paths ?? {}).length, 13);
     const ids = operations.map(([, , op]) => op.operationId).sort();
     assert.deepEqual(ids, [...Object.keys(HTTP_ROUTES), "auth_config", "me"].sort());
     for (const [name, route] of Object.entries(HTTP_ROUTES)) {
@@ -110,9 +110,9 @@ describe("OpenAPI document", () => {
       );
       for (const p of params) if (p.in === "path") assert.equal(p.required, true, `${name} ${p.name}`);
       assert.ok(tool?.input, name);
-      if (route.method === "GET") {
+      if (route.method !== "POST") {
         assert.equal(op?.requestBody, undefined, name);
-        // A GET drops no input field.
+        // A GET or a DELETE drops no input field.
         const fields = Object.keys(
           (z.toJSONSchema(tool.input, { io: "input" }) as { properties: object }).properties,
         );
@@ -148,7 +148,7 @@ describe("OpenAPI document", () => {
   });
 
   it("writes a response schema that answers share once, under components", () => {
-    assert.deepEqual(Object.keys(doc.components?.schemas ?? {}).sort(), ["ErrorEnvelope", "Order", "PriceMatch"]);
+    assert.deepEqual(Object.keys(doc.components?.schemas ?? {}).sort(), ["ErrorEnvelope", "Order", "PriceMatch", "PriceWatch"]);
     assert.deepEqual(doc.components?.schemas?.ErrorEnvelope, tidy(standalone(errorEnvelope)));
     assert.deepEqual(doc.components?.schemas?.Order, tidy(standalone(order)));
     const orderAnswers = operations.flatMap(([, , op]) =>
