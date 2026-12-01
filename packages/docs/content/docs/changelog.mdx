@@ -47,6 +47,7 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 - `orderReference` is a plain string: it no longer checks a pattern.
 - `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
 - `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
+- `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
 
 ## 7.1.0
 
