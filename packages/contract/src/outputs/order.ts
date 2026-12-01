@@ -51,9 +51,10 @@ export type CancelAction = (typeof CANCEL_ACTIONS)[number];
  *  the caller's request. `failed`: no stay was booked. `confirming`: paid or
  *  held, the booking still with the hotel. `cancelling`: a cancellation is
  *  under way. `cancellation_not_allowed`: the hotel takes no cancellation
- *  for the order at all, even one that keeps the whole total (a
- *  non-refundable rate, which only keeps the whole total, can still be
- *  cancelled: action `cancel`). `cancellation_refused`: the hotel refused a
+ *  for the order at all, even one that keeps the whole total. A
+ *  non-refundable rate may read this, when the hotel takes no cancellation
+ *  of the rate, or action `cancel` with the whole total as the penalty: the
+ *  order's `cancel` says which. `cancellation_refused`: the hotel refused a
  *  cancellation, the booking standing as it was. `support_only`: a sound booking that `cancel_order` can't cancel;
  *  Fortrip's support can. `needs_attention`: the order's status is
  *  `needs_attention`. */
@@ -172,7 +173,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_started. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate, which only keeps the whole total, has action cancel instead. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it.",
+      "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_started. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it.",
     ),
   penalty: money
     .nullable()

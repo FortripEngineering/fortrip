@@ -66,6 +66,9 @@ describe("order and payment guide", () => {
     assert.match(text, /Every failed order has failure: a reason that isn't on record is unknown\. On any other order failure is null\./);
     // The blockers that changed meaning say their one situation.
     assert.match(CANCEL_BLOCKER_DOCS.cancellation_not_allowed, /takes no cancellation for this order at all, even one that keeps the whole total/);
+    // A non-refundable rate may read either: the order's cancel says which.
+    assert.match(text, /A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action: "cancel" with a penalty equal to the total: the order's cancel says which\./);
+    assert.doesNotMatch(text, /is not this: it reads/);
     assert.match(CANCEL_BLOCKER_DOCS.expired, /its time to pay ran out/);
     assert.match(CANCEL_BLOCKER_DOCS.closed, /closed at the caller's request/);
   });

@@ -1187,3 +1187,18 @@ describe("one answer for cancelling an order still being confirmed", () => {
     assert.equal(Object.hasOwn(ERROR_DETAILS, "order_in_progress"), false);
   });
 });
+
+// A non-refundable rate is not one answer: the hotel may take no cancellation
+// of it, or take one that keeps the whole total. The order's cancel says which.
+describe("a non-refundable rate reads either way", () => {
+  it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or action cancel with the whole total", () => {
+    const description = orderCancel.shape.blockedBy.description ?? "";
+    assert.ok(
+      description.includes(
+        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty.",
+      ),
+      description,
+    );
+    assert.doesNotMatch(description, /has action cancel instead/);
+  });
+});

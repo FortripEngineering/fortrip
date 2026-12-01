@@ -66,7 +66,7 @@ export const CANCEL_BLOCKER_DOCS: Record<CancelBlocker, string> = {
   cancelling: "A cancellation is already under way. Read the order again later.",
   already_cancelled: "It is already cancelled; `cancelled` says what that kept and returned.",
   stay_started: `The stay has started. For help, ${SUPPORT}.`,
-  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate, which only keeps the whole total, is not this: it reads \`action: "cancel"\` with a \`penalty\` equal to the total. For help, ${SUPPORT}.`,
+  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or \`action: "cancel"\` with a \`penalty\` equal to the total: the order's \`cancel\` says which. For help, ${SUPPORT}.`,
   cancellation_refused: `The hotel refused a cancellation, and the booking stands. For help, ${SUPPORT}.`,
   terms_unknown: `The cancellation terms are not on record. For help, ${SUPPORT}.`,
   support_only: `The booking stands, and it can't be cancelled here. To cancel it, ${SUPPORT}.`,

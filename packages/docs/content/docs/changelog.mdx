@@ -25,6 +25,8 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 
 Cancellation times are stated in UTC; the hotel's time zone is still given as data.
 
+A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, when the hotel takes no cancellation of the rate, or `cancel.action: "cancel"` with the whole total as the penalty: the order's `cancel` says which. Earlier versions said it always reads `action: "cancel"`.
+
 ### Package
 
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.

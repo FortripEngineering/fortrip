@@ -1619,7 +1619,9 @@ describe("orders and the consent rule", () => {
     assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
     assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
-    // A rate that keeps the whole total from booking reads the same way: it is cancelled, not blocked.
+    // A rate that keeps the whole total from booking, when the hotel takes its cancellation, reads the
+    // same way: it is cancelled, not blocked. (One the hotel takes no cancellation of reads
+    // cancellation_not_allowed.)
     const strict = copy(data);
     strict.items[0].hotel.cancellation = { ...strict.items[0].hotel.cancellation, status: "non_refundable", freeCancellationEndsAt: null, penalties: [{ startsAt: null, amount: strict.total }] };
     strictOutput(outputOf("get_order")).parse(strict);
