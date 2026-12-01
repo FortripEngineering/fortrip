@@ -41,7 +41,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   cancellation_changed:
     "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. Read the order, show the user its `cancel.penalty` and `cancel.refund`, and ask again.",
   order_not_cancellable:
-    "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `stay_started`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
+    "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `stay_over`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
   order_not_payable: `\`pay_order\` on an order that isn't awaiting payment, or whose payment window closes within ${LIMITS.payCutoffMinutes} minutes. \`status\` is the order's. This call charged nothing.`,
   payment_in_progress:
     "Another payment of the order is under way. Read the order after `retryAfterSeconds`.",

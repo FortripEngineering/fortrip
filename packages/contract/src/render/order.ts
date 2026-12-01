@@ -60,7 +60,7 @@ const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   confirming: "the booking is still being confirmed with the hotel; read the order again later",
   cancelling: "a cancellation is already under way; read the order again later",
   already_cancelled: "it is already cancelled",
-  stay_started: `the stay has started; ${SUPPORT}`,
+  stay_over: `the stay is over; ${SUPPORT}`,
   cancellation_not_allowed:
     "the hotel takes no cancellation for this order, even one that keeps the whole total; the booking stands",
   cancellation_refused: "the hotel refused the cancellation; the booking stands",

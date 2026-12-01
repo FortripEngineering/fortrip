@@ -1528,7 +1528,7 @@ describe("every string of a result, replaced by a hostile one", () => {
       offer: otherOffer,
     }),
     sample("offer_already_ordered", { orderId: ORDER_ID }),
-    sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: null, blockedBy: "stay_started", penalty: null, refund: null } }, "blocked"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: null, blockedBy: "stay_over", penalty: null, refund: null } }, "blocked"),
     sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "cancel", blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }, "cancel applies"),
     sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "close", blockedBy: null, penalty: null, refund: null } }, "close applies"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),

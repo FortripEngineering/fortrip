@@ -586,7 +586,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       "confirming",
       "cancelling",
       "already_cancelled",
-      "stay_started",
+      "stay_over",
       "cancellation_not_allowed",
       "cancellation_refused",
       "terms_unknown",
@@ -611,7 +611,7 @@ describe("v1 response fixtures parse, open and strict", () => {
   it("an order's cancel holds exactly one of action and blockedBy, and figures only with action cancel", () => {
     const refused: unknown[] = [
       { action: null, blockedBy: null, penalty: null, refund: null },
-      { ...cancelNow, blockedBy: "stay_started" },
+      { ...cancelNow, blockedBy: "stay_over" },
       { action: "close", blockedBy: "payment_in_progress", penalty: null, refund: null },
       // A penalty and a refund come with cancel, both, and only then.
       { action: "close", blockedBy: null, penalty: usd("0.00"), refund: null },
@@ -687,12 +687,12 @@ describe("v1 response fixtures parse, open and strict", () => {
 
   it("order_not_cancellable carries the order's cancel, the same object", () => {
     assert.equal(ERROR_DETAILS.order_not_cancellable.shape.cancel._zod.def, orderCancel._zod.def);
-    for (const cancel of [cancelNow, { action: "close", blockedBy: null, penalty: null, refund: null }, blockedBy("stay_started")]) {
+    for (const cancel of [cancelNow, { action: "close", blockedBy: null, penalty: null, refund: null }, blockedBy("stay_over")]) {
       parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, cancel }));
       // It names its order: the call it leads to is that order's.
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { cancel })).success, false);
     }
-    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_started" })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_over" })).success, false);
   });
 
   it("an error's locator is pointer, on the error and on each issue", () => {

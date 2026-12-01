@@ -57,7 +57,7 @@ const GOLDENS = [
   "order-free-to-cancel",
   "order-expired",
   "order-closed",
-  "order-stay-started",
+  "order-stay-over",
   "order-needs-attention",
   "order-terms-unknown",
   "order-confirming",
@@ -1642,7 +1642,7 @@ describe("orders and the consent rule", () => {
       // Two statuses, as two blockers: the time ran out, or the caller closed it.
       ["order-expired", "not paid: the time to pay ran out", "its time to pay ran out, so there is nothing to cancel or close"],
       ["order-closed", "closed unpaid, as asked", "it was closed unpaid, as asked, so there is nothing to cancel or close"],
-      ["order-stay-started", "confirmed", `the stay has started; ${support}`],
+      ["order-stay-over", "confirmed", `the stay is over; ${support}`],
       ["order-needs-attention", "needs attention from Fortrip", `Fortrip is looking into this order; ${support}`],
       ["order-terms-unknown", "confirmed", `its cancellation terms are not on record; ${support}`],
       ["order-confirming", "confirming with the hotel", "the booking is still being confirmed with the hotel; read the order again later"],
@@ -1660,15 +1660,15 @@ describe("orders and the consent rule", () => {
   it("leaves CANCEL_NEXT_STEP out when no order can be cancelled now", () => {
     const fixture = copy(load("order-confirmed")) as ToolFixture;
     const data = fixture.data as Record<string, any>;
-    data.cancel = blocked("stay_started");
+    data.cancel = blocked("stay_over");
     for (const tool of ["get_order", "cancel_order"] as const) {
       const text = renderToolResult(tool, data);
       assert.ok(!text.includes(CANCEL_NEXT_STEP), tool);
-      assert.match(text, /^Cancel: not available: the stay has started/m, tool);
+      assert.match(text, /^Cancel: not available: the stay is over/m, tool);
     }
     const list = copy(load("list-orders")) as ToolFixture;
     for (const o of list.data.data as Record<string, any>[]) {
-      if (o.cancel.action === "cancel") o.cancel = blocked("stay_started");
+      if (o.cancel.action === "cancel") o.cancel = blocked("stay_over");
     }
     assert.ok(!renderToolResult("list_orders", list.data).includes(CANCEL_NEXT_STEP));
   });
@@ -2162,7 +2162,7 @@ describe("renderToolResult on malformed data", () => {
       assert.ok(renderToolResult(tool, order.data).endsWith(`\n\n${CANCEL_NEXT_STEP}`), tool);
     }
     assert.ok(!renderToolResult("create_order", order.data).includes(CANCEL_NEXT_STEP));
-    (order.data as Record<string, any>).cancel = blocked("stay_started");
+    (order.data as Record<string, any>).cancel = blocked("stay_over");
     assert.ok(!renderToolResult("get_order", order.data).includes(CANCEL_NEXT_STEP));
   });
 

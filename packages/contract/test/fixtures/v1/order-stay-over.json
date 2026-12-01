@@ -1,7 +1,7 @@
 {
   "tool": "get_order",
   "data": {
-    "orderId": "ord_LakeStayStarted00000",
+    "orderId": "ord_LakeStayOver00000000",
     "reference": "FT-S8Y4GD",
     "status": "confirmed",
     "createdAt": "2026-10-20T03:12:00Z",
@@ -116,12 +116,12 @@
     },
     "cancel": {
       "action": null,
-      "blockedBy": "stay_started",
+      "blockedBy": "stay_over",
       "penalty": null,
       "refund": null
     },
     "cancelled": null,
     "failure": null,
-    "manageUrl": "https://fortrip.ai/orders/ord_LakeStayStarted00000"
+    "manageUrl": "https://fortrip.ai/orders/ord_LakeStayOver00000000"
   }
 }

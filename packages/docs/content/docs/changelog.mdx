@@ -20,6 +20,7 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - `request_price_match` on an offer whose price changed since it was made answers `offer_changed` with `changes` and the new `offer`, the details `create_order` gives, and starts no check: show the user the changes and ask for the price match on the new offer.
 - `order_in_progress` is gone. A second `create_order` call for the same offer, with the same details, answers the same order, even while the first is still running. While the booking is still being confirmed with the hotel, `cancel_order` answers `order_not_cancellable` with `cancel.blockedBy: "confirming"`.
 - `cancel_order` no longer answers `payment_in_progress`. While a payment of the order is under way, it answers `order_not_cancellable` with `cancel.blockedBy: "payment_in_progress"`: read the order again shortly. `payment_in_progress` is answered by `pay_order` alone.
+- A stay that has started no longer blocks a cancellation, and the blocker that said so is gone: the order's `cancel` says what its terms allow. From the day after check-out, the order reads `cancel.blockedBy: "stay_over"` and `cancel_order` can't cancel it: for help, the user emails support.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
@@ -34,6 +35,7 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.
 - The `Offer` type and the `offer` schema have no `expiresAt`. A TypeScript build that reads it must change.
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
+- `CANCEL_BLOCKERS` and the `CancelBlocker` type have `stay_over` in place of the blocker for a started stay. A TypeScript build that names that blocker must change.
 
 ## 7.1.0
 
