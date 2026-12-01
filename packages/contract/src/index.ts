@@ -132,7 +132,6 @@ export {
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
   PAYMENT_STATUSES,
   paymentHandler,
-  PROMOTION_CODE_UNUSABLE_REASONS,
   tokenUsageLimits,
   type CancelAction,
   type CancelBlocker,
@@ -146,7 +145,6 @@ export {
   type PaymentHandler,
   type PaymentMethodUnavailableReason,
   type PaymentStatus,
-  type PromotionCodeUnusableReason,
   type TokenUsageLimits,
 } from "./outputs/order.ts";
 export {

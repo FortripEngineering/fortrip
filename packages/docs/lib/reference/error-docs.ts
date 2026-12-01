@@ -67,8 +67,6 @@ const MEANINGS: Record<ErrorCode, string> = {
     "Check-in is already past in the hotel's time zone. Ask the user for new dates.",
   offer_unavailable:
     "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
-  promotion_code_unusable:
-    "The `promotionCode` sent can't be used on this order, and nothing was ordered. `reason`: `not_found`, `inactive`, `expired`, `not_owner` (the code belongs to another account), `scope_unsupported` (it can't be used on this offer), `currency_unsupported` (nor in the offer's currency), `below_min_spend`, `used_up` (fully redeemed), `already_used`, or `held` (it is on another unpaid order of the user, until that order is closed or its time to pay ends). Tell the user why; order without the code only if they agree.",
   currency_unavailable:
     "Prices in the currency asked for (`currency`) aren't available yet. Tell the user, and ask whether to see USD prices.",
   rate_limited:

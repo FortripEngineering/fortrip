@@ -150,7 +150,6 @@ A tool error starts with "Error" and its code, then says what happened, whether 
 | `offer_changed` | The price or terms changed since the offer: the error lists every change (marking those worse for the user) and the new offer. Show the user every change and ask again; if they still want it, order the new offer. A price-match request answers it too: show the changes, then request the price match on the new offer |
 | `offer_unavailable` | The offer is sold out or was refused, and other offers for the same room may be gone too: get offers again and let the user choose again |
 | `offer_already_ordered` | This offer was already ordered with other details: show the order the error names instead. An offer is ordered once, even when its order failed, expired or was closed: to order with other details, get offers again |
-| `promotion_code_unusable` | Tell the user why the code can't be used; order without it only if they agree |
 | `stay_unsupported` | Rooms for different parties: order once per party. Too many nights: the error says the most one order takes |
 | `currency_unavailable` | Prices in that currency aren't available yet: tell the user, and ask whether to see USD prices |
 | `stay_in_past` | Check-in has passed in the hotel's time zone: ask for new dates |

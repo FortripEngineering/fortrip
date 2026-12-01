@@ -518,16 +518,6 @@ const contactName = z
     error: CARD_NUMBER_MESSAGE,
   });
 
-const PROMOTION_CODE_MAX = 40;
-const promotionCodeError = `promotionCode must be text of 1 to ${PROMOTION_CODE_MAX} characters`;
-
-/** A promotion code as the user gave it: trimmed, and not blank. */
-const promotionCode = z
-  .string({ error: promotionCodeError })
-  .trim()
-  .min(1, { error: promotionCodeError })
-  .max(PROMOTION_CODE_MAX, { error: promotionCodeError });
-
 const emailError = "email must be an email address";
 const guestsError =
   "guests must list at least one guest per room, and rooms one entry per room of the offer, not one per adult";
@@ -609,11 +599,6 @@ export const createOrderInput = strictInput({
       16,
     ).describe("Contact phone number, with country code."),
   }).describe("Who the hotel and the confirmation reach."),
-  promotionCode: promotionCode
-    .optional()
-    .describe(
-      "A promotion code the user gave. It is taken off the total; if it can't be used, nothing is ordered and the error says why.",
-    ),
 });
 
 export type CreateOrderInput = z.input<typeof createOrderInput>;

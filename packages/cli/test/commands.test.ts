@@ -225,7 +225,6 @@ const CASES: {
     argv: [
       ...["--offer", OFFER, "--guest", "1:John:Smith", "--guest", "2:Mary Ann:Lee"],
       ...["--guest", "1:Jane:Smith", ...CONTACT, "--special-requests", "Late arrival"],
-      ...["--promotion-code", "FTR-3F2A9C1BKD"],
     ],
     method: "POST",
     path: API.orders,
@@ -252,7 +251,6 @@ const CASES: {
         email: "john@example.com",
         phone: "+8613800000000",
       },
-      promotionCode: "FTR-3F2A9C1BKD",
     },
   },
   {

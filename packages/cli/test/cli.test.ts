@@ -861,33 +861,6 @@ describe("errors", () => {
     assert.equal(error.details, undefined);
   });
 
-  it("orders create --promotion-code sends the code; one that can't be used says why and how to order without it, exit 1", async () => {
-    const envelope = {
-      error: {
-        code: "promotion_code_unusable",
-        message: "The promotion code can't be used.",
-        retryable: false,
-        requestId: "req_1",
-        details: { reason: "below_min_spend" },
-      },
-    };
-    strictOutput(errorEnvelope).parse(envelope);
-    reply = { status: 422, body: envelope };
-    const { code, stdout, stderr } = await cli([...BOOK, "--promotion-code", "FTR-3F2A9C1BKD"]);
-    assert.equal(code, 1);
-    assert.equal(stdout, "");
-    assert.equal((requests[0]?.body as { promotionCode?: string }).promotionCode, "FTR-3F2A9C1BKD");
-    assert.equal(stderr, `${renderError(envelope, undefined, "cli", { tool: "create_order" })}\n`);
-    assert.ok(
-      stderr.includes("\nThe order is below this code's minimum spend.\nTo order without it, run the command again without --promotion-code.\n"),
-      stderr,
-    );
-    // Without the flag, no code is sent.
-    requests = [];
-    await cli(BOOK);
-    assert.equal(Object.hasOwn(requests[0]?.body as object, "promotionCode"), false);
-  });
-
   it("an unreachable API is retryable, said in the error", async () => {
     const { code, stderr } = await cli(["orders", "list"], { FORTRIP_API_URL: "http://127.0.0.1:1" });
     assert.equal(code, 1);

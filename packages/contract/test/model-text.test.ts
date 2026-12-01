@@ -97,8 +97,6 @@ const PLAIN_ENGLISH = new Set([
   "website", "window", "worse",
   // A price match.
   "note", "room", "saved", "seen", "state", "step", "terms", "via",
-  // An order's promotion code.
-  "discount", "promotion",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

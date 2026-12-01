@@ -216,7 +216,6 @@ const orderFixture = {
     },
   ],
   total: usd("132.40"),
-  promotion: null,
   payment: {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
@@ -580,7 +579,7 @@ describe("TOOLS", () => {
   // runs). The shape says where the offer goes, three times over.
   it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
     const json = jsonOf(createOrderInput);
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "promotionCode"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact"]);
     assert.match(
       tool("create_order").description,
       /It takes items, one item with the offer's offerId inside it \(nowhere else in the arguments\) and hotel\.rooms, and contact\./,
@@ -895,7 +894,6 @@ describe("COMMANDS", () => {
       email: "contact.email",
       phone: "contact.phone",
       "special-requests": "items.hotel.specialRequests",
-      "promotion-code": "promotionCode",
     });
     assert.deepEqual(fields("orders get"), { locale: "locale" });
     assert.deepEqual(fields("orders list"), {

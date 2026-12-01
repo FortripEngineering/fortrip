@@ -90,7 +90,6 @@
       "amount": "236.00",
       "currency": "EUR"
     },
-    "promotion": null,
     "payment": {
       "status": "paid",
       "url": null,

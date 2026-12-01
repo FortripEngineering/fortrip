@@ -102,7 +102,6 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   stay_unsupported: { reason: "max_nights", max: 30 },
   stay_in_past: { checkIn: "2026-01-01", timeZone: "Asia/Shanghai" },
   offer_unavailable: { offerId: OFFER.offerId, reason: "sold_out" },
-  promotion_code_unusable: { reason: "below_min_spend" },
   currency_unavailable: { currency: "CNY" },
   rate_limited: { rateLimit: "search" },
   supplier_unavailable: { outcome: "not_started" },

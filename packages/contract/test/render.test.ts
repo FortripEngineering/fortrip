@@ -7,7 +7,7 @@ import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
-import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PROMOTION_CODE_UNUSABLE_REASONS } from "../src/outputs/order.ts";
+import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS } from "../src/outputs/order.ts";
 import { SEARCH_NOTE_CODES } from "../src/outputs/search.ts";
 import {
   CANCEL_NEXT_STEP,
@@ -3014,63 +3014,5 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     assert.equal(data(OFFER_FIXTURES[0]).hotels[0].offers[1].cancellation.timeZone, "Asia/Shanghai");
     assert.equal(data("order-confirmed").items[0].hotel.timeZone, "Asia/Shanghai");
     assert.match(renderToolResult("get_order", data("order-confirmed")), / · time zone Asia\/Shanghai$/m);
-  });
-});
-
-describe("a promotion code", () => {
-  const error = (reason: string) => ({
-    error: { code: "promotion_code_unusable", message: "Something happened.", retryable: false, requestId: "req_1", details: { reason } },
-  });
-
-  it("an order names its promotion, and total is after it", () => {
-    const data = unpaidOrder();
-    data.promotion = { code: "FTR-A", discount: { amount: "30.00", currency: "USD" } };
-    assert.ok(strictOutput(outputOf("create_order")).safeParse(data).success);
-    for (const surface of ["mcp", "cli"] as const) {
-      const lines = renderToolResult("create_order", data, surface).split("\n");
-      const total = lines.findIndex((line) => line.startsWith("Total: "));
-      assert.equal(lines[total], "Total: USD 365.00 · payment unpaid · on the payment link's page, the user's card may pay in its local currency", surface);
-      assert.equal(lines[total + 1], "Promotion FTR-A: −USD 30.00 (total is after it).", surface);
-    }
-    // No code, no line.
-    assert.doesNotMatch(renderToolResult("create_order", unpaidOrder()), /Promotion/);
-    assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid · card charged EUR 339\.80\nPromotion FTR-3F2A9C1BKD: −USD 30\.00 \(total is after it\)\.$/m);
-  });
-
-  it("promotion_code_unusable names each reason, and says how to order without it", () => {
-    const WORDS: Record<string, string> = {
-      not_found: "No such code: check it with the user.",
-      inactive: "This code is no longer active.",
-      expired: "This code has expired.",
-      not_owner: "This code belongs to another account.",
-      scope_unsupported: "This code can't be used on this offer.",
-      currency_unsupported: "This code can't be used in this currency.",
-      below_min_spend: "The order is below this code's minimum spend.",
-      used_up: "This code has been fully redeemed.",
-      already_used: "This code has already been used.",
-      held: "This code is on another unpaid order of this user: close that order, or try again once its time to pay has ended.",
-    };
-    assert.deepEqual(Object.keys(WORDS), [...PROMOTION_CODE_UNUSABLE_REASONS]);
-    for (const [reason, words] of Object.entries(WORDS)) {
-      assert.ok(strictOutput(errorEnvelope).safeParse(error(reason)).success, reason);
-      assert.deepEqual(renderError(error(reason), 422, "mcp", { tool: "create_order" }).split("\n"), [
-        "Error promotion_code_unusable (HTTP 422): the promotion code can't be used on this order, and nothing was ordered.",
-        "Not retryable.",
-        words,
-        "To order without it, call create_order again without promotionCode.",
-      ], reason);
-      assert.deepEqual(renderError(error(reason), 422, "cli", { tool: "create_order" }).split("\n"), [
-        "Error promotion_code_unusable (HTTP 422): the promotion code can't be used on this order, and nothing was ordered.",
-        "Not retryable.",
-        words,
-        "To order without it, run the command again without --promotion-code.",
-        "Request id: req_1",
-      ], reason);
-    }
-    // A reason this build has no words for is named, and the way to order without it stays.
-    assert.deepEqual(renderError(error("region_unsupported"), 422).split("\n").slice(2), [
-      "This code can't be used (reason region_unsupported).",
-      "To order without it, call create_order again without promotionCode.",
-    ]);
   });
 });

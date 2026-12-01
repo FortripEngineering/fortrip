@@ -1040,7 +1040,6 @@ describe("a value of an open enum the package does not know", () => {
       ["token reason", (v) => sample("payment_credential_invalid", { reason: v }), "\nThe token was refused for a reason not recognized: "],
       ["no-token reason", (v) => sample("payment_method_unavailable", { reason: v }), "\nThis order takes no token now (reason not recognized): "],
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
-      ["promotion reason", (v) => sample("promotion_code_unusable", { reason: v }), "\nThis code can't be used (reason not recognized).\n"],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
       ["outcome", (v) => sample("supplier_unavailable", { outcome: v }), "\nOutcome: not recognized.\n"],
       ["cancel action", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", cancel: { action: v, blockedBy: null, penalty: null, refund: null } }), "\nWhat applies to this order now: an action not recognized.\n"],
@@ -1252,7 +1251,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Hotel confirmation number: /,
     /^Contact: /,
     /^Total: /,
-    /^Promotion /,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     /^Pay without the link: /,
     /^Cancel: /,
@@ -1309,11 +1307,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Use an id an earlier answer showed, exactly as shown\.$/,
     // offer_unavailable, and the new offer of offer_changed
     /^Offer /,
-    // promotion_code_unusable
-    /^No such code: check it with the user\.$/,
-    /^This code /,
-    /^The order is below this code's minimum spend\.$/,
-    /^To order without it, (?:call create_order again without promotionCode|run the command again without --promotion-code)\.$/,
     // offer_changed
     /^Changes:$/,
     /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,
@@ -1548,7 +1541,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("stay_unsupported", { reason: "max_nights", max: 30 }),
     sample("stay_unsupported", { reason: "mixed_occupancy" }),
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
-    sample("promotion_code_unusable", { reason: "held" }),
     sample("currency_unavailable", { currency: "CNY" }),
     sample("rate_limited", { rateLimit: "search" }),
     sample("supplier_unavailable", { outcome: "unknown" }),
