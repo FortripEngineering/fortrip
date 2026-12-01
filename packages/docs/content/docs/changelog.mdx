@@ -24,6 +24,7 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - An order's `reference` is an opaque string, with no pattern. New orders' references are longer, such as `FT-7KQ2MX9P`, and older orders keep theirs. Don't parse or validate its format: show it as given.
 - An id is its prefix and letters or digits, of any length: `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` are no longer 20 characters after the prefix. A `placeId` is `plc_` and letters or digits, not always a number. Pass ids back exactly as received; don't check their length or read a number out of a `placeId`.
 - `pay_order`'s `sharedPaymentToken` is text of 1 to 255 characters, with no pattern: its format is Stripe's, so the service and Stripe judge the token, and one without `spt_` is not refused before it is sent.
+- `pay_order` answers once the hotel has answered: usually with the order `confirmed`, otherwise `confirming`. It can take about two minutes, so allow for it; if the call times out, call it again with the same token: it is never charged twice.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 

@@ -123,7 +123,9 @@ describe("the settled rules (design §3.4)", () => {
   // One phrase per rule, each said once per main guide, so no guide can
   // state a rule twice in two ways.
   const SETTLED: Record<string, RegExp> = {
-    "order duration": /about two minutes/,
+    "order duration": /(?:create_order|orders create)` can take about two minutes/,
+    // A token payment answers once the hotel has, as long as an order can take.
+    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, (?:call|run) it again with the same token: it is never charged twice\./,
     "guest name": new RegExp(`1–${LIMITS.guestName} characters`),
     "search too broad": /`search_too_broad`/,
     "offer changed": /`offer_changed`/,
@@ -134,7 +136,7 @@ describe("the settled rules (design §3.4)", () => {
 
   // On MCP these ride with the tools (descriptions, inputs, error text),
   // where the model reads them next to the data, not in the instructions.
-  const WITH_THE_TOOLS = new Set(["guest name", "offer changed", "price units", "one party per call"]);
+  const WITH_THE_TOOLS = new Set(["guest name", "offer changed", "price units", "one party per call", "payment duration"]);
 
   for (const surface of SURFACES) {
     for (const [rule, pattern] of Object.entries(SETTLED)) {
@@ -157,6 +159,10 @@ describe("the settled rules (design §3.4)", () => {
     assert.match(tools, /offer_changed with every change and a new offer/);
     assert.match(tools, /in Latin letters as on the passport/);
     assert.match(tools, /indicative per-room-night price/);
+    assert.match(
+      tools,
+      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming; it can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+    );
   });
 
   it("price units: the total is the whole stay for all rooms, charged in the request's currency", () => {
