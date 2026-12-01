@@ -98,7 +98,7 @@ describe("order and payment guide", () => {
 
   it("names any promotion code and its discount among what to confirm before payment", () => {
     assert.match(pageText("/payments"), /the total and its currency, and any promotion code and its discount;/);
-    assert.match(pageText("/zh/payments"), /总价及币种，以及订单使用的优惠码和它抵扣的金额（如有）；/);
+    assert.match(pageText("/zh/payments"), /总价及币种，以及所用优惠码及抵扣金额（如有）；/);
   });
 
   it("says to pay one way only", () => {
