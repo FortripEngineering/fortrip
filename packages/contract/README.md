@@ -12,7 +12,7 @@ ES2023 does. Its major version changes when the contract breaks, not with
 the API: `8.x` serves Fortrip API v1.
 
 ```ts
-import { API, LIMITS, PUBLIC_ORIGINS, containsCardNumber } from "@fortrip/agent-contract";
+import { API, LIMITS, PUBLIC_ORIGINS } from "@fortrip/agent-contract";
 
 PUBLIC_ORIGINS.api + API.hotelSearch; // "https://api.fortrip.ai/v1/hotels/search"
 LIMITS.rooms; // 8
@@ -47,8 +47,8 @@ It exports:
   `cancelNextStep(surface)` and `payNextStep(surface)`, which word two of
   them for `"mcp"` or `"cli"`), and `renderGuide(surface, topic)`, the agent
   guide as Markdown for `"mcp"`, `"claude-skill"` or `"cli"`;
-- field rules such as `containsCardNumber`, the guest-name rule and the date
-  helpers, and `CONTRACT_VERSION`.
+- field rules such as the guest-name rule and the date helpers, and
+  `CONTRACT_VERSION`.
 
 Browser code that only needs the guest-name rule (`GUEST_NAME_PATTERN`,
 `GUEST_NAME_TITLE`, `GUEST_NAME_MESSAGE`, `guestNameRe`, `normalizeGuestName`)

@@ -1,4 +1,3 @@
-export { containsCardNumber, CARD_NUMBER_MESSAGE } from "./card-number.ts";
 export {
   COMMAND_GROUPS,
   COMMANDS,

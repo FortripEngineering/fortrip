@@ -526,14 +526,6 @@ describe("TOOLS", () => {
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "eur" } }));
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "EUR", note: "x" } }));
     assert.ok(!ok({ offerId, site: "A site", note: "cheaper there" }));
-    // A card number is never taken as free text.
-    for (const input of [
-      { offerId, site: "4242 4242 4242 4242" },
-      { offerId, site: "A site", link: "https://example.com/?card=4242424242424242" },
-    ]) {
-      const result = requestPriceMatchInput.safeParse(input);
-      assert.ok(!result.success && result.error.issues.some((issue) => /card/i.test(issue.message)), JSON.stringify(input));
-    }
     assert.ok(getPriceMatchInput.safeParse({ claimId: "clm_0123456789abcdefABCD" }).success);
     assert.ok(!getPriceMatchInput.safeParse({ claimId: "ord_0123456789abcdefABCD" }).success);
   });

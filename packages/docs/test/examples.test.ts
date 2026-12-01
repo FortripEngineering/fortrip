@@ -10,7 +10,6 @@ import { describe, it } from "node:test";
 
 import {
   ACCOUNT_ROUTES,
-  containsCardNumber,
   createSearchHotelsInput,
   HTTP_ROUTES,
   PAY_WAYS,
@@ -241,12 +240,6 @@ describe("examples", () => {
       assert.match(text, lang.dir === "curl" ? /-z "\$device_code"/ : lang.dir === "ts" ? /!deviceResponse\.ok \|\| !device\?\.device_code/ : /device_response\.is_error[\s\S]*"device_code" not in device/);
     });
   }
-
-  it("no file holds a card number", () => {
-    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.\w+$/.test(f));
-    assert.ok(files.length >= 34, files.join(", "));
-    for (const f of files) assert.ok(!containsCardNumber(read(f)), f);
-  });
 
   it("the Python examples compile", (t) => {
     const probe = spawnSync("python3", ["--version"]);

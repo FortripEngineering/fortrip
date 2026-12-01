@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 
 import { z } from "zod";
 
-import { CARD_NUMBER_MESSAGE, containsCardNumber } from "../src/card-number.ts";
 import { addIsoDateDays } from "../src/dates.ts";
 import { GUEST_NAME_MESSAGE } from "../src/guest-name.ts";
 import {
@@ -73,7 +72,6 @@ const tokyo = {
 } as const;
 const hotel = "htl_aaaaaaaaaaaaaaaaaaaa";
 const offer = "off_aaaaaaaaaaaaaaaaaaaa";
-const VISA = "4111 1111 1111 1111";
 
 type Json = {
   description?: string;
@@ -927,21 +925,6 @@ describe("createOrderInput", () => {
     );
   });
 
-  it("refuses a card number inside the contact name, 15 digits or 16, and an over-long one as both mistakes", () => {
-    const AMEX = "3782 8224 6310 005";
-    assert.equal(containsCardNumber(AMEX), true);
-    for (const card of [AMEX, "378282246310005", "4111111111111111", VISA]) {
-      assert.deepEqual(refusalOf(createOrderInput, withContact({ name: `Wei Zhang ${card}` })), [
-        { path: "contact.name", message: CARD_NUMBER_MESSAGE },
-      ]);
-    }
-    // Same as the other free-text fields: a card is reported beside the length.
-    assert.deepEqual(
-      refusalOf(createOrderInput, withContact({ name: `${"a".repeat(120)} ${VISA}` })).map((issue) => issue.message),
-      ["name must be text of 1 to 119 characters", CARD_NUMBER_MESSAGE],
-    );
-  });
-
   it("checks the contact email and phone", () => {
     assertRefusedAt(
       createOrderInput,
@@ -1016,37 +999,12 @@ describe("createOrderInput", () => {
     );
   });
 
-  it("rejects a card number in every free-text field", () => {
-    const requests = refusalOf(
-      createOrderInput,
-      withItem({ specialRequests: `Late arrival, card ${VISA}` }),
-    );
-    assert.equal(requests[0]?.path, "items.0.hotel.specialRequests");
-    assert.equal(requests[0]?.message, CARD_NUMBER_MESSAGE);
+  it("limits the special requests", () => {
     assertRefusedAt(
       createOrderInput,
       withItem({ specialRequests: "x".repeat(LIMITS.specialRequests + 1) }),
       "items.0.hotel.specialRequests",
     );
-    assert.deepEqual(refusalOf(createOrderInput, withContact({ name: `Wei Zhang ${VISA}` })), [
-      { path: "contact.name", message: CARD_NUMBER_MESSAGE },
-    ]);
-    assert.equal(
-      refusalOf(createOrderInput, withContact({ phone: "4111111111111111" }))[0]
-        ?.message,
-      CARD_NUMBER_MESSAGE,
-    );
-    assert.equal(
-      refusalOf(
-        createOrderInput,
-        withItem({
-          rooms: [{ guests: [{ firstName: VISA, lastName: "Zhang" }] }],
-        }),
-      )[0]?.message,
-      CARD_NUMBER_MESSAGE,
-    );
-    // A phone number is not a card.
-    assertAccepted(createOrderInput, withContact({ phone: "+4915112345678" }));
   });
 
   it("names an unknown key at every level", () => {
@@ -1196,7 +1154,7 @@ describe("payOrderInput", () => {
   it("takes any token up to 255 characters, Stripe's to judge, and holds the total to Money in USD, the one currency a token pays in", () => {
     // The token's format is Stripe's: anything else it is sent is the caller's to get right, and
     // Stripe refuses a non-token with payment_credential_invalid.
-    for (const sharedPaymentToken of ["tok_1", "spt_", "spt_a-b", "x", "<spt_…>", "4242424242424242", "s".repeat(255)]) {
+    for (const sharedPaymentToken of ["tok_1", "spt_", "spt_a-b", "x", "s".repeat(255)]) {
       assertAccepted(payOrderInput, { orderId, sharedPaymentToken, total });
     }
     for (const sharedPaymentToken of ["", "s".repeat(256), 5, null]) {

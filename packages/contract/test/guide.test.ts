@@ -797,7 +797,7 @@ describe("a client not offered payment by token", () => {
     // What is left still reads whole.
     assert.match(without, /\| `fortrip:cancel_order` \|[^\n]*\n\nIn that text/);
     assert.match(without, /^3\. Then give the payment link exactly as shown \([^)]*\)\.$/m);
-    assert.match(without, /special requests is rejected\.\n\n## After payment\n/);
+    assert.match(without, /payment happens only on the payment link\.\n\n## After payment\n/);
   });
 
   it("is refused on the CLI's surface: the CLI has the command whoever runs it", () => {

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { CARD_NUMBER_MESSAGE, containsCardNumber } from "./card-number.ts";
 import { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
 import { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
@@ -469,25 +468,10 @@ export type HotelOffersInput = z.input<typeof hotelOffersInput>;
 // ---------------------------------------------------------------------------
 // Orders
 
-/** Free text that must not carry a payment card number: payment happens only
- *  on the payment page. `minDigits` is the shortest card looked for. */
-function cardFreeText(
-  name: string,
-  min: number,
-  max: number,
-  minDigits?: number,
-) {
-  // `abort`: a card in a name is reported as a card, not also as a name.
-  return text(name, min, max).refine(
-    (value) => !containsCardNumber(value, minDigits),
-    { error: CARD_NUMBER_MESSAGE, abort: true },
-  );
-}
-
 /** A guest's first or last name: Latin letters as on the passport, after the
  *  same normalizing the order applies. */
 function guestName(name: string) {
-  return cardFreeText(name, 1, LIMITS.guestName)
+  return text(name, 1, LIMITS.guestName)
     .refine((value) => normalizeGuestName(value) !== "", {
       error: `${name} must not be blank: list only the guests the user named, as they gave the names; one guest per room is enough`,
     })
@@ -513,9 +497,6 @@ const contactName = z
   // Empty is `min`'s to report; this is for a name with nothing to see.
   .refine((value) => value === "" || value.replace(/[\p{Cf}\s]/gu, "") !== "", {
     error: contactNameError,
-  })
-  .refine((value) => !containsCardNumber(value), {
-    error: CARD_NUMBER_MESSAGE,
   });
 
 const emailError = "email must be an email address";
@@ -566,11 +547,7 @@ export const createOrderInput = strictInput({
             .describe(
               "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.",
             ),
-          specialRequests: cardFreeText(
-            "specialRequests",
-            0,
-            LIMITS.specialRequests,
-          )
+          specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
             .optional()
             .describe("Requests for the hotel, in English. Not guaranteed."),
         }).describe("What the hotel needs to know."),
@@ -591,13 +568,9 @@ export const createOrderInput = strictInput({
       .trim()
       .pipe(z.email({ error: emailError }))
       .describe("Contact email; the confirmation is sent here."),
-    // Only cards of 16+ digits: a phone number has at most 15 (E.164).
-    phone: cardFreeText(
-      "phone",
-      LIMITS.contactPhoneMin,
-      LIMITS.contactPhoneMax,
-      16,
-    ).describe("Contact phone number, with country code."),
+    phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax).describe(
+      "Contact phone number, with country code.",
+    ),
   }).describe("Who the hotel and the confirmation reach."),
 });
 
@@ -725,8 +698,7 @@ const site = z
   .string({ error: siteError })
   .trim()
   .min(1, { error: siteError })
-  .max(SITE_MAX, { error: siteError })
-  .refine((value) => !containsCardNumber(value), { error: CARD_NUMBER_MESSAGE, abort: true });
+  .max(SITE_MAX, { error: siteError });
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -746,7 +718,7 @@ export const requestPriceMatchInput = strictInput({
   site: site.describe(
     `The other site's name as the user gave it, such as a booking site or the hotel's own website; 1 to ${SITE_MAX} characters.`,
   ),
-  link: cardFreeText("link", 1, LINK_MAX)
+  link: text("link", 1, LINK_MAX)
     .refine(isHttpsUrl, { error: linkError })
     .optional()
     .describe(
