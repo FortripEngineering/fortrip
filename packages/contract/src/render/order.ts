@@ -4,11 +4,12 @@ import {
   type OrderCancel,
   orderCancelled,
   orderFailure,
+  orderPriceProtection,
   paymentTokenRequest,
   tokenUsageLimits,
 } from "../outputs/order.ts";
 import type { RenderSurface } from "../tools.ts";
-import { label, money, named, party, raw, stayLine, when } from "./format.ts";
+import { label, money, named, party, plural, raw, stayLine, when } from "./format.ts";
 import { cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -197,6 +198,8 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   }
   if (p.tokenRequest) lines.push(tokenLine(o, p.tokenRequest, surface));
   lines.push(cancelLine(o.cancel, o.orderId, surface));
+  const protection = priceProtectionLine(o.priceProtection);
+  if (protection) lines.push(protection);
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
 }
@@ -296,6 +299,7 @@ export function readableOrder(value: unknown): unknown {
   if (!orderFailure.nullable().safeParse(order.failure).success) {
     order.failure = order.status === "failed" ? { reason: "unknown" } : null;
   }
+  if (!orderPriceProtection.nullable().safeParse(order.priceProtection).success) order.priceProtection = null;
   if (isObject(order.payment) && !paymentTokenRequest.nullable().safeParse(order.payment.tokenRequest).success) {
     order.payment = { ...order.payment, tokenRequest: null };
   }
@@ -306,6 +310,34 @@ export function readableOrder(value: unknown): unknown {
  *  shown as JSON on one line, so the orders around it still show in full. */
 export class UnreadableOrder {
   constructor(readonly value: unknown) {}
+}
+
+/** What price protection did and does for the order; none when the order
+ *  is not protected. */
+function priceProtectionLine(p: Order["priceProtection"]): Ours | null {
+  if (p === null) return null;
+  const done =
+    p.rebookCount > 0
+      ? ours`rebooked ${plural(p.rebookCount, "time")} at a lower price, ${money(p.refundedTotal)} refunded to the original payment`
+      : null;
+  switch (p.status) {
+    case "watching":
+      return joined(
+        [
+          p.until === null
+            ? ours`Price protection: on: if the same room, meals and cancellation terms get cheaper, Fortrip rebooks the stay (the hotel's confirmation number changes), refunds the difference and emails the user`
+            : ours`Price protection: on until ${when(p.until, null)}: if the same room, meals and cancellation terms get cheaper, Fortrip rebooks the stay (the hotel's confirmation number changes), refunds the difference and emails the user`,
+          done,
+        ],
+        " · ",
+      );
+    case "ended":
+      return joined([ours`Price protection: ended`, done ?? ours`no lower price was found`], " · ");
+    case "opted_out":
+      return joined([ours`Price protection: turned off by the user`, done], " · ");
+    default:
+      return joined([ours`Price protection: ${code(p.status, ours`status not recognized`)}`, done], " · ");
+  }
 }
 
 export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {

@@ -227,6 +227,7 @@ const orderFixture = {
   cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
   cancelled: null,
   failure: null,
+  priceProtection: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
 

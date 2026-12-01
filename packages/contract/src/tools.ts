@@ -282,7 +282,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, for which penalty and refund, or closed; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one. It shows whether a payment went through.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, for which penalty and refund, or closed; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one. It shows whether a payment went through, and the order's price protection: while a confirmed order can be cancelled free, Fortrip rebooks the same stay if it gets cheaper and refunds the difference.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,

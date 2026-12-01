@@ -145,6 +145,7 @@
     },
     "cancelled": null,
     "failure": null,
+    "priceProtection": null,
     "manageUrl": "https://fortrip.ai/stays/orders/so_4t8Yq2m"
   }
 }

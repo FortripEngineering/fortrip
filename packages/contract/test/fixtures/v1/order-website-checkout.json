@@ -82,6 +82,7 @@
     },
     "cancelled": null,
     "failure": null,
+    "priceProtection": null,
     "manageUrl": "https://fortrip.ai/stays/book/sb_9f3k2Lx"
   }
 }

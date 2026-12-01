@@ -269,6 +269,7 @@ const orderFixture = {
   cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
   cancelled: null,
   failure: null,
+  priceProtection: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
 
@@ -891,6 +892,8 @@ const PUBLIC_KEYS = new Set([
   // A price match in 6.5.
   "checkAgainAfterSeconds", "claimId", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal",
   "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "state", "step", "terms", "via",
+  // An order's price protection in 7.2.
+  "originalTotal", "priceProtection", "rebookCount", "refundedTotal",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

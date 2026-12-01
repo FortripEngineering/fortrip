@@ -268,6 +268,26 @@ export const orderFailure = openObject({
   ),
 });
 
+/** `watching`: the stay is priced again until `until`. `ended`: no longer
+ *  watched. `opted_out`: the user turned it off. */
+export const PRICE_PROTECTION_STATUSES = ["watching", "ended", "opted_out"] as const;
+
+export type PriceProtectionStatus = (typeof PRICE_PROTECTION_STATUSES)[number];
+
+/** A confirmed order's price protection: rebooked by Fortrip at a lower
+ *  price for the same stay, the difference refunded. */
+export const orderPriceProtection = openObject({
+  status: openEnum(PRICE_PROTECTION_STATUSES).describe(
+    "watching: until `until`, Fortrip prices the stay again; when the same room, with the same meals and cancellation terms no worse, is cheaper, it rebooks the stay on its own (the hotel's confirmation number changes) and refunds the difference to the original payment, and emails the user. ended: no longer watched (the free cancellation is about to end, the stay is near, or the order was rebooked as often as it can be). opted_out: the user turned it off.",
+  ),
+  until: instant.nullable().describe("When watching ends; null unless watching."),
+  originalTotal: money.describe("What the order was first charged."),
+  refundedTotal: money.describe("What rebookings at a lower price have refunded so far, in the total's currency."),
+  rebookCount: z.number().int().nonnegative().describe("Times the stay was rebooked at a lower price."),
+});
+
+export type OrderPriceProtection = z.infer<typeof orderPriceProtection>;
+
 export const order = openObject({
   orderId,
   reference: orderReference,
@@ -331,6 +351,11 @@ export const order = openObject({
     .nullable()
     .describe(
       "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed.",
+    ),
+  priceProtection: orderPriceProtection
+    .nullable()
+    .describe(
+      "Price protection: on for a confirmed, paid order while it can be cancelled free of charge. null when the order is not protected (not confirmed, not free to cancel, paid with a promotion code or a price match, or made on the Fortrip website's other checkout).",
     ),
   manageUrl: z.string().nullable().describe("The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."),
 }).refine((o) => o.status !== "failed" || o.failure !== null, {

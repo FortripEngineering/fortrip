@@ -139,6 +139,7 @@
       }
     },
     "failure": null,
+    "priceProtection": null,
     "manageUrl": "https://fortrip.ai/orders/ord_LakeCancelled0000000"
   }
 }

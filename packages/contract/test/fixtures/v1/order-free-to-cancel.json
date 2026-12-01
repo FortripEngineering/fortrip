@@ -123,6 +123,13 @@
     },
     "cancelled": null,
     "failure": null,
+    "priceProtection": {
+      "status": "watching",
+      "until": "2026-11-12T04:00:00Z",
+      "originalTotal": { "amount": "385.00", "currency": "USD" },
+      "refundedTotal": { "amount": "20.00", "currency": "USD" },
+      "rebookCount": 1
+    },
     "manageUrl": "https://fortrip.ai/orders/ord_BundFreeCancel000000"
   }
 }

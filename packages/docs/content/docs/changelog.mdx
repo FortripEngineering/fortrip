@@ -7,6 +7,21 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 7.2.0
+
+Not released yet.
+
+Nothing that worked before changes. Orders have price protection:
+
+- **Price protection.** While a confirmed, paid order can be cancelled free of charge, Fortrip checks its price. When the same room, with the same meals, cancellation terms no worse and fees no higher, gets cheaper by enough, Fortrip rebooks the stay at the lower price, cancels the earlier booking free of charge, refunds the difference to the original payment and emails the user. The user pays nothing again; the hotel's confirmation number changes. Protection ends 12 hours before the free cancellation does, or 24 hours before check-in, after two rebookings, or when the user turns it off from an email or the order's page.
+- **`priceProtection` on an order** says where it stands: `status` (`watching`, `ended` or `opted_out`), `until` while watching, `originalTotal` (what was first charged), `refundedTotal` and `rebookCount`. It is `null` for an order it never covered: one paid with a price match or a promotion code, a rate that can't be cancelled free of charge, or an order never confirmed. After a rebooking the order's `total` is the lower price, and a cancellation refunds from it.
+- While a rebooking is under way, a cancellation is refused with `order_in_progress`. Try again shortly.
+
+### Package
+
+- `Order` has `priceProtection`, the new `OrderPriceProtection` type and its `orderPriceProtection` schema, and `PRICE_PROTECTION_STATUSES`.
+- The order text has a "Price protection:" line.
+
 ## 7.1.0
 
 Released 2026-11-30.

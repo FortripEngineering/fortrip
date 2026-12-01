@@ -145,6 +145,7 @@
     },
     "cancelled": null,
     "failure": null,
+    "priceProtection": null,
     "manageUrl": "https://fortrip.ai/orders/ord_BundTokenPay00000000"
   }
 }

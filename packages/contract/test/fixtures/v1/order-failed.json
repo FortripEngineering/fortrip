@@ -115,6 +115,7 @@
     "failure": {
       "reason": "rate_unavailable"
     },
+    "priceProtection": null,
     "manageUrl": "https://fortrip.ai/orders/ord_BundFailed0000000000"
   }
 }
