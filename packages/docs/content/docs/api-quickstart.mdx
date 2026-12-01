@@ -112,25 +112,3 @@ The answer once the check is over and the price is matched, abridged. A `partial
 <ResponseExample name="get-price-match" />
 
 Order the `matchedOffer.offerId` with [Create order](#order) as any offer, before `matchedOffer.expiresAt`.
-
-## Price watch [#price-watch]
-
-When the user asks to hear of a lower price for a stay, send one `hotelId` and the `stay` as for offers, with `roomTypeIds` and `filters` if they want only some offers, and the guests of each room and the `contact`, as an order takes them. Ask the user first: Fortrip emails the account's verified email, and the order made from that email is for these guests. The lowest total now is `priceToBeat`. Fortrip prices the stay again about every <Fact path="LIMITS.priceWatchEveryHours" /> hours until check-in, and when the lowest total falls below it and the hotel confirms the room, emails the new price, until when it can be ordered and a button that makes the order and opens its payment page. Nothing is charged unless the user pays. An account has at most <Fact path="LIMITS.priceWatchesActive" /> active watches; a hotel with nothing to offer for the stay now answers [`no_offers`](/errors#code-no_offers).
-
-<Example name="price-watch" />
-
-The answer, abridged:
-
-<ResponseExample name="price-watch" />
-
-List the user's watches, newest first:
-
-<Example name="list-price-watches" />
-
-<ResponseExample name="list-price-watches" />
-
-Stop one when the user asks. The guests and the contact stored for it are deleted; an order already made from a drop email is not touched.
-
-<Example name="delete-price-watch" />
-
-<ResponseExample name="delete-price-watch" />

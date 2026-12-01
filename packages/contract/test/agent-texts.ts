@@ -105,8 +105,6 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   stay_in_past: { checkIn: "2026-01-01", timeZone: "Asia/Shanghai" },
   offer_unavailable: { offerId: OFFER.offerId, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
-  watch_limit_reached: { limit: 10 },
-  no_offers: { hotelId: "htl_BundRiver00000000000" },
   rate_limited: { rateLimit: "search" },
   supplier_unavailable: { outcome: "not_started" },
 };

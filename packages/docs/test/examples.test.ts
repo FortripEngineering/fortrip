@@ -33,11 +33,10 @@ const HOTEL = "htl_Qm3xK9vT2pLw7Hn4Rb8Z";
 const OFFER = "off_Bz6yN1cD5fGh8JkM2pQs";
 const ORDER = "ord_Wr4tY7uI0oPa3SdF6gHj";
 const CLAIM = "clm_Hk5vN8cR2xTq6Wm9Lp3Z";
-const WATCH = "pw_Tn6rB2xW9kQ4mL7cV3Zs";
 
 interface Example {
   name: string;
-  route: { method: "GET" | "POST" | "DELETE"; path: string; pathFields: readonly string[]; queryFields: readonly string[] };
+  route: { method: "GET" | "POST"; path: string; pathFields: readonly string[]; queryFields: readonly string[] };
   /** The tool whose input schema the request must satisfy; none for the account routes. */
   tool?: HttpToolName;
   /** Fields the path and query carry, which are not in the body. */
@@ -58,9 +57,6 @@ const EXAMPLES: Example[] = [
   { name: "pay-token", route: HTTP_ROUTES.pay_order, tool: "pay_order", fromUrl: { orderId: ORDER }, body: true },
   { name: "get-order", route: HTTP_ROUTES.get_order, tool: "get_order", fromUrl: { orderId: ORDER } },
   { name: "list-orders", route: HTTP_ROUTES.list_orders, tool: "list_orders", fromUrl: { limit: 10 } },
-  { name: "price-watch", route: HTTP_ROUTES.create_price_watch, tool: "create_price_watch", body: true },
-  { name: "list-price-watches", route: HTTP_ROUTES.list_price_watches, tool: "list_price_watches", fromUrl: {} },
-  { name: "delete-price-watch", route: HTTP_ROUTES.delete_price_watch, tool: "delete_price_watch", fromUrl: { watchId: WATCH } },
   { name: "cancel", route: HTTP_ROUTES.cancel_order, tool: "cancel_order", fromUrl: { orderId: ORDER }, body: true },
   { name: "me", route: ACCOUNT_ROUTES.me, page: "api" },
 ];
@@ -140,7 +136,7 @@ describe("examples", () => {
       assert.deepEqual(sent.params ?? {}, example.fromUrl ?? {}, example.name);
       assert.deepEqual(sent.body, example.body ? bodyOf(example.name) : undefined, example.name);
     }
-    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ORDER, CLAIM, WATCH].sort());
+    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ORDER, CLAIM].sort());
   });
 
   it("the requests without a body are valid input too", () => {
@@ -153,12 +149,12 @@ describe("examples", () => {
 
   it("the sample ids are the ones in the contract's formats", () => {
     const text = LANGS.flatMap((lang) => EXAMPLES.map((e) => read(file(lang, e.name)))).join("\n");
-    for (const [prefix, id] of [["htl", HOTEL], ["off", OFFER], ["ord", ORDER], ["clm", CLAIM], ["pw", WATCH]] as const) {
+    for (const [prefix, id] of [["htl", HOTEL], ["off", OFFER], ["ord", ORDER], ["clm", CLAIM]] as const) {
       assert.match(id, new RegExp(`^${prefix}_[0-9A-Za-z]{20}$`));
     }
-    // Every id-shaped string in an example is one of the five samples.
-    const used = new Set(text.match(/\b(?:htl|off|ord|clm|pw)_[0-9A-Za-z]+/g));
-    assert.deepEqual([...used].sort(), [HOTEL, OFFER, ORDER, CLAIM, WATCH].sort());
+    // Every id-shaped string in an example is one of the four samples.
+    const used = new Set(text.match(/\b(?:htl|off|ord|clm)_[0-9A-Za-z]+/g));
+    assert.deepEqual([...used].sort(), [HOTEL, OFFER, ORDER, CLAIM].sort());
   });
 
   it("the pay example covers the one way that has a pay request, and payment_link has none", () => {
@@ -212,10 +208,8 @@ describe("examples", () => {
           );
           if (example.route.method === "POST") {
             assert.match(text, lang.dir === "curl" ? /-X POST/ : lang.dir === "ts" ? /method: "POST"/ : /httpx\.post\(/);
-          } else if (example.route.method === "DELETE") {
-            assert.match(text, lang.dir === "curl" ? /-X DELETE/ : lang.dir === "ts" ? /method: "DELETE"/ : /httpx\.delete\(/);
           } else {
-            assert.doesNotMatch(text, /-X (?:POST|DELETE)|method: "(?:POST|DELETE)"|httpx\.(?:post|delete)\(/);
+            assert.doesNotMatch(text, /-X POST|method: "POST"|httpx\.post\(/);
           }
           assert.doesNotMatch(text, /Bearer [A-Za-z0-9_-]{10,}/);
         });

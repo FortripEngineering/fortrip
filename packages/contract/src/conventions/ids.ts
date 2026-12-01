@@ -15,8 +15,6 @@ export const roomTypeId = prefixed("rmt", "roomTypeId");
 export const orderId = prefixed("ord", "orderId");
 /** A price-match check, from the moment it starts. */
 export const claimId = prefixed("clm", "claimId");
-/** A price watch: a stay whose price Fortrip checks for a drop. */
-export const watchId = prefixed("pw", "watchId");
 
 /** `plc_` plus the GeoNames id in decimal (1 to 12 digits). */
 export const placeId = z

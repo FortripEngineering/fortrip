@@ -40,9 +40,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   stay_in_past: [[422], false],
   offer_unavailable: [[422], false],
   currency_unavailable: [[422], false],
-  watch_limit_reached: [[409], false],
-  email_required: [[422], false],
-  no_offers: [[422], false],
   rate_limited: [[429], true],
   ordering_paused: [[503], true],
   service_unavailable: [[503], true],
@@ -140,11 +137,6 @@ describe("LIMITS and friends", () => {
       payMinMinutesLeft: 15,
       payCutoffMinutes: 2,
       tokensPerOrder: 5,
-      priceWatchesActive: 10,
-      priceWatchDaysAhead: 180,
-      priceWatchAlerts: 3,
-      priceWatchEveryHours: 6,
-      priceWatchesPageSize: 20,
     });
     assert.deepEqual([...CURRENCIES], ["USD", "CNY"]);
     assert.equal(SUPPORT_EMAIL, "support@fortrip.ai");

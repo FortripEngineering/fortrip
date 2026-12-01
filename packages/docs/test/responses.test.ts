@@ -57,9 +57,8 @@ describe("example responses", () => {
   it("every fixture file is used", () => {
     const files = readdirSync(new URL("../lib/reference/fixtures/", import.meta.url)).length;
     const used = new Set([...Object.values(RESPONSES), ...Object.values(PAY_RESPONSES), ...Object.values(PRICE_MATCH_RESPONSES), ...Object.values(ERRORS).map((e) => e.envelope)]);
-    // list_orders, list_price_watches and the inline errors are built in
-    // code, not read from a file.
-    assert.equal(files, used.size - 4);
+    // list_orders and the inline errors are built in code, not read from a file.
+    assert.equal(files, used.size - 3);
   });
 
   it("chain as the example requests do: search, offers, order, pay", () => {

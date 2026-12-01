@@ -112,25 +112,3 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 <ResponseExample name="get-price-match" />
 
 在 `matchedOffer.expiresAt` 之前，像对待任何报价一样，用[创建订单](#order)为 `matchedOffer.offerId` 下单。
-
-## 降价提醒 [#price-watch]
-
-当用户希望在某段住宿降价时收到通知，发送一个 `hotelId` 和与报价相同的 `stay`；如果用户只关心部分报价，再加上 `roomTypeIds` 和 `filters`；同时按下单的格式发送每间房的入住人和 `contact`。先征得用户同意：Fortrip 会发邮件到该账号已验证的邮箱，从邮件下的订单就是为这些入住人下的。当前的最低总价就是 `priceToBeat`。此后到入住前，Fortrip 大约每 <Fact path="LIMITS.priceWatchEveryHours" /> 小时重新查一次价；当最低总价低于它、且酒店确认还有房时，会发邮件告知新价格、可下单的截止时间，以及一个按钮，点击即创建订单并打开付款页。用户不付款就不会扣款。每个账号最多有 <Fact path="LIMITS.priceWatchesActive" /> 个进行中的提醒；酒店当前没有该住宿的报价时，返回 [`no_offers`](/errors#code-no_offers)。
-
-<Example name="price-watch" />
-
-响应（节选）：
-
-<ResponseExample name="price-watch" />
-
-列出用户的提醒，最新的在前：
-
-<Example name="list-price-watches" />
-
-<ResponseExample name="list-price-watches" />
-
-用户要求时停止某个提醒。为它保存的入住人和联系人会被删除；已经从降价邮件下的订单不受影响。
-
-<Example name="delete-price-watch" />
-
-<ResponseExample name="delete-price-watch" />

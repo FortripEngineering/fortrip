@@ -25,9 +25,6 @@ export type ErrorCode =
   | "stay_in_past"
   | "offer_unavailable"
   | "currency_unavailable"
-  | "watch_limit_reached"
-  | "email_required"
-  | "no_offers"
   | "rate_limited"
   | "ordering_paused"
   | "service_unavailable"
@@ -70,9 +67,6 @@ export const ERROR_CODES: Readonly<
   stay_in_past: { status: [422], retryable: false },
   offer_unavailable: { status: [422], retryable: false },
   currency_unavailable: { status: [422], retryable: false },
-  watch_limit_reached: { status: [409], retryable: false },
-  email_required: { status: [422], retryable: false },
-  no_offers: { status: [422], retryable: false },
   rate_limited: { status: [429], retryable: true },
   ordering_paused: { status: [503], retryable: true },
   service_unavailable: { status: [503], retryable: true },

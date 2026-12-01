@@ -72,9 +72,6 @@ const GOLDENS = [
   "price-match-declined-not-offered",
   "price-match-declined-unreadable",
   "price-match-declined-before-check",
-  "price-watch-active",
-  "price-watch-ended",
-  "list-price-watches",
 ] as const;
 type Golden = (typeof GOLDENS)[number];
 

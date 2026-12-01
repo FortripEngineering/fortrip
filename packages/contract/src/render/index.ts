@@ -6,7 +6,6 @@ import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
 import { type Order, order as orderSchema } from "../outputs/order.ts";
 import type { PriceMatch } from "../outputs/price-match.ts";
-import type { PriceWatch, PriceWatchList } from "../outputs/price-watch.ts";
 import type { SearchResult } from "../outputs/search.ts";
 import {
   cancelNextStep,
@@ -22,7 +21,6 @@ import { renderHotel } from "./hotel.ts";
 import { renderOffers } from "./offers.ts";
 import { readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
-import { renderPriceWatch, renderPriceWatchList } from "./price-watch.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
 
@@ -129,11 +127,6 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     case "request_price_match":
     case "get_price_match":
       return renderPriceMatch(parsed as PriceMatch, surface);
-    case "create_price_watch":
-    case "delete_price_watch":
-      return renderPriceWatch(parsed as PriceWatch, surface);
-    case "list_price_watches":
-      return renderPriceWatchList(parsed as PriceWatchList, surface);
     case "create_order":
     case "get_order":
     case "cancel_order":

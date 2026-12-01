@@ -14,9 +14,6 @@ The tools are on Fortrip's MCP server, named `fortrip` in this plugin (a Fortrip
 | `fortrip:search_hotels` | Hotels in a place, near a point or matching a name (`text`), with indicative prices |
 | `fortrip:get_hotel` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip:get_hotel_offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
-| `fortrip:create_price_watch` | Watches one stay's price; when it drops, Fortrip emails the user the new price and a button to pay at it |
-| `fortrip:list_price_watches` | The stays being watched, each with its price to beat and the drop emails sent |
-| `fortrip:delete_price_watch` | Stops watching a stay's price |
 | `fortrip:create_order` | An unpaid order for one offer, with its terms and a payment link |
 | `fortrip:get_order` | One order and its status, including whether the hotel confirmed it |
 | `fortrip:list_orders` | The user's orders, newest first, including those made on the Fortrip website |

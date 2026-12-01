@@ -7,23 +7,6 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
-## 7.2.0
-
-Not released yet.
-
-Nothing that worked before changes. An assistant can now watch a stay's price for the user:
-
-- **Watch a stay's price.** `create_price_watch` (`POST /v1/price-watches`, `fortrip hotels watch`) takes one hotel, the stay as an offers call takes it, optional `roomTypeIds` and `filters`, and the guests of each room and the contact the order is made for. The lowest total now is the price to beat. Fortrip prices the stay again about every 6 hours until check-in; when the lowest total falls below it and the hotel confirms the room, it emails the account's verified email the new price, until when it can be ordered, and a button that makes the order and opens its payment page. Each email lowers the price to beat, and a watch sends at most 3. Nothing is charged unless the user pays.
-- **List and stop watches.** `list_price_watches` (`GET /v1/price-watches`, `fortrip hotels watches`) lists the user's watches, newest first; `delete_price_watch` (`DELETE /v1/price-watches/{watchId}`, `fortrip hotels unwatch`) ends one and deletes the guests and contact stored for it.
-- **New errors.** `watch_limit_reached` (409, at most 10 active watches an account), `email_required` (422, the account has no verified email) and `no_offers` (422, nothing to watch for the stay now). Their calls count against the new `price_watch` rate limit.
-
-### Package
-
-- New inputs `createPriceWatchInput`, `listPriceWatchesInput` and `deletePriceWatchInput`; outputs `priceWatch` and `priceWatchList`; the `pw_` id schema `watchId`.
-- New `LIMITS.priceWatchesActive`, `priceWatchDaysAhead`, `priceWatchAlerts`, `priceWatchEveryHours` and `priceWatchesPageSize`, and `RATE_LIMITS.price_watch`.
-- An `HttpRoute` method can be `DELETE`.
-- New CLI commands `fortrip hotels watch`, `watches` and `unwatch`.
-
 ## 7.1.0
 
 Released 2026-11-30.

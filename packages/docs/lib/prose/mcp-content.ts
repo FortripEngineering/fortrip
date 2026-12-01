@@ -45,9 +45,6 @@ export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   list_orders: ["cancel", "consent", "pay"],
   cancel_order: ["cancel", "consent", "pay"],
   pay_order: ["cancel", "consent", "pay"],
-  create_price_watch: [],
-  list_price_watches: [],
-  delete_price_watch: [],
 };
 
 /** What each rule is, and when the text carries it. */

@@ -73,12 +73,6 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
   currency_unavailable:
     "Prices in the currency asked for (`currency`) aren't available yet. Tell the user, and ask whether to see USD prices.",
-  watch_limit_reached:
-    "The account already has `limit` active price watches, and no watch was made. List them with `list_price_watches`, and stop one with `delete_price_watch` only if the user asks, before watching another stay.",
-  email_required:
-    "The account has no verified email, which the drop emails go to, and no watch was made. The user adds and verifies an email in their Fortrip account settings, then asks again.",
-  no_offers:
-    "No offer of the hotel in `hotelId` passes the stay's filters and room types now, so there is no price to watch, and no watch was made. Get offers for other dates, rooms or hotels.",
   rate_limited:
     "Too many calls of one kind in a minute; `rateLimit` names the [rate limit](#rate-limits) that was hit. Retry after `retryAfterSeconds`.",
   ordering_paused:

@@ -14,9 +14,6 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
-| `fortrip hotels watch` | Watches one stay's price; when it drops, Fortrip emails the user the new price and a button to pay at it |
-| `fortrip hotels watches` | The stays being watched, each with its price to beat and the drop emails sent |
-| `fortrip hotels unwatch` | Stops watching a stay's price |
 | `fortrip orders create` | An unpaid order for one offer, with its terms and a payment link |
 | `fortrip orders get` | One order and its status, including whether the hotel confirmed it |
 | `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website |

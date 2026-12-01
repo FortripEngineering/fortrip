@@ -97,22 +97,6 @@ const DOCS: Record<
     human:
       "Pays a USD order with a Link token, a shared payment token the user approves in their Stripe Link wallet. Paying by the order's payment link needs no call.",
   },
-  create_price_watch: {
-    group: "Hotels",
-    access: "Stores a price watch",
-    human:
-      "Watches a stay's price until check-in and, when it drops and the hotel confirms the room, emails the user the new price and a button to pay at it. Nothing is charged until they pay.",
-  },
-  list_price_watches: {
-    group: "Hotels",
-    access: "Read-only",
-    human: "Lists the user's price watches, newest first, with each one's price to beat and the drop emails sent. It only reads.",
-  },
-  delete_price_watch: {
-    group: "Hotels",
-    access: "Stops a price watch",
-    human: "Stops watching a stay's price and deletes the guests and contact stored for it. An order already made from a drop email is not touched.",
-  },
 };
 
 export const MCP_TOOLS: McpTool[] = (Object.keys(DOCS) as ToolName[]).map(

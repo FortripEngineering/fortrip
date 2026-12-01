@@ -321,9 +321,6 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   stay_in_past: { checkIn: "2026-10-23", timeZone: null },
   offer_unavailable: { offerId: OFF, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
-  watch_limit_reached: { limit: 10 },
-  email_required: undefined,
-  no_offers: { hotelId: "htl_0123456789abcdefABCD" },
   rate_limited: { rateLimit: "search" },
   ordering_paused: undefined,
   service_unavailable: undefined,
@@ -894,9 +891,6 @@ const PUBLIC_KEYS = new Set([
   // A price match in 6.5.
   "checkAgainAfterSeconds", "claimId", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal",
   "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "state", "step", "terms", "via",
-  // A price watch in 7.2, and its errors.
-  "alertsMax", "alertsSent", "endedReason", "filters", "lastCheckedAt", "lastTotal", "limit", "notifyEmail",
-  "priceToBeat", "requireBreakfast", "requireFreeCancellation", "roomTypeIds", "watchId",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

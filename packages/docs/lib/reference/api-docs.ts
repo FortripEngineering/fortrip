@@ -39,9 +39,6 @@ const TOOL_ENDPOINTS: Record<HttpToolName, Docs> = {
   list_orders: { title: "List orders", cliSlug: "orders-list", input: "query", auth: true },
   cancel_order: { title: "Cancel order", cliSlug: "orders-cancel", input: "body", auth: true },
   pay_order: { title: "Pay order", cliSlug: "orders-pay", input: "body", auth: true },
-  create_price_watch: { title: "Watch a stay's price", cliSlug: "hotels-watch", input: "body", auth: true },
-  list_price_watches: { title: "List price watches", cliSlug: "hotels-watches", input: "query", auth: true },
-  delete_price_watch: { title: "Stop a price watch", cliSlug: "hotels-unwatch", input: "query", auth: true },
 };
 
 const ACCOUNT_ENDPOINTS: Record<keyof typeof ACCOUNT_ROUTES, Docs> = {

@@ -50,16 +50,6 @@ export const LIMITS = {
    *  window (`payment.expiresAt`) closes within this many minutes. */
   payCutoffMinutes: 2,
   tokensPerOrder: 5,
-  /** Price watches an account can have active at once. */
-  priceWatchesActive: 10,
-  /** The furthest a watched stay's check-in can be, in days from today. */
-  priceWatchDaysAhead: 180,
-  /** Drop emails one price watch sends at most; it ends after the last. */
-  priceWatchAlerts: 3,
-  /** About how often, in hours, a price watch's stay is priced again. */
-  priceWatchEveryHours: 6,
-  /** Price watches in a page of `list_price_watches`. */
-  priceWatchesPageSize: 20,
 } as const;
 
 /** Currencies a v1 request can price and charge in (USD is the default). */

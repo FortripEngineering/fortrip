@@ -4,14 +4,11 @@ import {
   cancelOrderInput,
   payOrderInput,
   createOrderInput,
-  createPriceWatchInput,
-  deletePriceWatchInput,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
-  listPriceWatchesInput,
   requestPriceMatchInput,
   searchHotelsInput,
 } from "./inputs.ts";
@@ -111,9 +108,6 @@ export interface CommandSpec {
     | "offers"
     | "price-match"
     | "price-match-status"
-    | "watch"
-    | "watches"
-    | "unwatch"
     | "create"
     | "list"
     | "cancel"
@@ -422,54 +416,6 @@ const priceMatchFlags = flagsOf(requestPriceMatchInput, [
   localeFlag,
 ]);
 
-const watchFlags = flagsOf(createPriceWatchInput, [
-  {
-    flag: "hotel",
-    field: "hotelId",
-    type: "string",
-    placeholder: "<htl_>",
-    description: "The hotel to watch, by hotelId from `hotels search` or `hotels offers`.",
-  },
-  ...stayFlags(
-    `A room, ${ROOM_FORMAT}. Repeat for each room, up to ${LIMITS.rooms}; every room must be the same.`,
-  ),
-  { flag: "require-breakfast", field: "filters.requireBreakfast", type: "boolean" },
-  {
-    flag: "require-free-cancellation",
-    field: "filters.requireFreeCancellation",
-    type: "boolean",
-  },
-  {
-    flag: "room-type",
-    field: "roomTypeIds",
-    type: "string",
-    multiple: true,
-    placeholder: "<rmt_>",
-    description: `A room type to watch, by its id from a recent \`hotels offers\` answer for this hotel (roomTypeId); repeat for each, up to ${LIMITS.offersRoomTypes}. Left out, every room type.`,
-  },
-  {
-    flag: "guest",
-    field: "rooms.guests",
-    type: "string",
-    multiple: true,
-    placeholder: "<room>:<first>:<last>",
-    required: "unless-body",
-    description:
-      "A guest of the order made from the drop email, as `room:first:last`, e.g. `1:John:Smith` for room 1. Repeat for each guest: at least one per room of `--room`, no more than the room sleeps. Names in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
-  },
-  { flag: "name", field: "contact.name", type: "string", placeholder: "<name>", required: "unless-body" },
-  { flag: "email", field: "contact.email", type: "string", placeholder: "<email>", required: "unless-body" },
-  { flag: "phone", field: "contact.phone", type: "string", placeholder: "<phone>", required: "unless-body" },
-  localeFlag,
-]);
-
-const watchesFlags = flagsOf(listPriceWatchesInput, [
-  { flag: "cursor", field: "cursor", type: "string", placeholder: "<cursor>" },
-  localeFlag,
-]);
-
-const unwatchFlags = flagsOf(deletePriceWatchInput, [localeFlag]);
-
 const createFlags = flagsOf(createOrderInput, [
   {
     flag: "offer",
@@ -557,10 +503,7 @@ const BODY_OPTION: OptionSpec = {
 };
 
 export const COMMAND_GROUPS: readonly CommandGroupSpec[] = [
-  {
-    name: "hotels",
-    summary: "Search hotels, read one's details, get live offers, ask for a price match and watch a stay's price",
-  },
+  { name: "hotels", summary: "Search hotels, read one's details, get live offers and ask for a price match" },
   { name: "orders", summary: "Create an order from an offer; your orders, their status, paying and cancelling one" },
 ];
 
@@ -604,29 +547,6 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: "get_price_match",
     flags: [],
     positionals: [positional(getPriceMatchInput, "claimId")],
-  },
-  {
-    group: "hotels",
-    name: "watch",
-    summary: "Watch a stay's price: Fortrip emails the user a button to pay when it drops",
-    tool: "create_price_watch",
-    flags: watchFlags,
-    options: [BODY_OPTION],
-  },
-  {
-    group: "hotels",
-    name: "watches",
-    summary: "List the stays whose price Fortrip is watching, newest first",
-    tool: "list_price_watches",
-    flags: watchesFlags,
-  },
-  {
-    group: "hotels",
-    name: "unwatch",
-    summary: "Stop watching a stay's price",
-    tool: "delete_price_watch",
-    flags: unwatchFlags,
-    positionals: [positional(deletePriceWatchInput, "watchId")],
   },
   {
     group: "orders",

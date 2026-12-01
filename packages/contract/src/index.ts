@@ -10,7 +10,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { claimId, hotelId, offerId, orderId, placeId, roomTypeId, watchId } from "./conventions/ids.ts";
+export { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
 export { formatMoney, money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export {
   openEnum,
@@ -42,16 +42,13 @@ export { renderGuide, type GuideOptions, type GuideSurface, type GuideTopic } fr
 export {
   cancelOrderInput,
   createOrderInput,
-  createPriceWatchInput,
   createSearchHotelsInput,
-  deletePriceWatchInput,
   destination,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
-  listPriceWatchesInput,
   offersPerHotel,
   PAY_WAYS,
   payOrderInput,
@@ -61,15 +58,12 @@ export {
   stay,
   type CancelOrderInput,
   type CreateOrderInput,
-  type CreatePriceWatchInput,
-  type DeletePriceWatchInput,
   type Destination,
   type GetHotelInput,
   type GetOrderInput,
   type GetPriceMatchInput,
   type HotelOffersInput,
   type ListOrdersInput,
-  type ListPriceWatchesInput,
   type PayOrderInput,
   type RequestPriceMatchInput,
   type SearchHotelsInput,
@@ -164,16 +158,6 @@ export {
   type PriceMatchReason,
   type PriceMatchState,
 } from "./outputs/price-match.ts";
-export {
-  PRICE_WATCH_END_REASONS,
-  PRICE_WATCH_STATES,
-  priceWatch,
-  priceWatchList,
-  type PriceWatch,
-  type PriceWatchEndReason,
-  type PriceWatchList,
-  type PriceWatchState,
-} from "./outputs/price-watch.ts";
 export {
   center,
   CENTER_BASES,

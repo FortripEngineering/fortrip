@@ -24,7 +24,7 @@ type Values = Record<string, string | boolean | (string | boolean)[] | undefined
 
 /** The request a command sends. */
 export interface ApiRequest {
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST";
   path: string;
   body?: Body;
 }
@@ -38,12 +38,9 @@ const FROM_ENV: Record<string, string> = { currency: "FORTRIP_CURRENCY" };
 /** Lists a dot steps into the one item of: a v1 order holds one item. */
 const ONE_ITEM_LISTS = new Set(["items"]);
 
-/** `--guest room:first:last` sets the guests of its room: each of these
- *  fields, by the list of rooms it is in. */
-const GUEST_FIELDS: Readonly<Record<string, string>> = {
-  "items.hotel.rooms.guests": "items.hotel.rooms",
-  "rooms.guests": "rooms",
-};
+/** `--guest room:first:last` sets this field of its room, one of these. */
+const GUEST_FIELD = "items.hotel.rooms.guests";
+const ROOMS_FIELD = "items.hotel.rooms";
 
 /**
  * Flags that 6.0 removed, by the command that took them (or the one that
@@ -148,7 +145,7 @@ export function parseCommand(
   const given = new Set(spec.flags.filter((flag) => values[flag.flag] !== undefined).map((flag) => flag.flag));
   check(spec, input, route, { given, body: values.body !== undefined, fromEnv });
   const path = routePath(route, input);
-  if (route.method === "GET" || route.method === "DELETE") return { method: route.method, path };
+  if (route.method === "GET") return { method: "GET", path };
   const body = Object.fromEntries(Object.entries(input).filter(([field]) => !route.pathFields.includes(field)));
   return { method: "POST", path, body };
 }
@@ -267,7 +264,7 @@ export function check(
   const pointer = (path: readonly PropertyKey[]) => {
     const keys = path.map((key) => String(key).replaceAll("~", "~0").replaceAll("/", "~1"));
     const where =
-      keys[0] === undefined ? [] : route.pathFields.includes(keys[0]) ? ["path"] : route.method === "POST" ? [] : ["query"];
+      keys[0] === undefined ? [] : route.pathFields.includes(keys[0]) ? ["path"] : route.method === "GET" ? ["query"] : [];
     return [...where, ...keys].map((key) => `/${key}`).join("");
   };
   const hints = new Map(
@@ -347,9 +344,8 @@ function setFlags(spec: CommandSpec, values: Values, input: Body, currency: stri
   }
   for (const flag of given) {
     const raw = values[flag.flag] as NonNullable<Values[string]>;
-    const rooms = GUEST_FIELDS[flag.field];
-    if (rooms !== undefined) {
-      setField(input, rooms, withGuests(getField(input, rooms), parseGuests(raw as string[])));
+    if (flag.field === GUEST_FIELD) {
+      setField(input, ROOMS_FIELD, withGuests(getField(input, ROOMS_FIELD), parseGuests(raw as string[])));
     } else {
       setField(input, flag.field, readFlag(flag, raw, currency));
     }
