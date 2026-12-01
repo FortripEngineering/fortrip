@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ERROR_CODES, ERROR_DETAILS, LIMITS, SUPPLIER_OUTCOME_STATUS } from "@fortrip/agent-contract";
+import { ERROR_CODES, ERROR_DETAILS, LIMITS, PROMOTION_CODE_UNUSABLE_REASONS, SUPPLIER_OUTCOME_STATUS } from "@fortrip/agent-contract";
 
 import { RETRY_DOCS, RETRY_WAYS } from "../lib/prose/retries.ts";
 import { detailFields, ERROR_ROWS } from "../lib/reference/error-docs.ts";
@@ -84,6 +84,13 @@ test("the meanings say what the contract and its guide say", () => {
   assert.match(meaning("offer_changed"), /A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`\.$/);
   assert.doesNotMatch(meaning("offer_unavailable"), /price|price-match/);
   assert.deepEqual(ERROR_ROWS.find((row) => row.code === "offer_unavailable")?.details, ["`offerId`: `string`", '`reason`: `"sold_out" | "refused"`']);
+  // A promotion code that can't be used: every reason named, nothing ordered,
+  // and the guide's row (order without it only if the user agrees).
+  const promotion = meaning("promotion_code_unusable");
+  assert.match(promotion, /^The `promotionCode` sent can't be used on this order, and nothing was ordered\. /);
+  for (const reason of PROMOTION_CODE_UNUSABLE_REASONS) assert.ok(promotion.includes(`\`${reason}\``), reason);
+  assert.match(promotion, / Tell the user why; order without the code only if they agree\.$/);
+  assert.deepEqual(ERROR_ROWS.find((row) => row.code === "promotion_code_unusable")?.status, "422");
 });
 
 test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {

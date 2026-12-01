@@ -1049,6 +1049,26 @@ describe("createOrderInput", () => {
     assertAccepted(createOrderInput, withContact({ phone: "+4915112345678" }));
   });
 
+  it("takes a promotion code of up to 40 characters, trimmed, or none", () => {
+    assert.equal(createOrderInput.parse({ ...order, promotionCode: "FTR-A" }).promotionCode, "FTR-A");
+    assert.equal(createOrderInput.parse({ ...order, promotionCode: "  FTR-A \n" }).promotionCode, "FTR-A");
+    assert.equal("promotionCode" in createOrderInput.parse(order), false);
+    assertAccepted(createOrderInput, { ...order, promotionCode: "A".repeat(40) });
+    for (const promotionCode of ["A".repeat(41), "", "   ", 5, null]) {
+      assert.deepEqual(
+        refusalOf(createOrderInput, { ...order, promotionCode }),
+        [{ path: "promotionCode", message: "promotionCode must be text of 1 to 40 characters" }],
+        JSON.stringify(promotionCode),
+      );
+    }
+    const json = z.toJSONSchema(createOrderInput, { io: "input" }) as Json;
+    assert.deepEqual(json.required, ["items", "contact"]);
+    assert.equal(
+      json.properties?.promotionCode?.description,
+      "A promotion code the user gave. It is taken off the total; if it can't be used, nothing is ordered and the error says why.",
+    );
+  });
+
   it("names an unknown key at every level", () => {
     for (const value of [
       { ...order, note: 1 },

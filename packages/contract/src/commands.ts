@@ -444,6 +444,7 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     placeholder: "<english text>",
   },
+  { flag: "promotion-code", field: "promotionCode", type: "string", placeholder: "<code>" },
 ]);
 
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);

@@ -18,6 +18,7 @@ import {
   order,
   orderCancel,
   orderList,
+  PROMOTION_CODE_UNUSABLE_REASONS,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
 import { matchedOffer } from "../src/outputs/price-match.ts";
@@ -259,6 +260,7 @@ const orderFixture = {
     },
   ],
   total: usd("132.40"),
+  promotion: null,
   payment: {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
@@ -319,6 +321,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   stay_unsupported: { reason: "max_nights", max: 15 },
   stay_in_past: { checkIn: "2026-10-23", timeZone: null },
   offer_unavailable: { offerId: OFF, reason: "sold_out" },
+  promotion_code_unusable: { reason: "held" },
   currency_unavailable: { currency: "CNY" },
   rate_limited: { rateLimit: "search" },
   ordering_paused: undefined,
@@ -890,6 +893,8 @@ const PUBLIC_KEYS = new Set([
   // A price match in 6.5.
   "checkAgainAfterSeconds", "claimId", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal",
   "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "state", "step", "terms", "via",
+  // An order's promotion code in 8.0.
+  "discount", "promotion",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1200,5 +1205,48 @@ describe("a non-refundable rate reads either way", () => {
       description,
     );
     assert.doesNotMatch(description, /has action cancel instead/);
+  });
+});
+
+// A promotion code is taken off an order's total: the order shows the code
+// and what it took off, and a code that can't be used orders nothing.
+describe("an order's promotion code", () => {
+  const withPromotion = { ...orderFixture, promotion: { code: "FTR-A", discount: usd("30.00") } };
+
+  it("an order names its promotion, or null, and total is after it", () => {
+    assert.ok(strictOutput(order).safeParse(withPromotion).success);
+    assert.ok(strictOutput(order).safeParse(orderFixture).success);
+    const { promotion: _gone, ...without } = orderFixture;
+    assert.equal(order.safeParse(without).success, false);
+    assert.equal(order.safeParse({ ...orderFixture, promotion: { code: "FTR-A" } }).success, false);
+    assert.equal(
+      descriptionAt(order, "promotion"),
+      "The promotion code on this order and what it takes off; null when none. total is already after it.",
+    );
+    assert.match(descriptionAt(order, "total") ?? "", /^The whole stay for all rooms, after any promotion code: what paying charges/);
+  });
+
+  it("promotion_code_unusable is a 422 whose details name one of ten reasons, an open list", () => {
+    assert.deepEqual(ERROR_CODES.promotion_code_unusable, { status: [422], retryable: false });
+    assert.deepEqual([...PROMOTION_CODE_UNUSABLE_REASONS], [
+      "not_found",
+      "inactive",
+      "expired",
+      "not_owner",
+      "scope_unsupported",
+      "currency_unsupported",
+      "below_min_spend",
+      "used_up",
+      "already_used",
+      "held",
+    ]);
+    const details = ERROR_DETAILS.promotion_code_unusable;
+    assert.deepEqual(Object.keys(details.shape), ["reason"]);
+    for (const reason of PROMOTION_CODE_UNUSABLE_REASONS) {
+      assert.ok(strictOutput(details).safeParse({ reason }).success, reason);
+    }
+    // A reason added later still reads.
+    assert.ok(details.safeParse({ reason: "region_unsupported" }).success);
+    assert.equal(strictOutput(details).safeParse({ reason: "region_unsupported" }).success, false);
   });
 });

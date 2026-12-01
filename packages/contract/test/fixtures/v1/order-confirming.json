@@ -97,6 +97,7 @@
       "amount": "365.00",
       "currency": "USD"
     },
+    "promotion": null,
     "payment": {
       "status": "authorized",
       "url": null,

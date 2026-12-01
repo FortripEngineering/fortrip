@@ -29,11 +29,20 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 
 `list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, the order's `cancel.blockedBy` says whether waiting helps: `confirming` and `payment_in_progress` pass, the others don't.
 
+Promotion codes:
+
+- `create_order` takes `promotionCode`.
+- An order has `promotion`: the code and what it takes off; `total` is after it.
+- A code that can't be used answers `promotion_code_unusable` with a reason, and nothing is ordered.
+
 ### Package
 
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.
 - The `Offer` type and the `offer` schema have no `expiresAt`. A TypeScript build that reads it must change.
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
+- `createOrderInput` takes `promotionCode`, 1 to 40 characters. The `Order` type and the `order` schema have `promotion`, which a TypeScript build that makes an order must set.
+- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have `promotion_code_unusable`, and the new `PROMOTION_CODE_UNUSABLE_REASONS` and `PromotionCodeUnusableReason` list its reasons.
+- New CLI flag `fortrip orders create --promotion-code`.
 
 ## 7.1.0
 

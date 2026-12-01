@@ -110,6 +110,13 @@
       "amount": "366.00",
       "currency": "USD"
     },
+    "promotion": {
+      "code": "FTR-3F2A9C1BKD",
+      "discount": {
+        "amount": "30.00",
+        "currency": "USD"
+      }
+    },
     "payment": {
       "status": "paid",
       "url": null,

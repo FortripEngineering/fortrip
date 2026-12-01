@@ -37,6 +37,7 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   stay_unsupported: [[422], false],
   stay_in_past: [[422], false],
   offer_unavailable: [[422], false],
+  promotion_code_unusable: [[422], false],
   currency_unavailable: [[422], false],
   rate_limited: [[429], true],
   ordering_paused: [[503], true],

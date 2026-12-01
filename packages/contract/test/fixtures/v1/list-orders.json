@@ -68,6 +68,7 @@
           "amount": "410.00",
           "currency": "EUR"
         },
+        "promotion": null,
         "payment": {
           "status": "unpaid",
           "url": "https://fortrip.ai/stays/book/sb_9f3k2Lx",
@@ -230,6 +231,7 @@
           "amount": "1235.50",
           "currency": "USD"
         },
+        "promotion": null,
         "payment": {
           "status": "authorized",
           "url": null,
@@ -349,6 +351,7 @@
           "amount": "365.00",
           "currency": "USD"
         },
+        "promotion": null,
         "payment": {
           "status": "unpaid",
           "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
@@ -477,6 +480,7 @@
           "amount": "366.00",
           "currency": "USD"
         },
+        "promotion": null,
         "payment": {
           "status": "paid",
           "url": null,

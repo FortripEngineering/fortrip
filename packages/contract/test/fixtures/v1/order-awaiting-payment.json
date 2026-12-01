@@ -101,6 +101,7 @@
       "amount": "365.00",
       "currency": "USD"
     },
+    "promotion": null,
     "payment": {
       "status": "unpaid",
       "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",

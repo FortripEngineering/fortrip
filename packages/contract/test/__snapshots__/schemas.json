@@ -3406,6 +3406,72 @@
             "properties": {
               "code": {
                 "type": "string",
+                "const": "promotion_code_unusable"
+              },
+              "message": {
+                "type": "string"
+              },
+              "pointer": {
+                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "not_found",
+                          "inactive",
+                          "expired",
+                          "not_owner",
+                          "scope_unsupported",
+                          "currency_unsupported",
+                          "below_min_spend",
+                          "used_up",
+                          "already_used",
+                          "held"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": {}
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable",
+              "details",
+              "requestId"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
                 "const": "currency_unavailable"
               },
               "message": {
@@ -6650,7 +6716,46 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+        "description": "The whole stay for all rooms, after any promotion code: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+      },
+      "promotion": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "discount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "code",
+              "discount"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The promotion code on this order and what it takes off; null when none. total is already after it."
       },
       "payment": {
         "type": "object",
@@ -7099,6 +7204,7 @@
       "contact",
       "items",
       "total",
+      "promotion",
       "payment",
       "cancel",
       "cancelled",
@@ -7929,7 +8035,46 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+              "description": "The whole stay for all rooms, after any promotion code: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+            },
+            "promotion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "discount": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "discount"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The promotion code on this order and what it takes off; null when none. total is already after it."
             },
             "payment": {
               "type": "object",
@@ -8378,6 +8523,7 @@
             "contact",
             "items",
             "total",
+            "promotion",
             "payment",
             "cancel",
             "cancelled",

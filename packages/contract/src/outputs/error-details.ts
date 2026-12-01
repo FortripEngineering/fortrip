@@ -17,6 +17,7 @@ import {
   offerChange,
   orderCancel,
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
+  PROMOTION_CODE_UNUSABLE_REASONS,
 } from "./order.ts";
 import { center, place, placeRef } from "./place.ts";
 import { localities } from "./search.ts";
@@ -124,6 +125,9 @@ export const ERROR_DETAILS = {
   offer_unavailable: openObject({
     offerId,
     reason: openEnum(["sold_out", "refused"]),
+  }),
+  promotion_code_unusable: openObject({
+    reason: openEnum(PROMOTION_CODE_UNUSABLE_REASONS),
   }),
   currency_unavailable: openObject({ currency: z.string() }),
   rate_limited: openObject({

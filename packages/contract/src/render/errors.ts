@@ -42,6 +42,20 @@ const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",
 };
 
+/** Why `create_order` can't use the promotion code, as the user is told. */
+const PROMOTION_CODE_WORDS: Record<string, string> = {
+  not_found: "No such code: check it with the user.",
+  inactive: "This code is no longer active.",
+  expired: "This code has expired.",
+  not_owner: "This code belongs to another account.",
+  scope_unsupported: "This code can't be used on this offer.",
+  currency_unsupported: "This code can't be used in this currency.",
+  below_min_spend: "The order is below this code's minimum spend.",
+  used_up: "This code has been fully redeemed.",
+  already_used: "This code has already been used.",
+  held: "This code is on another unpaid order of this user: close that order, or try again once its time to pay has ended.",
+};
+
 const SUPPLIER_OUTCOME_WORDS: Record<string, string> = {
   not_started: "Nothing was sent to the hotel's supplier.",
   unknown: "The request was sent and timed out: its outcome is unknown.",
@@ -90,6 +104,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   stay_unsupported: "this stay can't be priced or ordered as asked.",
   stay_in_past: "the check-in date has passed.",
   offer_unavailable: "the offer can no longer be ordered, and nothing was ordered.",
+  promotion_code_unusable: "the promotion code can't be used on this order, and nothing was ordered.",
   currency_unavailable: "prices in this currency aren't available.",
   rate_limited: "too many calls of this kind in a short time.",
   ordering_paused: "ordering is paused on Fortrip's side.",
@@ -384,6 +399,15 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "offer_unavailable":
       return [
         ours`Offer ${token("id", e.details.offerId)}: ${label({ sold_out: "sold out", refused: "can no longer be booked" }, e.details.reason, ours`unavailable, for a reason not recognized`)}. Other offers for the same room may be gone too: get offers again.`,
+      ];
+    case "promotion_code_unusable":
+      return [
+        Object.hasOwn(PROMOTION_CODE_WORDS, e.details.reason)
+          ? label(PROMOTION_CODE_WORDS, e.details.reason)
+          : ours`This code can't be used (reason ${code(e.details.reason, ours`not recognized`)}).`,
+        surface === "cli"
+          ? ours`To order without it, run the command again without --promotion-code.`
+          : ours`To order without it, call create_order again without promotionCode.`,
       ];
     case "currency_unavailable":
       return [

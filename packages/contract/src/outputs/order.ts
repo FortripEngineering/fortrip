@@ -109,6 +109,27 @@ export const PAYMENT_METHOD_UNAVAILABLE_REASONS = [
 
 export type PaymentMethodUnavailableReason = (typeof PAYMENT_METHOD_UNAVAILABLE_REASONS)[number];
 
+/** Why `create_order` can't use the promotion code it was given; nothing is
+ *  ordered. `not_owner`: the code belongs to another account.
+ *  `scope_unsupported`: the code can't be used on this offer.
+ *  `currency_unsupported`: nor in the offer's currency. `used_up`: the code
+ *  has been fully redeemed. `already_used`: it has already been used.
+ *  `held`: it is on another unpaid order of this user. */
+export const PROMOTION_CODE_UNUSABLE_REASONS = [
+  "not_found",
+  "inactive",
+  "expired",
+  "not_owner",
+  "scope_unsupported",
+  "currency_unsupported",
+  "below_min_spend",
+  "used_up",
+  "already_used",
+  "held",
+] as const;
+
+export type PromotionCodeUnusableReason = (typeof PROMOTION_CODE_UNUSABLE_REASONS)[number];
+
 /** The handler a shared payment token is requested for: one of the
  *  Universal Commerce Protocol's payment handlers, its fields named as UCP
  *  and Stripe name them (snake case). `type` names it
@@ -291,8 +312,11 @@ export const order = openObject({
     ),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
-    "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it.",
+    "The whole stay for all rooms, after any promotion code: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it.",
   ),
+  promotion: openObject({ code: z.string(), discount: money })
+    .nullable()
+    .describe("The promotion code on this order and what it takes off; null when none. total is already after it."),
   payment: openObject({
     status: openEnum(PAYMENT_STATUSES),
     url: z
