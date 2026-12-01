@@ -861,7 +861,7 @@ describe("errors", () => {
     assert.equal(error.details, undefined);
   });
 
-  it("orders create --promotion-code sends the code; one that can't be used says why and how to order without it, exit 1", async () => {
+  it("orders create --promotion-code sends the code; one that can't be used says why, and to order without it only if the user agrees, exit 1", async () => {
     const envelope = {
       error: {
         code: "promotion_code_unusable",
@@ -879,7 +879,7 @@ describe("errors", () => {
     assert.equal((requests[0]?.body as { promotionCode?: string }).promotionCode, "FTR-3F2A9C1BKD");
     assert.equal(stderr, `${renderError(envelope, undefined, "cli", { tool: "create_order" })}\n`);
     assert.ok(
-      stderr.includes("\nThe order is below this code's minimum spend.\nTo order without it, run the command again without --promotion-code.\n"),
+      stderr.includes("\nThe order is below this code's minimum spend.\nTell the user the code can't be used, and order without it only if they agree: run the command again without --promotion-code.\n"),
       stderr,
     );
     // Without the flag, no code is sent.

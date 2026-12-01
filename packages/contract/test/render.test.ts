@@ -3037,7 +3037,7 @@ describe("a promotion code", () => {
     assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid · card charged EUR 339\.80\nPromotion FTR-3F2A9C1BKD: −USD 30\.00 \(total is after it\)\.$/m);
   });
 
-  it("promotion_code_unusable names each reason, and says how to order without it", () => {
+  it("promotion_code_unusable names each reason, and to order without the code only if the user agrees", () => {
     const WORDS: Record<string, string> = {
       not_found: "No such code: check it with the user.",
       inactive: "This code is no longer active.",
@@ -3057,20 +3057,20 @@ describe("a promotion code", () => {
         "Error promotion_code_unusable (HTTP 422): the promotion code can't be used on this order, and nothing was ordered.",
         "Not retryable.",
         words,
-        "To order without it, call create_order again without promotionCode.",
+        "Tell the user the code can't be used, and order without it only if they agree: call create_order again without promotionCode.",
       ], reason);
       assert.deepEqual(renderError(error(reason), 422, "cli", { tool: "create_order" }).split("\n"), [
         "Error promotion_code_unusable (HTTP 422): the promotion code can't be used on this order, and nothing was ordered.",
         "Not retryable.",
         words,
-        "To order without it, run the command again without --promotion-code.",
+        "Tell the user the code can't be used, and order without it only if they agree: run the command again without --promotion-code.",
         "Request id: req_1",
       ], reason);
     }
     // A reason this build has no words for is named, and the way to order without it stays.
     assert.deepEqual(renderError(error("region_unsupported"), 422).split("\n").slice(2), [
       "This code can't be used (reason region_unsupported).",
-      "To order without it, call create_order again without promotionCode.",
+      "Tell the user the code can't be used, and order without it only if they agree: call create_order again without promotionCode.",
     ]);
   });
 });

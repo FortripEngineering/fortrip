@@ -1313,7 +1313,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^No such code: check it with the user\.$/,
     /^This code /,
     /^The order is below this code's minimum spend\.$/,
-    /^To order without it, (?:call create_order again without promotionCode|run the command again without --promotion-code)\.$/,
+    /^Tell the user the code can't be used, and order without it only if they agree: (?:call create_order again without promotionCode|run the command again without --promotion-code)\.$/,
     // offer_changed
     /^Changes:$/,
     /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,

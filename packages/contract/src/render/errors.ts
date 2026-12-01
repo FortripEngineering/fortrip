@@ -406,8 +406,8 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? label(PROMOTION_CODE_WORDS, e.details.reason)
           : ours`This code can't be used (reason ${code(e.details.reason, ours`not recognized`)}).`,
         surface === "cli"
-          ? ours`To order without it, run the command again without --promotion-code.`
-          : ours`To order without it, call create_order again without promotionCode.`,
+          ? ours`Tell the user the code can't be used, and order without it only if they agree: run the command again without --promotion-code.`
+          : ours`Tell the user the code can't be used, and order without it only if they agree: call create_order again without promotionCode.`,
       ];
     case "currency_unavailable":
       return [
