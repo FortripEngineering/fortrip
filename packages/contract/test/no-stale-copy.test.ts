@@ -69,6 +69,9 @@ const STALE: readonly RegExp[] = [
   // Contract 8: an order still being confirmed answers cancel_order with
   // order_not_cancellable, and a repeated create_order its order.
   /order_in_progress/,
+  // Contract 8: a price-match request on an offer whose price moved answers
+  // offer_changed, as create_order does.
+  /price_changed/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

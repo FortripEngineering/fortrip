@@ -219,6 +219,13 @@ describe("the settled rules (design §3.4)", () => {
         /`offer_changed`.{0,300}?every change.{0,200}?ask (the user )?again/,
         surface,
       );
+      // A price-match request answers it too, and is asked again, not ordered.
+      assert.ok(
+        flat(renderGuide(surface, "main")).includes(
+          "if they still want it, order the new offer. A price-match request answers it too: show the changes, then request the price match on the new offer |",
+        ),
+        surface,
+      );
     }
   });
 

@@ -105,6 +105,7 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
   },
   request_price_match: {
     not_found: "no such offer.",
+    offer_changed: "the price or terms changed since the offer, and no price check was started.",
     offer_unavailable: "no price check was started.",
   },
   get_price_match: {
@@ -308,7 +309,12 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ...e.details.changes.map(changeLine),
         ours`New offer:`,
         offerLine(e.details.offer),
-        ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
+        // A price-match request asks again on the new offer; nothing is ordered.
+        tool === "request_price_match"
+          ? surface === "cli"
+            ? ours`Show the user these changes, then request the price match on the new offer: run \`fortrip hotels price-match\` with its offer id and the same flags.`
+            : ours`Show the user these changes, then request the price match on the new offer: call request_price_match with its offerId and the same site, link and total seen.`
+          : ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
       ];
     case "offer_already_ordered":
       return [
@@ -376,13 +382,6 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           : ours`Check-in ${token("date", e.details.checkIn)} is already past: ask the user for new dates.`,
       ];
     case "offer_unavailable":
-      // The one reason a price-match request alone answers: its head says
-      // that no check was started.
-      if (e.details.reason === "price_changed") {
-        return [
-          ours`Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer.`,
-        ];
-      }
       return [
         ours`Offer ${token("id", e.details.offerId)}: ${label({ sold_out: "sold out", refused: "can no longer be booked" }, e.details.reason, ours`unavailable, for a reason not recognized`)}. Other offers for the same room may be gone too: get offers again.`,
       ];

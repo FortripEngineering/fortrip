@@ -123,7 +123,7 @@ export const ERROR_DETAILS = {
   }),
   offer_unavailable: openObject({
     offerId,
-    reason: openEnum(["sold_out", "refused", "price_changed"]),
+    reason: openEnum(["sold_out", "refused"]),
   }),
   currency_unavailable: openObject({ currency: z.string() }),
   rate_limited: openObject({

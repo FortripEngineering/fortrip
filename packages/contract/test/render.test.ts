@@ -2875,18 +2875,37 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  // The head says no check was started; the line says the price changed and to get offers again.
-  it("a price-match request on an offer whose price moved is told to get offers again", () => {
-    const moved = error({ code: "offer_unavailable", details: { offerId: "off_00000000000000000001", reason: "price_changed" } });
+  // One situation, one answer: an offer whose price moved answers offer_changed
+  // with its changes and the new offer, to a price-match request as to an
+  // order. The head says no check was started; the last line asks for the
+  // price match on the new offer, never to order it.
+  it("a price-match request on an offer whose price moved answers offer_changed, and asks on the new offer", () => {
+    const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
+    const moved = error({
+      code: "offer_changed",
+      details: { changes: [{ field: "total", previous: was.total, current: now.total, worse: true }], offer: now },
+    });
+    strictOutput(errorEnvelope).parse(moved);
+    const last = {
+      mcp: "Show the user these changes, then request the price match on the new offer: call request_price_match with its offerId and the same site, link and total seen.",
+      cli: "Show the user these changes, then request the price match on the new offer: run `fortrip hotels price-match` with its offer id and the same flags.",
+    };
     for (const surface of ["mcp", "cli"] as const) {
-      const text = renderError(moved, 422, surface, { tool: "request_price_match" });
-      assert.match(text, /no price check was started.*price for this room changed.*get offers again/is, surface);
-      assert.deepEqual(text.split("\n"), [
-        "Error offer_unavailable (HTTP 422): no price check was started.",
+      const lines = renderError(moved, 409, surface, { tool: "request_price_match" }).split("\n");
+      assert.deepEqual(lines.slice(0, 5), [
+        "Error offer_changed (HTTP 409): the price or terms changed since the offer, and no price check was started.",
         "Not retryable.",
-        "Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer.",
-        ...(surface === "cli" ? ["Request id: req_1"] : []),
-      ]);
+        "Changes:",
+        `- total: ${was.total.currency} ${was.total.amount} → ${now.total.currency} ${now.total.amount} (worse)`,
+        "New offer:",
+      ], surface);
+      assert.ok(lines[5]!.startsWith(`Offer ${now.offerId} · `), surface);
+      assert.deepEqual(lines.slice(6), [last[surface], ...(surface === "cli" ? ["Request id: req_1"] : [])], surface);
+      assert.doesNotMatch(lines.join("\n"), /order the new offer|nothing was ordered/, surface);
+      // An order keeps its words.
+      const ordered = renderError(moved, 409, surface, { tool: "create_order" }).split("\n");
+      assert.equal(ordered[0], "Error offer_changed (HTTP 409): the price or terms changed since the offer, and nothing was ordered.");
+      assert.ok(ordered.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."), surface);
     }
   });
 

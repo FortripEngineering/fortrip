@@ -1166,12 +1166,14 @@ describe("an offer has no expiry", () => {
     assert.equal(Object.hasOwn(ERROR_DETAILS, "offer_expired"), false);
   });
 
-  // The strict copy: the open enum reads any reason.
-  it("offer_unavailable can say that the price changed", () => {
-    assert.equal(
-      strictOutput(ERROR_DETAILS.offer_unavailable).safeParse({ offerId: "off_00000000000000000001", reason: "price_changed" }).success,
-      true,
-    );
+  // The strict copy: the open enum reads any reason. A price-match request on
+  // an offer whose price moved answers offer_changed, as create_order does.
+  it("offer_unavailable has no reason for a price that changed", () => {
+    const details = (reason: string) => ({ offerId: "off_00000000000000000001", reason });
+    assert.equal(strictOutput(ERROR_DETAILS.offer_unavailable).safeParse(details("price_changed")).success, false);
+    for (const reason of ["sold_out", "refused"]) {
+      assert.equal(strictOutput(ERROR_DETAILS.offer_unavailable).safeParse(details(reason)).success, true, reason);
+    }
   });
 
   it("a matched offer keeps its deadline", () => {

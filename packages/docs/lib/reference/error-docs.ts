@@ -35,7 +35,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   not_found:
     "No such hotel, offer, order or price match, or the order or price match belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
   offer_changed:
-    "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)).",
+    "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)). A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`.",
   offer_already_ordered:
     "The offer was ordered with different details. An offer is ordered once, even when its order failed, expired or was closed: read the order in `orderId`, or get a new offer.",
   cancellation_changed:
@@ -66,7 +66,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   stay_in_past:
     "Check-in is already past in the hotel's time zone. Ask the user for new dates.",
   offer_unavailable:
-    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again. A price-match request also answers it, with `price_changed`, when Fortrip's own price for the offer's room changed since the offer was made: no check was started, so get offers again and ask on the new offer.",
+    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
   currency_unavailable:
     "Prices in the currency asked for (`currency`) aren't available yet. Tell the user, and ask whether to see USD prices.",
   rate_limited:

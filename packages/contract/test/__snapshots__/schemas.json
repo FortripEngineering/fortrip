@@ -3373,8 +3373,7 @@
                         "type": "string",
                         "enum": [
                           "sold_out",
-                          "refused",
-                          "price_changed"
+                          "refused"
                         ]
                       },
                       {

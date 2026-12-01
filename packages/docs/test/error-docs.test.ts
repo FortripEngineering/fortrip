@@ -77,6 +77,10 @@ test("the meanings say what the contract and its guide say", () => {
   const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
   assert.doesNotMatch(createAgain, /order_in_progress/);
   assert.match(createAgain, / A call with the same details made while the first is still running answers the same order too\.$/);
+  // A price-match request on an offer whose price moved: offer_changed, as for an order.
+  assert.match(meaning("offer_changed"), /A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`\.$/);
+  assert.doesNotMatch(meaning("offer_unavailable"), /price|price-match/);
+  assert.deepEqual(ERROR_ROWS.find((row) => row.code === "offer_unavailable")?.details, ["`offerId`: `string`", '`reason`: `"sold_out" | "refused"`']);
 });
 
 test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {

@@ -231,6 +231,9 @@ const STALE: readonly RegExp[] = [
   /[Oo]rders per stay/,
   /hasn't failed or expired/,
   /unless the offer's order failed/,
+  // Contract 8: a price-match request on an offer whose price moved answers
+  // offer_changed, as create_order does. price_changed was never released.
+  /price_changed/,
 ];
 
 /** A fixture as text, less the server-sent notice it mirrors, which is the

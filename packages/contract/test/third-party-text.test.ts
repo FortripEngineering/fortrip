@@ -1307,7 +1307,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Use an id an earlier answer showed, exactly as shown\.$/,
     // offer_unavailable, and the new offer of offer_changed
     /^Offer /,
-    /^Fortrip's own price for this room changed since the offer was made: get offers again and ask on the new offer\.$/,
     // offer_changed
     /^Changes:$/,
     /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,
@@ -1524,7 +1523,6 @@ describe("every string of a result, replaced by a hostile one", () => {
       ],
     }),
     sample("cursor_invalid", { reason: "expired" }),
-    sample("offer_unavailable", { offerId: heldOffer.offerId, reason: "price_changed" }),
     sample("offer_changed", {
       changes: ["total", "meals", "cancellation", "confirmation", "payAtProperty"].map(changed),
       offer: otherOffer,
