@@ -882,3 +882,36 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 });
+
+describe("a promotion code", () => {
+  it("the planning guide says only a code the user gave goes with an order, never a guess", () => {
+    for (const surface of SURFACES) {
+      const create = renderText("{{tool:orders create}}", surface);
+      const arg = renderText("{{arg:promotionCode}}", surface);
+      assert.ok(
+        flat(renderGuide(surface, "planning")).includes(
+          `It is before any promotion code: a code the user gave goes with \`${create}\` as \`${arg}\` (never guess or try one), and only the order's total is after it.`,
+        ),
+        surface,
+      );
+    }
+  });
+
+  it("what to show before the payment link names any promotion, on every surface", () => {
+    for (const tokenPay of [true, false]) {
+      assert.match(
+        renderGuide("mcp", "main", { tokenPay }),
+        /First show the order's total and currency, any promotion, the stay with each room's guests,/,
+      );
+    }
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const guide = renderGuide(surface, "main");
+      assert.match(guide, /^1\. Show the order's total and currency, any promotion code and its discount, the stay \(hotel,/m, surface);
+      assert.match(guide, /\| `promotion_code_unusable` \| Tell the user why the code can't be used; order without it only if they agree \|/, surface);
+    }
+    assert.match(
+      renderGuide("claude-skill", "main"),
+      /as before giving the payment link: its total and currency, any promotion code and its discount, the stay with each room's guests,/,
+    );
+  });
+});

@@ -1337,7 +1337,7 @@ describe("orders and the consent rule", () => {
   it("asks for the guests, the contact and the requests before the link", () => {
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency, the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
+      /^Before you give the user an order's payment link, show them its total and currency, any promotion code and its discount, the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
     );
   });
 
@@ -1915,7 +1915,7 @@ describe("orders and the consent rule", () => {
     data.payment.tokenRequest.usageLimits.currency = "eur";
     assert.match(renderToolResult("get_order", data), /max_amount 36500 \(the currency's minor unit\), currency eur, expires_at /);
     assert.match(PAY_NEXT_STEP, /^To pay without the link: only if you have a tool that can request a Stripe shared payment token /);
-    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency, the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
+    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency, any promotion code and its discount, the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
     assert.match(PAY_NEXT_STEP, /Pay one way only: either give the payment link or call pay_order\./);
     // The paragraph names what the order's text shows: the line, and Stripe's
     // own names on it, which go into the token request as they are.
@@ -3022,7 +3022,7 @@ describe("a promotion code", () => {
     error: { code: "promotion_code_unusable", message: "Something happened.", retryable: false, requestId: "req_1", details: { reason } },
   });
 
-  it("an order names its promotion, and total is after it", () => {
+  it("an order names its promotion, already taken off its Total", () => {
     const data = unpaidOrder();
     data.promotion = { code: "FTR-A", discount: { amount: "30.00", currency: "USD" } };
     assert.ok(strictOutput(outputOf("create_order")).safeParse(data).success);
@@ -3030,11 +3030,11 @@ describe("a promotion code", () => {
       const lines = renderToolResult("create_order", data, surface).split("\n");
       const total = lines.findIndex((line) => line.startsWith("Total: "));
       assert.equal(lines[total], "Total: USD 365.00 · payment unpaid · on the payment link's page, the user's card may pay in its local currency", surface);
-      assert.equal(lines[total + 1], "Promotion FTR-A: −USD 30.00 (total is after it).", surface);
+      assert.equal(lines[total + 1], "Promotion FTR-A: −USD 30.00 (already taken off the Total above).", surface);
     }
     // No code, no line.
     assert.doesNotMatch(renderToolResult("create_order", unpaidOrder()), /Promotion/);
-    assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid · card charged EUR 339\.80\nPromotion FTR-3F2A9C1BKD: −USD 30\.00 \(total is after it\)\.$/m);
+    assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid · card charged EUR 339\.80\nPromotion FTR-3F2A9C1BKD: −USD 30\.00 \(already taken off the Total above\)\.$/m);
   });
 
   it("promotion_code_unusable names each reason, and to order without the code only if the user agrees", () => {
@@ -3048,7 +3048,7 @@ describe("a promotion code", () => {
       below_min_spend: "The order is below this code's minimum spend.",
       used_up: "This code has been fully redeemed.",
       already_used: "This code has already been used.",
-      held: "This code is on another unpaid order of this user: close that order, or try again once its time to pay has ended.",
+      held: "This code is on another unpaid order of the user: if they no longer want that order, it can be closed with their yes; otherwise the code is free once that order's time to pay ends.",
     };
     assert.deepEqual(Object.keys(WORDS), [...PROMOTION_CODE_UNUSABLE_REASONS]);
     for (const [reason, words] of Object.entries(WORDS)) {

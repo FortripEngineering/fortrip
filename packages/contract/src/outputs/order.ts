@@ -112,7 +112,7 @@ export type PaymentMethodUnavailableReason = (typeof PAYMENT_METHOD_UNAVAILABLE_
 /** Why `create_order` can't use the promotion code it was given; nothing is
  *  ordered. `not_owner`: the code belongs to another account.
  *  `scope_unsupported`: the code can't be used on this offer.
- *  `currency_unsupported`: nor in the offer's currency. `used_up`: the code
+ *  `currency_unsupported`: it can't be used in the offer's currency. `used_up`: the code
  *  has been fully redeemed. `already_used`: it has already been used.
  *  `held`: it is on another unpaid order of this user. */
 export const PROMOTION_CODE_UNUSABLE_REASONS = [
