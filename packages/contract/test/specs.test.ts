@@ -220,8 +220,6 @@ const orderFixture = {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
     expiresAt: "2026-10-25T08:00:00Z",
-    localCurrencyAtCheckout: true,
-    localCharge: null,
     tokenRequest: null,
   },
   cancel: { action: "close", blockedBy: null, penalty: null, refund: null },

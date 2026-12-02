@@ -8,14 +8,12 @@ import {
   ME_SCOPES,
   ORDER_HTTP,
   RATE_LIMITS,
-  renderGuide,
   SEARCH_RULES,
   SUPPLIER_OUTCOME_STATUS,
 } from "@fortrip/agent-contract";
 
 import { ENVIRONMENT } from "../../cli/src/environment.ts";
 import { PRE_RELEASE_POLICY } from "../lib/prose/compatibility.ts";
-import { ADAPTIVE_PRICING } from "../lib/prose/guide-copy.ts";
 import { ENVIRONMENT_ROWS } from "../lib/reference/environment.ts";
 import { pageHtml, pageText } from "./built-page.ts";
 
@@ -133,15 +131,9 @@ test("the API page states the order statuses, the replay header and the /me scop
   assert.ok(text.includes(`the ${ME_SCOPES.email} scope`));
 });
 
-test("the local-currency sentence is the guide's, on both pages that say what is charged", () => {
-  assert.ok(renderGuide("mcp", "main").includes(ADAPTIVE_PRICING));
-  assert.match(ADAPTIVE_PRICING, /local currency at Stripe's rate\.$/);
-  for (const [page, route] of [
-    ["payments.mdx", "/payments"],
-    ["api.mdx", "/api"],
-  ] as const) {
-    assert.ok(source(page).includes('<Fact path="GUIDE_SENTENCES.adaptivePricing" />'), page);
-    assert.ok(pageText(route).includes(ADAPTIVE_PRICING), route);
+test("no page says the payment page may charge a card in its local currency", () => {
+  for (const page of PAGES) {
+    assert.doesNotMatch(source(page), /local currency|Stripe's rate|Stripe 汇率|卡币种|GUIDE_SENTENCES/, page);
   }
 });
 

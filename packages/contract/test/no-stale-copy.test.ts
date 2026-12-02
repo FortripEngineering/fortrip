@@ -72,6 +72,13 @@ const STALE: readonly RegExp[] = [
   // Contract 8: a price-match request on an offer whose price moved answers
   // offer_changed, as create_order does.
   /price_changed/,
+  // Contract 8: nothing converts a card payment, so no text says what a card
+  // may pay or was charged in another currency.
+  /localCurrencyAtCheckout/,
+  /localCharge/,
+  /local currency/i,
+  /card charged/,
+  /Stripe's rate/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

@@ -1444,34 +1444,10 @@ describe("orders and the consent rule", () => {
     );
   });
 
-  it("the total has its currency once, and says what the card was charged in its own", () => {
-    assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid · card charged EUR 339\.80$/m);
+  it("the total has its currency once", () => {
+    assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid$/m);
     assert.match(render(load("order-website-checkout")), /^Total: EUR 410\.00 · payment unpaid$/m);
-  });
-
-  // It names the payment link's page, so it is said only while there is a link, and is not read as true of a token payment.
-  it("says the card may pay in its local currency on the payment link's page only while there is a payment link", () => {
-    const LOCAL = "on the payment link's page, the user's card may pay in its local currency";
-    assert.match(render(load("order-awaiting-payment")), /^Total: USD 365\.00 · payment unpaid · on the payment link's page, the user's card may pay in its local currency$/m);
-    for (const name of GOLDENS) {
-      const fixture = load(name);
-      if (!("tool" in fixture) || !ORDER_RESULT_TOOLS.has(fixture.tool)) continue;
-      const orders = (fixture.tool === "list_orders" ? fixture.data.data : [fixture.data]) as Record<string, any>[];
-      for (const surface of ["mcp", "cli"] as const) {
-        const said: number = renderToolResult(fixture.tool, fixture.data, surface).split(LOCAL).length - 1;
-        assert.equal(said, orders.filter((o) => o.payment.url !== null && o.payment.localCurrencyAtCheckout).length, `${name} (${surface})`);
-      }
-    }
-    // The same order, its link gone: closed, expired, paid, or a payment being processed.
-    for (const name of ["order-closed", "order-expired", "order-confirmed", "order-payment-processing", "order-cancelled"] as const) {
-      const data = (load(name) as ToolFixture).data as Record<string, any>;
-      assert.deepEqual([data.payment.url, data.payment.localCurrencyAtCheckout], [null, true], name);
-      assert.ok(!render(load(name)).includes(LOCAL), name);
-    }
-    // And never where the flag is off, link or not.
-    const off = unpaidOrder();
-    off.payment.localCurrencyAtCheckout = false;
-    assert.match(renderToolResult("get_order", off), /^Total: USD 365\.00 · payment unpaid$/m);
+    assert.match(render(load("order-awaiting-payment")), /^Total: USD 365\.00 · payment unpaid$/m);
   });
 
   it("a failed order says why, and words every reason", () => {
@@ -1919,8 +1895,7 @@ describe("orders and the consent rule", () => {
     assert.match(PAY_NEXT_STEP, /with the business_profile and the usage limits on that line \(max_amount in cents, currency, expires_at\), and make the pay_order call that line gives, exactly as shown, with the token in place of <spt_…>: its total is the order's Total, never a figure from anywhere else\./);
     assert.match(PAY_NEXT_STEP, /Once pay_order succeeds, the payment link stops working; a failed payment leaves it open\.$/);
     assert.doesNotMatch(PAY_NEXT_STEP, /method|Alipay|WeChat/i);
-    // Each sentence about a currency names the way of paying it is about: the fee is a token
-    // payment's, the card's local currency the payment link page's (on the order's Total line).
+    // The sentence about a currency names the way of paying it is about: the fee is a token payment's.
     assert.match(payNextStep("mcp"), / A payment by token with pay_order is charged in USD: a card in another currency may add a foreign transaction fee\. /);
     assert.match(payNextStep("cli"), / A payment by token with `fortrip orders pay` is charged in USD: a card in another currency may add a foreign transaction fee\. /);
     for (const rule of [PAY_NEXT_STEP, payNextStep("cli"), ORDER_NEXT_STEP]) assert.doesNotMatch(rule, /local currency|The charge is in USD/);

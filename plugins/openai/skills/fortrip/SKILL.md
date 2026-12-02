@@ -14,7 +14,7 @@ If a tool says the user isn't signed in, ask them to reconnect.
 - On `search_too_broad`, show its localities and ask the user which, unless they already named one; search it as `{ kind: "locality", placeId }`, never by name.
 - `text` matches whole words of hotel names and addresses: use a distinctive name, brand or landmark.
 
-- An order is in the currency of the offer it was made from. On a USD order, Stripe's page may let the user pay in their card's local currency at Stripe's rate.
+- An order is in the currency of the offer it was made from.
 
 - "Not listed" or "unknown" is not "no".
 

@@ -6,7 +6,7 @@ Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: partial penalty now: USD 120.00 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, per night, mandatory
 Hotel confirmation number: "LGR-449120"
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
-Total: USD 366.00 · payment paid · card charged EUR 339.80
+Total: USD 366.00 · payment paid
 Cancel: can cancel now: penalty USD 120.00, refund USD 246.00 (only after the user's yes: call cancel_order { orderId: "ord_LakeConfirmed0000000", maximumPenalty: { amount: "120.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_LakeConfirmed0000000
 

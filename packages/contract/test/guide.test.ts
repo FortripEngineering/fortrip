@@ -185,10 +185,9 @@ describe("the settled rules (design §3.4)", () => {
     }
   });
 
-  it("Adaptive Pricing, stated plainly", () => {
-    for (const surface of SURFACES) {
-      const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /pay in (their|the) card's (local )?currency at Stripe's rate/, surface);
+  it("no surface or topic says the payment page may charge in the card's local currency", () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /local currency|Stripe's rate|Adaptive Pricing/i, label);
     }
   });
 

@@ -54,9 +54,8 @@ token into the chat.
    rules, confirmation time and any fees payable at the hotel.
 4. After you confirm, Claude gives you a payment link. It opens a Fortrip page
    that recaps the order and shows the ways to pay: for a USD order a card,
-   Alipay or WeChat Pay, and Stripe Checkout may also show the amount in your
-   local currency. Nothing is charged until you pay there. The link is for
-   you only and expires after a few hours; the order shows when.
+   Alipay or WeChat Pay. Nothing is charged until you pay there. The link is
+   for you only and expires after a few hours; the order shows when.
 
 Stays are 1 to 15 nights, with 1 to 8 rooms per order and the same number of
 adults and children in each room. After you pay, Claude can check the order's

@@ -105,8 +105,6 @@
       "status": "unpaid",
       "url": null,
       "expiresAt": "2026-11-01T12:50:00Z",
-      "localCurrencyAtCheckout": true,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {

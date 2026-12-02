@@ -21,7 +21,6 @@ import {
 import cli from "../../cli/package.json" with { type: "json" };
 import { EXIT as CLI_EXIT } from "../../cli/src/exit-codes.ts";
 import { API_BASE_URL } from "../lib/reference/api-docs.ts";
-import { ADAPTIVE_PRICING } from "../lib/prose/guide-copy.ts";
 
 /** The oldest Node.js major the CLI runs on, from its `engines.node` (`>=22`). */
 const nodeRange = /^>=(\d+)$/.exec(cli.engines.node);
@@ -37,16 +36,15 @@ const ROUTES = Object.fromEntries(
 const OAUTH_METADATA_URL = new URL("/.well-known/oauth-authorization-server", PUBLIC_ORIGINS.mcp).href;
 
 /** The contract values the docs may state, by the name the contract exports;
- *  a few derived from them (`ROUTES`, `API_BASE_URL`, `OAUTH_METADATA_URL`,
- *  `GUIDE_SENTENCES`, the contract guide's own words); the CLI's Node.js floor from its published
- *  package metadata; and the CLI's exit codes from its source. */
+ *  a few derived from them (`ROUTES`, `API_BASE_URL`, `OAUTH_METADATA_URL`);
+ *  the CLI's Node.js floor from its published package metadata; and the
+ *  CLI's exit codes from its source. */
 const FACTS = {
   CLI_NODE_MAJOR: Number(nodeRange[1]),
   CLI_EXIT,
   API_BASE_URL,
   OAUTH_METADATA_URL,
   ROUTES,
-  GUIDE_SENTENCES: { adaptivePricing: ADAPTIVE_PRICING },
   ORDER_NEXT_STEP,
   ME_SCOPES,
   LIMITS,

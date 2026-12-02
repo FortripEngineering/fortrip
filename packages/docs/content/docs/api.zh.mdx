@@ -64,7 +64,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 - 金额格式为 `{ amount: "132.40", currency: "USD" }`。amount 是十进制字符串：请按十进制数读取，不要当作浮点数。
 - 价格使用请求的 `currency`（默认 USD，或 <OtherCurrencies />）。你回传的金额，如付款的 `total` 或取消的 `maximumPenalty`，都要从订单中原样复制。
 - 订单按其 `total` 收费，币种即 `total` 中的币种。通过 API 创建的订单按其报价的币种收费；在 Fortrip 网站上创建的订单（也会出现在订单列表中）可能使用其他币种。
-- 到店支付的费用 `payAtProperty` 不包含在总价内，以酒店当地币种计。<Fact path="GUIDE_SENTENCES.adaptivePricing" />
+- 到店支付的费用 `payAtProperty` 不包含在总价内，以酒店当地币种计。
 
 ## 请求头与响应头 [#headers]
 

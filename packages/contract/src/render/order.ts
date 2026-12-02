@@ -179,9 +179,6 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
       [
         ours`Total: ${money(o.total)}`,
         ours`payment ${label(PAYMENT_WORDS, p.status, ours`status not recognized`)}`,
-        // About the payment link's page, so said only while there is a link.
-        p.url !== null && p.localCurrencyAtCheckout && ours`on the payment link's page, the user's card may pay in its local currency`,
-        p.localCharge && ours`card charged ${money(p.localCharge)}`,
       ],
       " · ",
     ),

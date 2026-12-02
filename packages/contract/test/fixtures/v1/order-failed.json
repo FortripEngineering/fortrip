@@ -101,8 +101,6 @@
       "status": "released",
       "url": null,
       "expiresAt": null,
-      "localCurrencyAtCheckout": false,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {

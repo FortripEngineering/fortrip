@@ -105,8 +105,6 @@
       "status": "unpaid",
       "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
       "expiresAt": "2026-11-01T12:50:00Z",
-      "localCurrencyAtCheckout": true,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {

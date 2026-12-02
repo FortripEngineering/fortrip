@@ -6695,36 +6695,6 @@
             ],
             "description": "When the time to pay ends: an order unpaid by then expires, with nothing charged. null unless status is awaiting_payment."
           },
-          "localCurrencyAtCheckout": {
-            "type": "boolean",
-            "description": "Whether paying by url may charge the card in its own currency, converted by Stripe; false once paid by token, or by Alipay or WeChat Pay on the payment page; always false on a CNY order."
-          },
-          "localCharge": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d+)?$"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ],
-                "additionalProperties": {}
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the card was charged in its own currency, when Stripe converted the total; otherwise null. Always null on a CNY order."
-          },
           "tokenRequest": {
             "anyOf": [
               {
@@ -6856,8 +6826,6 @@
           "status",
           "url",
           "expiresAt",
-          "localCurrencyAtCheckout",
-          "localCharge",
           "tokenRequest"
         ],
         "additionalProperties": {}
@@ -7974,36 +7942,6 @@
                   ],
                   "description": "When the time to pay ends: an order unpaid by then expires, with nothing charged. null unless status is awaiting_payment."
                 },
-                "localCurrencyAtCheckout": {
-                  "type": "boolean",
-                  "description": "Whether paying by url may charge the card in its own currency, converted by Stripe; false once paid by token, or by Alipay or WeChat Pay on the payment page; always false on a CNY order."
-                },
-                "localCharge": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^\\d+(\\.\\d+)?$"
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "What the card was charged in its own currency, when Stripe converted the total; otherwise null. Always null on a CNY order."
-                },
                 "tokenRequest": {
                   "anyOf": [
                     {
@@ -8135,8 +8073,6 @@
                 "status",
                 "url",
                 "expiresAt",
-                "localCurrencyAtCheckout",
-                "localCharge",
                 "tokenRequest"
               ],
               "additionalProperties": {}

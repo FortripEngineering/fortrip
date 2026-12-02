@@ -309,16 +309,6 @@ export const order = openObject({
       .describe(
         "When the time to pay ends: an order unpaid by then expires, with nothing charged. null unless status is awaiting_payment.",
       ),
-    localCurrencyAtCheckout: z
-      .boolean()
-      .describe(
-        "Whether paying by url may charge the card in its own currency, converted by Stripe; false once paid by token, or by Alipay or WeChat Pay on the payment page; always false on a CNY order.",
-      ),
-    localCharge: money
-      .nullable()
-      .describe(
-        "What the card was charged in its own currency, when Stripe converted the total; otherwise null. Always null on a CNY order.",
-      ),
     tokenRequest: paymentTokenRequest
       .nullable()
       .describe(

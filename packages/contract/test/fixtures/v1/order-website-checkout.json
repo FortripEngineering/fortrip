@@ -70,8 +70,6 @@
       "status": "unpaid",
       "url": "https://fortrip.ai/stays/book/sb_9f3k2Lx",
       "expiresAt": "2026-11-02T10:30:00Z",
-      "localCurrencyAtCheckout": false,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {

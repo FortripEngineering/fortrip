@@ -72,10 +72,6 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
     "errorEnvelope.error.details.changes.current.items.mandatory",
   ],
   worse: ["errorEnvelope.error.details.changes.worse"],
-  localCurrencyAtCheckout: [
-    "order.payment.localCurrencyAtCheckout",
-    "orderList.data.payment.localCurrencyAtCheckout",
-  ],
   available_instruments: [
     "order.payment.tokenRequest.handler.available_instruments",
     "orderList.data.payment.tokenRequest.handler.available_instruments",
@@ -196,7 +192,6 @@ describe("the exemption list", () => {
       "retryable",
       "mandatory",
       "worse",
-      "localCurrencyAtCheckout",
       "available_instruments",
       "bookable",
       "cityLike",

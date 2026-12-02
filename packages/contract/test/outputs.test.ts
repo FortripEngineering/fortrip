@@ -263,8 +263,6 @@ const orderFixture = {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
     expiresAt: "2026-10-25T08:00:00Z",
-    localCurrencyAtCheckout: true,
-    localCharge: null,
     tokenRequest: null,
   },
   cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
@@ -501,7 +499,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(order, orderFixture);
     const { tokenRequest: _gone, ...without } = orderFixture.payment;
     assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
-    for (const gone of [{ methods: [] }, { chargeCurrency: "USD" }, { requiresSignIn: false }]) {
+    for (const gone of [{ methods: [] }, { chargeCurrency: "USD" }, { requiresSignIn: false }, { localCurrencyAtCheckout: false }, { localCharge: null }]) {
       assert.equal(strictOutput(order).safeParse({ ...orderFixture, payment: { ...orderFixture.payment, ...gone } }).success, false);
     }
     const payment = (jsonSchemaOf(order).properties as Record<string, JsonSchema>).payment!;
@@ -509,8 +507,6 @@ describe("v1 response fixtures parse, open and strict", () => {
       "status",
       "url",
       "expiresAt",
-      "localCurrencyAtCheckout",
-      "localCharge",
       "tokenRequest",
     ]);
   });
@@ -861,7 +857,7 @@ const PUBLIC_KEYS = new Set([
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line", "listed",
-  "lng", "localCharge", "localCurrencyAtCheckout", "locale", "localities", "locality", "localityTotal", "location",
+  "lng", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
   "message", "min", "mode", "more", "name", "nameAsText", "names", "nextCursor",
   "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches", "outcome",
@@ -1011,8 +1007,6 @@ describe("field descriptions", () => {
         "items.hotel.confirmation",
         "items.hotel.payAtProperty",
         "payment.expiresAt",
-        "payment.localCurrencyAtCheckout",
-        "payment.localCharge",
         "payment.tokenRequest",
         "cancel",
         "cancel.penalty",

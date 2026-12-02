@@ -27,6 +27,8 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - The contract no longer checks booking fields for card numbers: a guest name, the contact, the special requests, or a price match's site or link holding one is not refused for it. Never ask for, accept or pass on card details, as before.
 - `pay_order` answers once the hotel has answered: usually with the order `confirmed`, otherwise `confirming`. It can take about two minutes, so allow for it; if the call times out, call it again with the same token: it is never charged twice.
 - The `payment_method_unavailable` reason `payment_open_on_page` is gone: `pay_order` no longer refuses a token while the user has a payment open on the payment page. Only one of the two payments goes through.
+- An order's `payment` has no `localCurrencyAtCheckout`: nothing converts a card payment any more, since the card is held. A field can be added later without breaking anything.
+- An order's `payment` has no `localCharge`, for the same reason.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
@@ -48,6 +50,7 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 - `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
 - `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
 - `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
+- The `Order` type and the `order` schema have no `payment.localCurrencyAtCheckout` and no `payment.localCharge`. A TypeScript build that reads them must change.
 
 ## 7.1.0
 
