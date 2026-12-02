@@ -1237,6 +1237,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     ORDER_NOT_IN_SHAPE,
     // The order
     /^Order /,
+    /^Next: expect the hotel's answer /,
     /^Why it failed: /,
     /^Money: /,
     /^Cancelled(?: |: the penalty kept and the refund are not on record$)/,

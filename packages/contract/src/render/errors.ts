@@ -401,7 +401,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "service_unavailable":
       return [
         tokenPay
-          ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user.`
+          ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user. When it was a payment, first read the order with ${getOrder(ours`<orderId>`)}, and say nothing about the money before that: the order shows whether the payment went through.`
           : ours`Retry once with the same details; if it fails again, tell the user.`,
       ];
     case "supplier_unavailable":

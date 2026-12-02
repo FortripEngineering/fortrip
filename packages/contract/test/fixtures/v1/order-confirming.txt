@@ -1,4 +1,5 @@
 Order ord_BundConfirming000000 · reference FT-G5X2WT · confirming with the hotel · created 2026-11-01 09:05 UTC · updated 2026-11-01 09:12 UTC
+Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.
 Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000 · 2026-11-14 → 2026-11-16 (2 nights) · 1 room: 2 adults · time zone Asia/Shanghai
 Room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: "Noor Haddad"
@@ -7,5 +8,5 @@ Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-1
 Hotel confirmation number: none yet
 Contact: "Noor Haddad" · "noor.haddad@example.com" · "+971 50 555 0170"
 Total: USD 365.00 · payment authorized (held, not yet charged)
-Cancel: not available: the booking is still being confirmed with the hotel; read the order again later
+Cancel: not available: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop
 Manage: https://fortrip.ai/orders/ord_BundConfirming000000

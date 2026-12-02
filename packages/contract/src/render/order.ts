@@ -27,10 +27,14 @@ type Item = Order["items"][number];
 type HotelItem = Extract<Item, { type: "hotel" }>;
 type Room = HotelItem["hotel"]["rooms"][number];
 
+/** What an unpaid order that is over says after its status: the same call
+ *  answers this order again, so the way to the stay is a new offer. */
+const UNPAYABLE = "it can't be paid any more: to book the stay, get offers again and order a new offer";
+
 export const ORDER_STATUS_WORDS: Record<string, string> = {
   awaiting_payment: "awaiting payment",
-  expired: "not paid: the time to pay ran out",
-  closed: "closed unpaid, as asked",
+  expired: `not paid: the time to pay ran out (${UNPAYABLE})`,
+  closed: `closed unpaid, as asked (${UNPAYABLE})`,
   confirming: "confirming with the hotel",
   confirmed: "confirmed",
   failed: "failed",
@@ -57,7 +61,8 @@ const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   expired: "its time to pay ran out, so there is nothing to cancel or close",
   closed: "it was closed unpaid, as asked, so there is nothing to cancel or close",
   failed: "no stay was booked, so there is nothing to cancel",
-  confirming: "the booking is still being confirmed with the hotel; read the order again later",
+  confirming:
+    "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
   cancelling: "a cancellation is already under way; read the order again later",
   already_cancelled: "it is already cancelled",
   stay_over: `the stay is over; ${SUPPORT}`,
@@ -76,7 +81,7 @@ const FAILURE_WORDS: Record<string, string> = {
   // A cause is offered, never asserted, and a real name is never to be
   // altered to get past the hotel's system: that is for support.
   hotel_refused: `the hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
-  unknown: `the reason is not on record; read the order again later, or ${SUPPORT}`,
+  unknown: `the reason is not on record. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or ${SUPPORT}`,
 };
 
 /** What became of a failed order's money, by its payment status. */
@@ -149,12 +154,18 @@ function contactLine(c: Order["contact"]): Ours {
   );
 }
 
-/** What became of an order that is over: why a failed one booked nothing
- *  (a failed order always says), and what a cancelled one kept and returned.
- *  The second is a cancelled order's line alone: on an order of any other
- *  status, figures of a cancellation are not its outcome. */
+/** What an order still with the hotel waits for and what to tell the user
+ *  meanwhile, and what became of an order that is over: why a failed one
+ *  booked nothing (a failed order always says), and what a cancelled one
+ *  kept and returned. The last is a cancelled order's line alone: on an
+ *  order of any other status, figures of a cancellation are not its outcome. */
 function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
+  if (o.status === "confirming") {
+    lines.push(
+      ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`,
+    );
+  }
   if (o.failure) {
     lines.push(ours`Why it failed: ${label(FAILURE_WORDS, o.failure.reason, ours`the reason is not recognized`)}`);
     // A status not recognized says nothing here: the Total line shows it.

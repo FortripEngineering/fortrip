@@ -470,9 +470,9 @@ describe("the rules that moved out of descriptions are in the text that governs 
 
   it("a payment is retried with the same token, never a new one", () => {
     for (const surface of RENDER_SURFACES) {
-      assert.equal(
+      assert.match(
         lineWith(error("service_unavailable", undefined, surface), "never a new one"),
-        "Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user.",
+        /^Retry once with the same details \(a payment with the same token, never a new one\); if it fails again, tell the user\. When it was a payment, first read the order with (?:get_order|`fortrip orders get <orderId>`), and say nothing about the money before that: the order shows whether the payment went through\.$/,
       );
     }
     const mismatch = error("payment_total_mismatch", { orderId: ORDER, total: { amount: "365.00", currency: "USD" } }, "mcp");

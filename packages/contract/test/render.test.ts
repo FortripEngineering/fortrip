@@ -1480,7 +1480,12 @@ describe("orders and the consent rule", () => {
       "Why it failed: the hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause; if the names are as on the passport, don't change them. Give the user support@fortrip.ai and this order's reference now, before any new order: for help, the user emails that address with the reference",
     );
     assert.doesNotMatch(why("hotel_refused"), /check the guest names|because|correct the/);
-    assert.match(why("unknown"), /not on record; read the order again later, or for help, the user emails support@fortrip\.ai with the order's reference$/);
+    // A reason not on record never changes: reading the order again would not help.
+    assert.equal(
+      why("unknown"),
+      "Why it failed: the reason is not on record. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or for help, the user emails support@fortrip.ai with the order's reference",
+    );
+    assert.doesNotMatch(why("unknown"), /read the order again/);
     data.failure = { reason: "struck_by_lightning" };
     assert.equal(render(fixture).split("\n")[1], "Why it failed: struck_by_lightning");
     // One encoding: a failed order whose reason is not on record says `unknown`. One with no
@@ -1610,14 +1615,16 @@ describe("orders and the consent rule", () => {
 
   it("each order that can be neither cancelled nor closed says the one thing that blocks it", () => {
     const support = "for help, the user emails support@fortrip.ai with the order's reference";
+    // The same details answer an order that is over again: its status says the way to the stay.
+    const unpayable = "it can't be paid any more: to book the stay, get offers again and order a new offer";
     const cases: [Golden, string, string][] = [
       // Two statuses, as two blockers: the time ran out, or the caller closed it.
-      ["order-expired", "not paid: the time to pay ran out", "its time to pay ran out, so there is nothing to cancel or close"],
-      ["order-closed", "closed unpaid, as asked", "it was closed unpaid, as asked, so there is nothing to cancel or close"],
+      ["order-expired", `not paid: the time to pay ran out (${unpayable})`, "its time to pay ran out, so there is nothing to cancel or close"],
+      ["order-closed", `closed unpaid, as asked (${unpayable})`, "it was closed unpaid, as asked, so there is nothing to cancel or close"],
       ["order-stay-over", "confirmed", `the stay is over; ${support}`],
       ["order-needs-attention", "needs attention from Fortrip", `Fortrip is looking into this order; ${support}`],
       ["order-terms-unknown", "confirmed", `its cancellation terms are not on record; ${support}`],
-      ["order-confirming", "confirming with the hotel", "the booking is still being confirmed with the hotel; read the order again later"],
+      ["order-confirming", "confirming with the hotel", "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop"],
     ];
     for (const [name, status, why] of cases) {
       const text = render(load(name));
@@ -1773,8 +1780,8 @@ describe("orders and the consent rule", () => {
     };
     assert.equal(new Set(ORDER_STATUSES.map(head)).size, ORDER_STATUSES.length);
     for (const status of ORDER_STATUSES) assert.notEqual(head(status), "status not recognized", status);
-    assert.equal(head("expired"), "not paid: the time to pay ran out");
-    assert.equal(head("closed"), "closed unpaid, as asked");
+    assert.equal(head("expired"), "not paid: the time to pay ran out (it can't be paid any more: to book the stay, get offers again and order a new offer)");
+    assert.equal(head("closed"), "closed unpaid, as asked (it can't be paid any more: to book the stay, get offers again and order a new offer)");
     assert.equal(head("teleported"), "teleported");
     // The fixtures say each in both places: the status, and what blocks a cancellation.
     for (const way of ["expired", "closed"] as const) {
@@ -1817,7 +1824,7 @@ describe("orders and the consent rule", () => {
     assert.equal(line("cancellation_refused"), "Cancel: not available: the hotel refused the cancellation; the booking stands");
     assert.equal(
       line("confirming"),
-      "Cancel: not available: the booking is still being confirmed with the hotel; read the order again later",
+      "Cancel: not available: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
     );
     assert.equal(line("teleported"), "Cancel: not available: teleported");
     assertClean(renderToolResult("get_order", data));
@@ -2054,7 +2061,7 @@ describe("orders and the consent rule", () => {
         assertReadAs("order-confirmed", (o) => (o.failure = failure), () => {});
       }
       const text = renderToolResult("get_order", { ...(load("order-failed") as ToolFixture).data, failure: "sold out" });
-      assert.match(text, /^Why it failed: the reason is not on record; /m);
+      assert.match(text, /^Why it failed: the reason is not on record\. /m);
     });
 
     it("what a token is requested with: the order then takes none, and is paid by its link", () => {
@@ -2703,7 +2710,7 @@ describe("results for a client not offered payment by token", () => {
   it("word a service_unavailable error without a token", () => {
     const unavailable = { error: { code: "service_unavailable", message: "Try again.", retryable: true, retryAfterSeconds: 5, requestId: "req_1" } };
     const full = renderError(unavailable, 503);
-    assert.match(full, /^Retry once with the same details \(a payment with the same token, never a new one\); if it fails again, tell the user\.$/m);
+    assert.match(full, /^Retry once with the same details \(a payment with the same token, never a new one\); if it fails again, tell the user\. When it was a payment, first read the order with get_order, and say nothing about the money before that: the order shows whether the payment went through\.$/m);
     assert.equal(renderError(unavailable, 503, "mcp", {}), full);
     assert.equal(renderError(unavailable, 503, "mcp", { tokenPay: true }), full);
     const text = renderError(unavailable, 503, "mcp", { tokenPay: false });
@@ -2927,7 +2934,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled or closed the way that was asked, and nothing changed.",
         "Not retryable.",
-        "This order can be neither cancelled nor closed now: the booking is still being confirmed with the hotel; read the order again later.",
+        "This order can be neither cancelled nor closed now: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
     }
