@@ -79,8 +79,8 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 The link opens a Fortrip page that recaps the order. The user chooses how to pay there:
 
-- **A USD order:** a card, through Stripe Checkout, or Alipay or WeChat Pay.
-- **A CNY order:** a cashier in mainland China.
+- **A USD order:** a card, entered on the page itself in Stripe's form, or Alipay or WeChat Pay, which continue to the provider.
+- **A CNY order:** the page continues to a cashier in mainland China.
 
 An agent doesn't open or choose any of these: it gives the link, and the user pays. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 

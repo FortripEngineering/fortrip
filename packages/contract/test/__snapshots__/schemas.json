@@ -6681,7 +6681,7 @@
                 "type": "null"
               }
             ],
-            "description": "The payment page, on fortrip.ai; it continues to the payment provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+            "description": "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
           },
           "expiresAt": {
             "anyOf": [
@@ -7928,7 +7928,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The payment page, on fortrip.ai; it continues to the payment provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+                  "description": "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
                 },
                 "expiresAt": {
                   "anyOf": [
