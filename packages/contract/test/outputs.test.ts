@@ -825,6 +825,10 @@ describe("shape rules", () => {
     }
   });
 
+  it("no basis: a fee payable at the property is its kind, its amount and whether it is mandatory", () => {
+    assert.deepEqual(Object.keys(offer.shape.payAtProperty.shape.items.element.shape), ["kind", "amount", "mandatory"]);
+  });
+
   it("an order has at least one item", () => {
     assert.equal(order.safeParse({ ...orderFixture, items: [] }).success, false);
   });
