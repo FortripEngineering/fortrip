@@ -28,8 +28,7 @@ import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.
 // Fixtures: one fully populated value per shape, as the spec writes them.
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
-const names = { en: "Shanghai", zh: "上海" };
-const shanghaiRef = { placeId: "plc_1796236", name: "Shanghai", names };
+const shanghaiRef = { placeId: "plc_1796236", name: "Shanghai", localName: "上海" };
 const shanghai = {
   ...shanghaiRef,
   kind: "region",
@@ -76,11 +75,11 @@ const searchFixture = {
     localities: {
       items: [
         {
-          place: { placeId: "plc_1", name: "Pudong", names: { en: "Pudong", zh: null } },
+          place: { placeId: "plc_1", name: "Pudong", localName: null },
           count: 812,
           localityTotal: 812,
           includes: [
-            { place: { placeId: "plc_2", name: "Lujiazui", names: { en: "Lujiazui", zh: "陆家嘴" } }, members: 90 },
+            { place: { placeId: "plc_2", name: "Lujiazui", localName: "陆家嘴" }, members: 90 },
           ],
         },
       ],
@@ -94,7 +93,7 @@ const searchFixture = {
     {
       hotelId: HTL,
       name: "Hotel A",
-      names: { en: "Hotel A", zh: null },
+      localName: null,
       stars: 4.5,
       address: { line: { text: "1 Nanjing Rd", locale: "en" }, countryCode: "CN", region: shanghaiRef },
       location: { lat: 31.2, lng: 121.4 },
@@ -130,7 +129,7 @@ const pointSearchFixture = {
 const hotelFixture = {
   hotelId: HTL,
   name: "Hotel A",
-  names: { en: "Hotel A", zh: "A 酒店" },
+  localName: "A 酒店",
   bookable: true,
   stars: 4,
   address: { line: null, countryCode: "CN", region: null },
@@ -206,7 +205,7 @@ const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, b
 const offersFixture = {
   stay,
   limitPerHotel: null,
-  hotels: [{ hotelId: HTL, name: "Hotel A", names: { en: "Hotel A", zh: null }, offers: [offerFixture], roomTypes: null, omitted }],
+  hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
   unavailable: [
     { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
     { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
@@ -226,7 +225,7 @@ const orderFixture = {
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
-        names: { en: "Hotel A", zh: null },
+        localName: null,
         checkIn: "2026-11-10",
         checkOut: "2026-11-12",
         timeZone: "Asia/Shanghai",
@@ -304,7 +303,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   destination_not_found: {
     reason: "not_a_locality",
     placeId: "plc_1151254",
-    locality: { placeId: "plc_1151253", name: "Phuket", names: { en: "Phuket", zh: "普吉" } },
+    locality: { placeId: "plc_1151253", name: "Phuket", localName: null },
     localityTotal: 2752,
   },
   search_too_broad: {
@@ -861,13 +860,13 @@ const PUBLIC_KEYS = new Set([
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
   "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
-  "en", "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
+  "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line",
-  "lng", "locale", "localities", "locality", "localityTotal", "location",
+  "lng", "localName", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
-  "message", "min", "mode", "more", "name", "nameAsText", "names", "nextCursor",
+  "message", "min", "mode", "more", "name", "nameAsText", "nextCursor",
   "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches",
   "payAtProperty", "payment", "penalties", "penalty", "perRoomNight", "phone", "photo", "photos", "place", "placeId",
   "pointer", "policies", "poolLimit", "poolRadiusMeters", "population", "previous",
@@ -877,7 +876,7 @@ const PUBLIC_KEYS = new Set([
   "sort", "spec", "specialRequests", "stars", "startsAt", "status", "stay", "text", "textAnywhere", "timeZone",
   "tokenEndpoint", "topic", "total", "type", "unassigned", "unavailable", "unreadable",
   "unspecifiedMainMeals", "until", "updatedAt", "url", "userId", "version", "website", "window",
-  "withPrice", "withinMaxRadius", "withinMinutes", "worse", "zh",
+  "withPrice", "withinMaxRadius", "withinMinutes", "worse",
   // Orders and errors in 6.0.
   "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
   // A search note's details.

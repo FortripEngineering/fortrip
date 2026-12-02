@@ -2471,37 +2471,19 @@
                           "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                         },
-                        "names": {
-                          "type": "object",
-                          "properties": {
-                            "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                        "localName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
                             },
-                            "zh": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "en",
-                            "zh"
                           ],
-                          "additionalProperties": {}
+                          "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                         },
                         "kind": {
                           "anyOf": [
@@ -2553,43 +2535,25 @@
                                   "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                 },
-                                "names": {
-                                  "type": "object",
-                                  "properties": {
-                                    "en": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                "localName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
                                     },
-                                    "zh": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                    {
+                                      "type": "null"
                                     }
-                                  },
-                                  "required": [
-                                    "en",
-                                    "zh"
                                   ],
-                                  "additionalProperties": {}
+                                  "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                 }
                               },
                               "required": [
                                 "placeId",
                                 "name",
-                                "names"
+                                "localName"
                               ],
                               "additionalProperties": {}
                             },
@@ -2647,7 +2611,7 @@
                       "required": [
                         "placeId",
                         "name",
-                        "names",
+                        "localName",
                         "kind",
                         "cityLike",
                         "population",
@@ -2796,43 +2760,25 @@
                                 "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -2940,43 +2886,25 @@
                                   "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                 },
-                                "names": {
-                                  "type": "object",
-                                  "properties": {
-                                    "en": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                "localName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
                                     },
-                                    "zh": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                    {
+                                      "type": "null"
                                     }
-                                  },
-                                  "required": [
-                                    "en",
-                                    "zh"
                                   ],
-                                  "additionalProperties": {}
+                                  "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                 }
                               },
                               "required": [
                                 "placeId",
                                 "name",
-                                "names"
+                                "localName"
                               ],
                               "additionalProperties": {}
                             },
@@ -3005,43 +2933,25 @@
                                         "pattern": "^plc_[0-9A-Za-z]+$"
                                       },
                                       "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                       },
-                                      "names": {
-                                        "type": "object",
-                                        "properties": {
-                                          "en": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
+                                      "localName": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
                                           },
-                                          "zh": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
+                                          {
+                                            "type": "null"
                                           }
-                                        },
-                                        "required": [
-                                          "en",
-                                          "zh"
                                         ],
-                                        "additionalProperties": {}
+                                        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                       }
                                     },
                                     "required": [
                                       "placeId",
                                       "name",
-                                      "names"
+                                      "localName"
                                     ],
                                     "additionalProperties": {}
                                   },
@@ -3117,43 +3027,25 @@
                                     "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                   },
-                                  "names": {
-                                    "type": "object",
-                                    "properties": {
-                                      "en": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                  "localName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
                                       },
-                                      "zh": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                      {
+                                        "type": "null"
                                       }
-                                    },
-                                    "required": [
-                                      "en",
-                                      "zh"
                                     ],
-                                    "additionalProperties": {}
+                                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                   }
                                 },
                                 "required": [
                                   "placeId",
                                   "name",
-                                  "names"
+                                  "localName"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -3695,37 +3587,19 @@
         "pattern": "^htl_[0-9A-Za-z]+$"
       },
       "name": {
-        "type": "string"
+        "type": "string",
+        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
       },
-      "names": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+      "localName": {
+        "anyOf": [
+          {
+            "type": "string"
           },
-          "zh": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "en",
-          "zh"
         ],
-        "additionalProperties": {}
+        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
       },
       "bookable": {
         "type": "boolean"
@@ -3797,43 +3671,25 @@
                     "pattern": "^plc_[0-9A-Za-z]+$"
                   },
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                   },
-                  "names": {
-                    "type": "object",
-                    "properties": {
-                      "en": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                  "localName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
                       },
-                      "zh": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                      {
+                        "type": "null"
                       }
-                    },
-                    "required": [
-                      "en",
-                      "zh"
                     ],
-                    "additionalProperties": {}
+                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                   }
                 },
                 "required": [
                   "placeId",
                   "name",
-                  "names"
+                  "localName"
                 ],
                 "additionalProperties": {}
               },
@@ -4443,7 +4299,7 @@
     "required": [
       "hotelId",
       "name",
-      "names",
+      "localName",
       "bookable",
       "stars",
       "address",
@@ -4532,37 +4388,19 @@
               "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
-              "type": "string"
+              "type": "string",
+              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
             },
-            "names": {
-              "type": "object",
-              "properties": {
-                "en": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+            "localName": {
+              "anyOf": [
+                {
+                  "type": "string"
                 },
-                "zh": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "en",
-                "zh"
               ],
-              "additionalProperties": {}
+              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
             },
             "offers": {
               "type": "array",
@@ -5395,7 +5233,7 @@
           "required": [
             "hotelId",
             "name",
-            "names",
+            "localName",
             "offers",
             "roomTypes",
             "omitted"
@@ -5863,37 +5701,19 @@
                       ]
                     },
                     "name": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                     },
-                    "names": {
-                      "type": "object",
-                      "properties": {
-                        "en": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                    "localName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
                         },
-                        "zh": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "en",
-                        "zh"
                       ],
-                      "additionalProperties": {}
+                      "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                     },
                     "checkIn": {
                       "type": "string"
@@ -6480,7 +6300,7 @@
                   "required": [
                     "hotelId",
                     "name",
-                    "names",
+                    "localName",
                     "checkIn",
                     "checkOut",
                     "timeZone",
@@ -7041,37 +6861,19 @@
                             ]
                           },
                           "name": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                           },
-                          "names": {
-                            "type": "object",
-                            "properties": {
-                              "en": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                          "localName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
                               },
-                              "zh": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                              {
+                                "type": "null"
                               }
-                            },
-                            "required": [
-                              "en",
-                              "zh"
                             ],
-                            "additionalProperties": {}
+                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                           },
                           "checkIn": {
                             "type": "string"
@@ -7658,7 +7460,7 @@
                         "required": [
                           "hotelId",
                           "name",
-                          "names",
+                          "localName",
                           "checkIn",
                           "checkOut",
                           "timeZone",
@@ -8430,37 +8232,19 @@
                         "pattern": "^plc_[0-9A-Za-z]+$"
                       },
                       "name": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                       },
-                      "names": {
-                        "type": "object",
-                        "properties": {
-                          "en": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                      "localName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
                           },
-                          "zh": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          {
+                            "type": "null"
                           }
-                        },
-                        "required": [
-                          "en",
-                          "zh"
                         ],
-                        "additionalProperties": {}
+                        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                       },
                       "kind": {
                         "anyOf": [
@@ -8512,43 +8296,25 @@
                                 "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -8580,7 +8346,7 @@
                     "required": [
                       "placeId",
                       "name",
-                      "names",
+                      "localName",
                       "kind",
                       "cityLike",
                       "population",
@@ -8657,43 +8423,25 @@
                                 "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -8807,43 +8555,25 @@
                                 "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -9199,43 +8929,25 @@
                               "pattern": "^plc_[0-9A-Za-z]+$"
                             },
                             "name": {
-                              "type": "string"
+                              "type": "string",
+                              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                             },
-                            "names": {
-                              "type": "object",
-                              "properties": {
-                                "en": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                            "localName": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
                                 },
-                                "zh": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                {
+                                  "type": "null"
                                 }
-                              },
-                              "required": [
-                                "en",
-                                "zh"
                               ],
-                              "additionalProperties": {}
+                              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                             }
                           },
                           "required": [
                             "placeId",
                             "name",
-                            "names"
+                            "localName"
                           ],
                           "additionalProperties": {}
                         },
@@ -9264,43 +8976,25 @@
                                     "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                   },
-                                  "names": {
-                                    "type": "object",
-                                    "properties": {
-                                      "en": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                  "localName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
                                       },
-                                      "zh": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                      {
+                                        "type": "null"
                                       }
-                                    },
-                                    "required": [
-                                      "en",
-                                      "zh"
                                     ],
-                                    "additionalProperties": {}
+                                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                   }
                                 },
                                 "required": [
                                   "placeId",
                                   "name",
-                                  "names"
+                                  "localName"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -9435,37 +9129,19 @@
               "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
-              "type": "string"
+              "type": "string",
+              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
             },
-            "names": {
-              "type": "object",
-              "properties": {
-                "en": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+            "localName": {
+              "anyOf": [
+                {
+                  "type": "string"
                 },
-                "zh": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "en",
-                "zh"
               ],
-              "additionalProperties": {}
+              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
             },
             "stars": {
               "anyOf": [
@@ -9534,43 +9210,25 @@
                           "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                         },
-                        "names": {
-                          "type": "object",
-                          "properties": {
-                            "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                        "localName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
                             },
-                            "zh": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "en",
-                            "zh"
                           ],
-                          "additionalProperties": {}
+                          "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                         }
                       },
                       "required": [
                         "placeId",
                         "name",
-                        "names"
+                        "localName"
                       ],
                       "additionalProperties": {}
                     },
@@ -9745,7 +9403,7 @@
           "required": [
             "hotelId",
             "name",
-            "names",
+            "localName",
             "stars",
             "address",
             "location",

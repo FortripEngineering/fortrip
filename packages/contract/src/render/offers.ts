@@ -364,7 +364,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm
     lines.push(ours``, listed ? ours`No offers to show for this request.` : ours`No hotel has offers for this stay.`);
   }
   for (const h of r.hotels) {
-    lines.push(ours``, ours`Hotel: ${named(h.name, h.names)} · ${token("id", h.hotelId)} · ${plural(h.offers.length, "offer")}`);
+    lines.push(ours``, ours`Hotel: ${named(h.name, h.localName)} · ${token("id", h.hotelId)} · ${plural(h.offers.length, "offer")}`);
     h.offers.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o)}`));
     lines.push(...unknownTermLines(h.offers));
     const omitted = omittedText(h.omitted);

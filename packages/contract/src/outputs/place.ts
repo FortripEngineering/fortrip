@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { placeId } from "../conventions/ids.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
-import { latLng, names } from "./common.ts";
+import { displayName, latLng, localName } from "./common.ts";
 
 /* Places (spec §7.2, §7.8). */
 
@@ -15,19 +15,19 @@ export const PLACE_KINDS = [
   "island",
 ] as const;
 
-/** A place named in passing: its id and names. */
+/** A place named in passing: its id and its two names. */
 export const placeRef = openObject({
   placeId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
 });
 
 export type PlaceRef = z.infer<typeof placeRef>;
 
 export const place = openObject({
   placeId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
   kind: openEnum(PLACE_KINDS),
   cityLike: z.boolean().nullable(),
   population: z.number().int().nullable(),

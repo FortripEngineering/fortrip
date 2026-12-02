@@ -9,7 +9,6 @@ import { code, joined, type Ours, ours, own, theirs, token } from "./third-party
  * is `theirs`, in quotes; an amount, a date or a time zone is a `token`.
  */
 
-export type Names = { en: string | null; zh: string | null };
 type Room = { adults: number; childrenAges: number[] };
 
 /** 31205 → "31,205". */
@@ -31,11 +30,10 @@ export function plural(n: number, one: string, many = `${one}s`): Ours {
   return ours`${num(n)} ${own(n === 1 ? one : many)}`;
 }
 
-/** The name in quotes, plus the other language's form when it differs:
+/** The name in quotes, plus the local name when it has one:
  *  "Lakeside Garden Resort" ("湖畔花园度假酒店"). */
-export function named(name: string, names: Names): Ours {
-  const other = [names.en, names.zh].find((n) => n && n !== name);
-  return other ? ours`${theirs(name)} (${theirs(other)})` : theirs(name);
+export function named(name: string, localName: string | null): Ours {
+  return localName === null ? theirs(name) : ours`${theirs(name)} (${theirs(localName)})`;
 }
 
 /** A known value's wording. A value the package does not know is shown as

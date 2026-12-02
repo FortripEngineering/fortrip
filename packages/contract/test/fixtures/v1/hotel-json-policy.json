@@ -3,10 +3,7 @@
   "data": {
     "hotelId": "htl_HarbourViewInn000000",
     "name": "Harbour View Inn",
-    "names": {
-      "en": "Harbour View Inn",
-      "zh": null
-    },
+    "localName": null,
     "bookable": true,
     "stars": 3,
     "address": {
@@ -18,10 +15,7 @@
       "region": {
         "placeId": "plc_9100200",
         "name": "Fujian",
-        "names": {
-          "en": "Fujian",
-          "zh": "福建"
-        }
+        "localName": "福建"
       }
     },
     "location": {

@@ -17,10 +17,7 @@
         "hotel": {
           "hotelId": null,
           "name": "Canal House Lisbon",
-          "names": {
-            "en": null,
-            "zh": null
-          },
+          "localName": null,
           "checkIn": "2026-12-03",
           "checkOut": "2026-12-05",
           "timeZone": null,

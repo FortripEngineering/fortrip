@@ -35,7 +35,7 @@ function radiusWords(meters: number, source: string | null): Ours {
   return source === "default" ? ours`within ${km(meters)}, the default radius` : ours`within ${km(meters)}`;
 }
 
-/** `Place: "Phuket" (locality) · 2,752 hotels · plc_… · "Phuket Province" plc_…, TH · also named "普吉"`. */
+/** `Place: "Shanghai" (region) · 31,205 hotels · plc_… · CN · also named "上海"`: the last is its local name. */
 function placeHeader(d: PlaceDestination, matched: number): Ours {
   const p = d.place;
   const kind = code(p.kind, ours`kind not recognized`);
@@ -51,14 +51,13 @@ function placeHeader(d: PlaceDestination, matched: number): Ours {
             ? ours`${kind}, radius not stated`
             : ours`${kind}, ${radiusWords(d.radiusMeters, d.radiusSource)}`
           : ours`${kind}, scope ${code(d.scope, ours`not recognized`)}`;
-  const other = [p.names.en, p.names.zh].find((n) => n && n !== p.name);
   return joined(
     [
       ours`Place: ${theirs(p.name)} (${scope})`,
       plural(matched, "hotel"),
       token("id", p.placeId),
       joined([p.region && ours`${theirs(p.region.name)} ${token("id", p.region.placeId)}`, token("country", p.countryCode)], ", "),
-      other ? ours`also named ${theirs(other)}` : "",
+      p.localName === null ? "" : ours`also named ${theirs(p.localName)}`,
     ],
     " · ",
   );
@@ -146,9 +145,7 @@ export function localitiesLines(
     if (item.localityTotal !== item.count) line = ours`${line} here, ${num(item.localityTotal)} as a locality`;
     const sameName =
       areaName !== null &&
-      [item.place.name, item.place.names.en, item.place.names.zh].some(
-        (n) => n?.toLowerCase() === areaName.toLowerCase(),
-      );
+      [item.place.name, item.place.localName].some((n) => n?.toLowerCase() === areaName.toLowerCase());
     if (sameName) line = ours`${line} — the locality, not the whole of ${theirs(areaName)}`;
     if (item.includes.length > 0) {
       const inc = item.includes.map(
@@ -181,7 +178,7 @@ function hotelLine(h: HotelSummary, i: number, r: SearchResult): Ours {
   const region = h.address.region;
   return joined(
     [
-      ours`${i + 1}. Hotel: ${named(h.name, h.names)}`,
+      ours`${i + 1}. Hotel: ${named(h.name, h.localName)}`,
       h.stars === null ? ours`stars not listed` : ours`${h.stars}★`,
       r.destination === null
         ? ""

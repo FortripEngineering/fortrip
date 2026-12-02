@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { localTime } from "../conventions/time.ts";
 import { AMENITY_CODES } from "../vocabulary.ts";
-import { knownLocaleText, latLng, localizedText, names, photo } from "./common.ts";
+import { displayName, knownLocaleText, latLng, localizedText, localName, photo } from "./common.ts";
 import { hotelSummary } from "./search.ts";
 
 /* `GET /v1/hotels/{hotelId}` (spec §8). */
@@ -52,8 +52,8 @@ const timeRange = openObject({
 
 export const hotel = openObject({
   hotelId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
   bookable: z.boolean(),
   stars: z.number().nullable(),
   address: hotelSummary.shape.address,

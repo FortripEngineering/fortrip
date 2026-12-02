@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
 import { instant, localDate } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
-import { names, stayEcho } from "./common.ts";
+import { displayName, localName, stayEcho } from "./common.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, payAtProperty } from "./offer.ts";
 
@@ -206,8 +206,8 @@ const hotelItem = openObject({
   type: z.literal("hotel"),
   hotel: openObject({
     hotelId: hotelId.nullable(),
-    name: z.string(),
-    names,
+    name: displayName,
+    localName,
     checkIn: localDate,
     checkOut: localDate,
     timeZone: z.string().nullable(),

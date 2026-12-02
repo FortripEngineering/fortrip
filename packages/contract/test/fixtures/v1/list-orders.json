@@ -19,10 +19,7 @@
             "hotel": {
               "hotelId": null,
               "name": "Canal House Lisbon",
-              "names": {
-                "en": null,
-                "zh": null
-              },
+              "localName": null,
               "checkIn": "2026-12-03",
               "checkOut": "2026-12-05",
               "timeZone": null,
@@ -121,10 +118,7 @@
             "hotel": {
               "hotelId": "htl_KataBeach00000000000",
               "name": "Kata Beach Resort",
-              "names": {
-                "en": "Kata Beach Resort",
-                "zh": "卡塔海滩度假村"
-              },
+              "localName": null,
               "checkIn": "2026-12-20",
               "checkOut": "2026-12-27",
               "timeZone": "Asia/Bangkok",
@@ -279,10 +273,7 @@
             "hotel": {
               "hotelId": "htl_BundRiverside0000000",
               "name": "The Bund Riverside Hotel",
-              "names": {
-                "en": "The Bund Riverside Hotel",
-                "zh": "外滩江畔酒店"
-              },
+              "localName": "外滩江畔酒店",
               "checkIn": "2026-11-14",
               "checkOut": "2026-11-16",
               "timeZone": "Asia/Shanghai",
@@ -400,10 +391,7 @@
             "hotel": {
               "hotelId": "htl_LakesideGarden000000",
               "name": "Lakeside Garden Resort",
-              "names": {
-                "en": "Lakeside Garden Resort",
-                "zh": "湖畔花园度假酒店"
-              },
+              "localName": "湖畔花园度假酒店",
               "checkIn": "2026-11-20",
               "checkOut": "2026-11-23",
               "timeZone": "Asia/Shanghai",

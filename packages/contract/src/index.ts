@@ -79,7 +79,6 @@ export {
   latLng,
   localizedText,
   knownLocaleText,
-  names,
   photo,
   stayEcho,
 } from "./outputs/common.ts";

@@ -6,20 +6,14 @@
       "place": {
         "placeId": "plc_9100002",
         "name": "Shanghai",
-        "names": {
-          "en": "Shanghai",
-          "zh": "上海"
-        },
+        "localName": "上海",
         "kind": "settlement",
         "cityLike": null,
         "population": 22315474,
         "region": {
           "placeId": "plc_9100001",
           "name": "Shanghai",
-          "names": {
-            "en": "Shanghai",
-            "zh": "上海"
-          }
+          "localName": "上海"
         },
         "countryCode": "CN",
         "location": {
@@ -38,10 +32,7 @@
         "place": {
           "placeId": "plc_9100002",
           "name": "Shanghai",
-          "names": {
-            "en": "Shanghai",
-            "zh": "上海"
-          }
+          "localName": "上海"
         },
         "basis": "point"
       },
@@ -82,10 +73,7 @@
       {
         "hotelId": "htl_ZhOnlyName0000000000",
         "name": "静安小筑",
-        "names": {
-          "en": null,
-          "zh": "静安小筑"
-        },
+        "localName": null,
         "stars": 2,
         "address": {
           "line": {
@@ -96,10 +84,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": {
@@ -123,10 +108,7 @@
       {
         "hotelId": "htl_JinganCourt000000000",
         "name": "Jing'an Court Hotel",
-        "names": {
-          "en": "Jing'an Court Hotel",
-          "zh": "静安阁酒店"
-        },
+        "localName": "静安阁酒店",
         "stars": 4.5,
         "address": {
           "line": {
@@ -137,10 +119,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": {

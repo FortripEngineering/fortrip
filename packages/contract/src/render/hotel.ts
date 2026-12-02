@@ -129,7 +129,7 @@ export function renderHotel(h: Hotel): string {
   const lines: Ours[] = [
     joined(
       [
-        ours`Hotel: ${named(h.name, h.names)}`,
+        ours`Hotel: ${named(h.name, h.localName)}`,
         h.stars === null ? ours`stars not listed` : ours`${h.stars}★`,
         token("id", h.hotelId),
         !h.bookable && ours`no longer bookable (it has left the catalogue)`,

@@ -4,7 +4,7 @@ import { hotelId, placeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, type OpenFallback, openObject, openUnion } from "../conventions/open.ts";
 import { LIMITS } from "../limits.ts";
-import { knownLocaleText, latLng, names, photo, stayEcho } from "./common.ts";
+import { displayName, knownLocaleText, latLng, localName, photo, stayEcho } from "./common.ts";
 import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
 
 /* `POST /v1/hotels/search` (spec §7.8). */
@@ -91,8 +91,8 @@ export type IndicativePrice = z.infer<typeof indicativePrice>;
 
 export const hotelSummary = openObject({
   hotelId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
   stars: z.number().nullable(),
   address: openObject({
     line: knownLocaleText.nullable(),

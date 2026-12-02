@@ -34,7 +34,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   // A union lists each of its branches whole.
   assert.deepEqual(details("stay_unsupported"), ['`{ reason: "mixed_occupancy" }`', '`{ reason: "max_nights"; max: number }`']);
   assert.equal(details("destination_not_found")?.length, 3);
-  assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId; name; names \} \| null; localityTotal: number \| null \}`$/);
+  assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId: string; name: string; localName: string \| null \} \| null; localityTotal: number \| null \}`$/);
   // offer_changed: each change's fields, and the new offer linked to its schema.
   assert.deepEqual(details("offer_changed"), [
     '`changes[]`: `{ field: "total" | "meals" | "cancellation" | "confirmation" | "payAtProperty"; previous; current; worse: boolean }`',
@@ -43,7 +43,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   // Objects the schemas page describes link there; other nested objects name their fields.
   assert.ok(details("search_too_broad")?.includes("`localities`: [`coverage.localities`](/schemas#search-result)"));
   assert.ok(details("search_too_broad")?.includes("`center`: [`destination.center`](/schemas#search-result) or `null`"));
-  assert.match(details("destination_ambiguous")?.find((line) => line.startsWith("`candidates[]`")) ?? "", /\{ placeId; name; names; .*; hotels \}/);
+  assert.match(details("destination_ambiguous")?.find((line) => line.startsWith("`candidates[]`")) ?? "", /\{ placeId; name; localName; .*; hotels \}/);
   assert.deepEqual(details("invalid_request"), ["`issues[]`: `{ pointer: string; message: string }`"]);
   // order_not_cancellable carries the order's cancel, by its fields' names.
   const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention"';

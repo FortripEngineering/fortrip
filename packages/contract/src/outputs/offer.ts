@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
-import { localizedText, names, stayEcho } from "./common.ts";
+import { displayName, localizedText, localName, stayEcho } from "./common.ts";
 import { roomType } from "./hotel.ts";
 
 /* `POST /v1/hotels/offers` (spec §9.2, §9.3). */
@@ -167,8 +167,8 @@ export const hotelOffersResult = openObject({
   hotels: z.array(
     openObject({
       hotelId,
-      name: z.string(),
-      names,
+      name: displayName,
+      localName,
       offers: z.array(offer),
       roomTypes,
       omitted,

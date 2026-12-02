@@ -14,7 +14,7 @@ Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes
 Manage: https://fortrip.ai/orders/ord_OtherStore0000000000
 
 Order ord_KataNoLink0000000000 · reference FT-N4V6TB · awaiting payment · created 2026-11-01 11:00 UTC · updated 2026-11-01 11:00 UTC
-Hotel: "Kata Beach Resort" ("卡塔海滩度假村") · htl_KataBeach00000000000 · 2026-12-20 → 2026-12-27 (7 nights) · 2 rooms, each 2 adults and 1 child (age 7) · time zone Asia/Bangkok
+Hotel: "Kata Beach Resort" · htl_KataBeach00000000000 · 2026-12-20 → 2026-12-27 (7 nights) · 2 rooms, each 2 adults and 1 child (age 7) · time zone Asia/Bangkok
 Each room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: room 1 "Mary Smith", "Tom Smith"; room 2 "Li Na"
 Special requests: none

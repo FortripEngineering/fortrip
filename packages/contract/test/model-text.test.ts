@@ -90,7 +90,7 @@ const PLAIN_ENGLISH = new Set([
   "changes", "code", "config", "confirmation", "count", "coverage", "covers", "current", "data", "deposit",
   "description", "details", "disclosure", "dominated", "environment", "error", "failure", "field", "from", "handler",
   "hotels", "id", "included", "includes", "issues", "known", "label", "line", "localities", "mandatory",
-  "matched", "meals", "members", "message", "mode", "more", "names", "notes", "offer", "offers", "omitted",
+  "matched", "meals", "members", "message", "mode", "more", "notes", "offer", "offers", "omitted",
   "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
   "priced", "reason", "reference", "refund", "region", "required", "resolution", "retryable", "schema", "scope",
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
@@ -553,7 +553,7 @@ describe("a rule that tells the model to copy what the text shows says what the 
     // What the clause is for: a name with quotes of its own is shown escaped, and read back whole.
     const hotel = JSON.parse(readFileSync(new URL("./fixtures/v1/hotel-long-description.json", import.meta.url), "utf8"));
     hotel.data.name = 'Hotel "Le Roi"';
-    hotel.data.names = { en: hotel.data.name, zh: null };
+    hotel.data.localName = null;
     const shown = renderToolResult("get_hotel", hotel.data).split("\n")[0]!;
     assert.ok(shown.startsWith('Hotel: "Hotel \\"Le Roi\\"" · '), shown);
     assert.equal(JSON.parse(/^Hotel: ("(?:[^"\\]|\\.)*")/.exec(shown)![1]!), 'Hotel "Le Roi"');

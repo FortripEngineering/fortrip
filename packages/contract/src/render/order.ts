@@ -132,7 +132,7 @@ function itemLines(item: Item): Ours[] {
   return [
     joined(
       [
-        ours`Hotel: ${named(h.name, h.names)}`,
+        ours`Hotel: ${named(h.name, h.localName)}`,
         h.hotelId === null ? ours`not in the hotel catalogue` : token("id", h.hotelId),
         stayLine(h.checkIn, h.checkOut),
         party(h.rooms),

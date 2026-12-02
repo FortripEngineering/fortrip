@@ -13,20 +13,14 @@
           {
             "placeId": "plc_9500001",
             "name": "Suzhou",
-            "names": {
-              "en": "Suzhou",
-              "zh": "苏州"
-            },
+            "localName": "苏州",
             "kind": "district",
             "cityLike": true,
             "population": 12748262,
             "region": {
               "placeId": "plc_9500100",
               "name": "Jiangsu",
-              "names": {
-                "en": "Jiangsu",
-                "zh": "江苏"
-              }
+              "localName": "江苏"
             },
             "countryCode": "CN",
             "location": {
@@ -41,20 +35,14 @@
           {
             "placeId": "plc_9500002",
             "name": "Suzhou",
-            "names": {
-              "en": "Suzhou",
-              "zh": "宿州"
-            },
+            "localName": "宿州",
             "kind": "district",
             "cityLike": false,
             "population": 5324476,
             "region": {
               "placeId": "plc_9500200",
               "name": "Anhui",
-              "names": {
-                "en": "Anhui",
-                "zh": "安徽"
-              }
+              "localName": "安徽"
             },
             "countryCode": "CN",
             "location": {

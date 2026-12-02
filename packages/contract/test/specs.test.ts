@@ -172,7 +172,7 @@ const orderFixture = {
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
-        names: { en: "Hotel A", zh: null },
+        localName: null,
         checkIn: "2026-11-10",
         checkOut: "2026-11-12",
         timeZone: "Asia/Shanghai",

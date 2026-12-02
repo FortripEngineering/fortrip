@@ -188,7 +188,7 @@ function ambiguous(d: Details<"destination_ambiguous">, surface: RenderSurface):
     lines.push(
       joined(
         [
-          ours`- Place: ${named(c.name, c.names)} ${token("id", c.placeId)}`,
+          ours`- Place: ${named(c.name, c.localName)} ${token("id", c.placeId)}`,
           ours`${code(c.kind, ours`kind not recognized`)} in ${joined([c.region && ours`${theirs(c.region.name)} ${token("id", c.region.placeId)}`, token("country", c.countryCode)], ", ")}`,
           c.population === null ? ours`population not recorded` : ours`population ${num(c.population)}`,
           hotels,

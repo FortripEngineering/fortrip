@@ -103,6 +103,10 @@ const STALE: readonly RegExp[] = [
   // Contract 8: a search has no note that its prices are estimates: its
   // Stay line says so.
   /indicative_prices/,
+  // Contract 8: a hotel and a place have a name and a local name, not a name
+  // in each of two languages.
+  /\bnames\.(?:en|zh)\b/,
+  /\bnames: \{/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

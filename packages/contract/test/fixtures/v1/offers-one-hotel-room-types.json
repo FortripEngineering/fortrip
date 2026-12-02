@@ -16,10 +16,7 @@
       {
         "hotelId": "htl_BundRiverside0000000",
         "name": "The Bund Riverside Hotel",
-        "names": {
-          "en": "The Bund Riverside Hotel",
-          "zh": "外滩江畔酒店"
-        },
+        "localName": "外滩江畔酒店",
         "offers": [
           {
             "offerId": "off_BundKingRoomOnly0000",

@@ -428,6 +428,49 @@ describe("search results", () => {
     assert.match(line, /incl\. "Jing'an"/);
   });
 
+  it("a locality named like the searched area in its local name alone is labelled too", () => {
+    const fixture = copy(load("search-shanghai-area")) as ToolFixture;
+    const data = fixture.data as Record<string, any>;
+    // The area in the language asked for, the locality only in another: its local name is the area's name.
+    data.destination.place.name = "上海";
+    data.destination.place.localName = null;
+    const locality = data.coverage.localities.items[0].place;
+    assert.deepEqual([locality.name, locality.localName], ["Shanghai", "上海"]);
+    const line = (text: string) => text.split("\n").find((l) => l.includes("plc_9100002 6,953"))!;
+    assert.match(line(render(fixture)), /^- Locality: "Shanghai" plc_9100002 6,953 — the locality, not the whole of "上海" /);
+    locality.localName = null;
+    assert.doesNotMatch(line(render(fixture)), /not the whole of/);
+  });
+
+  // `name` is in the language asked for; `localName` is how the hotel or the
+  // place is known where it is, and null when that is the same name.
+  it("a hotel and a place show the local name after the name, when there is one", () => {
+    const shanghai = render(load("search-shanghai-area")).split("\n");
+    assert.equal(shanghai[0], 'Place: "Shanghai" (region) · 31,205 hotels · plc_9100001 · CN · also named "上海"');
+    assert.ok(shanghai.some((l) => l.startsWith('1. Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · 5★ · ')));
+    // A name in Chinese alone is its own local name: shown once.
+    assert.ok(shanghai.some((l) => l.startsWith('4. Hotel: "静安小筑" · 2★ · ')));
+    // Outside the Chinese-speaking regions the local name is the English one: an answer in English has none.
+    const phuket = copy(load("search-locality-phuket")) as ToolFixture;
+    const lines = render(phuket).split("\n");
+    assert.equal(lines[0], 'Place: "Phuket" (locality) · 2,752 hotels · plc_9200002 · "Phuket Province" plc_9200001, TH');
+    assert.ok(lines.some((l) => l.startsWith('3. Hotel: "Kata Beach Resort" · 4★ · ')));
+    // The same search answered in Chinese: the name asked for, then the name to recognise it by there.
+    const data = phuket.data as Record<string, any>;
+    Object.assign(data.destination.place, { name: "普吉", localName: "Phuket" });
+    Object.assign(data.data[2], { name: "卡塔海滩度假村", localName: "Kata Beach Resort" });
+    strictOutput(outputOf(phuket.tool)).parse(data);
+    const zh = render(phuket).split("\n");
+    assert.equal(zh[0], 'Place: "普吉" (locality) · 2,752 hotels · plc_9200002 · "Phuket Province" plc_9200001, TH · also named "Phuket"');
+    assert.ok(zh.some((l) => l.startsWith('3. Hotel: "卡塔海滩度假村" ("Kata Beach Resort") · 4★ · ')));
+    // An order's hotel, an offers answer's and a hotel's details join the two the same way.
+    assert.match(render(load("order-confirmed")), /^Hotel: "Lakeside Garden Resort" \("湖畔花园度假酒店"\) · htl_/m);
+    assert.match(render(load("order-made-on-website")), /^Hotel: "Canal House Lisbon" · not in the hotel catalogue · /m);
+    assert.match(render(load("offers-two-hotels-one-unavailable")), /^Hotel: "The Bund Riverside Hotel" \("外滩江畔酒店"\) · htl_/m);
+    assert.match(render(load("hotel-long-description")), /^Hotel: "Lakeside Garden Resort" \("湖畔花园度假酒店"\) · /);
+    assert.match(render(load("hotel-json-policy")), /^Hotel: "Harbour View Inn" · /);
+  });
+
   it("shows count and total when a locality reaches beyond the scope", () => {
     const fixture = copy(load("search-shanghai-area")) as ToolFixture;
     const loc = (fixture.data.coverage as { localities: { items: { localityTotal: number }[] } })

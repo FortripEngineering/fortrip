@@ -12,10 +12,7 @@
         "locality": {
           "placeId": "plc_9200002",
           "name": "Phuket",
-          "names": {
-            "en": "Phuket",
-            "zh": "普吉"
-          }
+          "localName": null
         },
         "localityTotal": 2752
       },
