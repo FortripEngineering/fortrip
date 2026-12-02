@@ -536,7 +536,7 @@ export const createOrderInput = strictInput({
     .min(1, { error: "items must list exactly one offer" })
     .max(1, { error: "items must list exactly one offer" })
     .describe(
-      "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know.",
+      "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know. The offerId goes inside the item, not beside items.",
     ),
   contact: strictInput({
     name: contactName.describe(

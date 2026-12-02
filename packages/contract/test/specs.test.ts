@@ -634,7 +634,8 @@ describe("TOOLS", () => {
 
   // The first order call of a weaker model nested everything correctly and
   // also sent a top-level offerId, which a strict input refuses (39 of 39
-  // runs). The shape says where the offer goes, twice over.
+  // runs). The shape says where the offer goes, three times over: a repeat
+  // kept on purpose, since the evaluation's models are not that one.
   it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
     const json = jsonOf(createOrderInput);
     assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact"]);
@@ -642,6 +643,7 @@ describe("TOOLS", () => {
       tool("create_order").description,
       /It takes items, one item with the offer's offerId inside it \(nowhere else in the arguments\) and hotel\.rooms, and contact\./,
     );
+    assert.match(json.properties?.items?.description ?? "", /The offerId goes inside the item, not beside items\.$/);
     assert.match(
       fieldOf(json, "items.offerId")?.description ?? "",
       /It goes here, inside the item, and nowhere else in the request\.$/,
