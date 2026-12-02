@@ -968,12 +968,11 @@ describe("a value of an open enum the package does not know", () => {
   it("is shown in an offer only when it reads as a code", () => {
     const name = "offers-two-hotels-one-unavailable";
     const offer = (d: Record<string, any>) => d.hotels[0].offers[0];
-    const fee = (kind: string, basis: string) => ({
+    const fee = (kind: string) => ({
       disclosure: "complete",
-      items: [{ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true, basis }],
+      items: [{ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true }],
     });
-    assertEnum(name, "fee kind", (d, v) => (offer(d).payAtProperty = fee(v, "per_stay")), "fees not in the total: fee of a kind not stated CNY 50.00, per stay");
-    assertEnum(name, "fee basis", (d, v) => (offer(d).payAtProperty = fee("tax", v)), "tax CNY 50.00, basis unknown, mandatory");
+    assertEnum(name, "fee kind", (d, v) => (offer(d).payAtProperty = fee(v)), "fees not in the total: fee of a kind not stated CNY 50.00, mandatory");
     assertEnum(name, "disclosure", (d, v) => (offer(d).payAtProperty.disclosure = v), "disclosure not recognized");
     assertEnum(name, "window", (d, v) => (offer(d).roomType.window = v), "window not listed");
     assertEnum(

@@ -52,13 +52,6 @@ export const payAtProperty = openObject({
       ),
       amount: money.nullable(),
       mandatory: z.boolean(),
-      basis: openEnum([
-        "per_stay",
-        "per_night",
-        "per_person",
-        "per_person_per_night",
-        "unknown",
-      ]),
     }),
   ),
 }).describe(
@@ -76,7 +69,6 @@ export const cancellation = openObject({
   penalties: z
     .array(openObject({ startsAt: instant.nullable(), amount: money }))
     .describe("What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."),
-  timeZone: z.string().nullable(),
 }).describe("The cancellation terms, read at readAt.");
 
 export const confirmation = openObject({

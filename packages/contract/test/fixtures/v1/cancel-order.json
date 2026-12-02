@@ -81,8 +81,7 @@
                   "currency": "USD"
                 }
               }
-            ],
-            "timeZone": "Asia/Shanghai"
+            ]
           },
           "confirmation": {
             "mode": "on_request",
@@ -97,8 +96,7 @@
                   "amount": "80.00",
                   "currency": "CNY"
                 },
-                "mandatory": true,
-                "basis": "per_night"
+                "mandatory": true
               }
             ]
           },

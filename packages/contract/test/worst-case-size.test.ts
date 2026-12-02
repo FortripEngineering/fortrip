@@ -170,7 +170,7 @@ describe("the largest offers result of a call for one hotel", () => {
   const rows: [number, number][] = [
     [80, 50],
     [100, 128],
-    [150, 23],
+    [160, 23],
     [400, 128],
   ];
 

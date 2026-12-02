@@ -62,8 +62,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",
@@ -128,8 +127,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",
@@ -186,8 +184,7 @@
               "status": "unknown",
               "readAt": "2026-11-01T09:00:00Z",
               "freeCancellationEndsAt": null,
-              "penalties": [],
-              "timeZone": null
+              "penalties": []
             },
             "confirmation": {
               "mode": "unknown",

@@ -62,8 +62,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",
@@ -128,8 +127,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",

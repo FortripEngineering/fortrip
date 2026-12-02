@@ -74,8 +74,7 @@
             "status": "unknown",
             "readAt": "2026-10-30T15:20:00Z",
             "freeCancellationEndsAt": null,
-            "penalties": [],
-            "timeZone": "Europe/Lisbon"
+            "penalties": []
           },
           "confirmation": null,
           "payAtProperty": {

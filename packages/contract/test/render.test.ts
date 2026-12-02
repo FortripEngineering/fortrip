@@ -1120,22 +1120,22 @@ describe("unknowns carry their own negation inline", () => {
     assert.ok(room?.includes(MEALS_UNKNOWN), orders);
   });
 
-  it("a fee is named by its kind; a kind, an amount or a basis not stated says so", () => {
+  it("a fee is named by its kind; a kind or an amount not stated says so", () => {
     const text = render(load("offers-two-hotels-one-unavailable"));
     const line = offerLines(text).find((l) => l.includes("off_BundNonRefundable000"))!;
     assert.ok(
       line.endsWith(
-        " · fees not in the total: tax CNY 15.00, basis unknown, mandatory; fee of a kind not stated, amount not stated, basis unknown, optional; fees not fully disclosed (fees or amounts may be missing)",
+        " · fees not in the total: tax CNY 15.00, mandatory; fee of a kind not stated, amount not stated, optional; fees not fully disclosed (fees or amounts may be missing)",
       ),
       line,
     );
-    assert.match(render(load("order-confirmed")), /fees not in the total: resort fee CNY 80\.00, per night, mandatory/);
+    assert.match(render(load("order-confirmed")), /fees not in the total: resort fee CNY 80\.00, mandatory/);
   });
 
   it("words every fee kind, and shows one it does not know as it came", () => {
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
     const offer = (fixture.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers[0]!;
-    const fee = (kind: string) => ({ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true, basis: "per_stay" });
+    const fee = (kind: string) => ({ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true });
     offer.payAtProperty = {
       disclosure: "complete",
       items: ["tax", "resort_fee", "other", "unknown", "parking_fee"].map(fee),
@@ -1145,7 +1145,7 @@ describe("unknowns carry their own negation inline", () => {
       line.endsWith(
         " · fees not in the total: " +
           ["tax", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
-            .map((kind) => `${kind} CNY 50.00, per stay, mandatory`)
+            .map((kind) => `${kind} CNY 50.00, mandatory`)
             .join("; "),
       ),
       line,
@@ -2947,9 +2947,10 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  it("the data keeps the hotel's time zone", () => {
-    assert.equal("timeZone" in cancellation.shape, true);
-    assert.equal(data(OFFER_FIXTURES[0]).hotels[0].offers[1].cancellation.timeZone, "Asia/Shanghai");
+  it("the data keeps the hotel's time zone, on the hotel alone", () => {
+    // Cancellation times are instants in UTC: the terms carry no time zone.
+    assert.equal("timeZone" in cancellation.shape, false);
+    for (const name of GOLDENS) assert.doesNotMatch(JSON.stringify(load(name)), /"penalties":\[[^\]]*\],"timeZone"/, name);
     assert.equal(data("order-confirmed").items[0].hotel.timeZone, "Asia/Shanghai");
     assert.match(renderToolResult("get_order", data("order-confirmed")), / · time zone Asia\/Shanghai$/m);
   });

@@ -169,7 +169,6 @@ const cancellation = {
   readAt: "2026-10-24T08:00:00Z",
   freeCancellationEndsAt: "2026-11-08T16:00:00Z",
   penalties: [{ startsAt: "2026-11-08T16:00:00Z", amount: usd("66.20") }],
-  timeZone: "Asia/Shanghai",
 };
 const confirmation = { mode: "instant", withinMinutes: null };
 const payAtProperty = {
@@ -179,7 +178,6 @@ const payAtProperty = {
       kind: "tax",
       amount: { amount: "10.00", currency: "CNY" },
       mandatory: true,
-      basis: "unknown",
     },
   ],
 };

@@ -72,14 +72,6 @@ export function cancellationText(c: Cancellation): Ours {
   return steps ? ours`${head}: ${steps}` : head;
 }
 
-const BASES: Record<string, string> = {
-  per_stay: "per stay",
-  per_night: "per night",
-  per_person: "per person",
-  per_person_per_night: "per person per night",
-  unknown: "basis unknown",
-};
-
 const FEE_KINDS: Record<string, string> = {
   tax: "tax",
   resort_fee: "resort fee",
@@ -94,7 +86,6 @@ export function feesText(p: PayAtProperty): Ours {
       return joined(
         [
           i.amount ? ours`${kind} ${money(i.amount)}` : ours`${kind}, amount not stated`,
-          label(BASES, i.basis, ours`basis unknown`),
           i.mandatory ? ours`mandatory` : ours`optional`,
         ],
         ", ",

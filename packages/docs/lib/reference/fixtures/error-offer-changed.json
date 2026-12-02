@@ -62,8 +62,7 @@
                 "currency": "USD"
               }
             }
-          ],
-          "timeZone": "Asia/Tokyo"
+          ]
         },
         "confirmation": {
           "mode": "instant",
@@ -78,8 +77,7 @@
                 "amount": "200",
                 "currency": "JPY"
               },
-              "mandatory": true,
-              "basis": "per_person_per_night"
+              "mandatory": true
             }
           ]
         },

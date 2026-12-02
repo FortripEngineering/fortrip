@@ -107,8 +107,7 @@
                   "currency": "EUR"
                 }
               }
-            ],
-            "timeZone": "Europe/Lisbon"
+            ]
           },
           "confirmation": null,
           "payAtProperty": {

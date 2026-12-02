@@ -82,8 +82,7 @@
                   "currency": "USD"
                 }
               }
-            ],
-            "timeZone": "Asia/Shanghai"
+            ]
           },
           "confirmation": {
             "mode": "instant",
