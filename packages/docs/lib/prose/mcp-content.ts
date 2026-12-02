@@ -66,7 +66,7 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
   },
   cancel: {
     name: "the cancel rule",
-    when: "an order can be cancelled now",
+    when: "a paid order can be cancelled now",
     says: "it tells the model to show the penalty and the refund, and to wait for a clear yes, before it cancels",
   },
 };

@@ -19,7 +19,7 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
   expired:
     "Not paid: the time to pay ran out, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   closed:
-    "Not paid: the order was cancelled unpaid at the caller's request (`cancel_order`), which closed it, and nothing was charged. It can't be paid any more: get offers again and order anew.",
+    "Not paid: the order was closed before its time to pay ran out, at the caller's request (`cancel_order` on an unpaid order) or by Fortrip, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   confirming:
     "Paid, or the amount held, and the booking is with the hotel. Next comes `confirmed` once the hotel confirms and the payment is charged, `failed` if the hotel can't confirm, or `needs_attention` if a person has to resolve it.",
   confirmed:
