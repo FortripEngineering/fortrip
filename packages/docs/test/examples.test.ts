@@ -14,8 +14,8 @@ import {
   PAY_WAYS,
   PUBLIC_ORIGINS,
   routePath,
+  type ToolName,
   TOOLS,
-  type HttpToolName,
 } from "@fortrip/agent-contract";
 
 import { EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
@@ -37,7 +37,7 @@ interface Example {
   name: string;
   route: { method: "GET" | "POST"; path: string; pathFields: readonly string[]; queryFields: readonly string[] };
   /** The tool whose input schema the request must satisfy; none for the account routes. */
-  tool?: HttpToolName;
+  tool?: ToolName;
   /** Fields the path and query carry, which are not in the body. */
   fromUrl?: Record<string, unknown>;
   /** The shared body, examples/bodies/<name>.json. */

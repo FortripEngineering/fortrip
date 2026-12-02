@@ -10,26 +10,11 @@ export {
   type PositionalSpec,
 } from "./commands.ts";
 export { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
-export { formatMoney, money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
-export {
-  openEnum,
-  openObject,
-  openUnion,
-  parseOpen,
-  protocolObject,
-  strictOutput,
-} from "./conventions/open.ts";
+export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
+export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
 export { instant, localDate, localTime, timeZone } from "./conventions/time.ts";
-export { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
-export {
-  flag,
-  nonEmpty,
-  oneOf,
-  strictInput,
-  text,
-  unknownFieldsMessage,
-  wholeNumber,
-} from "./fields.ts";
+export { addIsoDateDays } from "./dates.ts";
+export { unknownFieldsMessage } from "./fields.ts";
 export { GUEST_NAME_MESSAGE, guestNameRe, normalizeGuestName } from "./guest-name.ts";
 export { renderGuide, type GuideOptions, type GuideSurface, type GuideTopic } from "./guide.ts";
 export {
@@ -178,13 +163,7 @@ export {
   REPOSITORY_URL,
   SKILL_INSTALL_COMMAND,
 } from "./paths.ts";
-export {
-  ACCOUNT_ROUTES,
-  HTTP_ROUTES,
-  routePath,
-  type HttpRoute,
-  type HttpToolName,
-} from "./routes.ts";
+export { ACCOUNT_ROUTES, HTTP_ROUTES, routePath, type HttpRoute } from "./routes.ts";
 export { RATE_LIMITS, type RateLimitName } from "./rate-limits.ts";
 export {
   renderError,
@@ -214,6 +193,5 @@ export {
   type AmenityCode,
   type FilterableAmenity,
 } from "./vocabulary.ts";
-export { UNKNOWN_IS_NOT_NO_EXEMPTIONS } from "./conventions/unknown-is-not-no.ts";
 export { ME_SCOPES, ORDER_HTTP, SEARCH_RULES } from "./stated-facts.ts";
 export { CONTRACT_VERSION } from "./version.ts";

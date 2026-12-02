@@ -107,7 +107,3 @@ export function echoedMoney(name: string): z.ZodType<Money, Money> {
     { error: `${name} must be Money as returned: { amount: "132.40", currency: "USD" }` },
   );
 }
-
-export function formatMoney(m: Money): string {
-  return `${m.currency} ${m.amount}`;
-}

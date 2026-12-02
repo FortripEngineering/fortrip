@@ -34,11 +34,12 @@ export interface MisplacedKey {
 }
 
 /**
- * Input keys that 6.0 renamed, by the object they were sent in and the key
- * that replaced them there. For 5.x callers, whose request would otherwise
- * be told only "unknown field": a renamed key is at no depth of the new
- * input, so the depth hint has nothing to say of it. It can go once no 5.x
- * caller is left to tell.
+ * Keys the input does not have that a caller sends all the same, by the
+ * object they are sent in and the key to send there instead. A model copies
+ * a guest's `firstName` and `lastName` onto `contact`, or sends `close` to
+ * cancel an unpaid order; it would otherwise be told only "unknown field",
+ * since such a key is at no depth of the input and the depth hint has
+ * nothing to say of it.
  */
 const RENAMED_KEYS: readonly { in: string[]; key: string; now: string; says: string }[] = [
   { in: ["contact"], key: "firstName", now: "name", says: "contact takes one name, the full name" },

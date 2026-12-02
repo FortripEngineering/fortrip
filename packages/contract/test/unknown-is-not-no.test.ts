@@ -4,12 +4,12 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { openEnum, openObject } from "../src/conventions/open.ts";
-import { UNKNOWN_IS_NOT_NO_EXEMPTIONS } from "../src/conventions/unknown-is-not-no.ts";
 import {
   jsonSchemaOf,
   PUBLISHED_SCHEMAS,
   type JsonSchema,
 } from "./output-schemas.ts";
+import { UNKNOWN_IS_NOT_NO_EXEMPTIONS } from "./unknown-is-not-no-exemptions.ts";
 
 /*
  * Spec §6, "Unknown is not no": every array or boolean in a response is

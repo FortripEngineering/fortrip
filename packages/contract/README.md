@@ -49,8 +49,8 @@ It exports:
   `cancelNextStep(surface)` and `payNextStep(surface)`, which word two of
   them for `"mcp"` or `"cli"`), and `renderGuide(surface, topic)`, the agent
   guide as Markdown for `"mcp"`, `"claude-skill"` or `"cli"`;
-- field rules such as the guest-name rule and the date helpers, and
-  `CONTRACT_VERSION`.
+- the guest-name rule (`guestNameRe`, `normalizeGuestName` and
+  `GUEST_NAME_MESSAGE`), and `CONTRACT_VERSION`.
 
 Browser code that only needs the guest-name rule can import it from
 `@fortrip/agent-contract/guest-name`. That module imports no package, so it

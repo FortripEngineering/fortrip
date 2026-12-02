@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatMoney, money, requestMoney } from "../src/conventions/money.ts";
+import { money, requestMoney } from "../src/conventions/money.ts";
 import {
   hotelId,
   offerId,
@@ -63,10 +63,6 @@ describe("money", () => {
     assert.equal(usd.safeParse({ amount: "10.00", currency: "USD" }).success, true);
     assert.equal(usd.safeParse({ amount: "10.00", currency: "CNY" }).error?.issues[0]?.message, "currency must be USD");
     assert.equal(usd.safeParse(10).error?.issues[0]?.message, 'total must be Money: { amount: "132.40", currency: "USD" }');
-  });
-
-  it("formats as currency then amount", () => {
-    assert.equal(formatMoney({ amount: "132.40", currency: "USD" }), "USD 132.40");
   });
 });
 
