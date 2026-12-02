@@ -68,22 +68,22 @@ export const hotel = openObject({
     .describe("Up to 8 hotel photos, the cover first; null when the catalogue lists none."),
   checkInTimes: timeRange,
   checkOutTimes: timeRange,
-  policies: openObject({
-    listed: z.boolean(),
-    items: z.array(
+  policies: z
+    .array(
       openObject({
         topic: openEnum(POLICY_TOPICS),
         text: z.string(),
         locale: openEnum(["en", "zh"]).nullable(),
       }),
+    )
+    .nullable()
+    .describe("The hotel's policies, each under its topic; null when the catalogue lists none."),
+  amenities: z
+    .array(openObject({ code: openEnum(AMENITY_CODES), name: knownLocaleText }))
+    .nullable()
+    .describe(
+      "The amenities the catalogue lists for the hotel; null when it lists none, which does not say the hotel has none.",
     ),
-  }),
-  amenities: openObject({
-    listed: z.boolean(),
-    items: z.array(
-      openObject({ code: openEnum(AMENITY_CODES), name: knownLocaleText }),
-    ),
-  }),
   breakfastServed: z.boolean().nullable(),
   deposit: openObject({
     required: z.boolean().nullable(),

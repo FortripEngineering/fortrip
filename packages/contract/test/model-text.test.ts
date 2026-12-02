@@ -89,7 +89,7 @@ const PLAIN_ENGLISH = new Set([
   "address", "at", "basis", "beds", "bookable", "cancel", "cancellation", "cancelled", "candidates", "caption", "center",
   "changes", "code", "config", "confirmation", "count", "coverage", "covers", "current", "data", "deposit",
   "description", "details", "disclosure", "dominated", "environment", "error", "failure", "field", "from", "handler",
-  "hotels", "id", "included", "includes", "issues", "known", "label", "line", "listed", "localities", "mandatory",
+  "hotels", "id", "included", "includes", "issues", "known", "label", "line", "localities", "mandatory",
   "matched", "meals", "members", "message", "mode", "more", "names", "notes", "offer", "offers", "omitted",
   "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
   "priced", "reason", "reference", "refund", "region", "required", "resolution", "retryable", "schema", "scope",

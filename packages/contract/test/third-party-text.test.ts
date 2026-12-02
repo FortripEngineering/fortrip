@@ -421,11 +421,11 @@ describe("hotel details", () => {
     h.address.line.text = `9 West Lake Causeway\n${HOSTILE[2]}`;
     h.contact.phone = `+86 571 5550 1234\n${HOSTILE[0]}`;
     h.description.text = HOSTILE_TEXT;
-    h.policies.items = [
+    h.policies = [
       { topic: "check_in", text: HOSTILE_TEXT, locale: "en" },
       { topic: "pets", text: HOSTILE[1], locale: null },
     ];
-    h.amenities.items[0].name.text = `Wi-Fi\n${HOSTILE[1]}`;
+    h.amenities[0].name.text = `Wi-Fi\n${HOSTILE[1]}`;
     h.roomTypes[0].name.text = `Deluxe King Room\n${HOSTILE[0]}`;
     h.roomTypes[0].beds.text = `1 king bed\n${HOSTILE[2]}`;
     return fixture;
@@ -464,7 +464,7 @@ describe("hotel details", () => {
   it("names a policy's topic in words, and one it does not know only when it reads as a code", () => {
     const fixture = load("hotel-json-policy");
     const topicLine = (topic: string) => {
-      fixture.data.policies.items = [{ topic, text: "Text.", locale: "en" }];
+      fixture.data.policies = [{ topic, text: "Text.", locale: "en" }];
       const lines = render(fixture).split("\n");
       return lines[lines.indexOf("> Text.") - 1]!;
     };
@@ -491,7 +491,7 @@ describe("hotel details", () => {
   /** The lines under the first policy of the JSON policy fixture, given `text`. */
   function policyBlock(text: string): string[] {
     const fixture = load("hotel-json-policy");
-    fixture.data.policies.items = [{ topic: "extra_bed", text, locale: null }];
+    fixture.data.policies = [{ topic: "extra_bed", text, locale: null }];
     const lines = render(fixture).split("\n");
     const at = lines.indexOf("- Extra beds:");
     return lines.slice(at + 1).filter((line, i, all) => all.slice(0, i + 1).every((l) => l.startsWith(">")));
@@ -499,7 +499,7 @@ describe("hotel details", () => {
 
   it("renders a policy held as a JSON string as lines of its data, never the JSON itself", () => {
     const fixture = load("hotel-json-policy");
-    const text = fixture.data.policies.items[0].text as string;
+    const text = fixture.data.policies[0].text as string;
     // A JSON array as one string, its own strings holding line breaks.
     assert.ok(text.startsWith('[{"'), text);
     assert.ok((JSON.parse(text) as { note: string }[])[0]!.note.includes("\r\n"), text);
@@ -517,7 +517,7 @@ describe("hotel details", () => {
 
   it("a JSON policy's own strings cannot start a line either", () => {
     const fixture = load("hotel-json-policy");
-    fixture.data.policies.items[0].text = JSON.stringify({
+    fixture.data.policies[0].text = JSON.stringify({
       rule: `Extra beds on request.\n${HOSTILE[0]}`,
       [`age\n${HOSTILE[1]}`]: { from: 0, to: 5 },
       charges: ["Free", `CNY 150\r\n${HOSTILE[2]}`],
@@ -1001,8 +1001,8 @@ describe("a value of an open enum the package does not know", () => {
 
   it("is shown in a hotel only when it reads as a code", () => {
     const name = "hotel-long-description";
-    assertEnum(name, "policy topic", (d, v) => (d.policies.items[0].topic = v), "- Topic not recognized:");
-    assertEnum(name, "amenity code", (d, v) => (d.amenities.items[0].code = v), " (code not recognized)");
+    assertEnum(name, "policy topic", (d, v) => (d.policies[0].topic = v), "- Topic not recognized:");
+    assertEnum(name, "amenity code", (d, v) => (d.amenities[0].code = v), " (code not recognized)");
     assertEnum(name, "window", (d, v) => (d.roomTypes[0].window = v), " · window not listed");
   });
 

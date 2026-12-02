@@ -47,6 +47,7 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - Three rate limits are renamed, so that each name carries its category as the order limits do: `search` is `hotels_search`, `offers` is `hotels_offers` and `hotel` is `hotels_read`, in `rate_limited`'s `details.rateLimit`. Their limits are unchanged, and so are `orders_read`, `orders_create`, `orders_cancel`, `orders_pay` and `price_match`.
 - A fee payable at the property has no `basis`: `payAtProperty.items[]` is `{ kind, amount, mandatory }`, on an offer and on an order, and the text of a fee no longer says "per night" or "basis unknown". Nothing replaces it.
 - An offer's and an order's `cancellation` has no `timeZone`: its times are instants in UTC. The hotel's time zone is the `timeZone` of the hotel, in a search, in hotel details and on an order's hotel.
+- A hotel's `policies` and `amenities` are each the list itself, or `null` when the catalogue lists none, as `photos` and `roomTypes` are: the `{ listed, items }` wrapper is gone. Read `policies` where `policies.items` was read, and compare with `null` where `listed` was read. A `null` list of amenities still doesn't say the hotel has none.
 - The search note `indicative_prices` is gone, and nothing replaces it: every search with a stay carried it, and it repeated what the answer says. That a search's prices are estimates is `pricing.mode: "indicative"`, and the Stay line of the text.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
@@ -84,6 +85,7 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - `RATE_LIMITS` and the `RateLimitName` type have the keys `hotels_search`, `hotels_offers` and `hotels_read` in place of `search`, `offers` and `hotel`.
 - `createSearchHotelsInput` is no longer exported: `searchHotelsInput` is a plain schema that holds no clock and no longer refuses a check-in in the past. A build that called `createSearchHotelsInput(now)` uses `searchHotelsInput`.
 - `SEARCH_NOTE_CODES` and the `SearchNoteCode` type have no `indicative_prices`.
+- The `hotel` schema's `policies` and `amenities` are nullable arrays, so `Hotel["policies"]` is an array or `null`. A TypeScript build that reads `.listed` or `.items` on either must change.
 - The `payAtProperty` schema's items have no `basis`, and the `cancellation` schema has no `timeZone`; so the `Offer` and `Order` types. A TypeScript build that reads either must change.
 
 ## 7.1.0

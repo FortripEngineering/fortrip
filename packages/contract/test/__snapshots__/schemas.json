@@ -4040,12 +4040,8 @@
         "additionalProperties": {}
       },
       "policies": {
-        "type": "object",
-        "properties": {
-          "listed": {
-            "type": "boolean"
-          },
-          "items": {
+        "anyOf": [
+          {
             "type": "array",
             "items": {
               "type": "object",
@@ -4109,21 +4105,16 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "listed",
-          "items"
         ],
-        "additionalProperties": {}
+        "description": "The hotel's policies, each under its topic; null when the catalogue lists none."
       },
       "amenities": {
-        "type": "object",
-        "properties": {
-          "listed": {
-            "type": "boolean"
-          },
-          "items": {
+        "anyOf": [
+          {
             "type": "array",
             "items": {
               "type": "object",
@@ -4192,13 +4183,12 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "listed",
-          "items"
         ],
-        "additionalProperties": {}
+        "description": "The amenities the catalogue lists for the hotel; null when it lists none, which does not say the hotel has none."
       },
       "breakfastServed": {
         "anyOf": [

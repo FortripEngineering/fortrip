@@ -42,64 +42,58 @@
       "from": null,
       "until": "12:00"
     },
-    "policies": {
-      "listed": true,
-      "items": [
-        {
-          "topic": "check_in",
-          "text": "Guests must show a valid ID or passport at check-in.\nGuests under 18 must check in with an adult.",
+    "policies": [
+      {
+        "topic": "check_in",
+        "text": "Guests must show a valid ID or passport at check-in.\nGuests under 18 must check in with an adult.",
+        "locale": "en"
+      },
+      {
+        "topic": "pets",
+        "text": "Pets are not allowed.",
+        "locale": "en"
+      },
+      {
+        "topic": "extra_bed",
+        "text": "加床每晚收费 150 元，需提前预约。",
+        "locale": "zh"
+      },
+      {
+        "topic": "other",
+        "text": "Quiet hours run from 22:00 to 07:00 in the garden wings.",
+        "locale": null
+      }
+    ],
+    "amenities": [
+      {
+        "code": "wifi",
+        "name": {
+          "text": "Wi-Fi in public areas",
           "locale": "en"
-        },
-        {
-          "topic": "pets",
-          "text": "Pets are not allowed.",
+        }
+      },
+      {
+        "code": "parking",
+        "name": {
+          "text": "Parking",
           "locale": "en"
-        },
-        {
-          "topic": "extra_bed",
-          "text": "加床每晚收费 150 元，需提前预约。",
-          "locale": "zh"
-        },
-        {
-          "topic": "other",
-          "text": "Quiet hours run from 22:00 to 07:00 in the garden wings.",
-          "locale": null
         }
-      ]
-    },
-    "amenities": {
-      "listed": true,
-      "items": [
-        {
-          "code": "wifi",
-          "name": {
-            "text": "Wi-Fi in public areas",
-            "locale": "en"
-          }
-        },
-        {
-          "code": "parking",
-          "name": {
-            "text": "Parking",
-            "locale": "en"
-          }
-        },
-        {
-          "code": "restaurant",
-          "name": {
-            "text": "Restaurant",
-            "locale": "en"
-          }
-        },
-        {
-          "code": "other",
-          "name": {
-            "text": "Children's garden",
-            "locale": "en"
-          }
+      },
+      {
+        "code": "restaurant",
+        "name": {
+          "text": "Restaurant",
+          "locale": "en"
         }
-      ]
-    },
+      },
+      {
+        "code": "other",
+        "name": {
+          "text": "Children's garden",
+          "locale": "en"
+        }
+      }
+    ],
     "breakfastServed": null,
     "deposit": {
       "required": true,

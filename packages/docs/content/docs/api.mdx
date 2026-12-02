@@ -56,7 +56,7 @@ The standard OAuth device authorization flow (RFC 8628). The [API quickstart](/a
 - Instants end in `At` and are RFC 3339 in UTC. Dates are `yyyy-MM-dd` in the hotel's calendar, and times of day `HH:mm` in the hotel's time zone, its IANA `timeZone`.
 - Coordinates are `{ lat, lng }` in WGS84; distances are in meters.
 - Names with an English and a Chinese form are `name`, in the requested `locale`, plus `names: { en, zh }`. Other text from the catalogue is `{ text, locale }`, with `locale` `null` when unknown. Messages the API writes are in English.
-- **Unknown is not no.** A list or flag the source didn't state is `null`, or comes with `known`, `listed`, `disclosure` or `status` saying so. An amenity that isn't listed may still exist.
+- **Unknown is not no.** A list or flag the source didn't state is `null`, or comes with `known`, `disclosure` or `status` saying so. An amenity that isn't listed may still exist.
 - **Read responses tolerantly.** Objects can gain fields, enums can gain values and unions can gain branches: don't fail on one you don't know.
 
 ### Money [#money]

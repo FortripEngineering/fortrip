@@ -912,7 +912,7 @@ describe("hotel detail", () => {
     const lines = new Set(render(fixture).split("\n"));
     const quotedIn = (text: string) => text.split("\n").filter((line) => line.trim()).map((line) => `> ${line}`);
     for (const line of quotedIn(description)) assert.ok(lines.has(line), line);
-    for (const policy of data.policies.items) {
+    for (const policy of data.policies) {
       for (const line of quotedIn(policy.text)) assert.ok(lines.has(line), line);
     }
   });
@@ -941,8 +941,8 @@ describe("hotel detail", () => {
     const fixture = copy(load("hotel-long-description")) as ToolFixture;
     const data = fixture.data as Record<string, any>;
     data.description = null;
-    data.policies = { listed: false, items: [] };
-    data.amenities = { listed: false, items: [] };
+    data.policies = null;
+    data.amenities = null;
     data.roomTypes = null;
     data.deposit = { required: null, amount: null };
     data.stars = null;
@@ -960,6 +960,12 @@ describe("hotel detail", () => {
       assert.ok(text.includes(part), `${part}\n---\n${text}`);
     }
     assertClean(text);
+    // An empty list reads as none listed does: "not listed", never "none".
+    data.policies = [];
+    data.amenities = [];
+    const empty = render(fixture);
+    assert.ok(empty.includes("\nPolicies: not listed\n") && empty.includes('\nAmenities: not listed (unknown, not "none")\n'), empty);
+    assert.doesNotMatch(empty, /none listed/);
   });
 });
 

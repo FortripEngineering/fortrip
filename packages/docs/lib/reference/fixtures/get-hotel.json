@@ -33,47 +33,41 @@
     "from": null,
     "until": "11:00"
   },
-  "policies": {
-    "listed": true,
-    "items": [
-      {
-        "topic": "check_in",
-        "text": "Guests must show a passport or photo ID at check-in.",
-        "locale": "en"
-      },
-      {
-        "topic": "pets",
-        "text": "Pets are not allowed.",
+  "policies": [
+    {
+      "topic": "check_in",
+      "text": "Guests must show a passport or photo ID at check-in.",
+      "locale": "en"
+    },
+    {
+      "topic": "pets",
+      "text": "Pets are not allowed.",
+      "locale": "en"
+    }
+  ],
+  "amenities": [
+    {
+      "code": "wifi",
+      "name": {
+        "text": "Free Wi-Fi",
         "locale": "en"
       }
-    ]
-  },
-  "amenities": {
-    "listed": true,
-    "items": [
-      {
-        "code": "wifi",
-        "name": {
-          "text": "Free Wi-Fi",
-          "locale": "en"
-        }
-      },
-      {
-        "code": "non_smoking",
-        "name": {
-          "text": "Non-smoking rooms",
-          "locale": "en"
-        }
-      },
-      {
-        "code": "laundry",
-        "name": {
-          "text": "Coin laundry",
-          "locale": "en"
-        }
+    },
+    {
+      "code": "non_smoking",
+      "name": {
+        "text": "Non-smoking rooms",
+        "locale": "en"
       }
-    ]
-  },
+    },
+    {
+      "code": "laundry",
+      "name": {
+        "text": "Coin laundry",
+        "locale": "en"
+      }
+    }
+  ],
   "breakfastServed": true,
   "deposit": {
     "required": false,

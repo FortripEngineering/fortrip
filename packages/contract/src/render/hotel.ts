@@ -10,7 +10,7 @@ import { code, FROM_THE_HOTEL, joined, oneLine, type Ours, ours, quoted, theirs,
  */
 
 type Times = Hotel["checkInTimes"];
-type Policy = Hotel["policies"]["items"][number];
+type Policy = NonNullable<Hotel["policies"]>[number];
 
 function times(what: "Check-in" | "Check-out", range: Times): Ours {
   if (range.from === null && range.until === null) return ours`${what}: not listed`;
@@ -157,23 +157,20 @@ export function renderHotel(h: Hotel): string {
     lines.push(more > 0 ? ours`Photos: ${shown} (+${more} more)` : ours`Photos: ${shown}`);
   }
 
-  if (!h.amenities.listed) {
-    lines.push(ours`Amenities: not listed (unknown, not "none")`);
-  } else if (h.amenities.items.length === 0) {
-    lines.push(ours`Amenities: none listed`);
-  } else {
-    const items = h.amenities.items.map(
+  // null when the catalogue lists none: not listed, never "none".
+  if (h.amenities?.length) {
+    const items = h.amenities.map(
       (a) => ours`${theirs(a.name.text)} (${code(a.code, ours`code not recognized`)})`,
     );
     lines.push(ours`Amenities listed (others may exist): ${joined(items, ", ")}`);
+  } else {
+    lines.push(ours`Amenities: not listed (unknown, not "none")`);
   }
 
-  if (!h.policies.listed) {
-    lines.push(ours`Policies: not listed`);
-  } else if (h.policies.items.length === 0) {
-    lines.push(ours`Policies: none listed`);
+  if (h.policies?.length) {
+    lines.push(ours`Policies (${FROM_THE_HOTEL}):`, ...h.policies.flatMap(policyLines));
   } else {
-    lines.push(ours`Policies (${FROM_THE_HOTEL}):`, ...h.policies.items.flatMap(policyLines));
+    lines.push(ours`Policies: not listed`);
   }
 
   // Absent unless asked for; null when the catalogue lists none.
