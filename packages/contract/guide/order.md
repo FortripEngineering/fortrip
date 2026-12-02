@@ -75,8 +75,3 @@
 - The Counts line has how many hotels matched, how many were priced and how many have a price.
 - A next page is {{#if mcp claude-skill}}`cursor`, set to the cursor the answer's last lines give, and, optionally, `limit`{{/if}}{{#if cli}}`--cursor` with the cursor the answer's last lines give and, optionally, `--limit`{{/if}}; nothing else.
 {{/if}}
-{{#if mcp}}
-- A place name needs its `countryCode` (ask the user if unclear) and matches exactly (accents and periods count). On `destination_ambiguous`, ask the user which they mean, then search that place by its id; never pick one yourself.
-- On `search_too_broad`, show its localities and ask the user which, unless they already named one; search it as `{ kind: "locality", placeId }`, never by name.
-- `text` matches whole words of hotel names and addresses: use a distinctive name, brand or landmark.
-{{/if}}

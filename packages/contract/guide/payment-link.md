@@ -7,19 +7,11 @@
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then {{#if token-pay}}pay one way only: {{/if}}give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it){{#if token-pay}}, or pay without the link as below{{/if}}.
 
-{{/if}}
-{{#if mcp}}
-- {{#if token-pay}}Pay one way only: give the payment link or call `{{tool:orders pay}}`. {{/if}}First show the order's total and currency, the stay with each room's guests, the contact, any special requests and every term, end that reply by asking the user to confirm, and wait for a clear yes. Then give the payment link exactly as shown, to this user only: anyone holding it can pay.
-- Another order of the stay (another party, a corrected name or contact) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link.
-{{/if}}
-{{#if claude-skill cli}}
 - The payment link works like a payment credential: anyone holding it can pay. Give it to this user only, never in shared channels, documents, logs or tickets.
 - The link expires at the time its line gives; the order then reads as not paid, and can no longer be paid. To order the stay again, get offers again, and confirm the new order with the user before giving its link.
 - Another order of the stay (another party, or a corrected guest name or contact) needs a new offer: get offers again. When it replaces an unpaid order, tell the user to pay only the new link; the earlier one expires unpaid, or can be closed now with `{{tool:orders cancel}}`, as its Cancel line shows, once the user says they no longer want it.
 - An order awaiting payment whose Payment link line says there is none has a payment being processed: read it again shortly with `{{tool:orders get}}`, and don't give an earlier link.
-{{/if}}
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link{{#if token-pay}} or, by token, through `{{tool:orders pay}}`{{/if}}.
-{{#if claude-skill cli}}
 
 {{#if token-pay}}
 ## Paying without the link

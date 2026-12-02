@@ -67,7 +67,7 @@ Streamable HTTP，通过 OAuth 登录 Fortrip 账号；不需要 API key。只�
 
 ## 服务器指令 [#instructions]
 
-连接时服务器会返回 `instructions`，它是智能体指南的简短版本：什么时候使用 Fortrip、调用顺序，以及用户付款前要给他们看什么。请把它保留在智能体的系统提示词中。`serverInfo` 携带服务器的 `name`、`title`、`description`、`websiteUrl` 和 `icons`。
+连接时服务器会返回 `instructions`，不超过 1,200 个字符：Fortrip 的用途、调用顺序、用户如何登录，以及几条适用于所有工具的规则。用户付款或取消前要给他们看什么不在其中：[这些规则写在相应结果的末尾](#rules)。请把 `instructions` 保留在智能体的系统提示词中。`serverInfo` 携带服务器的 `name`、`title`、`description`、`websiteUrl` 和 `icons`。
 
 ## 超时与重试 [#retries]
 
