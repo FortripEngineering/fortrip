@@ -129,8 +129,8 @@ bookings are subject to its [terms](https://fortrip.ai/terms).
   longer available or the hotel's booking system refused the order. A hotel's
   system can refuse some guest names: if the names are as on the passports,
   don't change them, and email support@fortrip.ai with the order's reference.
-- **Supplier unavailable:** the hotel supplier didn't respond. Claude retries
-  once; if it still fails, try again in a few minutes.
+- **Service unavailable:** Fortrip or the hotel's side couldn't answer this
+  time. Claude retries once; if it still fails, try again in a few minutes.
 - **Too many requests:** Claude waits the time Fortrip asks for, then retries.
 - **Changing an order, or a cancellation Claude can't make:** email
   support@fortrip.ai with the order's reference.

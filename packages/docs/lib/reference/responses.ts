@@ -51,8 +51,8 @@ export type OperationId = keyof typeof RESPONSES;
 /** `pay_order`'s answer to each pay example: a token pays the order. */
 export const PAY_RESPONSES = { "pay-token": paidByToken } as const;
 
-/** The price match answers by state, as both of its operations give them: the
- *  first is what a request answers, and each of the rest is a state a read
+/** The price match answers by status, as both of its operations give them: the
+ *  first is what a request answers, and each of the rest is a status a read
  *  answers once the check is over. */
 export const PRICE_MATCH_RESPONSES = {
   checking: priceMatchChecking,
