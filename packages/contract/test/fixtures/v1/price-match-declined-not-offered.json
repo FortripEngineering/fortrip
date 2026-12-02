@@ -12,7 +12,7 @@
     "progressUrl": "https://fortrip.ai/price-check/clm_BundNotOffered000000",
     "checkAgainAfterSeconds": null,
     "step": null,
-    "seen": [],
+    "seen": null,
     "matchedOffer": null,
     "otherTotal": null,
     "ourFeesAtProperty": null,

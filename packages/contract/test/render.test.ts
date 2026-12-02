@@ -2767,7 +2767,7 @@ describe("price match", () => {
 
   it("a match says how to order the new offer, on each surface, and leaves consent to the order", () => {
     const matched = data("price-match-matched");
-    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, by 2026-11-19 10:30 UTC; after that the offer is ordered at Fortrip's own price\.$/m);
+    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, by 2026-11-19 10:30 UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/m);
     assert.ok(!renderToolResult("get_price_match", matched).includes(ORDER_NEXT_STEP));
   });
 
@@ -2973,7 +2973,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const text = renderToolResult("get_price_match", data(name));
       assert.match(text, / · this total can be ordered until 20\d\d-\d\d-\d\d \d\d:\d\d UTC$/m, name);
-      assert.match(text, /, as for any offer, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that the offer is ordered at Fortrip's own price\.$/, name);
+      assert.match(text, /, as for any offer, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/, name);
       assert.doesNotMatch(text, /expire/, name);
     }
   });

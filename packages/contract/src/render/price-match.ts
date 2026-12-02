@@ -151,7 +151,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
     ours`Every other term of the new offer is as in offer ${token("id", r.offerId)}: the room, meals, cancellation and fees payable at the property.`,
     ...feeLine(r),
     ...aboutLines(r),
-    ours`To book at this price: ${orderCall(m.offerId, surface)}, as for any offer, by ${when(m.totalValidUntil)}; after that the offer is ordered at Fortrip's own price.`,
+    ours`To book at this price: ${orderCall(m.offerId, surface)}, as for any offer, by ${when(m.totalValidUntil)}; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered.`,
   ];
 }
 
