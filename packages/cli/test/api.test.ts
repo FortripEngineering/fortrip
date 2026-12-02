@@ -48,7 +48,7 @@ describe("unwrap", () => {
       [404, "not_found"],
       [409, "offer_changed"],
       [422, "destination_ambiguous"],
-      [503, "supplier_unavailable"],
+      [503, "service_unavailable"],
       [500, "internal"],
     ] as const) {
       assert.equal(exitCodeOf(() => unwrap(response(status, envelope(code)))), EXIT.error, code);
@@ -100,13 +100,13 @@ describe("unwrap", () => {
   });
 
   it("keeps the envelope and the status on the error", () => {
-    const body = envelope("offer_expired", "The offer expired", {
-      details: { offerId: "off_1", expiredAt: "2026-11-10T00:00:00Z" },
+    const body = envelope("offer_already_ordered", "The offer was already ordered", {
+      details: { orderId: "ord_1" },
     });
     const error = failureOf(() => unwrap(response(409, body)));
     assert.deepEqual(error.envelope, body);
     assert.equal(error.details.status, 409);
-    assert.equal(error.message, "The offer expired");
+    assert.equal(error.message, "The offer was already ordered");
   });
 
   it("a body that isn't the envelope falls back to the status", () => {
@@ -196,7 +196,7 @@ describe("transport errors", () => {
       [500, JSON.stringify(envelope("internal")), undefined],
       [
         503,
-        JSON.stringify(envelope("supplier_unavailable", "Supplier unavailable", { retryable: true })),
+        JSON.stringify(envelope("service_unavailable", "Service unavailable", { retryable: true })),
         true,
       ],
       [404, "<html>Not found</html>", undefined],

@@ -236,6 +236,14 @@ describe("misplacedKeys: a key this release renamed", () => {
     });
   });
 
+  it("cancel_order's close is told what cancels an unpaid order now", () => {
+    assert.deepEqual(said(cancelOrderInput, { orderId, close: true }), {
+      "/close": "an unpaid order is cancelled with /maximumPenalty instead: 0 in the order's currency, as Money { amount, currency }",
+    });
+    // Only where maximumPenalty is: another input's close is an unknown field and no more.
+    assert.deepEqual(said(payOrderInput, { orderId, close: true }), {});
+  });
+
   it("only there: a guest keeps both names, and an input without that contact says nothing", () => {
     assert.deepEqual(said(createOrderInput, { ...order, contact: { ...contact, middleName: "X" } }), {});
     // A guest's firstName sent one level up is a depth, as before.
@@ -275,8 +283,8 @@ describe("misplacedKeys: cancel and pay", () => {
   });
 
   it("says nothing for a key neither knows", () => {
-    assert.deepEqual(hints(cancelOrderInput, { orderId, close: true, penalty: "12.50" }), {});
-    assert.deepEqual(hints(cancelOrderInput, { orderId, close: true, refund: 1 }), {});
+    assert.deepEqual(hints(cancelOrderInput, { orderId, penalty: "12.50" }), {});
+    assert.deepEqual(hints(cancelOrderInput, { orderId, refund: 1 }), {});
     assert.deepEqual(hints(payOrderInput, { orderId, token: "spt_1", method: "stripe_alipay_wechat_pay" }), {});
   });
 });

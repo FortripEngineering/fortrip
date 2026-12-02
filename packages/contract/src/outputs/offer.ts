@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
-import { localizedText, names, stayEcho } from "./common.ts";
+import { displayName, localizedText, localName, stayEcho } from "./common.ts";
 import { roomType } from "./hotel.ts";
 
 /* `POST /v1/hotels/offers` (spec §9.2, §9.3). */
@@ -52,13 +52,6 @@ export const payAtProperty = openObject({
       ),
       amount: money.nullable(),
       mandatory: z.boolean(),
-      basis: openEnum([
-        "per_stay",
-        "per_night",
-        "per_person",
-        "per_person_per_night",
-        "unknown",
-      ]),
     }),
   ),
 }).describe(
@@ -66,13 +59,16 @@ export const payAtProperty = openObject({
 );
 
 export const cancellation = openObject({
-  status: openEnum(["free", "partial_penalty", "non_refundable", "unknown"]),
-  readAt: instant.describe("When these terms were read: status and penalties are as of this time."),
-  freeCancellationEndsAt: instant.nullable(),
-  penalties: z.array(
-    openObject({ startsAt: instant.nullable(), amount: money }),
+  status: openEnum(["free", "partial_penalty", "non_refundable", "unknown"]).describe(
+    "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free.",
   ),
-  timeZone: z.string().nullable(),
+  readAt: instant.describe("When these terms were read: status and penalties are as of this time."),
+  freeCancellationEndsAt: instant
+    .nullable()
+    .describe("While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."),
+  penalties: z
+    .array(openObject({ startsAt: instant.nullable(), amount: money }))
+    .describe("What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."),
 }).describe("The cancellation terms, read at readAt.");
 
 export const confirmation = openObject({
@@ -90,7 +86,6 @@ export const offer = openObject({
   offerId,
   hotelId,
   roomTypeId,
-  expiresAt: instant,
   roomType,
   roomCount: z.number().int(),
   meals,
@@ -113,10 +108,7 @@ export const offersRoomType = openObject({
   fromTotal: money.describe(
     "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown.",
   ),
-  offerCount: z
-    .number()
-    .int()
-    .describe("How many offers this room type has."),
+  offerCount: z.number().int(),
 });
 
 export type OffersRoomType = z.infer<typeof offersRoomType>;
@@ -156,7 +148,7 @@ export const UNAVAILABLE_REASONS = [
   "nationality_restricted",
   "offers_unreadable",
   "not_found",
-  "supplier_unavailable",
+  "temporarily_unavailable",
   "stay_in_past",
 ] as const;
 
@@ -172,8 +164,8 @@ export const hotelOffersResult = openObject({
   hotels: z.array(
     openObject({
       hotelId,
-      name: z.string(),
-      names,
+      name: displayName,
+      localName,
       offers: z.array(offer),
       roomTypes,
       omitted,
@@ -183,7 +175,7 @@ export const hotelOffersResult = openObject({
     openObject({
       hotelId,
       reason: openEnum(UNAVAILABLE_REASONS).describe(
-        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
+        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       roomTypes,

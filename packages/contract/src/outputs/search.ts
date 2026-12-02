@@ -4,13 +4,12 @@ import { hotelId, placeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, type OpenFallback, openObject, openUnion } from "../conventions/open.ts";
 import { LIMITS } from "../limits.ts";
-import { knownLocaleText, latLng, names, photo, stayEcho } from "./common.ts";
+import { displayName, knownLocaleText, latLng, localName, photo, stayEcho } from "./common.ts";
 import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
 
 /* `POST /v1/hotels/search` (spec §7.8). */
 
 export const SEARCH_NOTE_CODES = [
-  "indicative_prices",
   "prices_unavailable",
   "pool_limited",
   "amenities_listed_only",
@@ -74,7 +73,7 @@ export const searchNote = openUnion(
       code: z.literal(code),
       message: z
         .string()
-        .describe("The note in words, for a reader of the JSON; the text of a tool result words a note from its code."),
+        .describe("The note in words, for a reader of the JSON."),
       ...(details ? { details: details.optional() } : {}),
     });
   }),
@@ -83,17 +82,17 @@ export const searchNote = openUnion(
 /** An estimate from a price floor; only offers can be booked. */
 export const indicativePrice = openObject({
   fromPerRoomNight: money.describe("fromPerRoomStay divided by the nights."),
-  fromPerRoomStay: money.describe("The floor of each night of the stay, added up."),
+  fromPerRoomStay: money.describe("The lowest price of each night of the stay, added up."),
 }).describe(
-  "An estimate from a price floor in the catalogue's price feed, not a price for this party: the floor may be a bed in a shared room, and may be days old. Not bookable, and not what is charged: an offer's total is.",
+  "An estimate, not bookable: what is charged is an offer's total.",
 );
 
 export type IndicativePrice = z.infer<typeof indicativePrice>;
 
 export const hotelSummary = openObject({
   hotelId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
   stars: z.number().nullable(),
   address: openObject({
     line: knownLocaleText.nullable(),

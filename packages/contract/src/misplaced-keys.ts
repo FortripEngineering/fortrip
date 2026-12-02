@@ -34,15 +34,25 @@ export interface MisplacedKey {
 }
 
 /**
- * Input keys that 6.0 renamed, by the object they were sent in and the key
- * that replaced them there. For 5.x callers, whose request would otherwise
- * be told only "unknown field": a renamed key is at no depth of the new
- * input, so the depth hint has nothing to say of it. It can go once no 5.x
- * caller is left to tell.
+ * Keys the input does not have that a caller sends all the same, by the
+ * object they are sent in and the key to send there instead, with what to
+ * tell the caller (`says`, which names where that key goes). A model copies
+ * a guest's `firstName` and `lastName` onto `contact`, or sends `close` to
+ * cancel an unpaid order; it would otherwise be told only "unknown field",
+ * since such a key is at no depth of the input and the depth hint has
+ * nothing to say of it.
  */
 const RENAMED_KEYS: readonly { in: string[]; key: string; now: string; says: string }[] = [
-  { in: ["contact"], key: "firstName", now: "name", says: "contact takes one name, the full name" },
-  { in: ["contact"], key: "lastName", now: "name", says: "contact takes one name, the full name" },
+  { in: ["contact"], key: "firstName", now: "name", says: "contact takes one name, the full name: send it as /contact/name" },
+  { in: ["contact"], key: "lastName", now: "name", says: "contact takes one name, the full name: send it as /contact/name" },
+  // 8.0: `cancel_order` has one mode. What `close` held is not what
+  // `maximumPenalty` takes, so the words say what to send there.
+  {
+    in: [],
+    key: "close",
+    now: "maximumPenalty",
+    says: "an unpaid order is cancelled with /maximumPenalty instead: 0 in the order's currency, as Money { amount, currency }",
+  },
 ];
 
 type JsonSchema = {
@@ -183,8 +193,7 @@ export function misplacedKeys(
             known.some((now) => now.key === was.now && JSON.stringify(now.place) === JSON.stringify(was.in)),
         );
         if (!renamed) return [];
-        const says = `${renamed.says}: send it as ${pointerOf([...renamed.in, renamed.now])}`;
-        return [{ path, belongsAt: [], alreadyAt: [], differsAt: [], renamed: says }];
+        return [{ path, belongsAt: [], alreadyAt: [], differsAt: [], renamed: renamed.says }];
       }
       const value = JSON.stringify(valueAt(sent, path));
       // What each home holds in what was sent: nothing, the same value, or another.

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { z } from "zod";
@@ -19,6 +20,7 @@ import {
   orderList,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
+import { matchedOffer, priceMatch } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
@@ -26,8 +28,7 @@ import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.
 // Fixtures: one fully populated value per shape, as the spec writes them.
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
-const names = { en: "Shanghai", zh: "上海" };
-const shanghaiRef = { placeId: "plc_1796236", name: "Shanghai", names };
+const shanghaiRef = { placeId: "plc_1796236", name: "Shanghai", localName: "上海" };
 const shanghai = {
   ...shanghaiRef,
   kind: "region",
@@ -74,11 +75,11 @@ const searchFixture = {
     localities: {
       items: [
         {
-          place: { placeId: "plc_1", name: "Pudong", names: { en: "Pudong", zh: null } },
+          place: { placeId: "plc_1", name: "Pudong", localName: null },
           count: 812,
           localityTotal: 812,
           includes: [
-            { place: { placeId: "plc_2", name: "Lujiazui", names: { en: "Lujiazui", zh: "陆家嘴" } }, members: 90 },
+            { place: { placeId: "plc_2", name: "Lujiazui", localName: "陆家嘴" }, members: 90 },
           ],
         },
       ],
@@ -92,7 +93,7 @@ const searchFixture = {
     {
       hotelId: HTL,
       name: "Hotel A",
-      names: { en: "Hotel A", zh: null },
+      localName: null,
       stars: 4.5,
       address: { line: { text: "1 Nanjing Rd", locale: "en" }, countryCode: "CN", region: shanghaiRef },
       location: { lat: 31.2, lng: 121.4 },
@@ -128,7 +129,7 @@ const pointSearchFixture = {
 const hotelFixture = {
   hotelId: HTL,
   name: "Hotel A",
-  names: { en: "Hotel A", zh: "A 酒店" },
+  localName: "A 酒店",
   bookable: true,
   stars: 4,
   address: { line: null, countryCode: "CN", region: null },
@@ -138,8 +139,8 @@ const hotelFixture = {
   photos: [{ url: "https://fortrip.ai/hotel-photos/hotels/imgs/1/a.webp", caption: { text: "Lobby", locale: "en" } }],
   checkInTimes: { from: "14:00", until: null },
   checkOutTimes: { from: null, until: "12:00" },
-  policies: { listed: true, items: [{ topic: "pets", text: "No pets.", locale: "en" }] },
-  amenities: { listed: true, items: [{ code: "pool", name: { text: "Pool", locale: "en" } }] },
+  policies: [{ topic: "pets", text: "No pets.", locale: "en" }],
+  amenities: [{ code: "pool", name: { text: "Pool", locale: "en" } }],
   breakfastServed: null,
   deposit: { required: true, amount: { amount: "500.00", currency: "CNY" } },
   contact: { phone: "+86 21 0000 0000", website: null },
@@ -167,7 +168,6 @@ const cancellation = {
   readAt: "2026-10-24T08:00:00Z",
   freeCancellationEndsAt: "2026-11-08T16:00:00Z",
   penalties: [{ startsAt: "2026-11-08T16:00:00Z", amount: usd("66.20") }],
-  timeZone: "Asia/Shanghai",
 };
 const confirmation = { mode: "instant", withinMinutes: null };
 const payAtProperty = {
@@ -177,7 +177,6 @@ const payAtProperty = {
       kind: "tax",
       amount: { amount: "10.00", currency: "CNY" },
       mandatory: true,
-      basis: "unknown",
     },
   ],
 };
@@ -186,7 +185,6 @@ const offerFixture = {
   offerId: OFF,
   hotelId: HTL,
   roomTypeId: RMT,
-  expiresAt: "2026-10-24T09:00:00Z",
   roomType: {
     name: { text: "Deluxe King", locale: "en" },
     beds: null,
@@ -207,10 +205,10 @@ const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, b
 const offersFixture = {
   stay,
   limitPerHotel: null,
-  hotels: [{ hotelId: HTL, name: "Hotel A", names: { en: "Hotel A", zh: null }, offers: [offerFixture], roomTypes: null, omitted }],
+  hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
   unavailable: [
     { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
-    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "supplier_unavailable", omitted: null, roomTypes: null },
+    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
   ],
 };
 
@@ -227,7 +225,7 @@ const orderFixture = {
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
-        names: { en: "Hotel A", zh: null },
+        localName: null,
         checkIn: "2026-11-10",
         checkOut: "2026-11-12",
         timeZone: "Asia/Shanghai",
@@ -262,18 +260,18 @@ const orderFixture = {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
     expiresAt: "2026-10-25T08:00:00Z",
-    localCurrencyAtCheckout: true,
-    localCharge: null,
     tokenRequest: null,
   },
-  cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
+  cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") },
   cancelled: null,
   failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
 
-const cancelNow = { action: "cancel", blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
-const blockedBy = (reason: string) => ({ action: null, blockedBy: reason, penalty: null, refund: null });
+const cancelNow = { blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
+/** An order not paid: cancelling keeps nothing and returns nothing. */
+const cancelUnpaid = { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") };
+const blockedBy = (reason: string) => ({ blockedBy: reason, penalty: null, refund: null });
 
 const totalChange = { field: "total", previous: usd("132.40"), current: usd("140.00"), worse: true };
 
@@ -283,21 +281,18 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   },
   cursor_invalid: { reason: "expired" },
   unauthenticated: undefined,
-  forbidden: undefined,
   not_found: undefined,
-  offer_expired: { offerId: OFF, expiredAt: "2026-10-24T09:00:00Z" },
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
-  order_in_progress: { orderId: ORD },
-  cancellation_changed: undefined,
-  order_not_cancellable: { orderId: ORD, cancel: cancelNow },
+  cancellation_changed: { orderId: ORD, cancel: cancelNow },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("stay_over") },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
-  payment_credential_invalid: { reason: "amount" },
-  payment_declined: { declineCode: "insufficient_funds" },
-  payment_action_required: undefined,
-  payment_method_unavailable: { reason: "payment_open_on_page" },
+  payment_credential_invalid: { orderId: ORD, reason: "amount" },
+  payment_declined: { orderId: ORD, declineCode: "insufficient_funds" },
+  payment_action_required: { orderId: ORD },
+  payment_method_unavailable: { orderId: ORD, reason: "charge_refused" },
   destination_ambiguous: {
     name: "Suzhou",
     countryCode: "CN",
@@ -308,7 +303,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   destination_not_found: {
     reason: "not_a_locality",
     placeId: "plc_1151254",
-    locality: { placeId: "plc_1151253", name: "Phuket", names: { en: "Phuket", zh: "普吉" } },
+    locality: { placeId: "plc_1151253", name: "Phuket", localName: null },
     localityTotal: 2752,
   },
   search_too_broad: {
@@ -321,10 +316,9 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   stay_in_past: { checkIn: "2026-10-23", timeZone: null },
   offer_unavailable: { offerId: OFF, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
-  rate_limited: { rateLimit: "search" },
+  rate_limited: { rateLimit: "hotels_search" },
   ordering_paused: undefined,
   service_unavailable: undefined,
-  supplier_unavailable: { outcome: "not_started" },
   client_outdated: undefined,
   internal: undefined,
 };
@@ -502,7 +496,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(order, orderFixture);
     const { tokenRequest: _gone, ...without } = orderFixture.payment;
     assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
-    for (const gone of [{ methods: [] }, { chargeCurrency: "USD" }, { requiresSignIn: false }]) {
+    for (const gone of [{ methods: [] }, { chargeCurrency: "USD" }, { requiresSignIn: false }, { localCurrencyAtCheckout: false }, { localCharge: null }]) {
       assert.equal(strictOutput(order).safeParse({ ...orderFixture, payment: { ...orderFixture.payment, ...gone } }).success, false);
     }
     const payment = (jsonSchemaOf(order).properties as Record<string, JsonSchema>).payment!;
@@ -510,8 +504,6 @@ describe("v1 response fixtures parse, open and strict", () => {
       "status",
       "url",
       "expiresAt",
-      "localCurrencyAtCheckout",
-      "localCharge",
       "tokenRequest",
     ]);
   });
@@ -557,8 +549,11 @@ describe("v1 response fixtures parse, open and strict", () => {
   it("an order's hotel item carries the stay's terms by an offer's names", () => {
     const [item] = orderFixture.items;
     const hotelWith = (change: object) => ({ ...orderFixture, items: [{ ...item, hotel: { ...item!.hotel, ...change } }] });
-    // A confirmation mode not on record is null.
-    parsesBoth(order, hotelWith({ confirmation: null }));
+    // A confirmation mode not on record is the mode unknown, never a null confirmation.
+    parsesBoth(order, hotelWith({ confirmation: { mode: "unknown", withinMinutes: null } }));
+    assert.equal(order.safeParse(hotelWith({ confirmation: null })).success, false);
+    // An order always has its contact.
+    assert.equal(order.safeParse({ ...orderFixture, contact: null }).success, false);
     for (const field of ["cancellation", "confirmation", "payAtProperty"] as const) {
       const { [field]: _gone, ...without } = item!.hotel;
       assert.equal(order.safeParse({ ...orderFixture, items: [{ ...item, hotel: without }] }).success, false, field);
@@ -567,40 +562,26 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(order.safeParse(hotelWith({ cancellation: null })).success, false);
   });
 
-  it("an order's cancel: an action, or what blocks both", () => {
+  it("an order's cancel: the penalty and the refund, or what blocks it", () => {
     parsesBoth(order, { ...orderFixture, status: "confirmed", cancel: cancelNow });
-    parsesBoth(order, { ...orderFixture, cancel: { action: "close", blockedBy: null, penalty: null, refund: null } });
+    // An order not paid: 0 for both, in its currency.
+    parsesBoth(order, { ...orderFixture, cancel: cancelUnpaid });
     for (const reason of CANCEL_BLOCKERS) parsesBoth(orderCancel, blockedBy(reason));
     // A paid order past its free deadline: the whole total kept, nothing refunded.
     parsesBoth(orderCancel, { ...cancelNow, penalty: usd("132.40"), refund: usd("0.00") });
-    // Both stay open: an action or a blocker this contract doesn't know reads.
+    // It stays open: a blocker this contract doesn't know reads.
     assert.ok(orderCancel.safeParse(blockedBy("later")).success);
     assert.equal(strictOutput(orderCancel).safeParse(blockedBy("later")).success, false);
-    assert.ok(orderCancel.safeParse({ action: "amend", blockedBy: null, penalty: null, refund: null }).success);
-    // One situation each: an unpaid order whose time ran out is not one that was closed, and an
-    // order a person at Fortrip is resolving is not a sound one only support can cancel.
-    assert.deepEqual([...CANCEL_BLOCKERS], [
-      "payment_in_progress",
-      "expired",
-      "closed",
-      "failed",
-      "confirming",
-      "cancelling",
-      "already_cancelled",
-      "stay_started",
-      "cancellation_not_allowed",
-      "cancellation_refused",
-      "terms_unknown",
-      "support_only",
-      "needs_attention",
-    ]);
     // An order always says it.
     const { cancel: _cancel, ...withoutCancel } = orderFixture;
     assert.equal(order.safeParse(withoutCancel).success, false);
-    for (const field of ["action", "blockedBy", "penalty", "refund"] as const) {
+    for (const field of ["blockedBy", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelNow;
       assert.equal(orderCancel.safeParse(without).success, false, field);
     }
+    // Contract 8: one mode, so no action. The strict copy refuses the key.
+    assert.deepEqual(Object.keys(orderCancel.shape), ["blockedBy", "penalty", "refund"]);
+    assert.equal(strictOutput(orderCancel).safeParse({ action: "cancel", ...cancelNow }).success, false);
     // The 5.x values that were no reasons, and the one that meant four situations, are gone.
     for (const gone of ["cancellable", "unpaid", "not_confirmed", "in_progress"]) {
       assert.ok(!(CANCEL_BLOCKERS as readonly string[]).includes(gone), gone);
@@ -609,69 +590,69 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(strictOutput(order).safeParse({ ...orderFixture, cancel: { available: true, reason: "unpaid", penalty: null, refund: null } }).success, false);
   });
 
-  it("an order's cancel holds exactly one of action and blockedBy, and figures only with action cancel", () => {
+  // Contract 8: a blocker that only repeated the order's status is `order_status`.
+  it("a blocker is never one of the order's statuses: order_status says the status is why", () => {
+    assert.deepEqual([...CANCEL_BLOCKERS], [
+      "payment_in_progress",
+      "order_status",
+      "stay_over",
+      "cancellation_not_allowed",
+      "cancellation_refused",
+      "terms_unknown",
+      "support_only",
+    ]);
+    for (const gone of ["expired", "closed", "failed", "confirming", "cancelling", "already_cancelled", "needs_attention"]) {
+      assert.equal(strictOutput(orderCancel).safeParse(blockedBy(gone)).success, false, gone);
+    }
+    for (const status of ["expired", "closed", "confirming", "cancelling", "cancelled", "needs_attention"]) {
+      parsesBoth(order, { ...orderFixture, status, cancel: blockedBy("order_status") });
+    }
+  });
+
+  it("an order's cancel holds both figures exactly when nothing blocks it", () => {
     const refused: unknown[] = [
-      { action: null, blockedBy: null, penalty: null, refund: null },
-      { ...cancelNow, blockedBy: "stay_started" },
-      { action: "close", blockedBy: "payment_in_progress", penalty: null, refund: null },
-      // A penalty and a refund come with cancel, both, and only then.
-      { action: "close", blockedBy: null, penalty: usd("0.00"), refund: null },
-      { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
+      // Nothing blocks it: a penalty and a refund, both.
+      { blockedBy: null, penalty: null, refund: null },
       { ...cancelNow, penalty: null },
       { ...cancelNow, refund: null },
-      { ...cancelNow, penalty: null, refund: null },
+      // A blocker: neither.
+      { ...cancelNow, blockedBy: "stay_over" },
+      { ...cancelUnpaid, blockedBy: "payment_in_progress" },
+      { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
+      { ...blockedBy("later"), penalty: usd("132.40") },
     ];
     for (const cancel of refused) {
       assert.equal(orderCancel.safeParse(cancel).success, false, JSON.stringify(cancel));
       assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
       assert.equal(order.safeParse({ ...orderFixture, cancel }).success, false, JSON.stringify(cancel));
       assert.equal(
-        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success,
+        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success,
         false,
         JSON.stringify(cancel),
       );
     }
   });
 
-  // The rules above are for the actions this build knows. An action it does
-  // not know is not held to them: the enum stays open, whatever comes with it.
-  it("an order's cancel with an action this build does not know reads, whatever it carries", () => {
-    const later: unknown[] = [
-      { action: "amend", blockedBy: null, penalty: null, refund: null },
-      { action: "amend", blockedBy: null, penalty: usd("20.00"), refund: usd("112.40") },
-      { action: "amend", blockedBy: null, penalty: usd("20.00"), refund: null },
-      { action: "amend", blockedBy: "later", penalty: null, refund: null },
-    ];
-    for (const cancel of later) {
-      assert.ok(orderCancel.safeParse(cancel).success, JSON.stringify(cancel));
-      assert.ok(order.safeParse({ ...orderFixture, status: "confirmed", cancel }).success, JSON.stringify(cancel));
-      assert.ok(orderList.safeParse({ data: [orderFixture, { ...orderFixture, cancel }], nextCursor: null }).success);
-      assert.ok(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, JSON.stringify(cancel));
-      // The strict copy knows only this build's actions.
-      assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
-    }
-  });
-
   it("a cancelled order's figures, and a failed order's reason", () => {
     const cancelled = { at: "2026-10-26T09:41:00Z", penalty: usd("66.20"), refund: usd("66.20") };
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("already_cancelled"), cancelled });
+    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled });
     // Not on record: null, never figures of zero.
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("already_cancelled"), cancelled: null });
+    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled: null });
     for (const field of ["at", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelled;
       assert.equal(order.safeParse({ ...orderFixture, cancelled: without }).success, false, field);
     }
     for (const reason of FAILURE_REASONS) {
-      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("failed"), failure: { reason } });
+      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason } });
     }
     // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
     assert.deepEqual([...FAILURE_REASONS], ["rate_unavailable", "hotel_refused", "unknown"]);
-    const later = { ...orderFixture, status: "failed", cancel: blockedBy("failed"), failure: { reason: "later" } };
+    const later = { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } };
     assert.ok(order.safeParse(later).success);
     assert.equal(strictOutput(order).safeParse(later).success, false);
     assert.equal(order.safeParse({ ...orderFixture, failure: {} }).success, false);
     // A failed order always says why: a reason not on record is `unknown`, never a null failure.
-    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("failed") };
+    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("order_status") };
     assert.equal(order.safeParse({ ...failed, failure: null }).success, false);
     assert.equal(strictOutput(order).safeParse({ ...failed, failure: null }).success, false);
     assert.equal(orderList.safeParse({ data: [{ ...failed, failure: null }], nextCursor: null }).success, false);
@@ -686,14 +667,44 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
 
-  it("order_not_cancellable carries the order's cancel, the same object", () => {
+  it("order_not_cancellable carries the order's cancel, the same object, and only a blocked one", () => {
     assert.equal(ERROR_DETAILS.order_not_cancellable.shape.cancel._zod.def, orderCancel._zod.def);
-    for (const cancel of [cancelNow, { action: "close", blockedBy: null, penalty: null, refund: null }, blockedBy("stay_started")]) {
-      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, cancel }));
-      // It names its order: the call it leads to is that order's.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { cancel })).success, false);
+    // Something always blocks it: the service never answers this error for
+    // an order that can be cancelled, paid or not.
+    for (const cancel of [cancelNow, cancelUnpaid]) {
+      const details = { orderId: ORD, status: "confirmed", cancel };
+      assert.equal(ERROR_DETAILS.order_not_cancellable.safeParse(details).success, false);
+      assert.equal(strictOutput(ERROR_DETAILS.order_not_cancellable).safeParse(details).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", details)).success, false);
     }
-    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_started" })).success, false);
+    // A blocker this build does not know is still a blocker.
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later") }).success);
+    for (const cancel of [blockedBy("stay_over"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
+      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
+      // It names its order: the call it leads to is that order's.
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
+      // And says the order's status, which words the blocker order_status.
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, false);
+    }
+    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status") }));
+    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_over" })).success, false);
+  });
+
+  it("cancellation_changed carries the order's id and its cancel as it is now", () => {
+    assert.equal(ERROR_DETAILS.cancellation_changed.shape.cancel._zod.def, orderCancel._zod.def);
+    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "cancel"]);
+    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, cancel: cancelNow }));
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { cancel: cancelNow })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { orderId: ORD })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", undefined)).success, false);
+  });
+
+  it("every error of a payment names its order", () => {
+    for (const code of ["payment_credential_invalid", "payment_declined", "payment_action_required", "payment_method_unavailable"] as const) {
+      assert.ok(Object.keys(ERROR_DETAILS[code].shape).includes("orderId"), code);
+      const { orderId: _gone, ...without } = ERROR_FIXTURES[code] as { orderId: string };
+      assert.equal(errorEnvelope.safeParse(envelope(code, without)).success, false, code);
+    }
   });
 
   it("an error's locator is pointer, on the error and on each issue", () => {
@@ -742,7 +753,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 0 }));
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "unknown_id", placeId: "plc_9" }));
     parsesBoth(errorEnvelope, envelope("stay_unsupported", { reason: "mixed_occupancy" }));
-    parsesBoth(errorEnvelope, envelope("supplier_unavailable", { outcome: "unknown" }));
   });
 });
 
@@ -815,17 +825,12 @@ describe("shape rules", () => {
     }
   });
 
-  it("an order has at least one item", () => {
-    assert.equal(order.safeParse({ ...orderFixture, items: [] }).success, false);
+  it("no basis: a fee payable at the property is its kind, its amount and whether it is mandatory", () => {
+    assert.deepEqual(Object.keys(offer.shape.payAtProperty.shape.items.element.shape), ["kind", "amount", "mandatory"]);
   });
 
-  it("an order reference is FT- and six unambiguous characters", () => {
-    for (const reference of ["FT-7KQ2MX", "FT-ABCDEF", "FT-234567"]) {
-      assert.ok(order.safeParse({ ...orderFixture, reference }).success, reference);
-    }
-    for (const reference of ["FT-7KQ2M", "FT-7KQ2MXX", "FT-7KQ2M0", "FT-7KQ2MI", "FT-7KQ2MO", "FT-7KQ2M1", "ft-7KQ2MX", "FT-7kq2mx"]) {
-      assert.equal(order.safeParse({ ...orderFixture, reference }).success, false, reference);
-    }
+  it("an order has at least one item", () => {
+    assert.equal(order.safeParse({ ...orderFixture, items: [] }).success, false);
   });
 
   it("an offer change list is never empty", () => {
@@ -840,7 +845,9 @@ describe("shape rules", () => {
     assert.equal(POLICY_TOPICS.length, 15);
     assert.equal(POLICY_TOPICS.at(-1), "other");
     assert.ok(SEARCH_NOTE_CODES.includes("locality_available"));
-    assert.equal(SEARCH_NOTE_CODES.length, 15);
+    assert.equal(SEARCH_NOTE_CODES.length, 14);
+    // The Stay line says the prices are estimates: no note repeats it.
+    assert.ok(!(SEARCH_NOTE_CODES as readonly string[]).includes("indicative_prices"));
   });
 
   it("details are declared for exactly the codes that carry them", () => {
@@ -867,14 +874,14 @@ const PUBLIC_KEYS = new Set([
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
   "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
-  "en", "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiredAt", "expiresAt", "field",
+  "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
-  "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line", "listed",
-  "lng", "localCharge", "localCurrencyAtCheckout", "locale", "localities", "locality", "localityTotal", "location",
+  "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line",
+  "lng", "localName", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
-  "message", "min", "mode", "more", "name", "nameAsText", "names", "nextCursor",
-  "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches", "outcome",
+  "message", "min", "mode", "more", "name", "nameAsText", "nextCursor",
+  "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches",
   "payAtProperty", "payment", "penalties", "penalty", "perRoomNight", "phone", "photo", "photos", "place", "placeId",
   "pointer", "policies", "poolLimit", "poolRadiusMeters", "population", "previous",
   "priced", "pricing", "radiusMeters", "radiusSource", "rateLimit", "readAt", "reason", "reference", "refund",
@@ -883,14 +890,14 @@ const PUBLIC_KEYS = new Set([
   "sort", "spec", "specialRequests", "stars", "startsAt", "status", "stay", "text", "textAnywhere", "timeZone",
   "tokenEndpoint", "topic", "total", "type", "unassigned", "unavailable", "unreadable",
   "unspecifiedMainMeals", "until", "updatedAt", "url", "userId", "version", "website", "window",
-  "withPrice", "withinMaxRadius", "withinMinutes", "worse", "zh",
+  "withPrice", "withinMaxRadius", "withinMinutes", "worse",
   // Orders and errors in 6.0.
-  "action", "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
+  "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
   // A search note's details.
   "places",
   // A price match in 6.5.
-  "checkAgainAfterSeconds", "claimId", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal",
-  "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "state", "step", "terms", "via",
+  "checkAgainAfterSeconds", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal", "priceMatchId",
+  "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "step", "terms", "totalValidUntil", "via",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -967,9 +974,9 @@ describe("field descriptions", () => {
     assert.match(descriptionAt(order, "payment.tokenRequest.usageLimits.expires_at") ?? "", /Unix seconds/);
   });
 
-  it("cancel explains each action and everything that blocks both; failure, every reason", () => {
-    const action = descriptionAt(order, "cancel.action") ?? "";
-    for (const value of ["cancel: ", "close: ", "null: "]) assert.ok(action.includes(value), value);
+  it("cancel explains everything that blocks it, and once what an order not paid reads; failure, every reason", () => {
+    assert.match(descriptionAt(order, "cancel") ?? "", /an order not paid is cancelled for nothing, which closes it\.$/);
+    for (const field of ["cancel.penalty", "cancel.refund"]) assert.doesNotMatch(descriptionAt(order, field) ?? "", /not paid|blockedBy/, field);
     const blocked = descriptionAt(order, "cancel.blockedBy") ?? "";
     for (const value of CANCEL_BLOCKERS) assert.ok(blocked.includes(value), value);
     const reason = descriptionAt(order, "failure.reason") ?? "";
@@ -1021,8 +1028,6 @@ describe("field descriptions", () => {
         "items.hotel.confirmation",
         "items.hotel.payAtProperty",
         "payment.expiresAt",
-        "payment.localCurrencyAtCheckout",
-        "payment.localCharge",
         "payment.tokenRequest",
         "cancel",
         "cancel.penalty",
@@ -1076,11 +1081,8 @@ describe("field descriptions", () => {
     assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
   });
 
-  it("a search price says it is an estimate from a price floor, and what that leaves out", () => {
-    const text = descriptionAt(searchResult, "data.indicativePrice") ?? "";
-    for (const part of [/estimate/, /price floor/, /not a price for this party/, /bed in a shared room/, /days old/, /Not bookable/]) {
-      assert.match(text, part);
-    }
+  it("a search price says it is an estimate, not bookable, and that an offer's total is what is charged", () => {
+    assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: what is charged is an offer's total.");
   });
 
   it("a null currencyHint says nothing about where the user is", () => {
@@ -1135,7 +1137,7 @@ describe("field descriptions", () => {
     const text = descriptionAt(order, "payment.url") ?? "";
     assert.equal(
       text,
-      "The payment page, on fortrip.ai; it continues to the payment provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
+      "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
     );
     assert.doesNotMatch(text, /sign|anyone holding/i);
   });
@@ -1148,6 +1150,77 @@ describe("field descriptions", () => {
     assert.equal(
       descriptionAt(order, "manageUrl"),
       "The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page.",
+    );
+  });
+});
+
+describe("an offer has no expiry", () => {
+  const fixtureText = (name: string) => readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8");
+
+  it("an offer has no expiry", () => {
+    assert.equal("expiresAt" in offer.shape, false);
+    for (const name of ["offers-named-room-types", "offers-one-hotel-room-types", "offers-two-hotels-one-unavailable"]) {
+      assert.doesNotMatch(fixtureText(name), /"expiresAt"/, name);
+    }
+  });
+
+  it("offer_expired is no error code, and has no details", () => {
+    assert.equal(Object.hasOwn(ERROR_CODES, "offer_expired"), false);
+    assert.equal(Object.hasOwn(ERROR_DETAILS, "offer_expired"), false);
+  });
+
+  // The strict copy: the open enum reads any reason. A price-match request on
+  // an offer whose price moved answers offer_changed, as create_order does.
+  it("offer_unavailable has no reason for a price that changed", () => {
+    const details = (reason: string) => ({ offerId: "off_00000000000000000001", reason });
+    assert.equal(strictOutput(ERROR_DETAILS.offer_unavailable).safeParse(details("price_changed")).success, false);
+    for (const reason of ["sold_out", "refused"]) {
+      assert.equal(strictOutput(ERROR_DETAILS.offer_unavailable).safeParse(details(reason)).success, true, reason);
+    }
+  });
+
+  it("a matched offer says until when its total can be ordered, and has no expiry", () => {
+    assert.equal("totalValidUntil" in matchedOffer.shape, true);
+    assert.equal("expiresAt" in matchedOffer.shape, false);
+  });
+
+  // Null says "does not apply" or "not on record"; a field left out is a broken answer.
+  it("a price match and a price seen always have every field", () => {
+    const strict = strictOutput(priceMatch);
+    const matched = JSON.parse(fixtureText("price-match-matched")).data as Record<string, any>;
+    assert.equal(strict.safeParse(matched).success, true);
+    for (const key of Object.keys(priceMatch.shape)) {
+      const { [key]: _, ...rest } = matched;
+      assert.equal(strict.safeParse(rest).success, false, key);
+    }
+    for (const key of ["room", "terms"]) {
+      const { [key]: _, ...seen } = matched.seen[0];
+      assert.equal(strict.safeParse({ ...matched, seen: [seen] }).success, false, key);
+      assert.equal(strict.safeParse({ ...matched, seen: [{ ...seen, [key]: null }] }).success, true, key);
+    }
+    const declined = JSON.parse(fixtureText("price-match-declined-before-check")).data as Record<string, any>;
+    assert.equal(strict.safeParse(declined).success, true);
+    assert.equal(declined.priceMatchId, null);
+  });
+});
+
+describe("one answer for cancelling an order still being confirmed", () => {
+  it("order_in_progress is no error code, and has no details", () => {
+    assert.equal(Object.hasOwn(ERROR_CODES, "order_in_progress"), false);
+    assert.equal(Object.hasOwn(ERROR_DETAILS, "order_in_progress"), false);
+  });
+});
+
+// A non-refundable rate is not one answer: the hotel may take no cancellation
+// of it, or take one that keeps the whole total. The order's cancel says which.
+describe("a non-refundable rate reads either way", () => {
+  it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or no blocker and the whole total", () => {
+    const description = orderCancel.shape.blockedBy.description ?? "";
+    assert.ok(
+      description.includes(
+        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty.",
+      ),
+      description,
     );
   });
 });

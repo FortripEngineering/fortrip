@@ -19,13 +19,13 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
   expired:
     "Not paid: the time to pay ran out, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   closed:
-    "Not paid: the order was closed at the caller's request (`cancel_order` with `close: true`), and nothing was charged. It can't be paid any more: get offers again and order anew.",
+    "Not paid: the order was closed before its time to pay ran out, at the caller's request (`cancel_order` on an unpaid order) or by Fortrip, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   confirming:
     "Paid, or the amount held, and the booking is with the hotel. Next comes `confirmed` once the hotel confirms and the payment is charged, `failed` if the hotel can't confirm, or `needs_attention` if a person has to resolve it.",
   confirmed:
     "The hotel confirmed the booking and the payment is charged. `confirmationNumber` is the hotel's number, `null` until the hotel gives one.",
   failed:
-    "No stay was booked. `failure.reason` says why, and `payment.status` what became of the money: `released` when a hold was let go, `refund_pending` then `refunded` when a charge is refunded in full, `unpaid` when the payment never went through.",
+    "No stay was booked. `failure.reason` says why, and `payment.status` what became of the money.",
   cancelling:
     "A cancellation is under way with the hotel. If the hotel refuses it, the order reads as it did before, with `cancel.blockedBy` `cancellation_refused`.",
   cancelled:
@@ -42,8 +42,8 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
 export const PAYMENT_STATUS_DOCS: Record<PaymentStatus, string> = {
   unpaid: "Nothing is charged or held.",
   authorized:
-    "The amount is held, not charged: a shared payment token, or a card on the payment link. It is charged when the hotel confirms, and released if the hotel can't.",
-  paid: "Charged. On the payment page, Alipay, WeChat Pay and any other method that can't be held are charged at once, before the hotel confirms.",
+    "The amount is held, not charged: a shared payment token, or a card on the payment link.",
+  paid: "Charged.",
   released: "A hold was let go; nothing was charged.",
   refund_pending: "A refund is under way and hasn't completed yet.",
   refunded:
@@ -59,18 +59,12 @@ const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``
  */
 export const CANCEL_BLOCKER_DOCS: Record<CancelBlocker, string> = {
   payment_in_progress: "Unpaid, with a payment under way. Read the order again shortly.",
-  expired: "Unpaid, and its time to pay ran out: nothing is booked, and there is nothing to cancel or close.",
-  closed: "Unpaid, and closed at the caller's request: nothing is booked, and there is nothing to cancel or close.",
-  failed: "No stay was booked, so there is nothing to cancel.",
-  confirming: "Paid or held, and the booking is still with the hotel. Read the order again later.",
-  cancelling: "A cancellation is already under way. Read the order again later.",
-  already_cancelled: "It is already cancelled; `cancelled` says what that kept and returned.",
-  stay_started: `The stay has started. For help, ${SUPPORT}.`,
-  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate, which only keeps the whole total, is not this: it reads \`action: "cancel"\` with a \`penalty\` equal to the total. For help, ${SUPPORT}.`,
+  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: no stay was booked. \`confirming\`: paid or held, and the booking is still with the hotel; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and \`cancelled\` says what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}.`,
+  stay_over: `The stay is over. For help, ${SUPPORT}.`,
+  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or \`blockedBy: null\` with a \`penalty\` equal to the total: the order's \`cancel\` says which. For help, ${SUPPORT}.`,
   cancellation_refused: `The hotel refused a cancellation, and the booking stands. For help, ${SUPPORT}.`,
   terms_unknown: `The cancellation terms are not on record. For help, ${SUPPORT}.`,
   support_only: `The booking stands, and it can't be cancelled here. To cancel it, ${SUPPORT}.`,
-  needs_attention: `The order's status is \`needs_attention\`: Fortrip is looking into it. For help, ${SUPPORT}.`,
 };
 
 /**
@@ -81,5 +75,5 @@ export const FAILURE_REASON_DOCS: Record<FailureReason, string> = {
   rate_unavailable:
     "The rate could no longer be booked when the hotel was asked. Get offers again and let the user choose again.",
   hotel_refused: `The hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause. If the names are as on the passport, don't change them: for help, ${SUPPORT}.`,
-  unknown: `The reason is not on record. For help, ${SUPPORT}.`,
+  unknown: `The reason is not on record. To book the stay, get offers again and let the user choose again; for help, ${SUPPORT}.`,
 };

@@ -4,12 +4,12 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { openEnum, openObject } from "../src/conventions/open.ts";
-import { UNKNOWN_IS_NOT_NO_EXEMPTIONS } from "../src/conventions/unknown-is-not-no.ts";
 import {
   jsonSchemaOf,
   PUBLISHED_SCHEMAS,
   type JsonSchema,
 } from "./output-schemas.ts";
+import { UNKNOWN_IS_NOT_NO_EXEMPTIONS } from "./unknown-is-not-no-exemptions.ts";
 
 /*
  * Spec §6, "Unknown is not no": every array or boolean in a response is
@@ -21,7 +21,7 @@ import {
  * exemption applies only at the exact paths `EXEMPT_PATHS` gives its §6 key,
  * so the spec's bare `items` means an order's items and nothing else.
  *
- * A sibling is a "stated" flag when it is `known` or `listed` (booleans),
+ * A sibling is a "stated" flag when it is `known` (a boolean),
  * `disclosure` with an `incomplete` value, or `status` with an `unknown` value
  * (the cancellation status). An order's or a payment's `status` is a
  * lifecycle, not a flag.
@@ -72,10 +72,6 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
     "errorEnvelope.error.details.changes.current.items.mandatory",
   ],
   worse: ["errorEnvelope.error.details.changes.worse"],
-  localCurrencyAtCheckout: [
-    "order.payment.localCurrencyAtCheckout",
-    "orderList.data.payment.localCurrencyAtCheckout",
-  ],
   available_instruments: [
     "order.payment.tokenRequest.handler.available_instruments",
     "orderList.data.payment.tokenRequest.handler.available_instruments",
@@ -83,7 +79,6 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   bookable: ["hotel.bookable"],
   cityLike: [], // nullable wherever it appears
   known: [], // the flag itself: its own sibling
-  listed: [], // the flag itself: its own sibling
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -113,7 +108,6 @@ function enumValues(node: unknown): unknown[] {
 function isStatedFlag(key: string, node: JsonSchema): boolean {
   switch (key) {
     case "known":
-    case "listed":
       return node.type === "boolean";
     case "disclosure":
       return enumValues(node).includes("incomplete");
@@ -196,12 +190,10 @@ describe("the exemption list", () => {
       "retryable",
       "mandatory",
       "worse",
-      "localCurrencyAtCheckout",
       "available_instruments",
       "bookable",
       "cityLike",
       "known",
-      "listed",
     ]);
   });
 
@@ -272,12 +264,6 @@ describe("the unknown-is-not-no walk itself", () => {
   });
 
   it("fails a published schema that loses its flag", () => {
-    assert.deepEqual(violations(withoutField("hotel", "policies", "listed"), "hotel"), [
-      "hotel.policies.items: array that is neither nullable nor flagged",
-    ]);
-    assert.deepEqual(violations(withoutField("hotel", "amenities", "listed"), "hotel"), [
-      "hotel.amenities.items: array that is neither nullable nor flagged",
-    ]);
     assert.deepEqual(
       violations(
         withoutField("hotelOffersResult", "hotels.offers.payAtProperty", "disclosure"),

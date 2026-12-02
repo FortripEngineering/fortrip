@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ERROR_CODES, ERROR_DETAILS, LIMITS, SUPPLIER_OUTCOME_STATUS } from "@fortrip/agent-contract";
+import { ERROR_CODES, ERROR_DETAILS, LIMITS } from "@fortrip/agent-contract";
 
-import { RETRY_WAYS } from "../lib/prose/retries.ts";
+import { RETRY_DOCS, RETRY_WAYS } from "../lib/prose/retries.ts";
 import { detailFields, ERROR_ROWS } from "../lib/reference/error-docs.ts";
 
 test("every contract error code has exactly one row, with its status and retry rule", () => {
@@ -29,13 +29,12 @@ test("details are listed field by field, as the contract's shapes", () => {
     ERROR_ROWS.find((row) => row.code === code)?.details;
   assert.deepEqual(details("cursor_invalid"), ['`reason`: `"expired" | "mismatch" | "malformed"`']);
   assert.deepEqual(details("payment_in_progress"), ["`orderId`: `string`"]);
-  assert.deepEqual(details("supplier_unavailable"), ['`outcome`: `"not_started" | "unknown"`']);
   assert.deepEqual(details("stay_in_past"), ["`checkIn`: `string`", "`timeZone`: `string | null`"]);
   assert.deepEqual(details("payment_total_mismatch"), ["`orderId`: `string`", "`total`: `{ amount: string; currency: string }`"]);
   // A union lists each of its branches whole.
   assert.deepEqual(details("stay_unsupported"), ['`{ reason: "mixed_occupancy" }`', '`{ reason: "max_nights"; max: number }`']);
   assert.equal(details("destination_not_found")?.length, 3);
-  assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId; name; names \} \| null; localityTotal: number \| null \}`$/);
+  assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId: string; name: string; localName: string \| null \} \| null; localityTotal: number \| null \}`$/);
   // offer_changed: each change's fields, and the new offer linked to its schema.
   assert.deepEqual(details("offer_changed"), [
     '`changes[]`: `{ field: "total" | "meals" | "cancellation" | "confirmation" | "payAtProperty"; previous; current; worse: boolean }`',
@@ -44,13 +43,21 @@ test("details are listed field by field, as the contract's shapes", () => {
   // Objects the schemas page describes link there; other nested objects name their fields.
   assert.ok(details("search_too_broad")?.includes("`localities`: [`coverage.localities`](/schemas#search-result)"));
   assert.ok(details("search_too_broad")?.includes("`center`: [`destination.center`](/schemas#search-result) or `null`"));
-  assert.match(details("destination_ambiguous")?.find((line) => line.startsWith("`candidates[]`")) ?? "", /\{ placeId; name; names; .*; hotels \}/);
+  assert.match(details("destination_ambiguous")?.find((line) => line.startsWith("`candidates[]`")) ?? "", /\{ placeId; name; localName; .*; hotels \}/);
   assert.deepEqual(details("invalid_request"), ["`issues[]`: `{ pointer: string; message: string }`"]);
   // order_not_cancellable carries the order's cancel, by its fields' names.
-  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", "`cancel`: `{ action; blockedBy; penalty; refund }`"]);
+  const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention"';
+  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`"]);
+  // cancellation_changed carries it too: the penalty and the refund now.
+  assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", "`cancel`: `{ blockedBy; penalty; refund }`"]);
+  // Every error of a payment names its order.
   assert.deepEqual(details("payment_method_unavailable"), [
-    '`reason`: `"payment_open_on_page" | "token_not_offered" | "charge_refused"`',
+    "`orderId`: `string`",
+    '`reason`: `"token_not_offered" | "charge_refused"`',
   ]);
+  assert.deepEqual(details("payment_action_required"), ["`orderId`: `string`"]);
+  assert.deepEqual(details("payment_declined"), ["`orderId`: `string`", "`declineCode`: `string | null`"]);
+  assert.equal(details("payment_credential_invalid")?.[0], "`orderId`: `string`");
   assert.equal(details("client_outdated"), null);
   for (const row of ERROR_ROWS) {
     for (const line of row.details ?? []) assert.doesNotMatch(line, /\bobject\b/, `${row.code}: ${line}`);
@@ -71,23 +78,41 @@ test("the meanings say what the contract and its guide say", () => {
   );
   // One offer, one order (the guide's offer_already_ordered row).
   assert.match(meaning("offer_already_ordered"), /An offer is ordered once, even when its order failed, expired or was closed/);
+  // No order_in_progress: an order still being confirmed answers cancel_order
+  // with order_not_cancellable, and a repeated create_order its order.
+  assert.deepEqual(ERROR_ROWS.filter((row) => row.code === ("order_in_progress" as string)), []);
+  const createAgain = RETRY_DOCS.find((doc) => doc.tools.includes("create_order"))?.again ?? "";
+  assert.doesNotMatch(createAgain, /order_in_progress/);
+  assert.match(createAgain, / A call with the same details made while the first is still running answers the same order too\.$/);
+  // Whether waiting helps after order_not_cancellable is its details' to say.
+  const cancelAgain = RETRY_DOCS.find((doc) => doc.tools.includes("cancel_order"))?.again ?? "";
+  assert.match(cancelAgain, / Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel\.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting\.$/);
+  assert.match(meaning("order_not_cancellable"), /Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`\./);
+  assert.match(meaning("cancellation_changed"), /`cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the user both, and ask again before sending the new penalty\. No second read is needed\./);
+  // A price-match request on an offer whose price moved: offer_changed, as for an order.
+  assert.match(meaning("offer_changed"), /A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`\.$/);
+  assert.doesNotMatch(meaning("offer_unavailable"), /price|price-match/);
+  assert.deepEqual(ERROR_ROWS.find((row) => row.code === "offer_unavailable")?.details, ["`offerId`: `string`", '`reason`: `"sold_out" | "refused"`']);
 });
 
-test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {
+test("the pay cutoff comes from the contract", () => {
   const meaning = (code: keyof typeof ERROR_CODES) =>
     ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
+  // An order still awaiting payment, too close to its window's end, takes no
+  // token: payment_method_unavailable, never order_not_payable.
   assert.ok(
-    meaning("order_not_payable").includes(`whose payment window closes within ${LIMITS.payCutoffMinutes} minutes`),
-    meaning("order_not_payable"),
+    meaning("payment_method_unavailable").includes(`or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or`),
+    meaning("payment_method_unavailable"),
   );
-  for (const [outcome, status] of Object.entries(SUPPLIER_OUTCOME_STATUS)) {
-    assert.ok(meaning("supplier_unavailable").includes(`\`${outcome}\` (${status})`), outcome);
-  }
+  assert.match(meaning("order_not_payable"), /`status` is the order's, never `awaiting_payment`\./);
+  assert.doesNotMatch(meaning("order_not_payable"), /window/);
 });
 
 test("the retry advice places exactly the codes a retry can help, each once", () => {
   const placed = Object.values(RETRY_WAYS).flat();
   assert.equal(new Set(placed).size, placed.length);
+  // A way with no code would print its advice with no code before it.
+  for (const [way, codes] of Object.entries(RETRY_WAYS)) assert.ok(codes.length > 0, way);
   assert.deepEqual(
     [...placed].sort(),
     ERROR_ROWS.filter((row) => row.retryable).map((row) => row.code).sort(),

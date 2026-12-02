@@ -52,12 +52,12 @@ test("the rate-limited row describes text mode and --json each as it is", () => 
   assert.doesNotMatch(row, /stderr includes `retryAfterSeconds`/);
 });
 
-test("the invalid-arguments row says how a local refusal names an issue, and that orders cancel with no mode is one", () => {
+test("the invalid-arguments row says how a local refusal names an issue, and that orders cancel without its penalty is one", () => {
   const row = meaningOf(EXIT.usage);
   assert.match(row, /each issue names the flag it was typed as \(`--total is required`\), or its JSON Pointer when the value came from `--body`/);
-  assert.match(row, /`orders cancel` without `--max-penalty` or `--close` is one of these\./);
-  // The operation's page says what happens instead, and when a flag does not fit the order.
+  assert.match(row, /`orders cancel` without `--max-penalty` is one of these\./);
+  // The operation's page says what happens instead, and what the service answers for the order.
   const cancel = pageText("/reference/cancel_order");
-  assert.match(cancel, /Give exactly one of --max-penalty and --close\. With neither, the command is refused with exit 2: nothing is read and nothing is sent\./);
-  assert.match(cancel, /is not sent: the command answers as the service does, order_not_cancellable with the order's Cancel line, and exits 1\./);
+  assert.match(cancel, /--max-penalty is required\. Without it, the command is refused with exit 2: nothing is read and nothing is sent\./);
+  assert.match(cancel, /the service answers for the order: one that can't be cancelled now answers order_not_cancellable and the command exits 1; one already cancelled, closed or expired is printed as it is, and the command exits 0\./);
 });

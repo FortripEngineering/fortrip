@@ -14,10 +14,7 @@
               "place": {
                 "placeId": "plc_9600001",
                 "name": "Chengdu",
-                "names": {
-                  "en": "Chengdu",
-                  "zh": "成都"
-                }
+                "localName": "成都"
               },
               "count": 3412,
               "localityTotal": 3412,
@@ -26,10 +23,7 @@
                   "place": {
                     "placeId": "plc_9600011",
                     "name": "Wenjiang",
-                    "names": {
-                      "en": "Wenjiang",
-                      "zh": "温江"
-                    }
+                    "localName": "温江"
                   },
                   "members": 640
                 }
@@ -39,10 +33,7 @@
               "place": {
                 "placeId": "plc_9600002",
                 "name": "Chongqing",
-                "names": {
-                  "en": "Chongqing",
-                  "zh": "重庆"
-                }
+                "localName": "重庆"
               },
               "count": 2980,
               "localityTotal": 2980,
@@ -52,10 +43,7 @@
               "place": {
                 "placeId": "plc_9600003",
                 "name": "Xi'an",
-                "names": {
-                  "en": "Xi'an",
-                  "zh": "西安"
-                }
+                "localName": "西安"
               },
               "count": 2511,
               "localityTotal": 2511,

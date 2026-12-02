@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { z } from "zod";
-
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
-import { SUPPLIER_OUTCOME_STATUS } from "../src/index.ts";
 import { ERROR_DETAILS } from "../src/outputs/error-details.ts";
-import { API, MCP_PATH, PUBLIC_ORIGINS } from "../src/paths.ts";
+import { MCP_PATH, PUBLIC_ORIGINS } from "../src/paths.ts";
 import {
   CURRENCIES,
   LIMITS,
@@ -18,12 +15,9 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   invalid_request: [[400], false],
   cursor_invalid: [[400], false],
   unauthenticated: [[401], false],
-  forbidden: [[403], false],
   not_found: [[404, 422], false],
-  offer_expired: [[409], false],
   offer_changed: [[409], false],
   offer_already_ordered: [[409], false],
-  order_in_progress: [[409], true],
   cancellation_changed: [[409], false],
   order_not_cancellable: [[409], false],
   order_not_payable: [[409], false],
@@ -43,7 +37,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   rate_limited: [[429], true],
   ordering_paused: [[503], true],
   service_unavailable: [[503], true],
-  supplier_unavailable: [[503, 504], true],
   client_outdated: [[426], false],
   internal: [[500], false],
 };
@@ -86,19 +79,11 @@ describe("payment_total_mismatch", () => {
   });
 });
 
-describe("SUPPLIER_OUTCOME_STATUS", () => {
-  it("answers 503 when nothing was sent and 504 when the call timed out", () => {
-    assert.deepEqual(SUPPLIER_OUTCOME_STATUS, { not_started: 503, unknown: 504 });
-  });
-
-  it("uses only supplier_unavailable's statuses, and covers every outcome it names", () => {
-    for (const status of Object.values(SUPPLIER_OUTCOME_STATUS)) {
-      assert.ok(ERROR_CODES.supplier_unavailable.status.includes(status), String(status));
-    }
-    // openEnum is a union of the known values and any string.
-    const outcome = ERROR_DETAILS.supplier_unavailable.shape.outcome as unknown as z.ZodUnion<[z.ZodEnum, z.ZodString]>;
-    const known = outcome._zod.def.options[0].options;
-    assert.deepEqual(Object.keys(SUPPLIER_OUTCOME_STATUS).sort(), [...known].sort());
+describe("service_unavailable", () => {
+  it("is the one code for an answer that can't be given now: a 503 a retry can help, with no details", () => {
+    assert.ok(!("supplier_unavailable" in ERROR_CODES));
+    assert.deepEqual(ERROR_CODES.service_unavailable, { status: [503], retryable: true });
+    assert.equal(ERROR_DETAILS.service_unavailable, null);
   });
 });
 
@@ -109,8 +94,7 @@ describe("LIMITS and friends", () => {
       adultsPerRoom: 8,
       childrenPerRoom: 4,
       childAgeMax: 17,
-      nightsFortrip: 30,
-      nightsSupplier: 15,
+      nights: 15,
       offersHotels: 15,
       offersRoomTypes: 10,
       offersPerHotelDefault: 15,
@@ -143,43 +127,13 @@ describe("LIMITS and friends", () => {
   });
 });
 
-describe("v1 paths", () => {
-  it("builds the endpoints on the public origins", () => {
+describe("v1 hosts", () => {
+  it("are the public origins, with the MCP server at its root", () => {
     assert.deepEqual(PUBLIC_ORIGINS, {
       api: "https://api.fortrip.ai",
       mcp: "https://mcp.fortrip.ai",
     });
     assert.equal(MCP_PATH, "/");
-    assert.equal(API.me, "/v1/me");
-    assert.equal(API.authConfig, "/v1/auth/config");
-    assert.equal(API.hotelSearch, "/v1/hotels/search");
-    assert.equal(API.hotelOffers, "/v1/hotels/offers");
-    assert.equal(API.orders, "/v1/orders");
-  });
-
-  it("builds a hotel's and an order's path with optional query", () => {
-    assert.equal(API.hotel("htl_x"), "/v1/hotels/htl_x");
-    assert.equal(
-      API.hotel("htl_x", { roomTypes: true, locale: "zh" }),
-      "/v1/hotels/htl_x?include=roomTypes&locale=zh",
-    );
-    assert.equal(API.hotel("htl_x", { roomTypes: true }), "/v1/hotels/htl_x?include=roomTypes");
-    assert.equal(API.hotel("htl_x", { locale: "en" }), "/v1/hotels/htl_x?locale=en");
-    assert.equal(API.order("ord_x"), "/v1/orders/ord_x");
-    assert.equal(API.order("ord_x", { locale: "zh" }), "/v1/orders/ord_x?locale=zh");
-    assert.equal(API.orderCancel("ord_x"), "/v1/orders/ord_x/cancel");
-    assert.equal(API.orderCancel("ord/x"), "/v1/orders/ord%2Fx/cancel");
-  });
-
-  it("never exposes a /api/ path", () => {
-    const values = [
-      ...Object.values(PUBLIC_ORIGINS),
-      MCP_PATH,
-      ...Object.values(API).filter((v) => typeof v === "string"),
-      API.hotel("htl_x", { roomTypes: true, locale: "zh" }),
-      API.order("ord_x", { locale: "en" }),
-      API.orderCancel("ord_x"),
-    ];
-    for (const v of values) assert.ok(!v.includes("/api/"), v);
+    for (const v of [...Object.values(PUBLIC_ORIGINS), MCP_PATH]) assert.ok(!v.includes("/api/"), v);
   });
 });

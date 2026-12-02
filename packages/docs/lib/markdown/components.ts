@@ -162,7 +162,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
       return [
         paragraph(
           inline(
-            `The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}. Nothing is charged before that.`,
+            `The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}.`,
           ),
         ),
       ];
@@ -283,10 +283,6 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
         text(" once, with the same details, after "),
         ...after,
         text(". "),
-        ...codes(RETRY_WAYS.untilAnswered),
-        text(": send the same call again after "),
-        ...after,
-        text(" until it answers. "),
         ...codes(RETRY_WAYS.readOrder),
         text(": read the order after "),
         ...after,
@@ -363,7 +359,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
           const tools = TOOLS.filter((tool) => MCP_TEXT_RULES[tool.name].includes(rule)).map((tool) => tool.name);
           return [
             ...codeList(tools),
-            ...inline(` end with ${name}${when ? `, when ${when}` : ""}: ${says}.`),
+            ...inline(` end with ${name}, when ${when}: ${says}.`),
           ];
         }),
       ),

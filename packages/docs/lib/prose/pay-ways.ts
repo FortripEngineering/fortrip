@@ -26,7 +26,7 @@ export const PAY_WAY_DOCS: Record<PayWay, PayWayDoc> = {
     short: "payment link",
     when: "Every order awaiting payment has one: `payment.url`.",
     charge:
-      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. On a USD order, a card on Stripe Checkout is held until the hotel confirms, then charged; Alipay and WeChat Pay are charged at once and refunded in full if the hotel can't confirm. A CNY order continues to a cashier in mainland China, charged at once and refunded in full if the hotel can't confirm.",
+      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. On a USD order, a card is entered on that page, in Stripe's form, and is held until the hotel confirms, then charged; Alipay and WeChat Pay continue to the provider, and are charged at once and refunded in full if the hotel can't confirm. A CNY order continues to a cashier in mainland China, charged at once and refunded in full if the hotel can't confirm.",
     body: "Give the user `payment.url` once they have confirmed.",
   },
   stripe_shared_payment_token: {

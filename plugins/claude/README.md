@@ -11,8 +11,7 @@ cancellation terms, book with a payment link, and cancel bookings on
   details, get live offers for up to 15 hotels at a time, create an order
   with a payment link, check an order's status or list your orders, cancel
   an order under its cancellation terms, and close an unpaid order you no
-  longer want. No tool takes a payment: you pay on the Fortrip page the
-  payment link opens. Each tool answers Claude in text.
+  longer want.
 - **The `fortrip` skill**, which tells Claude the order to use the tools in,
   how to read prices, meal plans and cancellation terms, how to plan trips
   with flexible dates, budgets or several stops, and to show you the price,
@@ -54,15 +53,12 @@ token into the chat.
    rules, confirmation time and any fees payable at the hotel.
 4. After you confirm, Claude gives you a payment link. It opens a Fortrip page
    that recaps the order and shows the ways to pay: for a USD order a card,
-   Alipay or WeChat Pay, and Stripe Checkout may also show the amount in your
-   local currency. Nothing is charged until you pay there. The link is for
-   you only and expires after a few hours; the order shows when.
+   Alipay or WeChat Pay. Nothing is charged until you pay there. The link is
+   for you only and expires after a few hours; the order shows when.
 
 Stays are 1 to 15 nights, with 1 to 8 rooms per order and the same number of
 adults and children in each room. After you pay, Claude can check the order's
-status, including whether the hotel has confirmed it. If a booking fails,
-no stay is booked, your payment is released or refunded in full, and Claude
-tells you why.
+status, including whether the hotel has confirmed it.
 
 ## Cancelling an order
 
@@ -71,8 +67,8 @@ shows you the stay, the penalty those terms charge now and the refund (what
 you paid less the penalty), and waits for you to confirm. You're charged no
 more than the penalty you agreed to: if it has gone up since, nothing is
 cancelled and Claude asks you again. The order shows as cancelling until the
-hotel has cancelled it and the refund is issued. Once the stay has started,
-or when the terms don't allow a cancellation here, email support@fortrip.ai with
+hotel has cancelled it; the refund follows. Once the stay is over,
+or when the terms don't allow a cancellation here, email support with
 the order's reference. A cancelled order shows what the cancellation kept
 and what it refunded.
 
@@ -123,18 +119,17 @@ bookings are subject to its [terms](https://fortrip.ai/terms).
 - **Price or terms changed:** the offer changed after Claude checked it.
   Claude shows you every change and asks you to confirm the new price and
   terms.
-- **Offer expired or unavailable:** offers last about 30 minutes, and a room
-  can sell out. Claude gets offers again so you can pick another.
+- **Offer unavailable:** a room can sell out. Claude gets offers again so you
+  can pick another.
 - **Booking failed after payment:** no stay was booked and the payment is
   released or refunded in full. Claude tells you whether the rate was no
   longer available or the hotel's booking system refused the order. A hotel's
   system can refuse some guest names: if the names are as on the passports,
-  don't change them, and email support@fortrip.ai with the order's reference.
-- **Supplier unavailable:** the hotel supplier didn't respond. Claude retries
-  once; if it still fails, try again in a few minutes.
-- **Too many requests:** Claude waits the time Fortrip asks for, then retries.
+  don't change them, and email support with the order's reference.
+- **Service unavailable:** Fortrip or the hotel's side couldn't answer this
+  time. Try again in a few minutes.
 - **Changing an order, or a cancellation Claude can't make:** email
-  support@fortrip.ai with the order's reference.
+  support with the order's reference.
 
 ## Support
 

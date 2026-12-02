@@ -22,7 +22,6 @@ import {
   renderToolResult,
   TOOLS,
 } from "@fortrip/agent-contract";
-import { ENABLED_REGIONS } from "@fortrip/agent-contract/regions";
 
 import { fact } from "../components/fact.tsx";
 import { OPERATIONS } from "../lib/openapi/build.ts";
@@ -38,6 +37,7 @@ import { ERROR_ROWS } from "../lib/reference/error-docs.ts";
 import { TOOL_INPUTS } from "../lib/reference/input-docs.ts";
 import { limitRows, rateLimitRows } from "../lib/reference/limits.ts";
 import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
+import { ENABLED_REGIONS } from "../lib/reference/regions.ts";
 import { RESPONSE_DOCS, responseDoc } from "../lib/reference/response-docs.ts";
 import { inputRows } from "../lib/reference/schema-rows.ts";
 import { mdxRoute, pageHtml, pageMarkdown, pageRoutes, routeBody, withoutCode, withoutFences } from "./built-page.ts";
@@ -193,10 +193,10 @@ describe("Markdown pages", () => {
     includesAll(markdown, PAYMENT_STATUSES.map((status) => PAYMENT_STATUS_DOCS[status]), "payment statuses");
   });
 
-  it("/api.md: every endpoint, the pay inputs and the pre-release policy", () => {
+  it("/api.md: every endpoint and the pre-release policy; /payments.md: the pay inputs", () => {
     const markdown = pageMarkdown("/api");
     includesAll(markdown, ENDPOINTS.map((e) => `\`${e.method} ${e.path}\``), "endpoint table");
-    assert.ok(markdown.includes("takes `sharedPaymentToken`, the token the user approved for the order, and `total`"), "pay inputs");
+    assert.ok(pageMarkdown("/payments").includes("with `sharedPaymentToken` and `total`, the order's `total`."), "pay inputs");
     assert.ok(markdown.includes(`[changelog](${DOCS_ORIGIN}/changelog.md)`));
     assert.ok(markdown.includes("Pre-release: breaking changes ship as a new major version"));
     assert.ok(pageMarkdown("/changelog").includes(PRE_RELEASE_POLICY.split(". ")[0]!));
@@ -241,7 +241,7 @@ describe("Markdown pages", () => {
       ...payable,
       status: "confirmed",
       payment: { ...payable.payment, status: "paid", url: null, expiresAt: null, tokenRequest: null },
-      cancel: { action: "cancel", blockedBy: null, penalty: { amount: "10.00", currency: "USD" }, refund: { amount: "122.40", currency: "USD" } },
+      cancel: { blockedBy: null, penalty: { amount: "10.00", currency: "USD" }, refund: { amount: "122.40", currency: "USD" } },
     };
     const paragraphs: Record<string, string> = {
       cancel: cancelNextStep("mcp"),

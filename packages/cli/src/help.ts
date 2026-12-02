@@ -136,8 +136,7 @@ ${commandList(rows)}
 Options:
 ${optionList(GLOBAL_FLAGS)}
 
-Output is compact text on stdout; --json prints it as one line of JSON.
-Errors go to stderr, as text or, with --json, as JSON.
+Output is compact text on stdout; errors go to stderr.
 Exit codes: 0 ok, 1 error (retry once when the error says it is retryable),
 2 invalid arguments (nothing is sent), 3 not signed in or sign-in not
 accepted, 4 rate limited, 5 this CLI is too old for Fortrip (the error says

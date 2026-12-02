@@ -1,24 +1,24 @@
 Orders, newest first: 4 on this page.
 
 Order ord_OtherStore0000000000 · reference FT-R8ZK4C · awaiting payment · created 2026-11-02 10:00 UTC · updated 2026-11-02 10:00 UTC
-Hotel: "Canal House Lisbon" · not in the hotel catalogue · 2026-12-03 → 2026-12-05 (2 nights) · 1 room: 1 adult · time zone Europe/Lisbon
+Hotel: "Canal House Lisbon" · not in the hotel catalogue · 2026-12-03 → 2026-12-05 (2 nights) · 1 room: 2 adults · time zone not listed
 Room: "Classic Double", beds not listed, size not stated, max occupancy not listed, window not listed · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking
-Guests: none named yet
+Guests: "Ana Ferreira", "Rui Ferreira"
 Special requests: none
-Terms: cancellation terms unknown · confirmation mode not on record · fees not fully disclosed (fees or amounts may be missing)
+Terms: cancellation terms unknown · confirmation mode unknown · fees not fully disclosed (fees or amounts may be missing)
 Hotel confirmation number: none yet
-Contact: none on record yet
+Contact: "Ana Ferreira" · "ana.ferreira@example.com" · "+351 21 555 0142"
 Total: EUR 410.00 · payment unpaid
-Payment link (expires 2026-11-02 10:30 UTC): https://fortrip.ai/stays/book/sb_9f3k2Lx
-Cancel: can be closed now, nothing is charged; close it only if the user says they no longer want it (call cancel_order { orderId: "ord_OtherStore0000000000", close: true })
-Manage: https://fortrip.ai/stays/book/sb_9f3k2Lx
+Payment link (expires 2026-11-02 10:30 UTC): https://fortrip.ai/orders/ord_OtherStore0000000000/pay
+Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: call cancel_order { orderId: "ord_OtherStore0000000000", maximumPenalty: { amount: "0.00", currency: "EUR" } })
+Manage: https://fortrip.ai/orders/ord_OtherStore0000000000
 
 Order ord_KataNoLink0000000000 · reference FT-N4V6TB · awaiting payment · created 2026-11-01 11:00 UTC · updated 2026-11-01 11:00 UTC
-Hotel: "Kata Beach Resort" ("卡塔海滩度假村") · htl_KataBeach00000000000 · 2026-12-20 → 2026-12-27 (7 nights) · 2 rooms, each 2 adults and 1 child (age 7) · time zone Asia/Bangkok
+Hotel: "Kata Beach Resort" · htl_KataBeach00000000000 · 2026-12-20 → 2026-12-27 (7 nights) · 2 rooms, each 2 adults and 1 child (age 7) · time zone Asia/Bangkok
 Each room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: room 1 "Mary Smith", "Tom Smith"; room 2 "Li Na"
 Special requests: none
-Terms: free cancellation until 2026-11-12 16:00 UTC (2026-11-12 23:00 Asia/Bangkok), then USD 182.50 from 2026-11-12 16:00 UTC (2026-11-12 23:00 Asia/Bangkok) · instant confirmation · nothing to pay at the property
+Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC · instant confirmation · nothing to pay at the property
 Hotel confirmation number: none yet
 Contact: "Mary Smith" · "mary.smith@example.com" · "+1 415 555 0134"
 Total: USD 1235.50 · payment authorized (held, not yet charged)
@@ -30,12 +30,12 @@ Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside000
 Room: "Deluxe King Room", beds: "1 king bed", 32 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Breakfast for 2")
 Guests: "Kenji Sato", "Tom Sato"
 Special requests: none
-Terms: free cancellation until 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai), then USD 182.50 from 2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai) · instant confirmation · nothing to pay at the property
+Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC · instant confirmation · nothing to pay at the property
 Hotel confirmation number: none yet
 Contact: "Kenji Sato" · "kenji.sato@example.com" · "+81 90 1234 5678"
-Total: USD 365.00 · payment unpaid · on the payment link's page, the user's card may pay in its local currency
+Total: USD 365.00 · payment unpaid
 Payment link (expires 2026-11-01 12:50 UTC): https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4
-Cancel: can be closed now, nothing is charged; close it only if the user says they no longer want it (call cancel_order { orderId: "ord_BundAwaiting00000000", close: true })
+Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: call cancel_order { orderId: "ord_BundAwaiting00000000", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_BundAwaiting00000000
 
 Order ord_LakeConfirmed0000000 · reference FT-H3W9PA · confirmed · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
@@ -43,15 +43,15 @@ Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGard
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: none
-Terms: partial penalty now: USD 91.50 from booking; USD 366.00 from 2026-11-18 16:00 UTC (2026-11-19 00:00 Asia/Shanghai) · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, per night, mandatory
+Terms: partial penalty now: USD 91.50 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
-Total: USD 366.00 · payment paid · card charged EUR 339.80
+Total: USD 366.00 · payment paid
 Cancel: can cancel now: penalty USD 91.50, refund USD 274.50 (only after the user's yes: call cancel_order { orderId: "ord_LakeConfirmed0000000", maximumPenalty: { amount: "91.50", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_LakeConfirmed0000000
 
 Next page: call again with { cursor: "c_orders_page_2" }.
 
-Before you call cancel_order with maximumPenalty, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line says it can be cancelled; an unpaid order is closed instead, with close: true and no maximumPenalty, only once the user says they no longer want it.
+Before you call cancel_order with maximumPenalty, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.
 
 Before you give the user an order's payment link, show them its total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.

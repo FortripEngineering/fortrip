@@ -1,13 +1,20 @@
 {
-  "state": "declined",
+  "status": "declined",
   "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
   "site": "TravelDeals",
   "ourTotal": {
     "amount": "132.40",
     "currency": "USD"
   },
-  "claimId": "clm_Hk5vN8cR2xTq6Wm9Lp3Z",
+  "priceMatchId": "clm_Hk5vN8cR2xTq6Wm9Lp3Z",
   "progressUrl": "https://fortrip.ai/price-check/clm_Hk5vN8cR2xTq6Wm9Lp3Z",
-  "seen": [],
-  "reason": "site_unreadable"
+  "checkAgainAfterSeconds": null,
+  "step": null,
+  "seen": null,
+  "matchedOffer": null,
+  "otherTotal": null,
+  "ourFeesAtProperty": null,
+  "reason": "site_unreadable",
+  "note": null,
+  "propertyFeeLeftOut": null
 }

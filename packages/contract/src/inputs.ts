@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-import { CARD_NUMBER_MESSAGE, containsCardNumber } from "./card-number.ts";
-import { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
-import { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
+import { countIsoDateDays, isIsoDate } from "./dates.ts";
+import { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -26,8 +25,10 @@ import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
  * schema is strict (an unknown key is named, never dropped), carries its own
  * messages (see `fields.ts`) and describes every leaf: the descriptions reach
  * MCP clients and the docs through the JSON Schema. Whatever needs no catalogue
- * or supplier to decide is decided here and answers 400. Offers and orders do
- * not compare their dates with today: the service does, in the hotel's zone.
+ * or supplier to decide is decided here and answers 400. No schema compares a
+ * date with today or counts a stay's nights against the limit: the service
+ * does both (`stay_in_past`, `stay_unsupported`), so each has one answer on
+ * every surface.
  */
 
 const locale = oneOf("locale", ["en", "zh"] as const).describe(
@@ -35,7 +36,7 @@ const locale = oneOf("locale", ["en", "zh"] as const).describe(
 );
 
 const currencyDescription =
-  "The currency of every price: USD (default) or CNY. Each currency is paid through its own channel, with its own payment methods; the order's payment page shows them. CNY is paid through payment channels in mainland China and suits a user who pays that way.";
+  "The currency of every price: USD (default) or CNY. CNY is paid through payment channels in mainland China and suits a user who pays that way.";
 
 /** An opaque cursor from a previous response. */
 const cursor = nonEmpty("cursor");
@@ -43,15 +44,12 @@ const cursor = nonEmpty("cursor");
 // ---------------------------------------------------------------------------
 // Stay
 
-const nightsError = (name: string) =>
-  `${name} must be after the check-in date and at most ${LIMITS.nightsFortrip} nights later`;
-
 export const stay = strictInput({
   checkIn: localDate.describe(
     "Check-in date in the hotel's calendar, yyyy-MM-dd.",
   ),
   checkOut: localDate.describe(
-    `Check-out date in the hotel's calendar, yyyy-MM-dd. Stays are 1 to ${LIMITS.nightsSupplier} nights; a longer one answers stay_unsupported (max_nights), and past ${LIMITS.nightsFortrip} nights invalid_request: ask the user whether to split it into consecutive stays.`,
+    `Check-out date in the hotel's calendar, yyyy-MM-dd, after check-in. Stays are 1 to ${LIMITS.nights} nights; a longer one answers stay_unsupported (max_nights): ask the user whether to split it into consecutive stays.`,
   ),
   rooms: z
     .array(
@@ -77,16 +75,15 @@ export const stay = strictInput({
       error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
     })
     .describe(
-      `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party; offers and orders need every room the same.`,
+      `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party.`,
     ),
 }).superRefine((value, ctx) => {
   if (!isIsoDate(value.checkIn) || !isIsoDate(value.checkOut)) return;
-  const nights = countIsoDateDays(value.checkIn, value.checkOut);
-  if (nights < 1 || nights > LIMITS.nightsFortrip) {
+  if (countIsoDateDays(value.checkIn, value.checkOut) < 1) {
     ctx.addIssue({
       code: "custom",
       path: ["checkOut"],
-      message: nightsError("checkOut"),
+      message: "checkOut must be after the check-in date",
     });
   }
 });
@@ -123,10 +120,10 @@ export const destination = z.discriminatedUnion(
         .literal("place_name", { error: "kind must be place_name" })
         .describe("A place named in words, with its country."),
       name: text("name", 1, LIMITS.textLength).describe(
-        "The place name, in any language, e.g. Tokyo or 东京.",
+        "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count.",
       ),
       countryCode: countryCode.describe(
-        "ISO 3166-1 alpha-2 country the place is in, e.g. JP.",
+        "ISO 3166-1 alpha-2 country the place is in, e.g. JP. Ask the user when it is unclear.",
       ),
       radiusMeters,
     }),
@@ -141,7 +138,7 @@ export const destination = z.discriminatedUnion(
       kind: z
         .literal("point", { error: "kind must be point" })
         .describe(
-          "A point the user asked to stay near: a landmark or an address they named, or the coordinates hotel details showed. Never a position the user did not give.",
+          "A point the user asked to stay near: a landmark or an address they named, or the coordinates hotel details showed.",
         ),
       location: strictInput({
         lat: bounded("lat", -90, 90).describe("Latitude, WGS84."),
@@ -247,120 +244,101 @@ const searchFilters = strictInput({
 /** A next page carries these and nothing else. */
 const NEXT_PAGE_KEYS = new Set(["cursor", "limit"]);
 
-/**
- * The search request, with the clock that decides "not before today at UTC-12"
- * (C5: the earliest calendar date on Earth) injectable for tests.
- */
-export function createSearchHotelsInput(now: () => number = Date.now) {
-  return strictInput({
-    destination: destination
-      .optional()
-      .describe("Where to search. A first page needs this or `text`."),
-    text: textQuery
-      .optional()
-      .describe(
-        `Hotel name, brand or area to match, 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
-      ),
-    stay: stay
-      .optional()
-      .describe(
-        "Dates and party. Needed for indicative prices. Search uses only the dates when the rooms differ.",
-      ),
-    pricing: oneOf("pricing", ["indicative", "none"] as const)
-      .optional()
-      .describe(
-        "`indicative` adds an indicative price per hotel and needs a stay; `none` skips prices. Default: indicative with a stay, otherwise none.",
-      ),
-    filters: searchFilters,
-    sort: oneOf("sort", SEARCH_SORTS)
-      .optional()
-      .describe(
-        "Result order. `distance` needs a destination, `relevance` needs `text`, `price_asc` and `price_desc` need indicative pricing. Default: relevance with `text`, otherwise distance.",
-      ),
-    limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
-      .optional()
-      .describe(
-        `Hotels per page, 1 to ${LIMITS.pageSizeMax}. Default ${LIMITS.pageSizeDefault}.`,
-      ),
-    cursor: cursor
-      .optional()
-      .describe(
-        "The cursor the previous response gave for its next page (`nextCursor`). A next page is the cursor and, optionally, `limit`; nothing else.",
-      ),
-    locale: locale.optional(),
-    currency: oneOf("currency", CURRENCIES).optional().describe(currencyDescription),
-  }).superRefine((input, ctx) => {
-    const issue = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: "custom", path, message });
+/** `POST /v1/hotels/search` and the MCP `search_hotels` arguments. */
+export const searchHotelsInput = strictInput({
+  destination: destination
+    .optional()
+    .describe("Where to search. A first page needs this or `text`."),
+  text: textQuery
+    .optional()
+    .describe(
+      `Hotel name, brand or area, matched word for word; 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
+    ),
+  stay: stay
+    .optional()
+    .describe(
+      "Dates and party. Needed for indicative prices. Search uses only the dates when the rooms differ.",
+    ),
+  pricing: oneOf("pricing", ["indicative", "none"] as const)
+    .optional()
+    .describe(
+      "`indicative` adds an indicative price per hotel and needs a stay; `none` skips prices. Default: indicative with a stay, otherwise none.",
+    ),
+  filters: searchFilters,
+  sort: oneOf("sort", SEARCH_SORTS)
+    .optional()
+    .describe(
+      "Result order. `distance` needs a destination, `relevance` needs `text`, `price_asc` and `price_desc` need indicative pricing. Default: relevance with `text`, otherwise distance.",
+    ),
+  limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
+    .optional()
+    .describe(
+      `Hotels per page, 1 to ${LIMITS.pageSizeMax}. Default ${LIMITS.pageSizeDefault}.`,
+    ),
+  cursor: cursor
+    .optional()
+    .describe(
+      "The cursor the previous response gave for its next page (`nextCursor`). A next page is the cursor and, optionally, `limit`; nothing else.",
+    ),
+  locale: locale.optional(),
+  currency: oneOf("currency", CURRENCIES).optional().describe(currencyDescription),
+}).superRefine((input, ctx) => {
+  const issue = (path: (string | number)[], message: string) =>
+    ctx.addIssue({ code: "custom", path, message });
 
-    if (input.cursor !== undefined) {
-      for (const [key, value] of Object.entries(input)) {
-        if (value !== undefined && !NEXT_PAGE_KEYS.has(key)) {
-          issue(
-            [key],
-            `${key} cannot be sent with cursor: a next page is the cursor and limit only`,
-          );
-        }
-      }
-      return;
-    }
-
-    if (input.destination === undefined && input.text === undefined) {
-      issue(["destination"], "Provide a destination or text");
-    }
-    if (input.sort === "distance" && input.destination === undefined) {
-      issue(["sort"], "sort distance needs a destination");
-    }
-    if (input.sort === "relevance" && input.text === undefined) {
-      issue(["sort"], "sort relevance needs text");
-    }
-
-    const indicative =
-      (input.pricing ?? (input.stay ? "indicative" : "none")) === "indicative";
-    if (input.pricing === "indicative" && input.stay === undefined) {
-      issue(["stay"], "pricing indicative needs a stay");
-    }
-    if (!indicative) {
-      const reason =
-        input.pricing === "none" ? 'pricing is "none"' : "there is no stay";
-      if (input.sort === "price_asc" || input.sort === "price_desc") {
+  if (input.cursor !== undefined) {
+    for (const [key, value] of Object.entries(input)) {
+      if (value !== undefined && !NEXT_PAGE_KEYS.has(key)) {
         issue(
-          ["sort"],
-          `${input.sort} needs indicative pricing, but ${reason}`,
-        );
-      }
-      if (input.filters?.price !== undefined) {
-        issue(
-          ["filters", "price"],
-          `filters.price needs indicative pricing, but ${reason}`,
+          [key],
+          `${key} cannot be sent with cursor: a next page is the cursor and limit only`,
         );
       }
     }
+    return;
+  }
 
-    const bound = input.filters?.price?.maxPerRoomNight;
-    const searchCurrency = input.currency ?? "USD";
-    if (bound !== undefined && bound.currency !== searchCurrency) {
+  if (input.destination === undefined && input.text === undefined) {
+    issue(["destination"], "Provide a destination or text");
+  }
+  if (input.sort === "distance" && input.destination === undefined) {
+    issue(["sort"], "sort distance needs a destination");
+  }
+  if (input.sort === "relevance" && input.text === undefined) {
+    issue(["sort"], "sort relevance needs text");
+  }
+
+  const indicative =
+    (input.pricing ?? (input.stay ? "indicative" : "none")) === "indicative";
+  if (input.pricing === "indicative" && input.stay === undefined) {
+    issue(["stay"], "pricing indicative needs a stay");
+  }
+  if (!indicative) {
+    const reason =
+      input.pricing === "none" ? 'pricing is "none"' : "there is no stay";
+    if (input.sort === "price_asc" || input.sort === "price_desc") {
       issue(
-        ["filters", "price", "maxPerRoomNight", "currency"],
-        `filters.price.maxPerRoomNight.currency is ${bound.currency}, but the search is in ${searchCurrency}${input.currency === undefined ? " (the default)" : ""}: send the price in ${searchCurrency}`,
+        ["sort"],
+        `${input.sort} needs indicative pricing, but ${reason}`,
       );
     }
-
-    const checkIn = input.stay?.checkIn;
-    if (checkIn !== undefined && isIsoDate(checkIn)) {
-      // The earliest calendar date on Earth is the date at UTC-12.
-      const earliest = new Date(now() - 12 * 3_600_000)
-        .toISOString()
-        .slice(0, 10);
-      if (checkIn < earliest) {
-        issue(["stay", "checkIn"], "stay.checkIn must not be in the past");
-      }
+    if (input.filters?.price !== undefined) {
+      issue(
+        ["filters", "price"],
+        `filters.price needs indicative pricing, but ${reason}`,
+      );
     }
-  });
-}
+  }
 
-/** `POST /v1/hotels/search` and the MCP `search_hotels` arguments. */
-export const searchHotelsInput = createSearchHotelsInput();
+  const bound = input.filters?.price?.maxPerRoomNight;
+  const searchCurrency = input.currency ?? "USD";
+  if (bound !== undefined && bound.currency !== searchCurrency) {
+    issue(
+      ["filters", "price", "maxPerRoomNight", "currency"],
+      `filters.price.maxPerRoomNight.currency is ${bound.currency}, but the search is in ${searchCurrency}${input.currency === undefined ? " (the default)" : ""}: send the price in ${searchCurrency}`,
+    );
+  }
+});
 
 export type SearchHotelsInput = z.input<typeof searchHotelsInput>;
 
@@ -448,7 +426,7 @@ export const hotelOffersInput = strictInput({
   limitPerHotel: wholeNumber("limitPerHotel", 1, LIMITS.offersPerHotelMax)
     .optional()
     .describe(
-      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Left out: ${LIMITS.offersPerHotelDefault} for each hotel that has offers while that is at most ${LIMITS.offersPerCallDefault} offers in all, otherwise ${LIMITS.offersPerCallDefault} split evenly among those hotels (5 hotels: ${offersPerHotel(undefined, 5)} each; ${LIMITS.offersHotels} hotels: ${offersPerHotel(undefined, LIMITS.offersHotels)} each). Given: that many for each hotel while that is at most ${LIMITS.offersPerCallMax} offers in all, otherwise ${LIMITS.offersPerCallMax} split evenly the same way. The answer says, for each hotel, how many more offers a call for that hotel alone would show.`,
+      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
     ),
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
@@ -469,25 +447,10 @@ export type HotelOffersInput = z.input<typeof hotelOffersInput>;
 // ---------------------------------------------------------------------------
 // Orders
 
-/** Free text that must not carry a payment card number: payment happens only
- *  on the payment page. `minDigits` is the shortest card looked for. */
-function cardFreeText(
-  name: string,
-  min: number,
-  max: number,
-  minDigits?: number,
-) {
-  // `abort`: a card in a name is reported as a card, not also as a name.
-  return text(name, min, max).refine(
-    (value) => !containsCardNumber(value, minDigits),
-    { error: CARD_NUMBER_MESSAGE, abort: true },
-  );
-}
-
 /** A guest's first or last name: Latin letters as on the passport, after the
  *  same normalizing the order applies. */
 function guestName(name: string) {
-  return cardFreeText(name, 1, LIMITS.guestName)
+  return text(name, 1, LIMITS.guestName)
     .refine((value) => normalizeGuestName(value) !== "", {
       error: `${name} must not be blank: list only the guests the user named, as they gave the names; one guest per room is enough`,
     })
@@ -513,9 +476,6 @@ const contactName = z
   // Empty is `min`'s to report; this is for a name with nothing to see.
   .refine((value) => value === "" || value.replace(/[\p{Cf}\s]/gu, "") !== "", {
     error: contactNameError,
-  })
-  .refine((value) => !containsCardNumber(value), {
-    error: CARD_NUMBER_MESSAGE,
   });
 
 const emailError = "email must be an email address";
@@ -554,7 +514,7 @@ export const createOrderInput = strictInput({
                     error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
                   })
                   .describe(
-                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
+                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
                   ),
               }),
               { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },
@@ -564,13 +524,9 @@ export const createOrderInput = strictInput({
               error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
             })
             .describe(
-              "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.",
+              "One entry per room of the offer, in order, not one per adult.",
             ),
-          specialRequests: cardFreeText(
-            "specialRequests",
-            0,
-            LIMITS.specialRequests,
-          )
+          specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
             .optional()
             .describe("Requests for the hotel, in English. Not guaranteed."),
         }).describe("What the hotel needs to know."),
@@ -591,13 +547,9 @@ export const createOrderInput = strictInput({
       .trim()
       .pipe(z.email({ error: emailError }))
       .describe("Contact email; the confirmation is sent here."),
-    // Only cards of 16+ digits: a phone number has at most 15 (E.164).
-    phone: cardFreeText(
-      "phone",
-      LIMITS.contactPhoneMin,
-      LIMITS.contactPhoneMax,
-      16,
-    ).describe("Contact phone number, with country code."),
+    phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax).describe(
+      "Contact phone number, with country code.",
+    ),
   }).describe("Who the hotel and the confirmation reach."),
 });
 
@@ -633,48 +585,28 @@ export const listOrdersInput = strictInput({
 
 export type ListOrdersInput = z.input<typeof listOrdersInput>;
 
-const cancelModeError =
-  "Send exactly one of close and maximumPenalty: close (true) closes an unpaid order; maximumPenalty cancels a paid one, with the penalty the user agreed to as a ceiling";
-
 /** `POST /v1/orders/{orderId}/cancel` and the MCP `cancel_order` arguments:
- *  the order and its mode, exactly one of `close` (an unpaid order) and
- *  `maximumPenalty` (a paid one, with the penalty the user agreed to as a
- *  ceiling). The server computes the refund; a higher penalty now answers
- *  `cancellation_changed`. */
+ *  the order, and the penalty the user agreed to as a ceiling. The server
+ *  computes the refund; a higher penalty now answers `cancellation_changed`.
+ *  An order not paid is cancelled the same way, its penalty 0: it is closed. */
 export const cancelOrderInput = strictInput({
   orderId: orderId.describe("The orderId of the order to cancel."),
-  close: z
-    .literal(true, {
-      error:
-        "close must be true to close an unpaid order; leave it out when cancelling a paid order with maximumPenalty",
-    })
-    .optional()
-    .describe(
-      "Send true to close an unpaid order: nothing is charged. Send exactly one of close and maximumPenalty.",
-    ),
-  maximumPenalty: echoedMoney("maximumPenalty")
-    .optional()
-    .describe(
-      "Send it to cancel a paid order: the penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty). Send exactly one of close and maximumPenalty.",
-    ),
-}).superRefine((input, ctx) => {
-  const both = input.close !== undefined && input.maximumPenalty !== undefined;
-  if (both || (input.close === undefined && input.maximumPenalty === undefined)) {
-    // Both: the second is the extra. Neither: the first is what is missing.
-    ctx.addIssue({
-      code: "custom",
-      path: [both ? "maximumPenalty" : "close"],
-      message: cancelModeError,
-    });
-  }
+  maximumPenalty: echoedMoney(
+    "maximumPenalty",
+    "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency",
+  ).describe(
+    "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
+  ),
 });
 
 export type CancelOrderInput = z.input<typeof cancelOrderInput>;
 
-const sharedPaymentTokenRe = /^spt_[A-Za-z0-9]{1,250}$/;
+/** The longest shared payment token taken. Its format is Stripe's, so it is
+ *  not pinned here: the service and Stripe judge the token. */
+const SHARED_PAYMENT_TOKEN_MAX = 255;
 
 const sharedPaymentTokenError =
-  "sharedPaymentToken must be a Stripe shared payment token: spt_ followed by letters and digits";
+  "sharedPaymentToken must be the shared payment token the user's agent got from Stripe";
 
 /** The ways an order is paid: the order's own link, or through `pay_order`
  *  a shared payment token, which the order offers as `payment.tokenRequest`. */
@@ -692,7 +624,8 @@ export const payOrderInput = strictInput({
   orderId: orderId.describe("The orderId of the order to pay."),
   sharedPaymentToken: z
     .string({ error: sharedPaymentTokenError })
-    .regex(sharedPaymentTokenRe, { error: sharedPaymentTokenError })
+    .min(1, { error: sharedPaymentTokenError })
+    .max(SHARED_PAYMENT_TOKEN_MAX, { error: sharedPaymentTokenError })
     .describe(
       "The shared payment token (spt_…) the user approved for this order, requested with the usage limits the order gives for a token (payment.tokenRequest.usageLimits).",
     ),
@@ -700,7 +633,7 @@ export const payOrderInput = strictInput({
   // total in another currency is not a field to correct: relabelled or
   // converted it would be a total the user never approved.
   total: requestMoney("total", ["USD"], PAY_OTHER_CURRENCY).describe(
-    "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total). In USD: a token pays a USD order only, and any other order is paid by its payment link.",
+    "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total).",
   ),
 });
 
@@ -722,8 +655,7 @@ const site = z
   .string({ error: siteError })
   .trim()
   .min(1, { error: siteError })
-  .max(SITE_MAX, { error: siteError })
-  .refine((value) => !containsCardNumber(value), { error: CARD_NUMBER_MESSAGE, abort: true });
+  .max(SITE_MAX, { error: siteError });
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -743,11 +675,11 @@ export const requestPriceMatchInput = strictInput({
   site: site.describe(
     `The other site's name as the user gave it, such as a booking site or the hotel's own website; 1 to ${SITE_MAX} characters.`,
   ),
-  link: cardFreeText("link", 1, LINK_MAX)
+  link: text("link", 1, LINK_MAX)
     .refine(isHttpsUrl, { error: linkError })
     .optional()
     .describe(
-      `The link to the page where the user saw the price: on that site, or on a comparison site that leads to it. Ask the user for it; the check starts from that page. An https URL of at most ${LINK_MAX} characters.`,
+      `The link to the page where the user saw the price: on that site, or on a comparison site that leads to it. Ask the user for it. An https URL of at most ${LINK_MAX} characters.`,
     ),
   seenTotal: statedMoney("seenTotal")
     .optional()
@@ -759,9 +691,9 @@ export const requestPriceMatchInput = strictInput({
 
 export type RequestPriceMatchInput = z.input<typeof requestPriceMatchInput>;
 
-/** `GET /v1/price-matches/{claimId}` and the MCP `get_price_match` arguments. */
+/** `GET /v1/price-matches/{priceMatchId}` and the MCP `get_price_match` arguments. */
 export const getPriceMatchInput = strictInput({
-  claimId: claimId.describe("The claimId the price-match request answered with."),
+  priceMatchId: priceMatchId.describe("The priceMatchId the price-match request answered with."),
 });
 
 export type GetPriceMatchInput = z.input<typeof getPriceMatchInput>;

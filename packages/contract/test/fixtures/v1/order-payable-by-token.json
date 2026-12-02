@@ -17,10 +17,7 @@
         "hotel": {
           "hotelId": "htl_BundRiverside0000000",
           "name": "The Bund Riverside Hotel",
-          "names": {
-            "en": "The Bund Riverside Hotel",
-            "zh": "外滩江畔酒店"
-          },
+          "localName": "外滩江畔酒店",
           "checkIn": "2026-11-14",
           "checkOut": "2026-11-16",
           "timeZone": "Asia/Shanghai",
@@ -82,8 +79,7 @@
                   "currency": "USD"
                 }
               }
-            ],
-            "timeZone": "Asia/Shanghai"
+            ]
           },
           "confirmation": {
             "mode": "instant",
@@ -105,8 +101,6 @@
       "status": "unpaid",
       "url": "https://fortrip.ai/pay/ord_BundTokenPay00000000?s=Lk9e5F6g7H8",
       "expiresAt": "2026-11-01T12:50:00Z",
-      "localCurrencyAtCheckout": true,
-      "localCharge": null,
       "tokenRequest": {
         "handler": {
           "id": "stripe_payments",
@@ -138,10 +132,15 @@
       }
     },
     "cancel": {
-      "action": "close",
       "blockedBy": null,
-      "penalty": null,
-      "refund": null
+      "penalty": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "refund": {
+        "amount": "0.00",
+        "currency": "USD"
+      }
     },
     "cancelled": null,
     "failure": null,

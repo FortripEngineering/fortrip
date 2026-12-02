@@ -1,8 +1,5 @@
 import type { ToolName } from "./tools.ts";
 
-/** The tools that are HTTP endpoints: every tool. */
-export type HttpToolName = ToolName;
-
 export interface HttpRoute {
   method: "GET" | "POST";
   /** An OpenAPI path template, e.g. `/v1/orders/{orderId}/pay`. */
@@ -26,12 +23,12 @@ const route = (
 });
 
 /** Where each tool's request goes. */
-export const HTTP_ROUTES: Record<HttpToolName, HttpRoute> = {
+export const HTTP_ROUTES: Record<ToolName, HttpRoute> = {
   search_hotels: route("POST", "/v1/hotels/search"),
   get_hotel: route("GET", "/v1/hotels/{hotelId}", ["include", "locale"]),
   get_hotel_offers: route("POST", "/v1/hotels/offers"),
   request_price_match: route("POST", "/v1/price-matches"),
-  get_price_match: route("GET", "/v1/price-matches/{claimId}"),
+  get_price_match: route("GET", "/v1/price-matches/{priceMatchId}"),
   create_order: route("POST", "/v1/orders"),
   get_order: route("GET", "/v1/orders/{orderId}", ["locale"]),
   list_orders: route("GET", "/v1/orders", ["cursor", "limit", "locale"]),

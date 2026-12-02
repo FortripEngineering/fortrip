@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { localTime } from "../conventions/time.ts";
 import { AMENITY_CODES } from "../vocabulary.ts";
-import { knownLocaleText, latLng, localizedText, names, photo } from "./common.ts";
+import { displayName, knownLocaleText, latLng, localizedText, localName, photo } from "./common.ts";
 import { hotelSummary } from "./search.ts";
 
 /* `GET /v1/hotels/{hotelId}` (spec §8). */
@@ -52,8 +52,8 @@ const timeRange = openObject({
 
 export const hotel = openObject({
   hotelId,
-  name: z.string(),
-  names,
+  name: displayName,
+  localName,
   bookable: z.boolean(),
   stars: z.number().nullable(),
   address: hotelSummary.shape.address,
@@ -68,22 +68,22 @@ export const hotel = openObject({
     .describe("Up to 8 hotel photos, the cover first; null when the catalogue lists none."),
   checkInTimes: timeRange,
   checkOutTimes: timeRange,
-  policies: openObject({
-    listed: z.boolean(),
-    items: z.array(
+  policies: z
+    .array(
       openObject({
         topic: openEnum(POLICY_TOPICS),
         text: z.string(),
         locale: openEnum(["en", "zh"]).nullable(),
       }),
+    )
+    .nullable()
+    .describe("The hotel's policies, each under its topic; null when the catalogue lists none."),
+  amenities: z
+    .array(openObject({ code: openEnum(AMENITY_CODES), name: knownLocaleText }))
+    .nullable()
+    .describe(
+      "The amenities the catalogue lists for the hotel; null when it lists none, which does not say the hotel has none.",
     ),
-  }),
-  amenities: openObject({
-    listed: z.boolean(),
-    items: z.array(
-      openObject({ code: openEnum(AMENITY_CODES), name: knownLocaleText }),
-    ),
-  }),
   breakfastServed: z.boolean().nullable(),
   deposit: openObject({
     required: z.boolean().nullable(),

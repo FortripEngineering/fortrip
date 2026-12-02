@@ -27,7 +27,7 @@ export const EXAMPLE_IDS = {
   hotelId: search.data[0]!.hotelId,
   offerId: offers.hotels[0]!.offers[0]!.offerId,
   orderId: order.orderId,
-  claimId: priceMatchChecking.claimId,
+  priceMatchId: priceMatchChecking.priceMatchId,
 } as const;
 
 /** The answer of each operation (by its OpenAPI id) to its example request. */
@@ -51,8 +51,8 @@ export type OperationId = keyof typeof RESPONSES;
 /** `pay_order`'s answer to each pay example: a token pays the order. */
 export const PAY_RESPONSES = { "pay-token": paidByToken } as const;
 
-/** The price match answers by state, as both of its operations give them: the
- *  first is what a request answers, and each of the rest is a state a read
+/** The price match answers by status, as both of its operations give them: the
+ *  first is what a request answers, and each of the rest is a status a read
  *  answers once the check is over. */
 export const PRICE_MATCH_RESPONSES = {
   checking: priceMatchChecking,
@@ -150,7 +150,6 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
     paths: [
       "hotels[0].hotelId",
       "hotels[0].offers[0].offerId",
-      "hotels[0].offers[0].expiresAt",
       "hotels[0].offers[0].total",
       "hotels[0].offers[0].cancellation.status",
       "hotels[0].offers[0].cancellation.freeCancellationEndsAt",
@@ -159,8 +158,8 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   },
   order: { answer: order, paths: ["orderId", "reference", "status", "total", "payment.url", "payment.expiresAt"] },
   "get-order": { answer: order, paths: ["orderId", "status", "payment.status", "payment.url"] },
-  "price-match": { answer: priceMatchChecking, paths: ["state", "claimId", "progressUrl", "checkAgainAfterSeconds"] },
-  "get-price-match": { answer: priceMatchMatched, paths: ["state", "claimId", "matchedOffer", "seen[].total"] },
+  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds"] },
+  "get-price-match": { answer: priceMatchMatched, paths: ["status", "priceMatchId", "matchedOffer", "seen[].total"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },

@@ -17,10 +17,7 @@
         "hotel": {
           "hotelId": "htl_LakesideGarden000000",
           "name": "Lakeside Garden Resort",
-          "names": {
-            "en": "Lakeside Garden Resort",
-            "zh": "湖畔花园度假酒店"
-          },
+          "localName": "湖畔花园度假酒店",
           "checkIn": "2026-11-20",
           "checkOut": "2026-11-23",
           "timeZone": "Asia/Shanghai",
@@ -81,8 +78,7 @@
                   "currency": "USD"
                 }
               }
-            ],
-            "timeZone": "Asia/Shanghai"
+            ]
           },
           "confirmation": {
             "mode": "on_request",
@@ -97,8 +93,7 @@
                   "amount": "80.00",
                   "currency": "CNY"
                 },
-                "mandatory": true,
-                "basis": "per_night"
+                "mandatory": true
               }
             ]
           },
@@ -114,15 +109,9 @@
       "status": "paid",
       "url": null,
       "expiresAt": null,
-      "localCurrencyAtCheckout": true,
-      "localCharge": {
-        "amount": "339.80",
-        "currency": "EUR"
-      },
       "tokenRequest": null
     },
     "cancel": {
-      "action": "cancel",
       "blockedBy": null,
       "penalty": {
         "amount": "120.00",

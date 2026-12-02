@@ -370,7 +370,7 @@ function flatShape(schema: JsonSchema): string | null {
   return fields.length > 0 ? `{ ${fields.join("; ")} }` : null;
 }
 
-/** An object's field names only: `{ placeId; name; names }`. */
+/** An object's field names only: `{ location; place; basis }`. */
 function fieldNames(schema: JsonSchema): string {
   const names = Object.keys(schema.properties ?? {});
   return names.length > 0 ? `{ ${names.join("; ")} }` : "object";

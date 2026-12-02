@@ -1,6 +1,6 @@
 /*
  * Spec §6, "Unknown is not no": every array or boolean in a response is
- * nullable or has a sibling flag (`known`, `listed`, `disclosure`, `status`)
+ * nullable or has a sibling flag (`known`, `disclosure`, `status`)
  * saying whether the source stated it. These fields are exempt because they
  * are always fully known. A key names a field by its property path, matched
  * whole or as a dotted suffix (`localities.items` covers
@@ -17,7 +17,7 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   notes: `${RESULT_LIST} (the notes the search added).`,
   "notes.details.places": `${RESULT_LIST} (the same-name places an area holds; a note without them has no details).`,
   offers: `${RESULT_LIST} (the offers left after selection).`,
-  items: `${RESULT_LIST} (an order's items, a listed set's entries).`,
+  items: `${RESULT_LIST} (an order's items).`,
   issues: `${RESULT_LIST} (what was wrong with the request).`,
   changes: `${RESULT_LIST} (every change between the offer and the verify).`,
   hotels: `${RESULT_LIST} (the hotels that have offers).`,
@@ -30,10 +30,8 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   retryable: `${API_DECIDES} (whether retrying can help).`,
   mandatory: `${API_DECIDES} (whether a fee is charged whatever the guest chooses).`,
   worse: `${API_DECIDES} (whether a change is worse for the guest).`,
-  localCurrencyAtCheckout: `${API_DECIDES} (whether checkout may charge in the card's currency).`,
   available_instruments: `${RESULT_LIST} (the instruments a payment handler takes).`,
   bookable: `${API_DECIDES} (whether the hotel is still in the index).`,
   cityLike: `${API_DECIDES} (frozen per gazetteer release; null where not computed).`,
   known: `${THE_FLAG} (meals).`,
-  listed: `${THE_FLAG} (policies, amenities).`,
 };

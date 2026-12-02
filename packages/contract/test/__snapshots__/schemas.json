@@ -199,40 +199,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "forbidden"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "not_found"
               },
               "message": {
@@ -258,59 +224,6 @@
               "code",
               "message",
               "retryable",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "offer_expired"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "offerId": {
-                    "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
-                  },
-                  "expiredAt": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                  }
-                },
-                "required": [
-                  "offerId",
-                  "expiredAt"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
               "requestId"
             ],
             "additionalProperties": {}
@@ -683,7 +596,8 @@
                                     {
                                       "type": "string"
                                     }
-                                  ]
+                                  ],
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -699,7 +613,8 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                                 },
                                 "penalties": {
                                   "type": "array",
@@ -741,25 +656,15 @@
                                       "amount"
                                     ],
                                     "additionalProperties": {}
-                                  }
-                                },
-                                "timeZone": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  },
+                                  "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                                 }
                               },
                               "required": [
                                 "status",
                                 "readAt",
                                 "freeCancellationEndsAt",
-                                "penalties",
-                                "timeZone"
+                                "penalties"
                               ],
                               "additionalProperties": {},
                               "description": "The cancellation terms, read at readAt."
@@ -781,7 +686,8 @@
                                     {
                                       "type": "string"
                                     }
-                                  ]
+                                  ],
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -797,7 +703,8 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                                 },
                                 "penalties": {
                                   "type": "array",
@@ -839,25 +746,15 @@
                                       "amount"
                                     ],
                                     "additionalProperties": {}
-                                  }
-                                },
-                                "timeZone": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  },
+                                  "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                                 }
                               },
                               "required": [
                                 "status",
                                 "readAt",
                                 "freeCancellationEndsAt",
-                                "penalties",
-                                "timeZone"
+                                "penalties"
                               ],
                               "additionalProperties": {},
                               "description": "The cancellation terms, read at readAt."
@@ -1046,30 +943,12 @@
                                       },
                                       "mandatory": {
                                         "type": "boolean"
-                                      },
-                                      "basis": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "enum": [
-                                              "per_stay",
-                                              "per_night",
-                                              "per_person",
-                                              "per_person_per_night",
-                                              "unknown"
-                                            ]
-                                          },
-                                          {
-                                            "type": "string"
-                                          }
-                                        ]
                                       }
                                     },
                                     "required": [
                                       "kind",
                                       "amount",
-                                      "mandatory",
-                                      "basis"
+                                      "mandatory"
                                     ],
                                     "additionalProperties": {}
                                   }
@@ -1148,30 +1027,12 @@
                                       },
                                       "mandatory": {
                                         "type": "boolean"
-                                      },
-                                      "basis": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "enum": [
-                                              "per_stay",
-                                              "per_night",
-                                              "per_person",
-                                              "per_person_per_night",
-                                              "unknown"
-                                            ]
-                                          },
-                                          {
-                                            "type": "string"
-                                          }
-                                        ]
                                       }
                                     },
                                     "required": [
                                       "kind",
                                       "amount",
-                                      "mandatory",
-                                      "basis"
+                                      "mandatory"
                                     ],
                                     "additionalProperties": {}
                                   }
@@ -1216,19 +1077,15 @@
                     "properties": {
                       "offerId": {
                         "type": "string",
-                        "pattern": "^off_[0-9A-Za-z]{20}$"
+                        "pattern": "^off_[0-9A-Za-z]+$"
                       },
                       "hotelId": {
                         "type": "string",
-                        "pattern": "^htl_[0-9A-Za-z]{20}$"
+                        "pattern": "^htl_[0-9A-Za-z]+$"
                       },
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
-                      },
-                      "expiresAt": {
-                        "type": "string",
-                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -1525,7 +1382,8 @@
                               {
                                 "type": "string"
                               }
-                            ]
+                            ],
+                            "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                           },
                           "readAt": {
                             "type": "string",
@@ -1541,7 +1399,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                           },
                           "penalties": {
                             "type": "array",
@@ -1583,25 +1442,15 @@
                                 "amount"
                               ],
                               "additionalProperties": {}
-                            }
-                          },
-                          "timeZone": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            },
+                            "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                           }
                         },
                         "required": [
                           "status",
                           "readAt",
                           "freeCancellationEndsAt",
-                          "penalties",
-                          "timeZone"
+                          "penalties"
                         ],
                         "additionalProperties": {},
                         "description": "The cancellation terms, read at readAt."
@@ -1712,30 +1561,12 @@
                                 },
                                 "mandatory": {
                                   "type": "boolean"
-                                },
-                                "basis": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string",
-                                      "enum": [
-                                        "per_stay",
-                                        "per_night",
-                                        "per_person",
-                                        "per_person_per_night",
-                                        "unknown"
-                                      ]
-                                    },
-                                    {
-                                      "type": "string"
-                                    }
-                                  ]
                                 }
                               },
                               "required": [
                                 "kind",
                                 "amount",
-                                "mandatory",
-                                "basis"
+                                "mandatory"
                               ],
                               "additionalProperties": {}
                             }
@@ -1791,7 +1622,6 @@
                       "offerId",
                       "hotelId",
                       "roomTypeId",
-                      "expiresAt",
                       "roomType",
                       "roomCount",
                       "meals",
@@ -1850,55 +1680,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
-                  }
-                },
-                "required": [
-                  "orderId"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "order_in_progress"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "orderId": {
-                    "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   }
                 },
                 "required": [
@@ -1941,6 +1723,111 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
+                  "cancel": {
+                    "type": "object",
+                    "properties": {
+                      "blockedBy": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "payment_in_progress",
+                                  "order_status",
+                                  "stay_over",
+                                  "cancellation_not_allowed",
+                                  "cancellation_refused",
+                                  "terms_unknown",
+                                  "support_only"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                      },
+                      "penalty": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                      },
+                      "refund": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                      }
+                    },
+                    "required": [
+                      "blockedBy",
+                      "penalty",
+                      "refund"
+                    ],
+                    "additionalProperties": {},
+                    "description": "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns."
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "cancel"
+                ],
+                "additionalProperties": {}
+              },
               "requestId": {
                 "type": "string"
               }
@@ -1949,6 +1836,7 @@
               "code",
               "message",
               "retryable",
+              "details",
               "requestId"
             ],
             "additionalProperties": {}
@@ -1980,34 +1868,32 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$",
-                    "description": "The order the call was for."
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "awaiting_payment",
+                          "expired",
+                          "closed",
+                          "confirming",
+                          "confirmed",
+                          "failed",
+                          "cancelling",
+                          "cancelled",
+                          "needs_attention"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "cancel": {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "anyOf": [
-                          {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "cancel",
-                                  "close"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-                      },
                       "blockedBy": {
                         "anyOf": [
                           {
@@ -2016,18 +1902,12 @@
                                 "type": "string",
                                 "enum": [
                                   "payment_in_progress",
-                                  "expired",
-                                  "closed",
-                                  "failed",
-                                  "confirming",
-                                  "cancelling",
-                                  "already_cancelled",
-                                  "stay_started",
+                                  "order_status",
+                                  "stay_over",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
                                   "terms_unknown",
-                                  "support_only",
-                                  "needs_attention"
+                                  "support_only"
                                 ]
                               },
                               {
@@ -2039,7 +1919,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_started. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate, which only keeps the whole total, has action cancel instead. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -2065,7 +1945,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
                       },
                       "refund": {
                         "anyOf": [
@@ -2091,21 +1971,21 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
                       }
                     },
                     "required": [
-                      "action",
                       "blockedBy",
                       "penalty",
                       "refund"
                     ],
                     "additionalProperties": {},
-                    "description": "The order's cancel as it is now: the action that applies instead of the one asked for, or what blocks both."
+                    "description": "The order's cancel as it is now: blockedBy says what blocks a cancellation."
                   }
                 },
                 "required": [
                   "orderId",
+                  "status",
                   "cancel"
                 ],
                 "additionalProperties": {}
@@ -2150,7 +2030,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "status": {
                     "anyOf": [
@@ -2220,7 +2100,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   }
                 },
                 "required": [
@@ -2268,7 +2148,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]{20}$"
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "total": {
                     "type": "object",
@@ -2334,6 +2214,10 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "reason": {
                     "anyOf": [
                       {
@@ -2355,6 +2239,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "reason"
                 ],
                 "additionalProperties": {}
@@ -2397,6 +2282,10 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "declineCode": {
                     "anyOf": [
                       {
@@ -2409,6 +2298,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "declineCode"
                 ],
                 "additionalProperties": {}
@@ -2448,6 +2338,19 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  }
+                },
+                "required": [
+                  "orderId"
+                ],
+                "additionalProperties": {}
+              },
               "requestId": {
                 "type": "string"
               }
@@ -2456,6 +2359,7 @@
               "code",
               "message",
               "retryable",
+              "details",
               "requestId"
             ],
             "additionalProperties": {}
@@ -2485,12 +2389,15 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "reason": {
                     "anyOf": [
                       {
                         "type": "string",
                         "enum": [
-                          "payment_open_on_page",
                           "token_not_offered",
                           "charge_refused"
                         ]
@@ -2502,6 +2409,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "reason"
                 ],
                 "additionalProperties": {}
@@ -2557,40 +2465,22 @@
                       "properties": {
                         "placeId": {
                           "type": "string",
-                          "pattern": "^plc_\\d{1,12}$"
+                          "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                         },
-                        "names": {
-                          "type": "object",
-                          "properties": {
-                            "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                        "localName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
                             },
-                            "zh": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "en",
-                            "zh"
                           ],
-                          "additionalProperties": {}
+                          "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                         },
                         "kind": {
                           "anyOf": [
@@ -2639,46 +2529,28 @@
                               "properties": {
                                 "placeId": {
                                   "type": "string",
-                                  "pattern": "^plc_\\d{1,12}$"
+                                  "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                 },
-                                "names": {
-                                  "type": "object",
-                                  "properties": {
-                                    "en": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                "localName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
                                     },
-                                    "zh": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                    {
+                                      "type": "null"
                                     }
-                                  },
-                                  "required": [
-                                    "en",
-                                    "zh"
                                   ],
-                                  "additionalProperties": {}
+                                  "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                 }
                               },
                               "required": [
                                 "placeId",
                                 "name",
-                                "names"
+                                "localName"
                               ],
                               "additionalProperties": {}
                             },
@@ -2736,7 +2608,7 @@
                       "required": [
                         "placeId",
                         "name",
-                        "names",
+                        "localName",
                         "kind",
                         "cityLike",
                         "population",
@@ -2855,7 +2727,7 @@
                       },
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       }
                     },
                     "required": [
@@ -2873,7 +2745,7 @@
                       },
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       },
                       "locality": {
                         "anyOf": [
@@ -2882,46 +2754,28 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -3026,46 +2880,28 @@
                               "properties": {
                                 "placeId": {
                                   "type": "string",
-                                  "pattern": "^plc_\\d{1,12}$"
+                                  "pattern": "^plc_[0-9A-Za-z]+$"
                                 },
                                 "name": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                 },
-                                "names": {
-                                  "type": "object",
-                                  "properties": {
-                                    "en": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                "localName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
                                     },
-                                    "zh": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
+                                    {
+                                      "type": "null"
                                     }
-                                  },
-                                  "required": [
-                                    "en",
-                                    "zh"
                                   ],
-                                  "additionalProperties": {}
+                                  "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                 }
                               },
                               "required": [
                                 "placeId",
                                 "name",
-                                "names"
+                                "localName"
                               ],
                               "additionalProperties": {}
                             },
@@ -3091,46 +2927,28 @@
                                     "properties": {
                                       "placeId": {
                                         "type": "string",
-                                        "pattern": "^plc_\\d{1,12}$"
+                                        "pattern": "^plc_[0-9A-Za-z]+$"
                                       },
                                       "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                       },
-                                      "names": {
-                                        "type": "object",
-                                        "properties": {
-                                          "en": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
+                                      "localName": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
                                           },
-                                          "zh": {
-                                            "anyOf": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
+                                          {
+                                            "type": "null"
                                           }
-                                        },
-                                        "required": [
-                                          "en",
-                                          "zh"
                                         ],
-                                        "additionalProperties": {}
+                                        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                       }
                                     },
                                     "required": [
                                       "placeId",
                                       "name",
-                                      "names"
+                                      "localName"
                                     ],
                                     "additionalProperties": {}
                                   },
@@ -3203,46 +3021,28 @@
                                 "properties": {
                                   "placeId": {
                                     "type": "string",
-                                    "pattern": "^plc_\\d{1,12}$"
+                                    "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                   },
-                                  "names": {
-                                    "type": "object",
-                                    "properties": {
-                                      "en": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                  "localName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
                                       },
-                                      "zh": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                      {
+                                        "type": "null"
                                       }
-                                    },
-                                    "required": [
-                                      "en",
-                                      "zh"
                                     ],
-                                    "additionalProperties": {}
+                                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                   }
                                 },
                                 "required": [
                                   "placeId",
                                   "name",
-                                  "names"
+                                  "localName"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -3471,7 +3271,7 @@
                 "properties": {
                   "offerId": {
                     "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
+                    "pattern": "^off_[0-9A-Za-z]+$"
                   },
                   "reason": {
                     "anyOf": [
@@ -3584,9 +3384,9 @@
                       {
                         "type": "string",
                         "enum": [
-                          "search",
-                          "offers",
-                          "hotel",
+                          "hotels_search",
+                          "hotels_offers",
+                          "hotels_read",
                           "orders_read",
                           "orders_create",
                           "orders_cancel",
@@ -3692,64 +3492,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "supplier_unavailable"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "outcome": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "not_started",
-                          "unknown"
-                        ]
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "outcome"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "client_outdated"
               },
               "message": {
@@ -3839,40 +3581,22 @@
     "properties": {
       "hotelId": {
         "type": "string",
-        "pattern": "^htl_[0-9A-Za-z]{20}$"
+        "pattern": "^htl_[0-9A-Za-z]+$"
       },
       "name": {
-        "type": "string"
+        "type": "string",
+        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
       },
-      "names": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+      "localName": {
+        "anyOf": [
+          {
+            "type": "string"
           },
-          "zh": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "en",
-          "zh"
         ],
-        "additionalProperties": {}
+        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
       },
       "bookable": {
         "type": "boolean"
@@ -3941,46 +3665,28 @@
                 "properties": {
                   "placeId": {
                     "type": "string",
-                    "pattern": "^plc_\\d{1,12}$"
+                    "pattern": "^plc_[0-9A-Za-z]+$"
                   },
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                   },
-                  "names": {
-                    "type": "object",
-                    "properties": {
-                      "en": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                  "localName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
                       },
-                      "zh": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                      {
+                        "type": "null"
                       }
-                    },
-                    "required": [
-                      "en",
-                      "zh"
                     ],
-                    "additionalProperties": {}
+                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                   }
                 },
                 "required": [
                   "placeId",
                   "name",
-                  "names"
+                  "localName"
                 ],
                 "additionalProperties": {}
               },
@@ -4187,12 +3893,8 @@
         "additionalProperties": {}
       },
       "policies": {
-        "type": "object",
-        "properties": {
-          "listed": {
-            "type": "boolean"
-          },
-          "items": {
+        "anyOf": [
+          {
             "type": "array",
             "items": {
               "type": "object",
@@ -4256,21 +3958,16 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "listed",
-          "items"
         ],
-        "additionalProperties": {}
+        "description": "The hotel's policies, each under its topic; null when the catalogue lists none."
       },
       "amenities": {
-        "type": "object",
-        "properties": {
-          "listed": {
-            "type": "boolean"
-          },
-          "items": {
+        "anyOf": [
+          {
             "type": "array",
             "items": {
               "type": "object",
@@ -4339,13 +4036,12 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
           }
-        },
-        "required": [
-          "listed",
-          "items"
         ],
-        "additionalProperties": {}
+        "description": "The amenities the catalogue lists for the hotel; null when it lists none, which does not say the hotel has none."
       },
       "breakfastServed": {
         "anyOf": [
@@ -4600,7 +4296,7 @@
     "required": [
       "hotelId",
       "name",
-      "names",
+      "localName",
       "bookable",
       "stars",
       "address",
@@ -4686,40 +4382,22 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
-              "type": "string"
+              "type": "string",
+              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
             },
-            "names": {
-              "type": "object",
-              "properties": {
-                "en": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+            "localName": {
+              "anyOf": [
+                {
+                  "type": "string"
                 },
-                "zh": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "en",
-                "zh"
               ],
-              "additionalProperties": {}
+              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
             },
             "offers": {
               "type": "array",
@@ -4728,19 +4406,15 @@
                 "properties": {
                   "offerId": {
                     "type": "string",
-                    "pattern": "^off_[0-9A-Za-z]{20}$"
+                    "pattern": "^off_[0-9A-Za-z]+$"
                   },
                   "hotelId": {
                     "type": "string",
-                    "pattern": "^htl_[0-9A-Za-z]{20}$"
+                    "pattern": "^htl_[0-9A-Za-z]+$"
                   },
                   "roomTypeId": {
                     "type": "string",
-                    "pattern": "^rmt_[0-9A-Za-z]{20}$"
-                  },
-                  "expiresAt": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    "pattern": "^rmt_[0-9A-Za-z]+$"
                   },
                   "roomType": {
                     "type": "object",
@@ -5037,7 +4711,8 @@
                           {
                             "type": "string"
                           }
-                        ]
+                        ],
+                        "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                       },
                       "readAt": {
                         "type": "string",
@@ -5053,7 +4728,8 @@
                           {
                             "type": "null"
                           }
-                        ]
+                        ],
+                        "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                       },
                       "penalties": {
                         "type": "array",
@@ -5095,25 +4771,15 @@
                             "amount"
                           ],
                           "additionalProperties": {}
-                        }
-                      },
-                      "timeZone": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        },
+                        "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                       }
                     },
                     "required": [
                       "status",
                       "readAt",
                       "freeCancellationEndsAt",
-                      "penalties",
-                      "timeZone"
+                      "penalties"
                     ],
                     "additionalProperties": {},
                     "description": "The cancellation terms, read at readAt."
@@ -5224,30 +4890,12 @@
                             },
                             "mandatory": {
                               "type": "boolean"
-                            },
-                            "basis": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "per_stay",
-                                    "per_night",
-                                    "per_person",
-                                    "per_person_per_night",
-                                    "unknown"
-                                  ]
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
                             }
                           },
                           "required": [
                             "kind",
                             "amount",
-                            "mandatory",
-                            "basis"
+                            "mandatory"
                           ],
                           "additionalProperties": {}
                         }
@@ -5303,7 +4951,6 @@
                   "offerId",
                   "hotelId",
                   "roomTypeId",
-                  "expiresAt",
                   "roomType",
                   "roomCount",
                   "meals",
@@ -5325,7 +4972,7 @@
                     "properties": {
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -5502,8 +5149,7 @@
                       "offerCount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
-                        "maximum": 9007199254740991,
-                        "description": "How many offers this room type has."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -5583,7 +5229,7 @@
           "required": [
             "hotelId",
             "name",
-            "names",
+            "localName",
             "offers",
             "roomTypes",
             "omitted"
@@ -5598,7 +5244,7 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "reason": {
               "anyOf": [
@@ -5610,7 +5256,7 @@
                     "nationality_restricted",
                     "offers_unreadable",
                     "not_found",
-                    "supplier_unavailable",
+                    "temporarily_unavailable",
                     "stay_in_past"
                   ]
                 },
@@ -5618,7 +5264,7 @@
                   "type": "string"
                 }
               ],
-              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
+              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
             },
             "omitted": {
               "anyOf": [
@@ -5694,7 +5340,7 @@
                     "properties": {
                       "roomTypeId": {
                         "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]{20}$"
+                        "pattern": "^rmt_[0-9A-Za-z]+$"
                       },
                       "roomType": {
                         "type": "object",
@@ -5871,8 +5517,7 @@
                       "offerCount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
-                        "maximum": 9007199254740991,
-                        "description": "How many offers this room type has."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -5950,11 +5595,11 @@
     "properties": {
       "orderId": {
         "type": "string",
-        "pattern": "^ord_[0-9A-Za-z]{20}$"
+        "pattern": "^ord_[0-9A-Za-z]+$"
       },
       "reference": {
         "type": "string",
-        "pattern": "^FT-[2-9A-HJ-NP-Z]{6}$"
+        "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
       },
       "status": {
         "anyOf": [
@@ -5976,7 +5621,7 @@
             "type": "string"
           }
         ],
-        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed at the caller's request. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
       },
       "createdAt": {
         "type": "string",
@@ -5987,49 +5632,42 @@
         "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
       },
       "contact": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "description": "The contact's full name, as given when ordering."
-              },
-              "email": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Where the confirmation is sent; null when none is on record."
-              },
-              "phone": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The contact's phone number; null when none is on record."
-              }
-            },
-            "required": [
-              "name",
-              "email",
-              "phone"
-            ],
-            "additionalProperties": {}
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The contact's full name, as given when ordering."
           },
-          {
-            "type": "null"
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the confirmation is sent; null when none is on record."
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when none is on record."
           }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
         ],
-        "description": "Who the hotel and the confirmation reach, as given when ordering. null when none is on record yet: an order started on the Fortrip website gives it at checkout."
+        "additionalProperties": {},
+        "description": "Who the hotel and the confirmation reach, as given when ordering."
       },
       "items": {
         "minItems": 1,
@@ -6050,7 +5688,7 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "pattern": "^htl_[0-9A-Za-z]{20}$"
+                          "pattern": "^htl_[0-9A-Za-z]+$"
                         },
                         {
                           "type": "null"
@@ -6058,37 +5696,19 @@
                       ]
                     },
                     "name": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                     },
-                    "names": {
-                      "type": "object",
-                      "properties": {
-                        "en": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                    "localName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
                         },
-                        "zh": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "en",
-                        "zh"
                       ],
-                      "additionalProperties": {}
+                      "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                     },
                     "checkIn": {
                       "type": "string"
@@ -6150,7 +5770,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The guests the order names for this room, as given when ordering. null when none are on record yet: an order started on the Fortrip website names them at checkout."
+                            "description": "The guests the order names for this room, as given when ordering; null when none are on record."
                           },
                           "roomType": {
                             "type": "object",
@@ -6464,7 +6084,8 @@
                             {
                               "type": "string"
                             }
-                          ]
+                          ],
+                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                         },
                         "readAt": {
                           "type": "string",
@@ -6480,7 +6101,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                         },
                         "penalties": {
                           "type": "array",
@@ -6522,76 +6144,58 @@
                               "amount"
                             ],
                             "additionalProperties": {}
-                          }
-                        },
-                        "timeZone": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                          },
+                          "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                         }
                       },
                       "required": [
                         "status",
                         "readAt",
                         "freeCancellationEndsAt",
-                        "penalties",
-                        "timeZone"
+                        "penalties"
                       ],
                       "additionalProperties": {},
                       "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
                     },
                     "confirmation": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "mode": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant",
-                                    "on_request",
-                                    "unknown"
-                                  ]
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ],
-                              "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "instant",
+                                "on_request",
+                                "unknown"
+                              ]
                             },
-                            "withinMinutes": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                            {
+                              "type": "string"
                             }
-                          },
-                          "required": [
-                            "mode",
-                            "withinMinutes"
                           ],
-                          "additionalProperties": {},
-                          "description": "How the hotel confirms a booking of this offer."
+                          "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
                         },
-                        {
-                          "type": "null"
+                        "withinMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
                         }
+                      },
+                      "required": [
+                        "mode",
+                        "withinMinutes"
                       ],
-                      "description": "How the hotel confirms the booking, as the order's offer gave it; null when not on record."
+                      "additionalProperties": {},
+                      "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
                     },
                     "payAtProperty": {
                       "type": "object",
@@ -6659,30 +6263,12 @@
                               },
                               "mandatory": {
                                 "type": "boolean"
-                              },
-                              "basis": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "per_stay",
-                                      "per_night",
-                                      "per_person",
-                                      "per_person_per_night",
-                                      "unknown"
-                                    ]
-                                  },
-                                  {
-                                    "type": "string"
-                                  }
-                                ]
                               }
                             },
                             "required": [
                               "kind",
                               "amount",
-                              "mandatory",
-                              "basis"
+                              "mandatory"
                             ],
                             "additionalProperties": {}
                           }
@@ -6709,7 +6295,7 @@
                   "required": [
                     "hotelId",
                     "name",
-                    "names",
+                    "localName",
                     "checkIn",
                     "checkOut",
                     "timeZone",
@@ -6761,7 +6347,7 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "payment": {
         "type": "object",
@@ -6782,7 +6368,8 @@
               {
                 "type": "string"
               }
-            ]
+            ],
+            "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
           },
           "url": {
             "anyOf": [
@@ -6793,7 +6380,7 @@
                 "type": "null"
               }
             ],
-            "description": "The payment page, on fortrip.ai; it continues to the payment provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+            "description": "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
           },
           "expiresAt": {
             "anyOf": [
@@ -6806,36 +6393,6 @@
               }
             ],
             "description": "When the time to pay ends: an order unpaid by then expires, with nothing charged. null unless status is awaiting_payment."
-          },
-          "localCurrencyAtCheckout": {
-            "type": "boolean",
-            "description": "Whether paying by url may charge the card in its own currency, converted by Stripe; false once paid by token, or by Alipay or WeChat Pay on the payment page; always false on a CNY order."
-          },
-          "localCharge": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d+)?$"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ],
-                "additionalProperties": {}
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the card was charged in its own currency, when Stripe converted the total; otherwise null. Always null on a CNY order."
           },
           "tokenRequest": {
             "anyOf": [
@@ -6961,15 +6518,13 @@
                 "type": "null"
               }
             ],
-            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, the order's limit of tokens reached, or a payment open on its payment page); then the user pays by url."
+            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
           }
         },
         "required": [
           "status",
           "url",
           "expiresAt",
-          "localCurrencyAtCheckout",
-          "localCharge",
           "tokenRequest"
         ],
         "additionalProperties": {}
@@ -6977,28 +6532,6 @@
       "cancel": {
         "type": "object",
         "properties": {
-          "action": {
-            "anyOf": [
-              {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "cancel",
-                      "close"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-          },
           "blockedBy": {
             "anyOf": [
               {
@@ -7007,18 +6540,12 @@
                     "type": "string",
                     "enum": [
                       "payment_in_progress",
-                      "expired",
-                      "closed",
-                      "failed",
-                      "confirming",
-                      "cancelling",
-                      "already_cancelled",
-                      "stay_started",
+                      "order_status",
+                      "stay_over",
                       "cancellation_not_allowed",
                       "cancellation_refused",
                       "terms_unknown",
-                      "support_only",
-                      "needs_attention"
+                      "support_only"
                     ]
                   },
                   {
@@ -7030,7 +6557,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_started. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate, which only keeps the whole total, has action cancel instead. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+            "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -7056,7 +6583,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
           },
           "refund": {
             "anyOf": [
@@ -7082,17 +6609,16 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
           }
         },
         "required": [
-          "action",
           "blockedBy",
           "penalty",
           "refund"
         ],
         "additionalProperties": {},
-        "description": "What cancel_order can do to the order now: cancel it for a penalty and a refund, close it, or neither."
+        "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
       },
       "cancelled": {
         "anyOf": [
@@ -7101,8 +6627,7 @@
             "properties": {
               "at": {
                 "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                "description": "When the order was cancelled."
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
               },
               "penalty": {
                 "type": "object",
@@ -7154,7 +6679,7 @@
             "type": "null"
           }
         ],
-        "description": "What a cancellation kept and returned. null unless status is cancelled, and on a cancelled order whose figures are not on record."
+        "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
       },
       "failure": {
         "anyOf": [
@@ -7175,7 +6700,7 @@
                     "type": "string"
                   }
                 ],
-                "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: not on record."
+                "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
               }
             },
             "required": [
@@ -7187,7 +6712,7 @@
             "type": "null"
           }
         ],
-        "description": "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed."
+        "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
       },
       "manageUrl": {
         "anyOf": [
@@ -7229,11 +6754,11 @@
           "properties": {
             "orderId": {
               "type": "string",
-              "pattern": "^ord_[0-9A-Za-z]{20}$"
+              "pattern": "^ord_[0-9A-Za-z]+$"
             },
             "reference": {
               "type": "string",
-              "pattern": "^FT-[2-9A-HJ-NP-Z]{6}$"
+              "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
             },
             "status": {
               "anyOf": [
@@ -7255,7 +6780,7 @@
                   "type": "string"
                 }
               ],
-              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed at the caller's request. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
             },
             "createdAt": {
               "type": "string",
@@ -7266,49 +6791,42 @@
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
             },
             "contact": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string",
-                      "description": "The contact's full name, as given when ordering."
-                    },
-                    "email": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Where the confirmation is sent; null when none is on record."
-                    },
-                    "phone": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The contact's phone number; null when none is on record."
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "email",
-                    "phone"
-                  ],
-                  "additionalProperties": {}
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The contact's full name, as given when ordering."
                 },
-                {
-                  "type": "null"
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Where the confirmation is sent; null when none is on record."
+                },
+                "phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "null when none is on record."
                 }
+              },
+              "required": [
+                "name",
+                "email",
+                "phone"
               ],
-              "description": "Who the hotel and the confirmation reach, as given when ordering. null when none is on record yet: an order started on the Fortrip website gives it at checkout."
+              "additionalProperties": {},
+              "description": "Who the hotel and the confirmation reach, as given when ordering."
             },
             "items": {
               "minItems": 1,
@@ -7329,7 +6847,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^htl_[0-9A-Za-z]{20}$"
+                                "pattern": "^htl_[0-9A-Za-z]+$"
                               },
                               {
                                 "type": "null"
@@ -7337,37 +6855,19 @@
                             ]
                           },
                           "name": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                           },
-                          "names": {
-                            "type": "object",
-                            "properties": {
-                              "en": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                          "localName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
                               },
-                              "zh": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                              {
+                                "type": "null"
                               }
-                            },
-                            "required": [
-                              "en",
-                              "zh"
                             ],
-                            "additionalProperties": {}
+                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                           },
                           "checkIn": {
                             "type": "string"
@@ -7429,7 +6929,7 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "The guests the order names for this room, as given when ordering. null when none are on record yet: an order started on the Fortrip website names them at checkout."
+                                  "description": "The guests the order names for this room, as given when ordering; null when none are on record."
                                 },
                                 "roomType": {
                                   "type": "object",
@@ -7743,7 +7243,8 @@
                                   {
                                     "type": "string"
                                   }
-                                ]
+                                ],
+                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                               },
                               "readAt": {
                                 "type": "string",
@@ -7759,7 +7260,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                               },
                               "penalties": {
                                 "type": "array",
@@ -7801,76 +7303,58 @@
                                     "amount"
                                   ],
                                   "additionalProperties": {}
-                                }
-                              },
-                              "timeZone": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                                },
+                                "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                               }
                             },
                             "required": [
                               "status",
                               "readAt",
                               "freeCancellationEndsAt",
-                              "penalties",
-                              "timeZone"
+                              "penalties"
                             ],
                             "additionalProperties": {},
                             "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
                           },
                           "confirmation": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "mode": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "enum": [
-                                          "instant",
-                                          "on_request",
-                                          "unknown"
-                                        ]
-                                      },
-                                      {
-                                        "type": "string"
-                                      }
-                                    ],
-                                    "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                            "type": "object",
+                            "properties": {
+                              "mode": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "on_request",
+                                      "unknown"
+                                    ]
                                   },
-                                  "withinMinutes": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ],
-                                    "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                                  {
+                                    "type": "string"
                                   }
-                                },
-                                "required": [
-                                  "mode",
-                                  "withinMinutes"
                                 ],
-                                "additionalProperties": {},
-                                "description": "How the hotel confirms a booking of this offer."
+                                "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
                               },
-                              {
-                                "type": "null"
+                              "withinMinutes": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
                               }
+                            },
+                            "required": [
+                              "mode",
+                              "withinMinutes"
                             ],
-                            "description": "How the hotel confirms the booking, as the order's offer gave it; null when not on record."
+                            "additionalProperties": {},
+                            "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
                           },
                           "payAtProperty": {
                             "type": "object",
@@ -7938,30 +7422,12 @@
                                     },
                                     "mandatory": {
                                       "type": "boolean"
-                                    },
-                                    "basis": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "enum": [
-                                            "per_stay",
-                                            "per_night",
-                                            "per_person",
-                                            "per_person_per_night",
-                                            "unknown"
-                                          ]
-                                        },
-                                        {
-                                          "type": "string"
-                                        }
-                                      ]
                                     }
                                   },
                                   "required": [
                                     "kind",
                                     "amount",
-                                    "mandatory",
-                                    "basis"
+                                    "mandatory"
                                   ],
                                   "additionalProperties": {}
                                 }
@@ -7988,7 +7454,7 @@
                         "required": [
                           "hotelId",
                           "name",
-                          "names",
+                          "localName",
                           "checkIn",
                           "checkOut",
                           "timeZone",
@@ -8040,7 +7506,7 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "payment": {
               "type": "object",
@@ -8061,7 +7527,8 @@
                     {
                       "type": "string"
                     }
-                  ]
+                  ],
+                  "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
                 },
                 "url": {
                   "anyOf": [
@@ -8072,7 +7539,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The payment page, on fortrip.ai; it continues to the payment provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+                  "description": "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
                 },
                 "expiresAt": {
                   "anyOf": [
@@ -8085,36 +7552,6 @@
                     }
                   ],
                   "description": "When the time to pay ends: an order unpaid by then expires, with nothing charged. null unless status is awaiting_payment."
-                },
-                "localCurrencyAtCheckout": {
-                  "type": "boolean",
-                  "description": "Whether paying by url may charge the card in its own currency, converted by Stripe; false once paid by token, or by Alipay or WeChat Pay on the payment page; always false on a CNY order."
-                },
-                "localCharge": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^\\d+(\\.\\d+)?$"
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "What the card was charged in its own currency, when Stripe converted the total; otherwise null. Always null on a CNY order."
                 },
                 "tokenRequest": {
                   "anyOf": [
@@ -8240,15 +7677,13 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, the order's limit of tokens reached, or a payment open on its payment page); then the user pays by url."
+                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
                 }
               },
               "required": [
                 "status",
                 "url",
                 "expiresAt",
-                "localCurrencyAtCheckout",
-                "localCharge",
                 "tokenRequest"
               ],
               "additionalProperties": {}
@@ -8256,28 +7691,6 @@
             "cancel": {
               "type": "object",
               "properties": {
-                "action": {
-                  "anyOf": [
-                    {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "cancel",
-                            "close"
-                          ]
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-                },
                 "blockedBy": {
                   "anyOf": [
                     {
@@ -8286,18 +7699,12 @@
                           "type": "string",
                           "enum": [
                             "payment_in_progress",
-                            "expired",
-                            "closed",
-                            "failed",
-                            "confirming",
-                            "cancelling",
-                            "already_cancelled",
-                            "stay_started",
+                            "order_status",
+                            "stay_over",
                             "cancellation_not_allowed",
                             "cancellation_refused",
                             "terms_unknown",
-                            "support_only",
-                            "needs_attention"
+                            "support_only"
                           ]
                         },
                         {
@@ -8309,7 +7716,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_started. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate, which only keeps the whole total, has action cancel instead. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                  "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [
@@ -8335,7 +7742,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
                 },
                 "refund": {
                   "anyOf": [
@@ -8361,17 +7768,16 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
                 }
               },
               "required": [
-                "action",
                 "blockedBy",
                 "penalty",
                 "refund"
               ],
               "additionalProperties": {},
-              "description": "What cancel_order can do to the order now: cancel it for a penalty and a refund, close it, or neither."
+              "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
             },
             "cancelled": {
               "anyOf": [
@@ -8380,8 +7786,7 @@
                   "properties": {
                     "at": {
                       "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                      "description": "When the order was cancelled."
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
                     "penalty": {
                       "type": "object",
@@ -8433,7 +7838,7 @@
                   "type": "null"
                 }
               ],
-              "description": "What a cancellation kept and returned. null unless status is cancelled, and on a cancelled order whose figures are not on record."
+              "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
             },
             "failure": {
               "anyOf": [
@@ -8454,7 +7859,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: not on record."
+                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
                     }
                   },
                   "required": [
@@ -8466,7 +7871,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed."
+              "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
             },
             "manageUrl": {
               "anyOf": [
@@ -8520,7 +7925,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
-      "state": {
+      "status": {
         "anyOf": [
           {
             "type": "string",
@@ -8535,11 +7940,11 @@
             "type": "string"
           }
         ],
-        "description": "checking: the other site is being checked. matched: a new offer whose total, with ourFeesAtProperty when present, is the other site's total. partial: a new offer below the original, short of the other site's total. declined: no new offer; reason says why."
+        "description": "checking: the other site is being checked. matched: a new offer whose total, with ourFeesAtProperty when it is not null, is the other site's total. partial: a new offer below the original, short of the other site's total. declined: no new offer; reason says why."
       },
       "offerId": {
         "type": "string",
-        "pattern": "^off_[0-9A-Za-z]{20}$",
+        "pattern": "^off_[0-9A-Za-z]+$",
         "description": "The offer the price match is about."
       },
       "site": {
@@ -8565,27 +7970,54 @@
         "additionalProperties": {},
         "description": "That offer's total."
       },
-      "claimId": {
-        "description": "The price match's id, to read it again; absent only when it was declined before any check started.",
-        "type": "string",
-        "pattern": "^clm_[0-9A-Za-z]{20}$"
+      "priceMatchId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^clm_[0-9A-Za-z]+$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The price match's id, to read it again; null only when it was declined before any check started."
       },
       "progressUrl": {
-        "description": "A page the user can follow the check on; present with claimId.",
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "A page the user can follow the check on; set with priceMatchId."
       },
       "checkAgainAfterSeconds": {
-        "description": "While checking: how many seconds to wait before reading the price match again.",
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "While checking: how many seconds to wait before reading the price match again. Null otherwise."
       },
       "step": {
-        "description": "While checking: the latest step of the check.",
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "While checking: the latest step of the check. Null otherwise, or when none is on record."
       },
       "seen": {
-        "description": "The prices the check saw on the other site; null or absent when none is on record.",
         "anyOf": [
           {
             "type": "array",
@@ -8631,18 +8063,34 @@
                   "description": "site: read from the site's own page. data: from price data for that site, when its page could not be read."
                 },
                 "room": {
-                  "description": "The room the price was for, as the site named it.",
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The room the price was for, as the site named it; null when not on record."
                 },
                 "terms": {
-                  "description": "The terms that price came with, as the site gave them.",
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The terms that price came with, as the site gave them; null when not on record."
                 }
               },
               "required": [
                 "site",
                 "total",
-                "via"
+                "via",
+                "room",
+                "terms"
               ],
               "additionalProperties": {}
             }
@@ -8650,135 +8098,170 @@
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "The prices the check saw on the other site; null when none is on record."
       },
       "matchedOffer": {
-        "description": "When matched or partial: the new offer.",
-        "type": "object",
-        "properties": {
-          "offerId": {
-            "type": "string",
-            "pattern": "^off_[0-9A-Za-z]{20}$",
-            "description": "The new offer's offerId, to order as any offer."
-          },
-          "total": {
-            "type": "object",
-            "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "amount",
-              "currency"
-            ],
-            "additionalProperties": {},
-            "description": "The new offer's total."
-          },
-          "expiresAt": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-            "description": "When the new offer can no longer be ordered."
-          },
-          "saved": {
-            "type": "object",
-            "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "amount",
-              "currency"
-            ],
-            "additionalProperties": {},
-            "description": "How much less than the original offer's total it is."
-          }
-        },
-        "required": [
-          "offerId",
-          "total",
-          "expiresAt",
-          "saved"
-        ],
-        "additionalProperties": {}
-      },
-      "otherTotal": {
-        "description": "When matched or partial: what the other site charges for the stay, with its taxes and fees.",
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "pattern": "^\\d+(\\.\\d+)?$"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ],
-        "additionalProperties": {}
-      },
-      "ourFeesAtProperty": {
-        "description": "Fortrip's own fees for this stay paid at the hotel, known and counted in the comparison; absent when there are none or they can't all be counted (propertyFeeLeftOut says so on a matched or partial answer).",
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "pattern": "^\\d+(\\.\\d+)?$"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ],
-        "additionalProperties": {}
-      },
-      "reason": {
-        "description": "When declined: not_lower, the site was not lower. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_credible: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now.",
         "anyOf": [
           {
-            "type": "string",
-            "enum": [
-              "not_lower",
-              "not_offered",
-              "site_unreadable",
-              "site_not_credible",
-              "unsupported",
-              "daily_limit",
-              "monthly_limit",
-              "unfinished",
-              "unavailable"
+            "type": "object",
+            "properties": {
+              "offerId": {
+                "type": "string",
+                "pattern": "^off_[0-9A-Za-z]+$",
+                "description": "The new offer's offerId, to order as any offer."
+              },
+              "total": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "The new offer's total."
+              },
+              "totalValidUntil": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                "description": "Until when the matched total can be ordered. After it the offer is ordered at Fortrip's own price, and `create_order` says so with `offer_changed`."
+              },
+              "saved": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "How much less than the original offer's total it is."
+              }
+            },
+            "required": [
+              "offerId",
+              "total",
+              "totalValidUntil",
+              "saved"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "When matched or partial: the new offer. Null otherwise."
+      },
+      "otherTotal": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "When matched or partial: what the other site charges for the stay, with its taxes and fees. Null otherwise."
+      },
+      "ourFeesAtProperty": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Fortrip's own fees for this stay paid at the hotel, known and counted in the comparison; null when there are none or they can't all be counted (propertyFeeLeftOut says so on a matched or partial answer)."
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_lower",
+                  "not_offered",
+                  "site_unreadable",
+                  "site_not_covered",
+                  "unsupported",
+                  "daily_limit",
+                  "monthly_limit",
+                  "unfinished",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "string"
+              }
             ]
           },
           {
-            "type": "string"
+            "type": "null"
           }
-        ]
+        ],
+        "description": "When declined: not_lower, the site was not lower. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
-        "description": "One sentence about the check.",
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "One sentence about the check; null when there is none."
       },
       "propertyFeeLeftOut": {
-        "description": "When matched or partial: true when Fortrip's own fees paid at the hotel for this stay can't all be counted (one is not known, or is not in the offer's currency), so the comparison leaves them out; false when they are counted or there are none. Null or absent otherwise.",
         "anyOf": [
           {
             "type": "boolean"
@@ -8786,14 +8269,26 @@
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "When matched or partial: true when Fortrip's own fees paid at the hotel for this stay can't all be counted (one is not known, or is not in the offer's currency), so the comparison leaves them out; false when they are counted or there are none. Null otherwise."
       }
     },
     "required": [
-      "state",
+      "status",
       "offerId",
       "site",
-      "ourTotal"
+      "ourTotal",
+      "priceMatchId",
+      "progressUrl",
+      "checkAgainAfterSeconds",
+      "step",
+      "seen",
+      "matchedOffer",
+      "otherTotal",
+      "ourFeesAtProperty",
+      "reason",
+      "note",
+      "propertyFeeLeftOut"
     ],
     "additionalProperties": {}
   },
@@ -8817,40 +8312,22 @@
                     "properties": {
                       "placeId": {
                         "type": "string",
-                        "pattern": "^plc_\\d{1,12}$"
+                        "pattern": "^plc_[0-9A-Za-z]+$"
                       },
                       "name": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                       },
-                      "names": {
-                        "type": "object",
-                        "properties": {
-                          "en": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                      "localName": {
+                        "anyOf": [
+                          {
+                            "type": "string"
                           },
-                          "zh": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          {
+                            "type": "null"
                           }
-                        },
-                        "required": [
-                          "en",
-                          "zh"
                         ],
-                        "additionalProperties": {}
+                        "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                       },
                       "kind": {
                         "anyOf": [
@@ -8899,46 +8376,28 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -8970,7 +8429,7 @@
                     "required": [
                       "placeId",
                       "name",
-                      "names",
+                      "localName",
                       "kind",
                       "cityLike",
                       "population",
@@ -9044,46 +8503,28 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -9194,46 +8635,28 @@
                             "properties": {
                               "placeId": {
                                 "type": "string",
-                                "pattern": "^plc_\\d{1,12}$"
+                                "pattern": "^plc_[0-9A-Za-z]+$"
                               },
                               "name": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                               },
-                              "names": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                              "localName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
                                   },
-                                  "zh": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "en",
-                                  "zh"
                                 ],
-                                "additionalProperties": {}
+                                "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                               }
                             },
                             "required": [
                               "placeId",
                               "name",
-                              "names"
+                              "localName"
                             ],
                             "additionalProperties": {}
                           },
@@ -9586,46 +9009,28 @@
                           "properties": {
                             "placeId": {
                               "type": "string",
-                              "pattern": "^plc_\\d{1,12}$"
+                              "pattern": "^plc_[0-9A-Za-z]+$"
                             },
                             "name": {
-                              "type": "string"
+                              "type": "string",
+                              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                             },
-                            "names": {
-                              "type": "object",
-                              "properties": {
-                                "en": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                            "localName": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
                                 },
-                                "zh": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                {
+                                  "type": "null"
                                 }
-                              },
-                              "required": [
-                                "en",
-                                "zh"
                               ],
-                              "additionalProperties": {}
+                              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                             }
                           },
                           "required": [
                             "placeId",
                             "name",
-                            "names"
+                            "localName"
                           ],
                           "additionalProperties": {}
                         },
@@ -9651,46 +9056,28 @@
                                 "properties": {
                                   "placeId": {
                                     "type": "string",
-                                    "pattern": "^plc_\\d{1,12}$"
+                                    "pattern": "^plc_[0-9A-Za-z]+$"
                                   },
                                   "name": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                                   },
-                                  "names": {
-                                    "type": "object",
-                                    "properties": {
-                                      "en": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                  "localName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
                                       },
-                                      "zh": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string"
-                                          },
-                                          {
-                                            "type": "null"
-                                          }
-                                        ]
+                                      {
+                                        "type": "null"
                                       }
-                                    },
-                                    "required": [
-                                      "en",
-                                      "zh"
                                     ],
-                                    "additionalProperties": {}
+                                    "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                                   }
                                 },
                                 "required": [
                                   "placeId",
                                   "name",
-                                  "names"
+                                  "localName"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -9822,40 +9209,22 @@
           "properties": {
             "hotelId": {
               "type": "string",
-              "pattern": "^htl_[0-9A-Za-z]{20}$"
+              "pattern": "^htl_[0-9A-Za-z]+$"
             },
             "name": {
-              "type": "string"
+              "type": "string",
+              "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
             },
-            "names": {
-              "type": "object",
-              "properties": {
-                "en": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+            "localName": {
+              "anyOf": [
+                {
+                  "type": "string"
                 },
-                "zh": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "en",
-                "zh"
               ],
-              "additionalProperties": {}
+              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
             },
             "stars": {
               "anyOf": [
@@ -9921,46 +9290,28 @@
                       "properties": {
                         "placeId": {
                           "type": "string",
-                          "pattern": "^plc_\\d{1,12}$"
+                          "pattern": "^plc_[0-9A-Za-z]+$"
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
                         },
-                        "names": {
-                          "type": "object",
-                          "properties": {
-                            "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                        "localName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
                             },
-                            "zh": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "en",
-                            "zh"
                           ],
-                          "additionalProperties": {}
+                          "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                         }
                       },
                       "required": [
                         "placeId",
                         "name",
-                        "names"
+                        "localName"
                       ],
                       "additionalProperties": {}
                     },
@@ -10061,7 +9412,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "The floor of each night of the stay, added up."
+                      "description": "The lowest price of each night of the stay, added up."
                     }
                   },
                   "required": [
@@ -10069,7 +9420,7 @@
                     "fromPerRoomStay"
                   ],
                   "additionalProperties": {},
-                  "description": "An estimate from a price floor in the catalogue's price feed, not a price for this party: the floor may be a bed in a shared room, and may be days old. Not bookable, and not what is charged: an offer's total is."
+                  "description": "An estimate, not bookable: what is charged is an offer's total."
                 },
                 {
                   "type": "null"
@@ -10135,7 +9486,7 @@
           "required": [
             "hotelId",
             "name",
-            "names",
+            "localName",
             "stars",
             "address",
             "location",
@@ -10167,29 +9518,11 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "const": "indicative_prices"
-                },
-                "message": {
-                  "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
-                }
-              },
-              "required": [
-                "code",
-                "message"
-              ],
-              "additionalProperties": {}
-            },
-            {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string",
                   "const": "prices_unavailable"
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10207,7 +9540,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10225,7 +9558,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10243,7 +9576,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10261,7 +9594,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 },
                 "details": {
                   "type": "object",
@@ -10274,7 +9607,7 @@
                         "properties": {
                           "placeId": {
                             "type": "string",
-                            "pattern": "^plc_\\d{1,12}$"
+                            "pattern": "^plc_[0-9A-Za-z]+$"
                           },
                           "name": {
                             "type": "string"
@@ -10329,7 +9662,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10347,7 +9680,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10365,7 +9698,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10383,7 +9716,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10401,7 +9734,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10419,7 +9752,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10437,7 +9770,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10455,7 +9788,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -10473,7 +9806,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 },
                 "details": {
                   "type": "object",

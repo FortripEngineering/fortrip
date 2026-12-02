@@ -13,8 +13,8 @@ describe("the Claude plugin's README", () => {
     assert.doesNotMatch(README, /pay an order|one-time token|payment token|Link wallet|\$\d/i);
   });
 
-  it("states the stay limits as LIMITS.nightsSupplier and LIMITS.rooms", () => {
-    assert.match(README, new RegExp(`\\b1 to ${LIMITS.nightsSupplier} nights\\b`));
+  it("states the stay limits as LIMITS.nights and LIMITS.rooms", () => {
+    assert.match(README, new RegExp(`\\b1 to ${LIMITS.nights} nights\\b`));
     assert.match(README, new RegExp(`\\b1 to ${LIMITS.rooms} rooms\\b`));
   });
 

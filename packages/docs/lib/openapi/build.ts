@@ -177,7 +177,7 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
             requests.map((request) => [request.name, { summary: request.title, value: PAY_RESPONSES[request.name as keyof typeof PAY_RESPONSES] }]),
           )
         : id === "request_price_match" || id === "get_price_match"
-          ? Object.fromEntries(Object.entries(PRICE_MATCH_RESPONSES).map(([state, value]) => [state, { summary: `State: ${state.replaceAll("-", ", ")}`, value }]))
+          ? Object.fromEntries(Object.entries(PRICE_MATCH_RESPONSES).map(([name, value]) => [name, { summary: `Status: ${name.replaceAll("-", ", ")}`, value }]))
           : { [id]: { summary: endpoint.title, value: RESPONSES[id as OperationId] } };
   const responses = Object.fromEntries(
     Object.entries(answers(op)).map(([status, schema]) => {

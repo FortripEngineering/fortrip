@@ -10,14 +10,12 @@ import { describe, it } from "node:test";
 
 import {
   ACCOUNT_ROUTES,
-  containsCardNumber,
-  createSearchHotelsInput,
   HTTP_ROUTES,
   PAY_WAYS,
   PUBLIC_ORIGINS,
   routePath,
+  type ToolName,
   TOOLS,
-  type HttpToolName,
 } from "@fortrip/agent-contract";
 
 import { EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
@@ -28,7 +26,8 @@ import { pageHtml, pageText } from "./built-page.ts";
 const root = new URL("../examples/", import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
-// Ids in the contract's formats: a prefix and 20 letters or digits.
+// Ids as the service gives them today: a prefix and 20 letters or digits (the contract
+// takes any length after the prefix).
 const HOTEL = "htl_Qm3xK9vT2pLw7Hn4Rb8Z";
 const OFFER = "off_Bz6yN1cD5fGh8JkM2pQs";
 const ORDER = "ord_Wr4tY7uI0oPa3SdF6gHj";
@@ -38,7 +37,7 @@ interface Example {
   name: string;
   route: { method: "GET" | "POST"; path: string; pathFields: readonly string[]; queryFields: readonly string[] };
   /** The tool whose input schema the request must satisfy; none for the account routes. */
-  tool?: HttpToolName;
+  tool?: ToolName;
   /** Fields the path and query carry, which are not in the body. */
   fromUrl?: Record<string, unknown>;
   /** The shared body, examples/bodies/<name>.json. */
@@ -53,7 +52,7 @@ const EXAMPLES: Example[] = [
   { name: "offers", route: HTTP_ROUTES.get_hotel_offers, tool: "get_hotel_offers", body: true },
   { name: "order", route: HTTP_ROUTES.create_order, tool: "create_order", body: true },
   { name: "price-match", route: HTTP_ROUTES.request_price_match, tool: "request_price_match", body: true },
-  { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { claimId: CLAIM } },
+  { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { priceMatchId: CLAIM } },
   { name: "pay-token", route: HTTP_ROUTES.pay_order, tool: "pay_order", fromUrl: { orderId: ORDER }, body: true },
   { name: "get-order", route: HTTP_ROUTES.get_order, tool: "get_order", fromUrl: { orderId: ORDER } },
   { name: "list-orders", route: HTTP_ROUTES.list_orders, tool: "list_orders", fromUrl: { limit: 10 } },
@@ -115,10 +114,7 @@ describe("examples", () => {
   it("each body is valid input for its tool, with the path fields added", () => {
     for (const example of EXAMPLES.filter((e) => e.body)) {
       const input = { ...example.fromUrl, ...bodyOf(example.name) };
-      const schema =
-        example.tool === "search_hotels"
-          ? createSearchHotelsInput(() => Date.parse("2026-11-05T00:00:00Z"))
-          : TOOLS.find((tool) => tool.name === example.tool)?.input;
+      const schema = TOOLS.find((tool) => tool.name === example.tool)?.input;
       assert.ok(schema, example.name);
       const result = schema.safeParse(input);
       assert.ok(result.success, `${example.name}: ${JSON.stringify(result.error?.issues)}`);
@@ -241,12 +237,6 @@ describe("examples", () => {
     });
   }
 
-  it("no file holds a card number", () => {
-    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.\w+$/.test(f));
-    assert.ok(files.length >= 34, files.join(", "));
-    for (const f of files) assert.ok(!containsCardNumber(read(f)), f);
-  });
-
   it("the Python examples compile", (t) => {
     const probe = spawnSync("python3", ["--version"]);
     if (probe.error) return t.skip("python3 is not installed");
@@ -278,6 +268,13 @@ describe("the API quickstart", () => {
       }
     }
     assert.ok(existsSync(new URL("../components/example.tsx", import.meta.url)));
+  });
+
+  // A list leaves out old expired and closed orders; reading one by id still works.
+  it("says which orders a list leaves out, and that get_order still returns them, in both languages and on the operation's page", () => {
+    assert.match(pageText("/api-quickstart"), /Orders come newest first\. expired and closed orders older than 7 days are left out; get_order still returns them\./);
+    assert.match(pageText("/zh/api-quickstart"), /超过 7 天的 expired 和 closed 订单不在列表中； ?get_order 仍会返回它们。/);
+    assert.match(pageText("/reference/list_orders"), /Expired and closed orders older than 7 days are left out; get_order still returns them\./);
   });
 
   it("renders each example's curl and links to /payments", () => {

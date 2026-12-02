@@ -1,11 +1,11 @@
 ---
 title: 订单与支付
-description: 从实时报价到酒店确认的预订。创建订单、和用户确认、选一种方式付款，然后跟踪订单直到酒店确认。已付款的订单可以取消，未付款的可以关闭。
+description: 从实时报价到酒店确认的预订。创建订单、和用户确认、选一种方式付款，然后跟踪订单直到酒店确认。订单无论是否已付款都可以取消。
 ---
 
 ## 流程 [#flow]
 
-1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`、条款，以及可下单的截止时间 `expiresAt`。
+1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。
 2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 为一个报价创建未付款的订单。不会扣款。
 3. **和用户确认**（[要展示什么](#confirm)），等用户明确同意。
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。
@@ -23,7 +23,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 - `hotel.rooms` 按报价中的房间顺序，每个房间一项，每项至少一位住客，姓名用拉丁字母书写，与护照一致。
 - `contact` 是酒店和确认邮件要联系的人：一个 `name`（任何文字均可）、一个 `email`，以及带国家区号的 `phone`。
-- 绝不要收集银行卡信息。住客姓名、联系人或特殊要求中出现卡号会被拒绝。
+- 绝不要收集银行卡信息。
 
 住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[Schemas](/schemas) 列出了每个字段。
 
@@ -60,16 +60,15 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 在这条消息的最后请用户确认，并等待明确的同意；催促不等于同意。之后才把 `payment.url` 交给用户，或用令牌付款。
 
-<Fact path="GUIDE_SENTENCES.adaptivePricing" /> 支付宝和微信支付会按它们自己的汇率以人民币显示总价。Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生境外交易手续费。
+对于 USD 订单，支付宝和微信支付会按它们自己的汇率以人民币显示总价。Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生境外交易手续费。
 
 ## 付款 [#pay]
 
-只用一种方式付款。每个待付款的订单都有支付链接 `payment.url`。当订单的 `payment.tokenRequest` 存在时，能申请 Link token 的智能体也可以改用 Link token 付款。
+只用一种方式付款。
 
 - `payment.url` 相当于支付凭证：只交给这位用户，并且与返回的完全一致。
 - 如果订单处于 `awaiting_payment`、`payment.status` 为 `unpaid`，但 `payment.url` 为 `null`，说明有一笔付款正在处理：稍后再读取订单，不要给出之前的链接。
 - 链接会在 `payment.expiresAt`、订单被[关闭](#close)或令牌付款成功时失效。令牌付款失败不会让链接失效。
-- 如果用户先通过链接付了款，期间产生的令牌预授权会被释放。
 
 <PayWays variant="full" />
 
@@ -77,12 +76,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 支付页面 [#payment-page]
 
-链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：
-
-- **USD 订单：**通过 Stripe Checkout 用银行卡付款，或用支付宝、微信支付。
-- **CNY 订单：**中国大陆的收银台。
-
-智能体不会打开或选择其中任何一种：它只负责给出链接，由用户付款。用户在页面上打开了支付宝或微信支付付款时，订单的 `payment.tokenRequest` 为 `null`，`pay_order` 会返回 [`payment_method_unavailable`](/errors#code-payment_method_unavailable)，`reason` 为 `payment_open_on_page`。
+链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：智能体不会打开或选择付款方式，它只负责给出链接。如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。
 
 ## 付款之后 [#after-payment]
 
@@ -105,40 +99,35 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 每个 `failed` 订单都有 `failure`：没有记录原因时为 `unknown`。其他订单的 `failure` 为 `null`。
 
-## 取消或关闭 [#cancel]
+## 取消订单 [#cancel]
 
-订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）要么取消，要么关闭，由请求指定：
+订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）用同一个请求取消任何订单，无论是否已付款：订单和 `maximumPenalty`，即用户同意的罚金（CLI 中为 `--max-penalty <amount>`）。
 
-| | 取消 | 关闭 |
-| --- | --- | --- |
-| 适用于 | 已付款的订单，按其取消条款。 | 通过 API 创建的未付款订单。 |
-| 发送 | `maximumPenalty` | `close: true` |
-| CLI | `--max-penalty <amount>` | `--close` |
-| 效果 | 取消酒店预订。扣除罚金，其余退款。 | 不扣款。订单变为 `closed`，之后不能再付款。 |
-| 询问用户 | 展示罚金和退款金额，等待明确的同意。 | 只有在用户表示不再需要时才关闭。 |
+1. 读取订单的 `cancel`。
+2. 询问用户。已付款的订单：展示罚金和退款金额，等待明确的同意。未付款的订单：只有在用户表示不再需要时才取消。
+3. 把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，与返回的完全一致。
 
-`maximumPenalty` 和 `close` 只能发送其中一个。另一种模式绝不会取消或关闭订单：如果请求的模式不适用于该订单，例如对期间已付款的订单发送 `close`，会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单当前的 `cancel`。再次发送相同的模式，会返回它已经取消或关闭的那笔订单；对已经 `expired` 的订单发送 `close`，会返回订单的当前状态。
+已付款的订单按其取消条款取消：取消酒店预订，扣除罚金，其余退款。未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 `cancel.penalty` 为 0，不扣款，订单变为 `closed`，之后不能再付款。再次发送相同的请求，会返回订单的当前状态；对已经 `expired` 的订单发送请求也是如此。现在不能取消的订单会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单的 `status` 和 `cancel`，订单不会有任何变化。
 
 ### `cancel` 显示什么 [#cancel-state]
 
-每个订单都在 `cancel` 中说明当前能对它做什么：`{ action, blockedBy, penalty, refund }`。`action` 和 `blockedBy` 有且只有一个有值。
+每个订单都在 `cancel` 中说明现在能否取消：`{ blockedBy, penalty, refund }`。
 
-- **`action: "cancel"`**：现在可以取消的已付款订单。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0：此时 action 仍然是 `cancel`。
-- **`action: "close"`**：可以关闭的未付款订单。`penalty` 和 `refund` 为 `null`。
-- **`action: null`**：两者都不适用，`blockedBy` 说明原因：
+- **`blockedBy: null`**：订单现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。
+- **`blockedBy` 有值**：订单现在不能取消，`penalty` 和 `refund` 为 `null`，`blockedBy` 说明原因：
 
 <CancelBlockers />
 
 ### 取消已付款的订单 [#cancel-paid]
 
-把 `maximumPenalty` 设为订单的 `cancel.penalty`，与返回的完全一致。它是上限：如果罚金已经超过这个值，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。重新读取订单，再问一次用户。
+`maximumPenalty` 是上限：如果罚金已经超过这个值，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。错误中带有订单当前的 `cancel`：向用户展示其中的 `penalty` 和 `refund`，再问一次。
 
 酒店处理取消期间，订单为 `cancelling`；完成后为 `cancelled`。已取消订单的 `cancelled` 记录了取消扣除和退回的金额：`{ at, penalty, refund }`。退款会原路退回到付款方式，`payment.status` 说明是否已到账。如果酒店拒绝取消，订单会重新变为 `confirmed`，`cancel.blockedBy` 为 `cancellation_refused`。
 
-### 关闭未付款的订单 [#close]
+### 取消未付款的订单 [#close]
 
-未付款的订单不需要关闭：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，发送 `close: true`（`fortrip orders cancel <orderId> --close`）。
+未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0`）。订单随后变为 `closed`。
 
-- 如果订单有一笔付款正在进行，关闭会返回 [`payment_in_progress`](/errors#code-payment_in_progress)：稍后再读取订单。
+- 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
 
 如需修改订单，或进行上述方式无法完成的取消，请用户发邮件到 <Fact path="SUPPORT_EMAIL" />，并附上订单的 `reference`。

@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
+import { renderGuide } from "../src/guide.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
@@ -86,17 +87,17 @@ const STRIPE_NAMES = new Set(["business_profile", "max_amount", "expires_at"]);
  * wherever it stands. A new lowercase key is listed here or fails the test.
  */
 const PLAIN_ENGLISH = new Set([
-  "action", "address", "at", "basis", "beds", "bookable", "cancel", "cancellation", "cancelled", "candidates", "caption", "center",
+  "address", "at", "basis", "beds", "bookable", "cancel", "cancellation", "cancelled", "candidates", "caption", "center",
   "changes", "code", "config", "confirmation", "count", "coverage", "covers", "current", "data", "deposit",
   "description", "details", "disclosure", "dominated", "environment", "error", "failure", "field", "from", "handler",
-  "hotels", "id", "included", "includes", "issues", "known", "label", "line", "listed", "localities", "mandatory",
-  "matched", "meals", "members", "message", "mode", "more", "names", "notes", "offer", "offers", "omitted",
-  "outcome", "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
+  "hotels", "id", "included", "includes", "issues", "known", "label", "line", "localities", "mandatory",
+  "matched", "meals", "members", "message", "mode", "more", "notes", "offer", "offers", "omitted",
+  "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
   "priced", "reason", "reference", "refund", "region", "required", "resolution", "retryable", "schema", "scope",
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
   "website", "window", "worse",
   // A price match.
-  "note", "room", "saved", "seen", "state", "step", "terms", "via",
+  "note", "room", "saved", "seen", "step", "terms", "via",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
@@ -128,7 +129,7 @@ function pointers(text: string): string[][] {
 }
 
 /** A key with its fields listed after it in prose: "the payment object
- *  (status, url)", "cancel (action and blockedBy)". Named when every word
+ *  (status, url)", "cancel (penalty and blockedBy)". Named when every word
  *  listed is a field of that key in an answer. */
 function proseForms(text: string): string[] {
   const found: string[] = [];
@@ -163,7 +164,7 @@ describe("the list of output JSON paths", () => {
     for (const chain of ["payment.url", "cancel.penalty", "cancel.refund", "payment.tokenRequest", "payment.status", "indicativePrice.fromPerRoomNight", "handler.config.business_profile", "error.details", "details.issues"]) {
       assert.ok(REFUSED_CHAINS.has(chain), chain);
     }
-    for (const key of ["fromPerRoomNight", "usageLimits", "nextCursor", "payAtProperty", "expiresAt", "manageUrl", "blockedBy", "retryAfterSeconds", "roomType", "perRoomNight", "currencyHint", "localCharge"]) {
+    for (const key of ["fromPerRoomNight", "usageLimits", "nextCursor", "payAtProperty", "expiresAt", "manageUrl", "blockedBy", "retryAfterSeconds", "roomType", "perRoomNight", "currencyHint"]) {
       assert.ok(REFUSED_KEYS.has(key), key);
     }
     assert.ok(REFUSED_CHAINS.size > 1000 && REFUSED_KEYS.size > 50, `${REFUSED_CHAINS.size} chains, ${REFUSED_KEYS.size} keys`);
@@ -203,7 +204,7 @@ describe("the list of output JSON paths", () => {
     assert.deepEqual(planted("The terms are at /items/0/hotel/cancellation."), ["hotel.cancellation", "items.hotel.cancellation"]);
     // Prose forms: the key, then its fields in parentheses.
     assert.deepEqual(planted("See the payment object (status, url)."), ["payment (status, url)"]);
-    assert.deepEqual(planted("The cancel field (action and blockedBy) says which."), ["blockedBy", "cancel (action, blockedBy)"]);
+    assert.deepEqual(planted("The cancel field (penalty and blockedBy) says which."), ["blockedBy", "cancel (penalty, blockedBy)"]);
     assert.deepEqual(planted("Its payment (url) is the link."), ["payment (url)"]);
   });
 
@@ -273,20 +274,16 @@ describe("no model-facing text names a JSON path of an answer", () => {
  * Paired evals pinned three behaviour rules in tool descriptions. Each is
  * also in the result text it governs. The consent rules of cancelling and
  * paying are now in that text alone: an eval measures whether they hold
- * without the description's sentence. Asking again after an offer changed
- * stays in create_order's description too.
+ * without the description's sentence. So is asking again after an offer
+ * changed: create_order's description no longer says it.
  */
 describe("the three pinned rules are in the result they govern", () => {
   const description = (name: ToolName) => TOOLS.find((spec) => spec.name === name)!.description;
   const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8"));
   const offer = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers[0];
 
-  it("ask again after an offer changed: create_order's description, and the offer_changed error", () => {
-    assert.ok(
-      description("create_order").includes(
-        "If the price or terms changed since the offer, the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it.",
-      ),
-    );
+  it("ask again after an offer changed: the offer_changed error's text, and no longer create_order's description", () => {
+    assert.doesNotMatch(description("create_order"), /offer_changed/);
     const error = {
       code: "offer_changed",
       message: SERVER_MESSAGE,
@@ -298,7 +295,7 @@ describe("the three pinned rules are in the result they govern", () => {
       const lines = renderError({ error }, 409, surface).split("\n");
       assert.ok(lines.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."), surface);
       // After the changes and the new offer: the rule comes after its data.
-      assert.ok(lines.indexOf("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.") > lines.indexOf("New offer, held for ordering:"), surface);
+      assert.ok(lines.indexOf("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.") > lines.indexOf("New offer:"), surface);
     }
   });
 
@@ -306,7 +303,7 @@ describe("the three pinned rules are in the result they govern", () => {
   // eval rerun on 6.0.0-rc.1 measures whether it holds there alone.
   it("consent before cancelling: the cancel paragraph of the order's text, and not cancel_order's description", () => {
     assert.doesNotMatch(description("cancel_order"), /clear yes|only after the user/);
-    assert.ok(description("cancel_order").includes("Paid (the order's Cancel line says it can be cancelled): pass maximumPenalty, the penalty on that line exactly as shown."));
+    assert.ok(description("cancel_order").includes("It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown."));
     const RULE = "show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
     const confirmed = fixture("order-confirmed").data;
     for (const surface of RENDER_SURFACES) {
@@ -314,13 +311,6 @@ describe("the three pinned rules are in the result they govern", () => {
       // The last paragraph of every read that holds an order that can be cancelled.
       assert.ok(renderToolResult("get_order", confirmed, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
       assert.ok(renderToolResult("list_orders", { data: [confirmed], nextCursor: null }, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
-      // And of the refusal that tells a caller the order is cancelled, not closed.
-      const refusal = renderError(
-        { error: { code: "order_not_cancellable", message: SERVER_MESSAGE, retryable: false, requestId: "req_1", details: { orderId: confirmed.orderId, cancel: confirmed.cancel } } },
-        409,
-        surface,
-      );
-      assert.ok(refusal.split("\n").includes(cancelNextStep(surface)), surface);
     }
   });
 
@@ -351,16 +341,21 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
   const times = (text: string) => text.split(PRESENTATION_HINT).length - 1;
 
-  it("an MCP result of search_hotels, get_hotel and get_hotel_offers ends with it, once; no other text has it", () => {
+  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel ends with it, once; no other text has it", () => {
     let hotels = 0;
+    const without: string[] = [];
     for (const f of fixtures) {
       if (f.tool === undefined) {
         for (const surface of RENDER_SURFACES) assert.equal(times(renderError(f.envelope, f.status, surface)), 0);
         continue;
       }
       const mcp = renderToolResult(f.tool, f.data, "mcp");
-      assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) ? 1 : 0, f.tool);
-      if (HOTEL_TOOLS.has(f.tool)) {
+      const data = f.data as { data?: unknown[]; hotels?: unknown[] };
+      // A search that matched no hotel, and an offers answer with none, have nothing to present.
+      const none = (f.tool === "search_hotels" && data.data!.length === 0) || (f.tool === "get_hotel_offers" && data.hotels!.length === 0);
+      if (none) without.push(f.tool);
+      assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) && !none ? 1 : 0, f.tool);
+      if (HOTEL_TOOLS.has(f.tool) && !none) {
         hotels++;
         assert.ok(mcp.endsWith(`\n\n${PRESENTATION_HINT}`), f.tool);
         // The CLI's text is the same data without it: there the rule is the skill's.
@@ -368,14 +363,29 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
       }
     }
     assert.ok(hotels >= 7, String(hotels));
+    assert.deepEqual(without.sort(), ["get_hotel_offers", "search_hotels"]);
   });
 
-  it("a hotel result that is not in the expected shape still ends with it", () => {
+  it("a search or an offers answer with hotels gets it, and one emptied of them does not", () => {
+    for (const [tool, key] of [["search_hotels", "data"], ["get_hotel_offers", "hotels"]] as const) {
+      const f = fixtures.find((x) => x.tool === tool && (x.data as Record<string, unknown[]>)[key]!.length > 0)!;
+      assert.equal(times(renderToolResult(tool, f.data)), 1, tool);
+      assert.equal(times(renderToolResult(tool, { ...(f.data as object), [key]: [] })), 0, tool);
+    }
+  });
+
+  it("a hotel result that is not in the expected shape ends with it when it holds a hotel", () => {
+    const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { hotels: [{}] } };
     for (const tool of HOTEL_TOOLS) {
-      const text = renderToolResult(tool, { unexpected: true });
+      const text = renderToolResult(tool, shown[tool]);
       assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
       assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`) && times(text) === 1, tool);
-      assert.equal(times(renderToolResult(tool, { unexpected: true }, "cli")), 0, tool);
+      assert.equal(times(renderToolResult(tool, shown[tool], "cli")), 0, tool);
+    }
+    for (const tool of ["search_hotels", "get_hotel_offers"] as const) {
+      const text = renderToolResult(tool, { unexpected: true });
+      assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
+      assert.equal(times(text), 0, tool);
     }
   });
 
@@ -411,9 +421,10 @@ describe("every known error is worded without the server's message", () => {
     for (const { where, text } of texts) {
       const outdated = where.startsWith("renderError client_outdated ");
       assert.equal(text.includes(SERVER_MESSAGE), outdated, where);
-      const [head, retry, ...rest] = text.split("\n");
+      const [head, ...rest] = text.split("\n");
       assert.match(head!, /^Error [a-z_]+ \(HTTP \d+\): \S/, where);
-      assert.match(retry!, /^(Retryable|Not retryable)/, where);
+      // No retry line without a wait to give: the words say what to do next.
+      assert.doesNotMatch(text, /^(?:Retryable|Not retryable)/m, where);
       // Beyond what happened: what to do next. The request id ends every
       // error of the CLI's; over MCP only the one whose words ask for it.
       const withId = where.endsWith("(cli)") || where.startsWith("renderError internal ");
@@ -461,24 +472,84 @@ describe("the rules that moved out of descriptions are in the text that governs 
     }
   });
 
-  it("cancellation_changed: read the order, show the figures now on its Cancel line, ask again", () => {
+  it("cancellation_changed: the order's Cancel line as it is now, then to ask the user again, then the cancel rule", () => {
+    const TOKEN_PAY = "ord_BundTokenPay00000000";
+    const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
-      const line = lineWith(error("cancellation_changed", undefined, surface), "ask them again before cancelling");
-      assert.match(line, /^Read the order again with (?:get_order|`fortrip orders get <orderId>`), show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling\.$/);
+      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, cancel }, surface).split("\n");
+      const at = lines.indexOf(`The Cancel line of order ${TOKEN_PAY} now:`);
+      assert.ok(at > 0, lines.join("\n"));
+      // The penalty and the refund now, and the call that passes that penalty: no second read.
+      assert.match(
+        lines[at + 1]!,
+        surface === "cli"
+          ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00`\)$/
+          : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
+      );
+      // The yes the user gave was for the lower penalty: only this line says
+      // it no longer counts, so it stands although the rule after it also
+      // says to show the figures and to ask.
+      assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.match(lines[at + 2]!, /ask them again/);
+      // The cancel rule ends it, as it ends the order's own text.
+      assert.equal(lines[at + 3], cancelNextStep(surface));
+      assert.equal(lines.length, at + 4 + (surface === "cli" ? 1 : 0));
+      assert.match(
+        cancelNextStep(surface),
+        /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+      );
+      assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
+      // An order blocked meanwhile has no figures to show, and its text points at none: what blocks it, in words.
+      for (const [blockedBy, why] of [
+        ["order_status", "the order's status does not allow it"],
+        ["cancellation_refused", "the hotel refused the cancellation; the booking stands"],
+      ] as const) {
+        const text = error("cancellation_changed", { orderId: TOKEN_PAY, cancel: { blockedBy, penalty: null, refund: null } }, surface);
+        assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
+        assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
+      }
+    }
+  });
+
+  // A search has no hotel, so no time zone: the head says the date has passed, and this line the next step.
+  it("stay_in_past without a time zone ends by asking the user for new dates", () => {
+    for (const surface of RENDER_SURFACES) {
+      const lines = error("stay_in_past", { checkIn: "2026-11-01", timeZone: null }, surface).split("\n");
+      assert.equal(lines[0], "Error stay_in_past (HTTP 422): the check-in date has passed.");
+      assert.equal(lines[1], "Ask the user for new dates.");
+      assert.equal(lines.length, 2 + (surface === "cli" ? 1 : 0));
+    }
+  });
+
+  it("an error of a payment names its order in the read it leads to", () => {
+    const TOKEN_PAY = "ord_BundTokenPay00000000";
+    for (const surface of RENDER_SURFACES) {
+      const read = surface === "cli" ? `the order with \`fortrip orders get ${TOKEN_PAY}\`` : `order ${TOKEN_PAY} with get_order`;
+      assert.ok(error("payment_method_unavailable", { orderId: TOKEN_PAY, reason: "token_not_offered" }, surface).includes(`Read ${read}. This call charged nothing.`), surface);
+      assert.ok(error("payment_declined", { orderId: TOKEN_PAY, declineCode: null }, surface).includes(`or pays by link: read ${read} and give its payment link.`), surface);
+      assert.ok(error("payment_action_required", { orderId: TOKEN_PAY }, surface).includes(`The user pays by link instead: read ${read} and give its payment link.`), surface);
     }
   });
 
   it("a payment is retried with the same token, never a new one", () => {
     for (const surface of RENDER_SURFACES) {
-      assert.equal(
+      assert.match(
         lineWith(error("service_unavailable", undefined, surface), "never a new one"),
-        "Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user.",
+        /^Retry once with the same details \(a payment with the same token, never a new one\); if it fails again, tell the user\. When it was a payment, first read the order with (?:get_order|`fortrip orders get <orderId>`), and say nothing about the money before that: the order shows whether the payment went through\.$/,
       );
     }
+    // The clause about a payment is for the pay call, or a call not named.
+    for (const [tool, payment] of [["pay_order", true], ["create_order", false], ["cancel_order", false]] as const) {
+      const text = renderError({ error: { code: "service_unavailable", message: SERVER_MESSAGE, retryable: true, requestId: "req_1" } }, 503, "mcp", { tool });
+      assert.equal(text.includes("never a new one"), payment, tool);
+      if (!payment) assert.ok(text.endsWith("\nRetry once with the same details; if it fails again, tell the user."), tool);
+    }
+    // That nothing was charged is the error's first line.
     const mismatch = error("payment_total_mismatch", { orderId: ORDER, total: { amount: "365.00", currency: "USD" } }, "mcp");
-    assert.ok(lineWith(mismatch, "the same token").includes("Confirm this total with the user, then call pay_order again with it and the same token. Nothing was charged."));
+    assert.equal(mismatch.split("\n")[0], "Error payment_total_mismatch (HTTP 409): the payment was not made.");
+    assert.ok(lineWith(mismatch, "the same token").endsWith("Confirm this total with the user, then call pay_order again with it and the same token."));
     // A token the order refused is the one case for a new one, and it says so.
-    const invalid = error("payment_credential_invalid", { reason: "expired" }, "mcp");
+    const invalid = error("payment_credential_invalid", { orderId: ORDER, reason: "expired" }, "mcp");
     assert.ok(lineWith(invalid, "request a new one").endsWith('request a new one with the usage limits on the order\'s "Pay without the link" line. Nothing was charged.'));
   });
 
@@ -486,10 +557,10 @@ describe("the rules that moved out of descriptions are in the text that governs 
     for (const surface of RENDER_SURFACES) {
       assert.ok(lineWith(error("rate_limited", { rateLimit: "orders_pay" }, surface), "retry once").endsWith("counts payments: wait, then retry once."));
       assert.equal(
-        lineWith(error("supplier_unavailable", { outcome: "unknown" }, surface), "Retry once"),
+        // For a client not offered payment by token, the line names none.
+        lineWith(renderError({ error: { code: "service_unavailable", message: SERVER_MESSAGE, retryable: true, requestId: "req_1" } }, 503, surface, { tokenPay: false }), "Retry once"),
         "Retry once with the same details; if it fails again, tell the user.",
       );
-      assert.ok(lineWith(error("order_in_progress", { orderId: ORDER }, surface), "wait, then").endsWith(": wait, then send the same call again with the same details."));
     }
   });
 
@@ -529,7 +600,7 @@ describe("a rule that tells the model to copy what the text shows says what the 
     // What the clause is for: a name with quotes of its own is shown escaped, and read back whole.
     const hotel = JSON.parse(readFileSync(new URL("./fixtures/v1/hotel-long-description.json", import.meta.url), "utf8"));
     hotel.data.name = 'Hotel "Le Roi"';
-    hotel.data.names = { en: hotel.data.name, zh: null };
+    hotel.data.localName = null;
     const shown = renderToolResult("get_hotel", hotel.data).split("\n")[0]!;
     assert.ok(shown.startsWith('Hotel: "Hotel \\"Le Roi\\"" · '), shown);
     assert.equal(JSON.parse(/^Hotel: ("(?:[^"\\]|\\.)*")/.exec(shown)![1]!), 'Hotel "Le Roi"');
@@ -557,26 +628,26 @@ describe("a rule that tells the model to copy what the text shows says what the 
     assert.deepEqual(found, []);
   });
 
-  it("the guides say the same of a hotel's name, and of the names and contact of an order", () => {
+  it("each skill says the quotes rule once, for every value; a plan's hotels are the MCP planning guide's", () => {
     for (const { where, text } of [...(sources.guide as Text[]), ...(sources.skills as Text[])]) {
       assert.doesNotMatch(text, /hotel names as/i, where);
     }
-    // Each skill says it once for every value, and again where an order is shown before paying.
     const QUOTES =
       'In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.';
+    const HOTEL_NAME = "Give a hotel's name without the double quotes the text shows it in, exactly as written inside them, and dates in the user's notation.";
     for (const file of ["skills/fortrip-cli/SKILL.md", "plugins/claude/skills/fortrip/SKILL.md"]) {
       const skill = (sources.skills as Text[]).concat(sources.plugins as Text[]).filter(({ where }) => where.startsWith(file)).map(({ text }) => text).join("\n");
-      assert.ok(skill.includes(QUOTES), file);
-      assert.ok(
-        skill.includes("The order's text shows names, the contact and special requests in double quotes: show the user what is inside the quotes, exactly as written, so they can catch a wrong one before paying"),
-        file,
-      );
+      assert.equal(skill.split(QUOTES).length - 1, 1, file);
+      assert.equal(skill.split("double quotes").length - 1, 1, file);
+      assert.ok(skill.includes("unknowns included, so they can catch a wrong name, contact or request before paying"), file);
       assert.ok(skill.includes("give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it)"), file);
     }
-    // The Claude skill has the presentation paragraph; both planning references say it of a plan's hotels.
-    const all = [...(sources.skills as Text[]), ...(sources.plugins as Text[])].map(({ text }) => text).join("\n");
-    assert.ok(all.includes('A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them.'));
-    assert.equal(all.split("Give a hotel's name without the double quotes the text shows it in, exactly as written inside them, and dates in the user's notation.").length - 1, 2);
+    // A model with a skill has the rule above; one without reads it of a plan's hotels.
+    assert.ok(renderGuide("mcp", "planning").includes(HOTEL_NAME));
+    for (const surface of ["claude-skill", "cli"] as const) {
+      assert.ok(!renderGuide(surface, "planning").includes("double quotes"), surface);
+      assert.ok(renderGuide(surface, "planning").includes(" Give dates in the user's notation."), surface);
+    }
   });
 
   it("what a rule says to copy exactly is bare in the text: a payment link, a penalty, a total, an id", () => {

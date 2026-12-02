@@ -16,11 +16,10 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     "Per room, each with an age.",
   ],
   childAgeMax: (l) => ["Child age", `0–${l.childAgeMax}`, "Years, at check-in."],
-  nightsFortrip: null,
-  nightsSupplier: (l) => [
+  nights: (l) => [
     "Nights per stay",
-    String(l.nightsSupplier),
-    `Search, offers and orders answer \`stay_unsupported\` for a longer stay (\`invalid_request\` past ${l.nightsFortrip}); split it into consecutive stays, each its own order.`,
+    String(l.nights),
+    "Search, offers and orders answer `stay_unsupported` (`max_nights`) for a longer stay.",
   ],
   offersHotels: (l) => [
     "Hotels per offers call",
@@ -41,7 +40,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   offersPerCallDefault: (l) => [
     "Offers per call",
     `${l.offersPerCallDefault}, up to ${l.offersPerCallMax}`,
-    `Across the hotels of one offers call: ${l.offersPerCallDefault} when \`limitPerHotel\` is left out, up to ${l.offersPerCallMax} when it is given. See [the offers budget](#offers-budget).`,
+    "See [the offers budget](#offers-budget).",
   ],
   offersPerCallMax: null,
   pageSizeDefault: (l) => [
@@ -87,7 +86,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   poolLimit: (l) => [
     "Hotels priced for a price sort or filter",
     n(l.poolLimit),
-    "Over an area or text with more matches, the search answers `search_too_broad` with its localities; over a radius, it prices the nearest ones.",
+    "Over an area or text with more matches, the search answers `search_too_broad`.",
   ],
   candidatesShown: (l) => [
     "Candidates shown",
@@ -117,7 +116,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   payCutoffMinutes: (l) => [
     "Time left to pay",
     `${l.payCutoffMinutes} minutes`,
-    "Once less is left before the order's `payment.expiresAt`, `pay_order` answers `order_not_payable`.",
+    "Once less is left before the order's `payment.expiresAt`, `pay_order` answers `payment_method_unavailable` (`token_not_offered`): the user pays by the link.",
   ],
   tokensPerOrder: (l) => [
     "Tokens per order",
@@ -154,9 +153,9 @@ type Scope = RateLimitName extends infer S ? (S extends string ? (string extends
  *  count against it. Keyed by the limit's name, so one the contract gains
  *  fails the typecheck until it is described. */
 const SCOPES: Record<Scope, { operations: ToolName[] }> = {
-  search: { operations: ["search_hotels"] },
-  offers: { operations: ["get_hotel_offers"] },
-  hotel: { operations: ["get_hotel"] },
+  hotels_search: { operations: ["search_hotels"] },
+  hotels_offers: { operations: ["get_hotel_offers"] },
+  hotels_read: { operations: ["get_hotel"] },
   orders_create: { operations: ["create_order"] },
   orders_read: { operations: ["get_order", "list_orders"] },
   orders_cancel: { operations: ["cancel_order"] },

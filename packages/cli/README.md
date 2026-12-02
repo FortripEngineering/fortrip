@@ -49,8 +49,7 @@ stops accepting the saved sign-in (it was revoked, or it expired and couldn't
 be renewed), the command does the same and keeps the old sign-in until the new
 link is approved.
 
-You stay signed in. Access tokens are short-lived and the CLI renews them
-itself, before they run out; refresh tokens don't expire, so the sign-in lasts
+You stay signed in. Refresh tokens don't expire, so the sign-in lasts
 until you run `fortrip logout`, which revokes this machine's sign-in and
 deletes it (other machines stay signed in). When Fortrip can't be reached, or
 no longer takes this version of the CLI, `logout` deletes the sign-in all the
@@ -60,17 +59,6 @@ account.
 The sign-in is saved in `~/.config/fortrip/credentials.json` (`$XDG_CONFIG_HOME`
 is honoured), mode `0600`, per API URL, so a token is only sent to the server
 that issued it.
-
-If a new or renewed sign-in can't be saved (the file stays busy or turns out to
-be damaged), the `hotels` and `orders` commands and `whoami` still work for that
-run, with the new token. The sign-in is kept in a `credentials.recovered-*.json`
-file next to the credentials file, and the command's output carries a
-`warning` and, when the sign-in could be kept, that file in `recoveryFile`
-(as `name: value` lines after the result; with `--json`, on stderr, so stdout
-stays the API's JSON). Later
-commands use it, and the next successful save merges it back. `login` doesn't
-carry on in that case: it exits 1, with `recoveryFile` in the error, and the
-sign-in is kept in that file all the same.
 
 If the directory itself can't be written (a read-only home, as in some remote
 agent environments), `login` exits 1 before it asks you to approve anything, and any
@@ -85,11 +73,11 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels get <hotelId>` | Hotel details: description, policies, amenities and room types |
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
-| `hotels price-match-status <claimId>` | Show how a price match is going, and its new offer once matched |
+| `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
 | `orders create` | Create an unpaid order for an offer, with a payment link |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |
-| `orders cancel <orderId>` | Cancel a paid order under its terms (--max-penalty), or close an unpaid one (--close) |
+| `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
 | `orders pay <orderId>` | Pay an order with a Link token (US and Canada), instead of its payment link |
 | `login` | Sign in through the browser |
 | `logout` | Revoke and forget the saved token |
@@ -119,14 +107,14 @@ are paid in the currency of the offers they come from (`--currency`).
 now and, if so, the penalty under its terms and the refund.
 `orders cancel <orderId> --max-penalty <amount>` cancels it, with the penalty
 the person agreed to exactly as shown; if the penalty has gone up since,
-nothing changes and the command exits 1 with `cancellation_changed`. An
-unpaid order is closed instead, once the person says they no longer want it:
-`orders cancel <orderId> --close` closes it, nothing is charged, and it
-becomes `closed`. Without `--max-penalty` or `--close` the command is
+nothing changes and the command exits 1 with `cancellation_changed`, which
+shows the penalty and the refund now. An unpaid order costs nothing to cancel.
+Only once the person says they no longer want it,
+`orders cancel <orderId> --max-penalty 0` closes it: nothing is charged, and it
+becomes `closed`. Without `--max-penalty` the command is
 refused with exit 2 and nothing is sent: `orders get` shows the order's Cancel
-line, with the command to run. A flag that doesn't fit the order (`--close`
-on a paid one, `--max-penalty` on an unpaid one) is not sent either: the
-command answers `order_not_cancellable` and exits 1.
+line, with the command to run. An order that can't be cancelled now answers
+`order_not_cancellable`, which says what blocks it, and the command exits 1.
 
 ## For AI agents
 

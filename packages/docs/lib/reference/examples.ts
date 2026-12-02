@@ -38,7 +38,7 @@ export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
   get_hotel: [{ name: "get-hotel", title: "Hotel details", params: { hotelId: EXAMPLE_IDS.hotelId } }],
   get_hotel_offers: [{ name: "offers", title: "Live offers", body: offersBody }],
   request_price_match: [{ name: "price-match", title: "Request price match", body: priceMatchBody }],
-  get_price_match: [{ name: "get-price-match", title: "Get price match", params: { claimId: EXAMPLE_IDS.claimId } }],
+  get_price_match: [{ name: "get-price-match", title: "Get price match", params: { priceMatchId: EXAMPLE_IDS.priceMatchId } }],
   create_order: [{ name: "order", title: "Create order", body: orderBody }],
   get_order: [{ name: "get-order", title: "Get order", params: { orderId: EXAMPLE_IDS.orderId } }],
   list_orders: [{ name: "list-orders", title: "List orders", params: { limit: 10 } }],

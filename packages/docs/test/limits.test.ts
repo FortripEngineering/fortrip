@@ -43,9 +43,9 @@ test("the rate limits are the contract's, one row per scope, per minute", () => 
   assert.deepEqual(
     rateLimitRows().map(({ scope, perMinute }) => [scope, perMinute]),
     [
-      ["search", 10],
-      ["offers", 20],
-      ["hotel", 30],
+      ["hotels_search", 10],
+      ["hotels_offers", 20],
+      ["hotels_read", 30],
       ["orders_create", 20],
       ["orders_read", 60],
       ["orders_cancel", 10],

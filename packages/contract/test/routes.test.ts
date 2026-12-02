@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { API } from "../src/paths.ts";
 import { ACCOUNT_ROUTES, HTTP_ROUTES, routePath } from "../src/routes.ts";
 import { TOOLS } from "../src/tools.ts";
 
@@ -22,33 +21,41 @@ describe("HTTP routes", () => {
     }
   });
 
-  it("build the same paths as API", () => {
+  it("build each request's path, URL-encoded, with the query fields that are set", () => {
     const id = "a/b c";
     const p = (tool: keyof typeof HTTP_ROUTES, input: Record<string, unknown>) =>
       routePath(HTTP_ROUTES[tool], input);
-    assert.equal(p("search_hotels", {}), API.hotelSearch);
-    assert.equal(p("get_hotel_offers", {}), API.hotelOffers);
-    assert.equal(p("create_order", {}), API.orders);
-    assert.equal(p("get_hotel", { hotelId: id }), API.hotel(id));
+    assert.equal(p("search_hotels", {}), "/v1/hotels/search");
+    assert.equal(p("get_hotel_offers", {}), "/v1/hotels/offers");
+    assert.equal(p("create_order", {}), "/v1/orders");
+    assert.equal(p("get_hotel", { hotelId: id }), "/v1/hotels/a%2Fb%20c");
     assert.equal(
       p("get_hotel", { hotelId: id, include: "roomTypes", locale: "zh" }),
-      API.hotel(id, { roomTypes: true, locale: "zh" }),
+      "/v1/hotels/a%2Fb%20c?include=roomTypes&locale=zh",
     );
-    assert.match(p("get_hotel", { hotelId: "h1", include: "roomTypes" }), /\?include=roomTypes$/);
-    assert.equal(p("get_order", { orderId: id }), API.order(id));
-    assert.equal(p("get_order", { orderId: id, locale: "en" }), API.order(id, { locale: "en" }));
-    assert.equal(p("cancel_order", { orderId: id }), API.orderCancel(id));
-    assert.equal(p("pay_order", { orderId: id }), API.orderPay(id));
+    assert.equal(p("get_hotel", { hotelId: "htl_x", include: "roomTypes" }), "/v1/hotels/htl_x?include=roomTypes");
+    assert.equal(p("get_hotel", { hotelId: "htl_x", locale: "en" }), "/v1/hotels/htl_x?locale=en");
+    assert.equal(p("get_order", { orderId: id }), "/v1/orders/a%2Fb%20c");
+    assert.equal(p("get_order", { orderId: "ord_x", locale: "zh" }), "/v1/orders/ord_x?locale=zh");
+    assert.equal(p("cancel_order", { orderId: id }), "/v1/orders/a%2Fb%20c/cancel");
+    assert.equal(p("pay_order", { orderId: id }), "/v1/orders/a%2Fb%20c/pay");
     assert.equal(p("request_price_match", {}), "/v1/price-matches");
-    assert.equal(p("get_price_match", { claimId: id }), "/v1/price-matches/a%2Fb%20c");
+    assert.equal(p("get_price_match", { priceMatchId: id }), "/v1/price-matches/a%2Fb%20c");
     assert.equal(HTTP_ROUTES.request_price_match.method, "POST");
     assert.equal(HTTP_ROUTES.get_price_match.method, "GET");
-    assert.equal(p("list_orders", {}), API.orders);
+    assert.equal(p("list_orders", {}), "/v1/orders");
     assert.equal(
       p("list_orders", { locale: "en", limit: 5, cursor: "c" }),
-      `${API.orders}?cursor=c&limit=5&locale=en`,
+      "/v1/orders?cursor=c&limit=5&locale=en",
     );
-    assert.equal(routePath(ACCOUNT_ROUTES.me, {}), API.me);
-    assert.equal(routePath(ACCOUNT_ROUTES.authConfig, {}), API.authConfig);
+    assert.equal(routePath(ACCOUNT_ROUTES.me, {}), "/v1/me");
+    assert.equal(routePath(ACCOUNT_ROUTES.authConfig, {}), "/v1/auth/config");
+  });
+
+  it("never expose a /api/ path", () => {
+    for (const route of [...Object.values(HTTP_ROUTES), ...Object.values(ACCOUNT_ROUTES)]) {
+      assert.match(route.path, /^\/v1\//);
+      assert.ok(!route.path.includes("/api/"), route.path);
+    }
   });
 });

@@ -8,16 +8,13 @@ import {
   ME_SCOPES,
   ORDER_HTTP,
   RATE_LIMITS,
-  renderGuide,
   SEARCH_RULES,
-  SUPPLIER_OUTCOME_STATUS,
 } from "@fortrip/agent-contract";
 
 import { ENVIRONMENT } from "../../cli/src/environment.ts";
 import { PRE_RELEASE_POLICY } from "../lib/prose/compatibility.ts";
-import { ADAPTIVE_PRICING } from "../lib/prose/guide-copy.ts";
 import { ENVIRONMENT_ROWS } from "../lib/reference/environment.ts";
-import { pageHtml, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
 /*
  * The pages state some facts in prose. Each comes from the contract export
@@ -52,7 +49,6 @@ const NUMBERS = new Set(
     ...Object.values(SEARCH_RULES),
     ...Object.values(ORDER_HTTP),
     ...Object.values(RATE_LIMITS).flatMap((r) => [r.limit, r.windowSeconds]),
-    ...Object.values(SUPPLIER_OUTCOME_STATUS),
   ].filter((v): v is number => typeof v === "number" && v >= 10),
 );
 
@@ -118,30 +114,25 @@ test("the search page states every name rule from SEARCH_RULES", () => {
   assert.doesNotMatch(prose(page), /50,000|\b5 km\b|100 times|up to 3 places/);
 });
 
-test("the API page states the order statuses, the replay header and the /me scopes from the contract", () => {
+test("the API page states the replay header and the /me scopes from the contract; create_order's reference lists both statuses", () => {
   const page = source("api.mdx");
-  for (const key of Object.keys(ORDER_HTTP)) {
-    assert.ok(page.includes(`<Fact path="ORDER_HTTP.${key}" />`), key);
-  }
+  assert.deepEqual(Object.keys(ORDER_HTTP), ["createdStatus", "replayedStatus", "replayedHeader"]);
+  assert.ok(page.includes('<Fact path="ORDER_HTTP.replayedHeader" />'));
   for (const key of Object.keys(ME_SCOPES)) {
     assert.ok(page.includes(`<Fact path="ME_SCOPES.${key}" />`), key);
   }
   assert.doesNotMatch(prose(page), /\b20[01]\b|Idempotent-Replayed/);
   const text = pageText("/api");
-  assert.ok(text.includes(`answers ${ORDER_HTTP.createdStatus} with an order`));
-  assert.ok(text.includes(`${ORDER_HTTP.replayedHeader}: true`));
+  assert.ok(text.includes(`HTTP ${ORDER_HTTP.replayedStatus} with ${ORDER_HTTP.replayedHeader}: true`));
+  const reference = pageMarkdown("/reference/create_order");
+  assert.ok(reference.includes(`- \`${ORDER_HTTP.replayedStatus}\`: [Order](`) && reference.includes(`, with \`${ORDER_HTTP.replayedHeader}: true\`\n`));
+  assert.ok(reference.includes(`- \`${ORDER_HTTP.createdStatus}\`: [Order](`));
   assert.ok(text.includes(`the ${ME_SCOPES.email} scope`));
 });
 
-test("the local-currency sentence is the guide's, on both pages that say what is charged", () => {
-  assert.ok(renderGuide("mcp", "main").includes(ADAPTIVE_PRICING));
-  assert.match(ADAPTIVE_PRICING, /local currency at Stripe's rate\.$/);
-  for (const [page, route] of [
-    ["payments.mdx", "/payments"],
-    ["api.mdx", "/api"],
-  ] as const) {
-    assert.ok(source(page).includes('<Fact path="GUIDE_SENTENCES.adaptivePricing" />'), page);
-    assert.ok(pageText(route).includes(ADAPTIVE_PRICING), route);
+test("no page says the payment page may charge a card in its local currency", () => {
+  for (const page of PAGES) {
+    assert.doesNotMatch(source(page), /local currency|Stripe's rate|Stripe 汇率|卡币种|GUIDE_SENTENCES/, page);
   }
 });
 

@@ -22,7 +22,6 @@
         "offerId": "off_Hn7cV2xL9pRt4Kq8Ws3Y",
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "roomTypeId": "rmt_Zc5qB9mF2xJs7LtN1dWe",
-        "expiresAt": "2027-02-20T08:34:12Z",
         "roomType": {
           "name": {
             "text": "Standard Double Room",
@@ -63,8 +62,7 @@
                 "currency": "USD"
               }
             }
-          ],
-          "timeZone": "Asia/Tokyo"
+          ]
         },
         "confirmation": {
           "mode": "instant",
@@ -79,8 +77,7 @@
                 "amount": "200",
                 "currency": "JPY"
               },
-              "mandatory": true,
-              "basis": "per_person_per_night"
+              "mandatory": true
             }
           ]
         },

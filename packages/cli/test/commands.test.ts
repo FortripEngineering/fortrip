@@ -7,7 +7,6 @@ import { describe, it } from "node:test";
 
 import {
   addIsoDateDays,
-  API,
   COMMANDS,
   commandInvocation,
   type CommandSpec,
@@ -66,7 +65,7 @@ function issuesOf(fn: () => unknown): { pointer: string; message: string }[] {
   assert.fail("expected a usage error");
 }
 
-// Search refuses a check-in in the past, so the dates follow the clock.
+// The dates follow the clock, as a user's do: a stay in the past is the service's to refuse.
 const today = new Date().toISOString().slice(0, 10);
 const CHECK_IN = addIsoDateDays(today, 30);
 const CHECK_OUT = addIsoDateDays(today, 32);
@@ -110,7 +109,7 @@ const CASES: {
       ...["--sort", "price_asc", "--limit", "10", "--locale", "en", "--currency", "cny"],
     ],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: {
       destination: { kind: "place_name", name: "Bangkok", countryCode: "TH", radiusMeters: 5000 },
       text: "Riverside",
@@ -138,35 +137,35 @@ const CASES: {
     name: "hotels search",
     argv: ["--place", PLACE],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "place", placeId: PLACE } },
   },
   {
     name: "hotels search",
     argv: ["--locality", PLACE, "--sort", "distance"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "locality", placeId: PLACE }, sort: "distance" },
   },
   {
     name: "hotels search",
     argv: ["--point", "13.75, -100.5", "--radius-meters", "2000"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "point", location: { lat: 13.75, lng: -100.5 }, radiusMeters: 2000 } },
   },
   {
     name: "hotels search",
     argv: ["--country-only", "mv"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "country", countryCode: "MV" } },
   },
   {
     name: "hotels search",
     argv: ["--cursor", "abc.def", "--limit", "5"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { cursor: "abc.def", limit: 5 },
   },
   {
@@ -189,7 +188,7 @@ const CASES: {
       ...["--locale", "en", "--currency", "usd"],
     ],
     method: "POST",
-    path: API.hotelOffers,
+    path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL, HOTEL_2],
       stay: {
@@ -213,7 +212,7 @@ const CASES: {
       ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
     ],
     method: "POST",
-    path: API.hotelOffers,
+    path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL],
       stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] },
@@ -227,7 +226,7 @@ const CASES: {
       ...["--guest", "1:Jane:Smith", ...CONTACT, "--special-requests", "Late arrival"],
     ],
     method: "POST",
-    path: API.orders,
+    path: "/v1/orders",
     body: {
       items: [
         {
@@ -293,15 +292,6 @@ const CASES: {
     method: "POST",
     path: `/v1/orders/${ORDER}/cancel`,
     body: { maximumPenalty: { amount: "0", currency: "USD" } },
-    inPath: { orderId: ORDER },
-  },
-  // Closing an unpaid order sends its own mode.
-  {
-    name: "orders cancel",
-    argv: [ORDER, "--close"],
-    method: "POST",
-    path: `/v1/orders/${ORDER}/cancel`,
-    body: { close: true },
     inPath: { orderId: ORDER },
   },
   {
@@ -390,12 +380,12 @@ describe("every command builds the request the contract accepts", () => {
   });
 
   it("paths come from the contract", () => {
-    assert.equal(parse("hotels get", [HOTEL, "--room-types"]).path, API.hotel(HOTEL, { roomTypes: true }));
+    assert.equal(parse("hotels get", [HOTEL, "--room-types"]).path, `/v1/hotels/${HOTEL}?include=roomTypes`);
     // The 5.x flag is gone, not kept as an alias.
     assert.throws(() => parse("hotels get", [HOTEL, "--rooms"]), /--rooms/);
-    assert.equal(parse("orders get", [ORDER]).path, API.order(ORDER));
-    assert.ok(parse("orders list", []).path.startsWith(API.orders));
-    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1"]).path, API.orderCancel(ORDER));
+    assert.equal(parse("orders get", [ORDER]).path, `/v1/orders/${ORDER}`);
+    assert.ok(parse("orders list", []).path.startsWith("/v1/orders"));
+    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1"]).path, `/v1/orders/${ORDER}/cancel`);
   });
 
   it("a command that sends no request has nothing to parse", () => {
@@ -475,11 +465,11 @@ describe("a request the contract refuses is not sent", () => {
   describe("an issue names the flag its value was typed as, and a pointer alone for a value from --body", () => {
     it("a value from a flag or an argument: the message starts with it", () => {
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", "266000", ...STAY, "--room", "2", "--limit-per-hotel", "99"])), [
-        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "--limit-per-hotel: limitPerHotel must be a whole number from 1 to 30" },
       ]);
       assert.deepEqual(issuesOf(() => parse("hotels get", ["266000", "--locale", "fr"])), [
-        { pointer: "/path/hotelId", message: "<hotelId>: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/path/hotelId", message: "<hotelId>: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/query/locale", message: "--locale: locale must be one of: en, zh" },
       ]);
       // A flag that sets a field inside an object or a list is named for every field under it.
@@ -523,7 +513,7 @@ describe("a request the contract refuses is not sent", () => {
 
     it("a value from --body: its pointer, and no flag, though a flag could give it", () => {
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: ["266000"], stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] } })])), [
-        { pointer: "/hotelIds/0", message: "hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "hotelId must be htl_ followed by letters or digits" },
       ]);
       // Missing from a body: the pointer too, as the API would say it.
       assert.deepEqual(issuesOf(() => parse("orders create", ["--body", JSON.stringify({ items: [{ offerId: OFFER, hotel: { rooms: [{ guests: [{ firstName: "A", lastName: "B" }] }] } }] })])), [
@@ -531,7 +521,7 @@ describe("a request the contract refuses is not sent", () => {
       ]);
       // A flag over a body: the flag's value is the flag's.
       assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: [HOTEL], limitPerHotel: 99 }), ...STAY, "--room", "2", "--hotel", "266000"])), [
-        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by 20 letters or digits" },
+        { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "limitPerHotel must be a whole number from 1 to 30" },
       ]);
     });
@@ -570,21 +560,33 @@ describe("a request the contract refuses is not sent", () => {
     assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--total", "125.00"])), [
       { pointer: "/sharedPaymentToken", message: "--token is required" },
     ]);
-    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "tok_1", "--total", "125.00"])), [
+    // Over 255 characters: no token is that long.
+    assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "s".repeat(256), "--total", "125.00"])), [
       {
         pointer: "/sharedPaymentToken",
-        message: "--token: sharedPaymentToken must be a Stripe shared payment token: spt_ followed by letters and digits",
+        message: "--token: sharedPaymentToken must be the shared payment token the user's agent got from Stripe",
       },
     ]);
   });
 
-  it("a check-in in the past, and mixed rooms in offers", () => {
-    const yesterday = addIsoDateDays(today, -2);
+  it("a check-in in the past, a stay over the ceiling, and mixed rooms in offers are sent: the service answers", () => {
+    // stay_in_past and stay_unsupported (max_nights) are the API's answers,
+    // one each on every surface, not local refusals: the contract accepts them.
+    const past = addIsoDateDays(today, -2);
+    assert.equal(
+      parse("hotels search", ["--text", "x", "--check-in", past, "--check-out", today, "--room", "1"]).method,
+      "POST",
+    );
+    assert.equal(
+      parse("hotels search", ["--text", "x", "--check-in", CHECK_IN, "--check-out", addIsoDateDays(CHECK_IN, 31), "--room", "1"]).method,
+      "POST",
+    );
+    // A check-out that is not after check-in is still refused here.
     assert.deepEqual(
       issuesOf(() =>
-        parse("hotels search", ["--text", "x", "--check-in", yesterday, "--check-out", today, "--room", "1"]),
-      ).map((issue) => issue.pointer),
-      ["/stay/checkIn"],
+        parse("hotels search", ["--text", "x", "--check-in", CHECK_IN, "--check-out", CHECK_IN, "--room", "1"]),
+      ),
+      [{ pointer: "/stay/checkOut", message: "--check-out: checkOut must be after the check-in date" }],
     );
     // Offers take one party per call; mixed rooms are the API's answer
     // (stay_unsupported), not a local refusal: the contract accepts them.
@@ -913,7 +915,6 @@ describe("every command an order's text gives parses as typed", () => {
 
   it("the Cancel line's and the pay line's commands, in every order fixture", () => {
     let cancels = 0;
-    let closes = 0;
     let pays = 0;
     for (const [file, fixture] of fixtures) {
       if (!["create_order", "get_order", "list_orders", "cancel_order", "pay_order"].includes(fixture.tool)) continue;
@@ -924,8 +925,8 @@ describe("every command an order's text gives parses as typed", () => {
       const typed = lines.flatMap((line) => [...line.matchAll(/`(fortrip orders (cancel|pay) [^`]+)`/g)].map((m) => m[1] as string));
       const expected = orders.flatMap((o) => [
         ...(o.payment.tokenRequest ? [`fortrip orders pay ${o.orderId} --token <spt_…> --total ${o.total.amount}`] : []),
-        ...(o.cancel.action === "cancel" ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount}`] : []),
-        ...(o.cancel.action === "close" ? [`fortrip orders cancel ${o.orderId} --close`] : []),
+        // One command cancels any order: an unpaid one's penalty is the 0 the order holds.
+        ...(o.cancel.blockedBy === null ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount}`] : []),
       ]);
       assert.deepEqual(typed, expected, file);
       for (const line of typed) {
@@ -933,13 +934,12 @@ describe("every command an order's text gives parses as typed", () => {
         const request = parse(`orders ${name}`, argv);
         assert.equal(request.method, "POST", line);
         const orderId = argv[0] as string;
-        assert.equal(request.path, name === "pay" ? `/v1/orders/${orderId}/pay` : API.orderCancel(orderId), line);
+        assert.equal(request.path, name === "pay" ? `/v1/orders/${orderId}/pay` : `/v1/orders/${orderId}/cancel`, line);
         if (name === "pay") pays++;
-        else if (request.body?.close === true) closes++;
         else cancels++;
       }
     }
-    assert.ok(cancels >= 4 && closes >= 3 && pays >= 1, `${cancels} cancels, ${closes} closes, ${pays} pays`);
+    assert.ok(cancels >= 7 && pays >= 1, `${cancels} cancels, ${pays} pays`);
   });
 });
 
@@ -984,6 +984,11 @@ describe("parseOptions", () => {
       "--method is no flag of fortrip orders pay since 6.0: an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
     );
     assert.equal(refusal("hotels get", [HOTEL, "--rooms"]), "--rooms is no flag of fortrip hotels get since 6.0: use --room-types");
+    // 8.0: one command cancels any order.
+    assert.equal(
+      refusal("orders cancel", [ORDER, "--close"]),
+      "--close is no flag of fortrip orders cancel since 8.0: an unpaid order is cancelled with --max-penalty 0, which closes it",
+    );
     // Only where it was a flag: elsewhere it is unknown, as any other.
     for (const [name, argv] of [["hotels search", ["--rooms"]], ["orders get", [ORDER, "--method", "x"]], ["hotels offers", ["--first-name", "x"]]] as const) {
       assert.match(refusal(name, [...argv]), /^Unknown option /, `${name} ${argv.join(" ")}`);
@@ -1012,9 +1017,9 @@ describe("hotels price-match", () => {
     assert.equal(issuesOf(() => parse("hotels price-match", [OFFER, "--site", "A site", "--seen-currency", "EUR"]))[0]?.pointer, "/seenTotal/amount");
   });
 
-  it("price-match-status takes a claimId", () => {
+  it("price-match-status takes a priceMatchId", () => {
     assert.deepEqual(issuesOf(() => parse("hotels price-match-status", [ORDER])), [
-      { pointer: "/path/claimId", message: "<claimId>: claimId must be clm_ followed by 20 letters or digits" },
+      { pointer: "/path/priceMatchId", message: "<priceMatchId>: priceMatchId must be clm_ followed by letters or digits" },
     ]);
   });
 
@@ -1027,7 +1032,7 @@ describe("hotels price-match", () => {
       const text = renderToolResult(fixture.tool as RenderedTool, fixture.data, "cli");
       for (const [, line] of text.matchAll(/`(fortrip hotels price-match-status [^`]+)`/g)) {
         const [, , name, ...argv] = (line as string).split(" ");
-        assert.equal(parse(`hotels ${name}`, argv).path, `/v1/price-matches/${fixture.data.claimId}`, file);
+        assert.equal(parse(`hotels ${name}`, argv).path, `/v1/price-matches/${fixture.data.priceMatchId}`, file);
         found++;
       }
       for (const [, line] of text.matchAll(/`(fortrip orders create [^`]+)`/g)) {

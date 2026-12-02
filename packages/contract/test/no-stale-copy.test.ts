@@ -62,6 +62,58 @@ const STALE: readonly RegExp[] = [
   /\bmaxAmount\b/,
   /\bhub(?:Total)?\b/,
   /include: "rooms"/,
+  // Contract 8: an offer has no lifetime, and no error for one.
+  /offer_expired/,
+  /offers? (?:expires?|last)/i,
+  /about 30 minutes/,
+  // Contract 8: an order still being confirmed answers cancel_order with
+  // order_not_cancellable, and a repeated create_order its order.
+  /order_in_progress/,
+  // Contract 8: a price-match request on an offer whose price moved answers
+  // offer_changed, as create_order does.
+  /price_changed/,
+  // Contract 8: nothing converts a card payment, so no text says what a card
+  // may pay or was charged in another currency.
+  /localCurrencyAtCheckout/,
+  /localCharge/,
+  /local currency/i,
+  /card charged/,
+  /Stripe's rate/,
+  // Contract 8: one code says an answer can't be given now, and the code
+  // nothing answered is gone.
+  /supplier_unavailable/,
+  /\bforbidden\b/,
+  // Contract 8: what blocks a cancellation is never a copy of the order's
+  // status.
+  /already_cancelled/,
+  // Contract 8: a stay has one ceiling, answered by the service alone.
+  /nightsSupplier/,
+  /nightsFortrip/,
+  /\b30 nights\b/,
+  /must not be in the past/,
+  /blockedBy: "?(?:expired|closed|failed|confirming|cancelling|needs_attention)/,
+  // Contract 8: cancel_order has one mode. An order not paid is cancelled by
+  // the same call, for nothing, and an order's cancel names no action.
+  /close: true/,
+  /--close\b/,
+  /Cancel: can be closed now/,
+  /\bnor closed\b/,
+  /\b(?:which|other|either) mode\b/,
+  /\baction (?:is|cancel|close)\b/,
+  // Contract 8: a search has no note that its prices are estimates: its
+  // Stay line says so.
+  /indicative_prices/,
+  // Contract 8: a hotel and a place have a name and a local name, not a name
+  // in each of two languages.
+  /\bnames\.(?:en|zh)\b/,
+  /\bnames: \{/,
+  // Contract 8: a price match has a status and a priceMatchId, a reason
+  // site_not_covered, and a matched total that is valid until a time: its
+  // offer does not expire.
+  /\bclaimId\b/,
+  /site_not_credible/,
+  /the state is (?:matched|partial)/,
+  /before it expires/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */
@@ -77,11 +129,7 @@ describe("no stale copy in what agents read", () => {
     }
     assert.ok(texts.length > 300, String(texts.length));
     // The exemptions are not vacuous: each holds a statement in USD.
-    for (const where of [
-      "PAY_NEXT_STEP",
-      "renderGuide cli main (Paying without the link)",
-      "skills/fortrip-cli/SKILL.md (Paying without the link)",
-    ]) {
+    for (const where of ["PAY_NEXT_STEP", "payNextStep(mcp)", "payNextStep(cli)"]) {
       assert.match(texts.find((t) => t.where === where)?.text ?? "", IN_USD, where);
     }
   });

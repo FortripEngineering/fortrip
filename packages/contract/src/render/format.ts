@@ -9,7 +9,6 @@ import { code, joined, type Ours, ours, own, theirs, token } from "./third-party
  * is `theirs`, in quotes; an amount, a date or a time zone is a `token`.
  */
 
-export type Names = { en: string | null; zh: string | null };
 type Room = { adults: number; childrenAges: number[] };
 
 /** 31205 → "31,205". */
@@ -31,11 +30,10 @@ export function plural(n: number, one: string, many = `${one}s`): Ours {
   return ours`${num(n)} ${own(n === 1 ? one : many)}`;
 }
 
-/** The name in quotes, plus the other language's form when it differs:
+/** The name in quotes, plus the local name when it has one:
  *  "Lakeside Garden Resort" ("湖畔花园度假酒店"). */
-export function named(name: string, names: Names): Ours {
-  const other = [names.en, names.zh].find((n) => n && n !== name);
-  return other ? ours`${theirs(name)} (${theirs(other)})` : theirs(name);
+export function named(name: string, localName: string | null): Ours {
+  return localName === null ? theirs(name) : ours`${theirs(name)} (${theirs(localName)})`;
 }
 
 /** A known value's wording. A value the package does not know is shown as
@@ -71,33 +69,13 @@ export function party(rooms: Room[]): Ours {
   return ours`${parties.length} rooms: ${joined(parties.map((p, i) => ours`room ${i + 1} ${p}`), "; ")}`;
 }
 
-/**
- * An instant in UTC, and in `timeZone` when one is given:
- * "2026-11-12 16:00 UTC (2026-11-13 00:00 Asia/Shanghai)".
- */
-export function when(instant: string, timeZone: string | null): Ours {
+/** An instant in UTC: "2026-11-12 16:00 UTC". */
+export function when(instant: string): Ours {
   // The date and the minute of an RFC 3339 instant; anything else is shown
   // whole, in quotes: it is not an instant of ours.
   const read = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(instant);
   if (!read) return theirs(instant);
-  const utc = ours`${own(read[1]!)} ${own(read[2]!)} UTC`;
-  if (!timeZone) return utc;
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date(instant));
-    // The formatter's own digits.
-    const part = (type: string) => own(String(parts.find((p) => p.type === type)?.value));
-    return ours`${utc} (${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")} ${token("timeZone", timeZone)})`;
-  } catch {
-    return utc;
-  }
+  return ours`${own(read[1]!)} ${own(read[2]!)} UTC`;
 }
 
 /** The characters `JSON.stringify` leaves as they are that a reader or a

@@ -78,7 +78,7 @@ const DOCS: Record<
     group: "Orders",
     access: "Read-only",
     human:
-      "Shows one of the user's orders: its status, payment, stay and terms, and what can be done to it now: pay, cancel or close. It only reads.",
+      "Shows one of the user's orders: its status, payment, stay and terms, and what can be done to it now: pay or cancel. It only reads.",
   },
   list_orders: {
     group: "Orders",
@@ -87,9 +87,9 @@ const DOCS: Record<
   },
   cancel_order: {
     group: "Orders",
-    access: "Cancels or closes an order",
+    access: "Cancels an order",
     human:
-      "Cancels a paid order under its cancellation terms, once the user agrees to the penalty and the refund. Or closes an unpaid order the user no longer wants, with nothing charged.",
+      "Cancels a paid order under its cancellation terms, once the user agrees to the penalty and the refund. An unpaid order the user no longer wants is cancelled for nothing, which closes it.",
   },
   pay_order: {
     group: "Orders",

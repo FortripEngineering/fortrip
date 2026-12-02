@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
@@ -14,8 +15,18 @@ import {
   renderGuide,
   renderText,
 } from "../src/guide.ts";
+import { ERROR_CODES } from "../src/index.ts";
 import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
-import { PRESENTATION_HINT, TOOLS } from "../src/tools.ts";
+import { renderError, renderToolResult } from "../src/render/index.ts";
+import {
+  CANCEL_NEXT_STEP,
+  ORDER_NEXT_STEP,
+  PAY_NEXT_STEP,
+  PRESENTATION_HINT,
+  type RenderSurface,
+  type ToolName,
+  TOOLS,
+} from "../src/tools.ts";
 
 /** Tools the guide's fragments do not name yet: price match is taught by
  *  its tools' own descriptions and result text until the guide gets a line. */
@@ -49,17 +60,57 @@ function count(text: string, pattern: RegExp): number {
   return [...flat(text).matchAll(new RegExp(pattern, "g"))].length;
 }
 
+// What a model reads over MCP beside the server instructions, which have a
+// budget and repeat none of it: a tool's description and the descriptions of
+// its input's fields, an error's text, and the rules that end a result.
+
+function descriptionOf(tool: ToolName): string {
+  return TOOLS.find((t) => t.name === tool)!.description;
+}
+
+/** A tool's input as the JSON Schema an MCP client is given, to walk by its keys. */
+function inputOf(tool: ToolName) {
+  return z.toJSONSchema(TOOLS.find((t) => t.name === tool)!.input, { io: "input" }) as any;
+}
+
+/** A fixture's result or error as the text an MCP model reads. */
+function overMcp(fixture: string): string {
+  const { tool, data, envelope, status } = JSON.parse(
+    readFileSync(new URL(`./fixtures/v1/${fixture}.json`, import.meta.url), "utf8"),
+  );
+  return tool ? renderToolResult(tool, data) : renderError(envelope, status);
+}
+
+/** An error's text over MCP, from its code and details. */
+function errorOverMcp(code: string, status: number, details: object): string {
+  return renderError({ error: { code, message: "A message.", retryable: false, requestId: "req_1", details } }, status);
+}
+
+// What a model with a skill reads beside the skill: the same texts, as the
+// skill's surface words them. The Claude skill's tools answer as MCP does.
+const RENDERED = { "claude-skill": "mcp", cli: "cli" } as const satisfies Record<string, RenderSurface>;
+const SKILLS = ["claude-skill", "cli"] as const;
+
+/** A fixture's result or error as `surface` words it. */
+function textOn(surface: RenderSurface, fixture: string): string {
+  const { tool, data, envelope, status } = JSON.parse(readFileSync(new URL(`./fixtures/v1/${fixture}.json`, import.meta.url), "utf8"));
+  return tool ? renderToolResult(tool, data, surface) : renderError(envelope, status, surface);
+}
+
+/** An error's text as `surface` words it, from its code and details. */
+function errorOn(surface: RenderSurface, code: string, status: number, details?: object, tool?: ToolName): string {
+  return renderError({ error: { code, message: "A message.", retryable: false, requestId: "req_1", details } }, status, surface, { tool });
+}
+
+/** The help of a CLI flag. */
+function flagHelp(command: string, flag: string): string {
+  return COMMANDS.find((spec) => commandInvocation(spec) === `fortrip ${command}`)!.flags.find((f) => f.flag === flag)!.description;
+}
+
 describe("renderGuide", () => {
-  it("states how to present hotels in the Claude skill; MCP results carry PRESENTATION_HINT instead", () => {
-    assert.match(renderGuide("claude-skill", "main"), /## Presenting hotels/);
-    assert.doesNotMatch(renderGuide("mcp", "main"), /Presenting hotels/);
-    assert.doesNotMatch(renderGuide("cli", "main"), /Presenting hotels/);
-    // One rule, one text: the skill's section is the hint's.
-    assert.ok(
-      renderGuide("claude-skill", "main").includes(
-        PRESENTATION_HINT.replace(/^Presentation: /, ""),
-      ),
-    );
+  it("no guide states how to present hotels: an MCP result that shows a hotel ends with PRESENTATION_HINT", () => {
+    for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
+    assert.ok(overMcp("search-shanghai-area").endsWith(`\n\n${PRESENTATION_HINT}`));
     assert.match(PRESENTATION_HINT, /estimate per room-night/);
     assert.match(PRESENTATION_HINT, /Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
     assert.match(PRESENTATION_HINT, /whole stay for all rooms, in its currency/);
@@ -107,9 +158,10 @@ describe("renderGuide", () => {
     assert.equal(COMMANDS.some((command) => (command.name as string) === "guide"), false);
   });
 
-  it("the MCP instructions are at most 2,500 characters", () => {
+  // Claude Code before 2.1.296 cuts server instructions at 2,048 characters.
+  it("the MCP instructions are at most 1,200 characters", () => {
     const text = renderGuide("mcp", "main");
-    assert.ok(text.length <= 2500, `${text.length} characters`);
+    assert.ok(text.length <= 1200, `${text.length} characters`);
   });
 
   it("is the same text every time", () => {
@@ -123,7 +175,9 @@ describe("the settled rules (design §3.4)", () => {
   // One phrase per rule, each said once per main guide, so no guide can
   // state a rule twice in two ways.
   const SETTLED: Record<string, RegExp> = {
-    "order duration": /about two minutes/,
+    "order duration": /(?:create_order|orders create)` can take about two minutes/,
+    // A token payment answers once the hotel has, as long as an order can take.
+    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, (?:call|run) it again with the same token: it is never charged twice\./,
     "guest name": new RegExp(`1–${LIMITS.guestName} characters`),
     "search too broad": /`search_too_broad`/,
     "offer changed": /`offer_changed`/,
@@ -132,13 +186,31 @@ describe("the settled rules (design §3.4)", () => {
     "one party per call": /one party per call/,
   };
 
-  // On MCP these ride with the tools (descriptions, inputs, error text),
-  // where the model reads them next to the data, not in the instructions.
-  const WITH_THE_TOOLS = new Set(["guest name", "offer changed", "price units", "one party per call"]);
+  // On MCP these ride with the tools (descriptions, inputs, error text, the
+  // rules that end a result), where the model reads them next to the data,
+  // not in the instructions.
+  const WITH_THE_TOOLS = new Set([
+    "guest name",
+    "offer changed",
+    "price units",
+    "one party per call",
+    "payment duration",
+    "search too broad",
+    "payment link",
+    "order duration",
+  ]);
+
+  // The skills leave these four to the same texts: a model with a skill
+  // reads them at the moment it acts.
+  const NOT_IN_THE_SKILLS = new Set(["guest name", "search too broad", "offer changed", "price units"]);
+  // The Claude skill leaves how long an order takes to create_order's
+  // description; the CLI skill says it, with the time to allow the command.
+  const inTheDescription = (surface: GuideSurface, rule: string) => surface === "claude-skill" && rule === "order duration";
 
   for (const surface of SURFACES) {
     for (const [rule, pattern] of Object.entries(SETTLED)) {
-      const times = surface === "mcp" && WITH_THE_TOOLS.has(rule) ? 0 : 1;
+      const times =
+        WITH_THE_TOOLS.has(rule) && (surface === "mcp" || NOT_IN_THE_SKILLS.has(rule) || inTheDescription(surface, rule)) ? 0 : 1;
       it(`${surface} main states "${rule}" ${times === 1 ? "exactly once" : "nowhere"}`, () => {
         assert.equal(count(renderGuide(surface, "main"), pattern), times);
       });
@@ -148,75 +220,120 @@ describe("the settled rules (design §3.4)", () => {
     }
   }
 
-  it("on MCP, the rules of the data ride with the tools", () => {
+  it("on MCP, the rules of the data ride with the tools: a description, a field's description, an error's text or the result's own lines", () => {
     const tools = flat(
       TOOLS.map((t) => `${t.description} ${JSON.stringify(z.toJSONSchema(t.input, { io: "input" }))}`).join(" "),
     );
-    assert.match(tools, /the total in the request's currency for the whole stay and every room \(what is charged\)/);
-    assert.match(tools, /for different parties, call once per party/);
-    assert.match(tools, /offer_changed with every change and a new offer/);
+    // Price units: the legend of an offers result.
+    assert.match(
+      overMcp("offers-one-hotel-room-types"),
+      /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
+    );
+    // One party per call: the stay field of get_hotel_offers, and the error.
+    assert.equal(inputOf("get_hotel_offers").properties.stay.description, "Dates and party. One party per call: every room must be the same.");
+    assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party."));
+    // Offer changed: the error's text.
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    assert.ok(
+      errorOverMcp("offer_changed", 409, {
+        changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
+        offer,
+      }).endsWith(
+        "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.",
+      ),
+    );
+    // Guest names: the fields.
     assert.match(tools, /in Latin letters as on the passport/);
-    assert.match(tools, /indicative per-room-night price/);
+    // A search's prices: the pricing field, and the legend of a search result.
+    assert.match(tools, /`indicative` adds an indicative price per hotel and needs a stay/);
+    assert.match(
+      overMcp("search-shanghai-area"),
+      /indicative prices per room-night for these dates: estimates from a price floor, not for this party, possibly a bed in a shared room, the price possibly read days ago; not bookable \(only offers are\)/,
+    );
+    // How long an order and a payment take: the two descriptions.
+    assert.match(
+      descriptionOf("create_order"),
+      /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./,
+    );
+    assert.match(
+      tools,
+      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+    );
   });
 
-  it("price units: the total is the whole stay for all rooms, charged in the request's currency", () => {
-    for (const surface of ["claude-skill", "cli"] as const) {
+  it("price units: the legend of an offers result says the total is the whole stay and every room, the amount charged", () => {
+    for (const surface of ["mcp", "cli"] as const) {
       assert.match(
-        flat(renderGuide(surface, "main")),
-        /the total is the whole stay for all rooms and is what is charged, in the request's `(--)?currency`/,
+        textOn(surface, "offers-one-hotel-room-types"),
+        /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
         surface,
       );
     }
   });
 
-  it("no surface or topic mentions approx or 'in USD for offers'; the currency rule is stated once", () => {
+  it("no surface or topic mentions approx or 'in USD for offers'; the currency of every price is the currency field's to say", () => {
     for (const { surface, topic } of RENDERINGS) {
       const text = flat(renderGuide(surface, topic));
       assert.doesNotMatch(text, /approx|in USD for offers|display-?currency/i, `${surface} ${topic}`);
     }
     for (const surface of SURFACES) {
-      assert.equal(count(renderGuide(surface, "main"), /in the request's `(--)?currency`/), surface === "mcp" ? 0 : 1, surface);
+      assert.equal(count(renderGuide(surface, "main"), /in the request's `(--)?currency`/), 0, surface);
+    }
+    assert.match(inputOf("get_hotel_offers").properties.currency.description, /^The currency of every price: USD \(default\) or CNY\./);
+    assert.match(flagHelp("hotels offers", "currency"), /^The currency of every price: USD \(default\) or CNY\./);
+    // What the skills keep: one currency, never converted.
+    for (const surface of SKILLS) {
+      assert.ok(flat(renderGuide(surface, "main")).includes("Every price of an answer is in one currency; don't convert it."), surface);
     }
   });
 
-  it("Adaptive Pricing, stated plainly", () => {
-    for (const surface of SURFACES) {
-      const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /pay in (their|the) card's (local )?currency at Stripe's rate/, surface);
-    }
-  });
-
-  it("search too broad: ask which locality unless one is named, pass it back by id, never by name", () => {
-    for (const surface of SURFACES) {
-      assert.match(
-        flat(renderGuide(surface, "main")),
-        /`search_too_broad`[^.]*localities[^.]*ask the user which[^.]*unless[^.]*already name[^.]*never by (its )?name/,
-        surface,
-      );
-      assert.match(
-        flat(renderGuide(surface, "planning")),
-        /too broad to price, show its localities and ask the user which they prefer, unless the request already names one of them/,
-        surface,
-      );
-    }
-  });
-
-  it('"4 stars" leaves out 4.5 unless the user means exactly 4, in main and planning', () => {
+  it("no surface or topic says the payment page may charge in the card's local currency", () => {
     for (const { surface, topic, label } of RENDERINGS) {
-      if (surface === "mcp" && topic === "main") continue;
-      assert.match(
-        flat(renderGuide(surface, topic)),
-        /"4 stars" as [^.]*leaves out 4\.5: unless the user means exactly 4, use [^.]* or ask/,
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /local currency|Stripe's rate|Adaptive Pricing/i, label);
+    }
+  });
+
+  it("search too broad: the error's text says to ask which locality unless one is named, and how to pass it back by id", () => {
+    // The error says it, above the localities it lists, and gives the form that passes one back: by its id.
+    assert.ok(
+      overMcp("error-search-too-broad-bali").includes(
+        'Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with destination { kind: "locality", placeId: "<id>" } and the same text, filters, stay and sort.',
+      ),
+    );
+    assert.ok(
+      textOn("cli", "search-shanghai-area").includes("Localities: pass one back as --locality <placeId>, never the name."),
+    );
+    for (const surface of SKILLS) assert.doesNotMatch(renderGuide(surface, "planning"), /too broad to price/, surface);
+    assert.match(
+      flat(renderGuide("mcp", "planning")),
+      /too broad to price, show its localities and ask the user which they prefer, unless the request already names one of them/,
+    );
+  });
+
+  it('"4 stars" leaves out 4.5 unless the user means exactly 4: once for each reader, in SKILL.md or the MCP planning guide', () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      const says = (surface === "mcp") === (topic === "planning");
+      assert.equal(
+        count(renderGuide(surface, topic), /"4 stars" as [^.]*leaves out 4\.5: unless the user means exactly 4, use [^.]* or ask/),
+        says ? 1 : 0,
         label,
       );
     }
   });
 
-  it("offer changed: show every change and ask again", () => {
-    for (const surface of ["claude-skill", "cli"] as const) {
-      assert.match(
-        flat(renderGuide(surface, "main")),
-        /`offer_changed`.{0,300}?every change.{0,200}?ask (the user )?again/,
+  it("offer changed: the error's text says to show every change and ask again, for an order and for a price match", () => {
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    const details = { changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
+    for (const surface of ["mcp", "cli"] as const) {
+      const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");
+      assert.match(ordered, /^Changes:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
+      assert.ok(
+        ordered.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."),
+        surface,
+      );
+      // A price-match request answers it too, and is asked again, not ordered.
+      assert.ok(
+        errorOn(surface, "offer_changed", 409, details, "request_price_match").includes("Show the user these changes, then request the price match on the new offer: "),
         surface,
       );
     }
@@ -232,23 +349,44 @@ describe("the settled rules (design §3.4)", () => {
     }
   });
 
-  it("guests: at least one per room, never invented", () => {
-    for (const surface of SURFACES) {
-      assert.match(
-        flat(renderGuide(surface, "main")),
-        /at least one guest per room[^.]*never invent guests/,
-        surface,
-      );
+  it("guests: never invented (the skills); at least one per room, as on the passport (the guests field and --guest's help)", () => {
+    for (const surface of SKILLS) {
+      assert.match(flat(renderGuide(surface, "main")), /only for the offer the user picked; never invent guests\./, surface);
     }
+    assert.match(
+      flagHelp("orders create", "guest"),
+      /at least one per room of the offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
+    );
+    // The fields the rooms and the guests are given in say it.
+    const rooms = inputOf("create_order").properties.items.items.properties.hotel.properties.rooms;
+    assert.equal(rooms.description, "One entry per room of the offer, in order, not one per adult.");
+    assert.match(rooms.items.properties.guests.description, /^Guests staying in this room: at least one, .* Never invent a guest\.$/);
   });
 
-  it("destinations: a name needs its country, ambiguity means asking the user", () => {
-    for (const surface of SURFACES) {
+  it("destinations: a name needs its country (the skills and the field); ambiguity means asking the user (the error's text)", () => {
+    for (const surface of SKILLS) {
       const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /`destination_ambiguous`[^.]*ask the user[^.]*never pick one yourself/, surface);
       // D9: the API never guesses a country, so neither does the agent.
-      assert.match(text, /`countryCode` \(ask the user if unclear\)|The country is required: ask the user when it isn't clear/, surface);
+      assert.match(text, /The country is required: ask the user when it isn't clear/, surface);
+      assert.doesNotMatch(text, /`destination_ambiguous`/, surface);
     }
+    // The error says what to do with several places of one name, and the fields of a place by name the rest.
+    assert.ok(
+      overMcp("error-destination-ambiguous-suzhou").includes(
+        'Ask the user which one (never pick one yourself), then search with destination { kind: "place", placeId: "<id>" }:',
+      ),
+    );
+    assert.ok(
+      textOn("cli", "error-destination-ambiguous-suzhou").includes("Ask the user which one (never pick one yourself), then search with --place <id>:"),
+    );
+    const byName = inputOf("search_hotels").properties.destination.oneOf.find(
+      (kind: { properties: { kind: { const: string } } }) => kind.properties.kind.const === "place_name",
+    ).properties;
+    assert.equal(byName.countryCode.description, "ISO 3166-1 alpha-2 country the place is in, e.g. JP. Ask the user when it is unclear.");
+    assert.equal(
+      byName.name.description,
+      "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count.",
+    );
   });
 
   it('"not listed" is not "no"', () => {
@@ -260,16 +398,16 @@ describe("the settled rules (design §3.4)", () => {
   // The link is named as the order's text shows it ("Payment link"), not
   // by a field of the JSON a model does not read.
   it("the payment link: given exactly as shown, never rebuilt", () => {
-    for (const surface of SURFACES) {
+    for (const surface of ["claude-skill", "cli"] as const) {
       assert.match(
         flat(renderGuide(surface, "main")),
         /give the payment link exactly as shown/,
         surface,
       );
-    }
-    for (const surface of ["claude-skill", "cli"] as const) {
       assert.match(flat(renderGuide(surface, "main")), /exactly as shown \(it is not in quotes; don't shorten, rebuild or re-encode it\)/, surface);
     }
+    // Over MCP the rule that ends the order's text says it, right under the link.
+    assert.match(overMcp("order-awaiting-payment"), /give them the payment link exactly as shown\.$/);
   });
 
   it("speaks of offers, orders and the API's own fields", () => {
@@ -290,31 +428,87 @@ describe("consent before the payment link, on every surface", () => {
   for (const surface of SURFACES) {
     const book = renderText("{{tool:orders create}}", surface);
 
-    it(`${surface} main: order only the picked offer, show the charge and terms, ask, wait`, () => {
-      const text = flat(renderGuide(surface, "main"));
-      for (const phrase of [
-        `Call \`${book}\` only for the offer the user picked`,
-        "end that reply by asking the user to confirm, and wait for a clear yes",
-        "give the payment link exactly as shown",
-      ]) {
-        assert.ok(text.toLowerCase().includes(phrase.toLowerCase()), phrase);
-      }
-      assert.match(
-        text,
-        /[Ss]how (the user )?the order's total[^.]*currency[^.]*the stay[^.]*every term/,
-      );
-    });
+    // The server instructions have a budget: over MCP the rule is the one
+    // that ends the order's text, below.
+    if (surface !== "mcp") {
+      it(`${surface} main: order only the picked offer, show the charge and terms, ask, wait`, () => {
+        const text = flat(renderGuide(surface, "main"));
+        for (const phrase of [
+          `Call \`${book}\` only for the offer the user picked`,
+          "end that reply by asking the user to confirm, and wait for a clear yes",
+          "give the payment link exactly as shown",
+        ]) {
+          assert.ok(text.toLowerCase().includes(phrase.toLowerCase()), phrase);
+        }
+        assert.match(
+          text,
+          /[Ss]how (the user )?the order's total[^.]*currency[^.]*the stay[^.]*every term/,
+        );
+      });
+    }
 
-    it(`${surface} planning: the link only after the user confirms what book returned`, () => {
+    // The consent steps are SKILL.md's, which a skill's planning reference
+    // points back to; the MCP planning guide has no SKILL.md to point to.
+    it(`${surface} planning: ${surface === "mcp" ? "the link only after the user confirms what book returned" : "leaves the consent steps to SKILL.md"}`, () => {
       const text = flat(renderGuide(surface, "planning"));
-      for (const phrase of [
+      const phrases = [
         `Call \`${book}\` only for the offer the user picked`,
         `give its payment link only after the user confirms the total, currency, stay and terms of the order \`${book}\` returned`,
-      ]) {
-        assert.ok(text.includes(phrase), phrase);
-      }
+      ];
+      for (const phrase of phrases) assert.equal(text.includes(phrase), surface === "mcp", phrase);
+      if (surface !== "mcp") assert.ok(text.includes("The rules in SKILL.md still apply."));
     });
   }
+});
+
+describe("consent over MCP: the rules that end a result, and the tools' own words", () => {
+  it("order only the offer the user asked to book; show the charge and terms, ask, wait, then give the link", () => {
+    assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
+    assert.match(
+      ORDER_NEXT_STEP,
+      /^Before you give the user an order's payment link, show them its total and currency, the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
+    );
+    // It is the last thing a model reads of an order with a payment link,
+    // unless the order can be paid by token: then the pay rule, which
+    // repeats it, is.
+    assert.ok(overMcp("order-awaiting-payment").endsWith(`\n\n${ORDER_NEXT_STEP}`));
+    assert.ok(overMcp("order-payable-by-token").endsWith(`\n\n${ORDER_NEXT_STEP}\n\n${PAY_NEXT_STEP}`));
+    assert.match(PAY_NEXT_STEP, /Pay one way only: either give the payment link or call pay_order\./);
+    assert.match(PAY_NEXT_STEP, /then end your reply by asking them to confirm, and wait for a clear yes\./);
+  });
+
+  it("the payment link is for whoever holds it, and a replaced order's link is not to be paid", () => {
+    assert.match(descriptionOf("create_order"), /anyone holding the link can pay\./);
+    assert.match(
+      descriptionOf("create_order"),
+      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link\./,
+    );
+    assert.ok(
+      errorOverMcp("offer_already_ordered", 409, { orderId: "ord_BundAwaiting00000000" }).includes(
+        "When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.",
+      ),
+    );
+  });
+
+  it("cancel a paid order only after a yes to the penalty and the refund (the cancel rule), an unpaid one on the user's word (its own Cancel line)", () => {
+    assert.match(
+      CANCEL_NEXT_STEP,
+      /^Before you call cancel_order with maximumPenalty, show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+    );
+    assert.ok(overMcp("order-confirmed").endsWith(`\n\n${CANCEL_NEXT_STEP}`));
+    assert.match(
+      overMcp("order-awaiting-payment"),
+      /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order /m,
+    );
+  });
+
+  it("changes and a cancellation the tool can't make go to support, with the order's reference", () => {
+    assert.ok(
+      descriptionOf("create_order").endsWith(
+        `For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+      ),
+    );
+  });
 });
 
 describe("consent before cancelling an order", () => {
@@ -335,9 +529,25 @@ describe("consent before cancelling an order", () => {
         ),
       );
       assert.match(text, /Never state a refund the order's text doesn't show, and never choose or work out an amount yourself/);
-      assert.match(text, /`cancellation_changed`[^.]*read the order again and ask the user again/);
-      // The input picks the mode, and neither does the other's work.
-      assert.match(text, /`order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one\./);
+      assert.match(text, /A refund of 0 means nothing is paid back: say so plainly\./);
+      // What a cancellation that did not go through means is the error's own text.
+      assert.doesNotMatch(text, /cancellation_changed|order_not_cancellable/);
+      const changed = errorOn(RENDERED[surface], "cancellation_changed", 409, {
+        orderId: "ord_BundAwaiting00000000",
+        cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+      }).split("\n");
+      assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the penalty for cancelling is now higher than the one sent, and nothing was cancelled.");
+      assert.equal(changed[1], "The Cancel line of order ord_BundAwaiting00000000 now:");
+      assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
+      assert.equal(changed[3], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.match(changed[4]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
+      assert.ok(
+        errorOn(RENDERED[surface], "order_not_cancellable", 409, {
+          orderId: "ord_BundAwaiting00000000",
+          status: "confirmed",
+          cancel: { blockedBy: "stay_over", penalty: null, refund: null },
+        }).startsWith("Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.\nWhat blocks it: the stay is over; "),
+      );
     });
   }
 
@@ -351,28 +561,19 @@ describe("consent before cancelling an order", () => {
     assert.match(renderGuide("cli", "main"), /--check-in YYYY-MM-DD/);
   });
 
-  // The CLI never cancels without the penalty the user agreed to: with no mode it sends nothing.
-  it("the CLI guide says orders cancel without --max-penalty or --close is refused, and where the command is", () => {
-    assert.match(
-      flat(renderGuide("cli", "main")),
-      /Without `--max-penalty` or `--close`, `fortrip orders cancel` is refused with exit 2 and nothing is sent: `fortrip orders get` shows the order's Cancel line, with the command to run\./,
-    );
-  });
-
-  // An unpaid order is closed only on the user's word, and never with a penalty.
-  for (const surface of ["claude-skill", "cli"] as const) {
-    it(`${surface} main: close an unpaid order only once the user says they no longer want it`, () => {
-      const text = flat(renderGuide(surface, "main"));
-      const close = surface === "cli" ? "with `--close`" : "with `close: true`";
-      assert.ok(
-        text.includes(
-          `Close an unpaid order only once the user says they no longer want it: ${surface === "cli" ? "run" : "call"} \`${renderText("{{tool:orders cancel}}", surface)}\` ${close}.`,
-        ),
-        surface,
+  // An unpaid order is cancelled only on the user's word, by the call its own
+  // Cancel line gives: the one call, its penalty 0. The line says all of it.
+  for (const surface of SKILLS) {
+    it(`${surface}: an unpaid order's own Cancel line says it is cancelled for nothing, only once the user no longer wants it`, () => {
+      const call = surface === "cli" ? "run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00`" : "call cancel_order \\{ orderId: \"ord_BundAwaiting00000000\", maximumPenalty: \\{ amount: \"0\\.00\", currency: \"USD\" \\} \\}";
+      assert.match(
+        textOn(RENDERED[surface], "order-awaiting-payment"),
+        new RegExp(`^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \\(only after the user says they no longer want it: ${call}\\)$`, "m"),
       );
-      // As the order's first line then says it: the status is in words there.
-      assert.match(text, /It then reads as not paid, and nothing is charged\./);
-      assert.match(text, /`payment_in_progress` means a payment of it is under way: read it again shortly\./);
+      const text = flat(renderGuide(surface, "main"));
+      assert.doesNotMatch(text, /Cancel an unpaid order|close: true|--close/);
+      // A payment under way is a blocker of order_not_cancellable, not a code of its own.
+      assert.doesNotMatch(text, /payment_in_progress/);
     });
   }
 });
@@ -383,34 +584,49 @@ describe("the MCP instructions", () => {
   it("carry the cross-tool rules", () => {
     for (const phrase of [
       "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`",
-      "anyone holding it can pay",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
-      // Rules that left the tool descriptions and apply across calls.
-      "when it replaces an unpaid order, tell the user to pay only the new link.",
-      "Cancel a paid order only after the user confirmed the penalty and the refund on its Cancel line; close an unpaid one only once they say they no longer want it.",
-      "Every result is text: follow the rules that end it.",
+      "Follow the rules that end each result.",
       "Never ask the user to paste a token",
-      `emails ${SUPPORT_EMAIL}`,
     ]) {
       assert.ok(text.includes(phrase), phrase);
     }
   });
 
-  it("name every tool as the server does", () => {
-    assert.equal(TOOLS.length, 10);
-    for (const { name } of TOOLS) {
-      // The guide does not teach price match yet; its tools carry their own words.
-      if (PRICE_MATCH_TOOLS.has(name)) continue;
-      assert.match(text, new RegExp(`\`${name}\``), name);
+  // They are cut short by some clients and have a budget: what a tool's
+  // description, an error's text or a result's closing rule says is said
+  // there, next to the data, and not here again.
+  it("repeat none of the rules that end a result", () => {
+    for (const tokenPay of [true, false]) {
+      const instructions = flat(renderGuide("mcp", "main", { tokenPay }));
+      assert.doesNotMatch(instructions, /wait for a clear yes|Cancel line/, String(tokenPay));
     }
+    for (const rule of [ORDER_NEXT_STEP, CANCEL_NEXT_STEP]) assert.match(rule, /wait for a clear yes/);
+    assert.match(CANCEL_NEXT_STEP, /Cancel line/);
+  });
+
+  // The list is written for MCP alone: its sentences are the skill's own.
+  it("say in their last two lines what the Claude skill says, word for word", () => {
+    const skill = renderGuide("claude-skill", "main").replaceAll("fortrip:", "");
+    const bullets = renderGuide("mcp", "main").split("\n").filter((line) => line.startsWith("- "));
+    assert.equal(bullets.length, 3);
+    for (const bullet of bullets.slice(1)) assert.ok(skill.includes(bullet.slice(2)), bullet);
+  });
+
+  // The tools of the call order and the one that pays: the client lists the
+  // others, each with its description.
+  it("name the tools of the call order and pay_order, as the server does", () => {
+    const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(([, name]) => name);
+    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "create_order", "get_order", "pay_order"]);
+    for (const name of named) assert.ok(TOOLS.some((tool) => tool.name === name), name);
     assert.doesNotMatch(text, /fortrip:|fortrip hotels|fortrip orders|--room/);
   });
 
   it("state each of these once, and leave to the tools what they carry", () => {
-    for (const pattern of [/\bget_order\b/, /`countryCode`/]) {
+    for (const pattern of [/\bget_order\b/]) {
       assert.equal(count(text, pattern), 1, String(pattern));
     }
-    for (const pattern of [/`offer_changed`/, /\bindicative\b/i]) {
+    // A place's country is asked for where it is given: the field's description.
+    for (const pattern of [/`offer_changed`/, /\bindicative\b/i, /`countryCode`/]) {
       assert.equal(count(text, pattern), 0, String(pattern));
     }
   });
@@ -419,14 +635,17 @@ describe("the MCP instructions", () => {
 describe("the Claude skill", () => {
   const main = renderGuide("claude-skill", "main");
 
-  it("keeps the tools table and the payment-link sequence", () => {
-    assert.match(main, /^\| Tool \| Returns \|$/m);
+  it("leaves each tool to its own description (the CLI skill keeps its command table), and keeps the payment-link sequence", () => {
+    assert.doesNotMatch(main, /^\| /m);
+    const cli = renderGuide("cli", "main");
+    assert.match(cli, /^\| Command \| Returns \|$/m);
     for (const { name } of TOOLS) {
       if (PRICE_MATCH_TOOLS.has(name)) continue;
-      assert.match(main, new RegExp(`^\\| \`fortrip:${name}\` \\|`, "m"), name);
+      const command = commandInvocation(COMMANDS.find((spec) => spec.tool === name)!);
+      assert.match(cli, new RegExp(`^\\| \`${command}\` \\|`, "m"), name);
     }
     assert.match(main, /^## Before giving the payment link$/m);
-    assert.match(main, /^1\. Show the order's total/m);
+    assert.match(main, /^1\. Show the user the order's total/m);
     assert.match(main, /^2\. End that reply by asking the user to confirm/m);
     assert.match(main, /^3\. Then pay one way only: give the payment link exactly as shown/m);
   });
@@ -450,15 +669,11 @@ describe("the CLI guide", () => {
 
   it("states the booking contract", () => {
     for (const phrase of [
-      "wait as long as the error says",
+      "When it gives a wait, wait that long and retry once; when it gives no next step, tell the user instead of guessing.",
       // Consent.
       "give the payment link exactly as shown",
-      "the total is the whole stay for all rooms",
       "Never ask for, accept or pass on payment card details",
       "run it again with identical flags",
-      // Errors and sign-in edge cases.
-      'Exit 3 with `tokenSource: "FORTRIP_TOKEN"`',
-      "The saved sign-in is kept until the user approves the new link",
       "allow the command at least 3 minutes",
       "can carry `warning`",
       // Sign-in, CLI options and support.
@@ -466,12 +681,18 @@ describe("the CLI guide", () => {
       "`loginUrl`",
       "`userCode`",
       "Never ask the user to paste a token",
-      "`--body",
+      "the user can set `FORTRIP_TOKEN` instead",
       "`--json`",
       "`fortrip orders get`",
       "support@fortrip.ai",
     ]) {
       assert.ok(main.includes(phrase), phrase);
+    }
+    // `--body` is the commands' own option to describe, in their help.
+    assert.ok(!main.includes("--body"));
+    for (const command of ["hotels search", "hotels offers", "orders create"]) {
+      const spec = COMMANDS.find((c) => commandInvocation(c) === `fortrip ${command}`)!;
+      assert.match((spec.options ?? []).find((option) => option.flag === "body")!.description, /^The raw request body as a JSON object/, command);
     }
   });
 
@@ -482,12 +703,10 @@ describe("the CLI guide", () => {
     assert.doesNotMatch(main, /--rooms \d|--adults/);
   });
 
-  it("the planning guide asks for confirmation of what book returned", () => {
-    assert.ok(
-      planning.includes(
-        "give its payment link only after the user confirms the total, currency, stay and terms of the order `fortrip orders create` returned",
-      ),
-    );
+  it("the planning guide leaves confirmation and the one-party rule to SKILL.md", () => {
+    assert.ok(planning.includes("The rules in SKILL.md still apply."));
+    assert.ok(main.includes("End that reply by asking the user to confirm, and wait for a clear yes."));
+    assert.ok(!planning.includes("payment link only after"));
     // The one-party rule lives in SKILL.md, which planning.md points back to.
     assert.ok(main.includes("Offers and orders take one party per call"));
     assert.ok(!planning.includes("Offers and orders take one party per call"));
@@ -529,10 +748,10 @@ describe("the CLI guide", () => {
 });
 
 describe("the full guides", () => {
-  for (const surface of ["claude-skill", "cli"] as const) {
+  for (const surface of SKILLS) {
     const main = renderGuide(surface, "main");
     const book = renderText("{{tool:orders create}}", surface);
-    const order = renderText("{{tool:orders get}}", surface);
+    const on = RENDERED[surface];
 
     it(`${surface}: the rules of the full guide`, () => {
       const text = flat(main);
@@ -547,32 +766,55 @@ describe("the full guides", () => {
         // Indicative versus offer prices (§7.9).
         /indicative[^.]*not bookable/,
         // A different party per room (§4).
-        /`stay_unsupported`/,
-        /`party_split_required`/,
-        // Destinations (§7.2).
-        /`destination_not_found`/,
-        /\{ kind: "locality", placeId \}|--locality/,
-        // After payment (§4).
-        new RegExp(`check the order with \`${order}\``),
+        /one party per call, every room the same: for different parties, order once per party\./,
         // Purchases the protocol blocks (§10.1).
         /[Aa]nother order of the stay.{0,200}?get offers again.{0,200}?pay only the new link/,
-        /`offer_already_ordered`.{0,200}?ordered once, even when its order failed, expired or was closed.{0,120}?get offers again/,
-        /`order_in_progress`/,
-        /`offer_expired`/,
-        /`ordering_paused`/,
       ]) {
         assert.match(text, pattern, String(pattern));
       }
       assert.ok(text.includes(`\`${book}\``));
     });
 
-    it(`${surface}: the limits are the contract's`, () => {
-      const text = flat(main);
+    // The guide names no error code: each error's text says what to do.
+    it(`${surface}: what to do on an error is the error's own text, and after payment the order's`, () => {
+      for (const code of Object.keys(ERROR_CODES)) assert.ok(!main.includes(`\`${code}\``), code);
+      const order = "ord_BundAwaiting00000000";
+      // A different party per room (§4): offers refuse it, and a search says what it did.
+      assert.ok(errorOn(on, "stay_unsupported", 422, { reason: "mixed_occupancy" }).includes("\nEvery room must have the same party: ask once per party."));
+      // The limits of a stay.
       assert.ok(
-        text.includes(
-          `1–${LIMITS.rooms} rooms, 1–${LIMITS.adultsPerRoom} adults and 0–${LIMITS.childrenPerRoom} children (aged 0–${LIMITS.childAgeMax}) per room, 1–${LIMITS.nightsSupplier} nights`,
+        errorOn(on, "stay_unsupported", 422, { reason: "max_nights", max: LIMITS.nights }).includes(
+          `\nAt most ${LIMITS.nights} nights per stay: ask the user whether to split it into consecutive stays, each its own order.`,
         ),
       );
+      // Destinations (§7.2).
+      assert.ok(
+        errorOn(on, "destination_not_found", 404, { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }).includes(
+          '\nNo place named "Atlantis" in GR. Names match exactly, accents and periods included: check the spelling, or try another name for the place. 3 hotels have "Atlantis" in their name or address: it can be searched as text.',
+        ),
+      );
+      assert.match(textOn(on, "search-shanghai-area"), /^Localities: pass one back as (?:destination \{ kind: "locality", placeId \}|--locality <placeId>), never the name\./m);
+      // Purchases the protocol blocks (§10.1).
+      assert.match(
+        errorOn(on, "offer_already_ordered", 409, { orderId: order }),
+        /An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay \(another party, or a corrected guest name or contact\), get offers again and order the new offer\./,
+      );
+      assert.ok(errorOn(on, "ordering_paused", 503).includes("\nTell the user, and try again later."));
+      // After payment (§4): the order's own lines say its status and what to do.
+      assert.match(textOn(on, "order-confirming"), /the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop/);
+      assert.match(textOn(on, "order-failed"), /^Why it failed: /m);
+    });
+
+    // The skills give no limits: the field that takes a value says its range.
+    it(`${surface}: the limits are the contract's, in the fields and the flags' help`, () => {
+      assert.doesNotMatch(flat(main), /Limits: /);
+      const rooms = inputOf("search_hotels").properties.stay.properties.rooms;
+      assert.equal(rooms.description, `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party.`);
+      assert.equal(rooms.items.properties.adults.maximum, LIMITS.adultsPerRoom);
+      assert.equal(rooms.items.properties.childrenAges.maxItems, LIMITS.childrenPerRoom);
+      assert.equal(rooms.items.properties.childrenAges.items.maximum, LIMITS.childAgeMax);
+      assert.equal(inputOf("get_hotel_offers").properties.hotelIds.maxItems, LIMITS.offersHotels);
+      assert.match(flagHelp("hotels offers", "hotel"), new RegExp(`repeat for each, up to ${LIMITS.offersHotels}\\.$`));
     });
   }
 });
@@ -600,14 +842,14 @@ describe("renderText", () => {
   });
 
   it("renders limits and the support address", () => {
-    assert.equal(renderText("{{limit:nightsSupplier}}", "cli"), String(LIMITS.nightsSupplier));
+    assert.equal(renderText("{{limit:nights}}", "cli"), String(LIMITS.nights));
     assert.equal(renderText("{{support}}", "mcp"), SUPPORT_EMAIL);
   });
 
   it("renders a distance in meters as kilometres, and nothing else that way", () => {
     assert.equal(renderText("{{km:radiusMetersDefault}}", "cli"), `${LIMITS.radiusMetersDefault / 1000} km`);
     assert.equal(renderText("{{km:radiusMetersMax}}", "mcp"), "80 km");
-    for (const text of ["{{km:nightsSupplier}}", "{{km:radiusMeters}}", "{{km:rooms}}"]) {
+    for (const text of ["{{km:nights}}", "{{km:radiusMeters}}", "{{km:rooms}}"]) {
       assert.throws(() => renderText(text, "cli"), /guide/i, text);
     }
   });
@@ -625,30 +867,16 @@ describe("renderText", () => {
     }
   });
 
-  // The tool description says it over MCP; a skill is read without one.
-  it("the skills say an offers call is bounded, and how to see more for one hotel", () => {
-    for (const surface of ["claude-skill", "cli"] as const) {
-      const text = renderGuide(surface, "main");
-      const offers = renderText("{{tool:hotels offers}}", surface);
-      const limit = renderText("{{arg:limitPerHotel}}", surface);
-      const roomTypes = renderText("{{arg:roomTypeIds}}", surface);
-      assert.equal(roomTypes, surface === "cli" ? "--room-type" : "roomTypeIds");
-      assert.ok(
-        text.includes(
-          `\`${offers}\` shows a bounded number of offers: up to ${LIMITS.offersPerHotelDefault} per hotel, and fewer each when the call's hotels share its ${LIMITS.offersPerCallDefault} offers. Offers not shown still exist: don't conclude they don't. Each hotel says how many more a call for it alone would show. A call for one hotel alone also lists every room type that has an offer, each with its room type id and its lowest total: a "from" price, not an offer: nothing can be ordered from it. A call for several hotels has no room type list, so "not listed" there never means the hotel has no other room types. To see the offers of the room types the user wants, call that hotel alone again with \`${roomTypes}\` (up to ${LIMITS.offersRoomTypes} room types), by ids from a recent answer for the same hotel. A higher \`${limit}\`, up to ${LIMITS.offersPerHotelMax}, shows more offers in all.`,
-        ),
-        surface,
-      );
+  // No guide says it: the offers text does, where offers are missing.
+  it("an offers answer says, where offers were cut, that they exist and how to see more for one hotel", () => {
+    for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /bounded number of offers|Offers not shown still exist/, surface);
+    assert.equal(renderText("{{arg:roomTypeIds}}", "cli"), "--room-type");
+    assert.match(overMcp("offers-two-hotels-one-unavailable"), /don't conclude they don't exist\. A call for this hotel alone also lists every room type with an offer\.$/m);
+    for (const [surface, how] of [["mcp", "call this hotel again with the ids of the room types wanted in roomTypeIds"], ["cli", "run this again with --room-type and the id of each room type wanted"]] as const) {
+      const text = textOn(surface, "offers-one-hotel-room-types");
+      assert.match(text, /^Limit: 2 more offers not shown: [^\n]* may show them — don't conclude they don't exist\.$/m, surface);
+      assert.ok(text.includes(`nothing can be ordered from it. To get a room type's offers, ${how}, up to ${LIMITS.offersRoomTypes}.`), surface);
     }
-    // Not in the server instructions, which have a budget: the tool's description says it there.
-    assert.doesNotMatch(renderGuide("mcp", "main"), /bounded number of offers/);
-    assert.match(TOOLS.find((tool) => tool.name === "get_hotel_offers")!.description, /a call for one hotel alone lists every room type that has an offer/);
-  });
-
-  it("the CLI skill lists every exit code the CLI has, the one for an outdated CLI included", () => {
-    const text = renderGuide("cli", "main");
-    assert.match(text, /^\| 5 \| This version of the CLI is too old for Fortrip \(`client_outdated`\) \| Run the update command the error gives, then rerun the same command \|$/m);
-    for (const code of [0, 1, 2, 3, 4, 5]) assert.match(text, new RegExp(`^\\| ${code} \\| `, "m"), String(code));
   });
 
   it("keeps what a condition names for this surface", () => {
@@ -733,19 +961,11 @@ describe("a client not offered payment by token", () => {
     const without = renderGuide("mcp", "main", { tokenPay: false });
     assert.match(full, MENTIONS);
     assert.doesNotMatch(without, MENTIONS);
-    // Only the three phrases about paying by token are gone.
-    assert.equal(
-      without,
-      full
-        .replace(", `pay_order` pays by token", "")
-        .replace("Pay one way only: give the payment link or call `pay_order`. ", "")
-        .replace(" or, by token, through `pay_order`", ""),
-    );
+    // Only the phrase about paying by token is gone.
+    assert.equal(without, full.replace(" or, by token, through `pay_order`", ""));
     // What is left still reads whole.
-    assert.match(without, /cancels a paid order or closes an unpaid one\. Every result is text/);
-    assert.match(without, /^- First show the order's total and currency/m);
-    assert.match(without, /payment happens only on the payment link\./);
-    assert.ok(without.length <= 2500, String(without.length));
+    assert.match(without, /payment happens only on the payment link\.$/m);
+    assert.ok(without.length <= 1200, String(without.length));
   });
 
   it("is the default everywhere else: the option left out, or true, changes nothing", () => {
@@ -769,23 +989,21 @@ describe("a client not offered payment by token", () => {
     const without = renderGuide("claude-skill", "main", { tokenPay: false });
     assert.match(full, MENTIONS);
     assert.doesNotMatch(without, /pay_order|shared payment token|by token|Pay one way only|Link wallet|Paying without the link/i);
-    // Gone: the tool's row, both ends of "pay one way only", the "by token"
-    // clause and the "Paying without the link" section.
-    const section = full.slice(full.indexOf("## Paying without the link"), full.indexOf("## After payment"));
+    // Gone: both ends of "pay one way only", the "by token" clause and the
+    // "Paying without the link" section.
+    const section = full.slice(full.indexOf("## Paying without the link"), full.indexOf("## Errors"));
     assert.match(section, /^## Paying without the link\n\n[\s\S]*A token pays one order only\.\n\n$/);
     assert.equal(
       without,
       full
-        .replace("| `fortrip:pay_order` | Pays an order without its link, by a shared payment token from the user's wallet |\n", "")
         .replace("3. Then pay one way only: give the payment link", "3. Then give the payment link")
         .replace(", or pay without the link as below.", ".")
         .replace(" or, by token, through `fortrip:pay_order`", "")
         .replace(section, ""),
     );
     // What is left still reads whole.
-    assert.match(without, /\| `fortrip:cancel_order` \|[^\n]*\n\nIn that text/);
     assert.match(without, /^3\. Then give the payment link exactly as shown \([^)]*\)\.$/m);
-    assert.match(without, /special requests is rejected\.\n\n## After payment\n/);
+    assert.match(without, /payment happens only on the payment link\.\n\n## Errors\n/);
   });
 
   it("is refused on the CLI's surface: the CLI has the command whoever runs it", () => {
@@ -794,6 +1012,75 @@ describe("a client not offered payment by token", () => {
     // The planning guides have nothing about paying: they render the same either way.
     for (const surface of ["mcp", "claude-skill"] as const) {
       assert.equal(renderGuide(surface, "planning", { tokenPay: false }), renderGuide(surface, "planning"));
+    }
+  });
+});
+
+describe("an offer has no lifetime, and a cancellation time one clock", () => {
+  it("the guide says in whose clock to give a cancellation time", () => {
+    for (const surface of ["claude-skill", "cli"] as const) {
+      const text = flat(renderGuide(surface, "main"));
+      assert.match(text, /Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;/, surface);
+      assert.doesNotMatch(text, /give the user the hotel's/, surface);
+    }
+  });
+
+  it("no text an agent reads gives an offer a lifetime", () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /about 30 minutes|offers? expires?|offer_expired/i, label);
+    }
+  });
+
+  it("no guide names order_in_progress: what blocks a cancellation is order_not_cancellable's", () => {
+    for (const { surface, topic, label } of RENDERINGS) {
+      assert.doesNotMatch(flat(renderGuide(surface, topic)), /order_in_progress|still being created/, label);
+    }
+  });
+
+  // What blocks it says whether waiting helps, in the error's own words.
+  it("order_not_cancellable's text says what blocks the cancellation, and whether to read the order again", () => {
+    const blocked = (surface: RenderSurface, status: string, blockedBy: string) =>
+      errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null } }).split("\n")[1];
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.");
+      assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
+      assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
+      assert.equal(blocked(surface, "confirmed", "stay_over"), `What blocks it: the stay is over; for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
+    }
+  });
+
+  // What a list leaves out: the CLI skill's command table, in the tool
+  // description's words; a model with the Claude skill reads the description.
+  it("the CLI skill's command table and list_orders' description say what a list of orders leaves out", () => {
+    assert.ok(
+      renderGuide("cli", "main").split("\n").includes(
+        "| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |",
+      ),
+    );
+    assert.ok(descriptionOf("list_orders").endsWith("Expired and closed orders older than 7 days are left out; get_order still returns them."));
+    for (const surface of SKILLS) assert.doesNotMatch(renderGuide(surface, "main"), /Ordering errors|Search errors are under Search/, surface);
+  });
+
+  it("not_found's text names the offer for a tool that takes one, and says an old one may no longer be kept", () => {
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.ok(
+        errorOn(surface, "not_found", 422, undefined, "create_order").includes(
+          "\nUse an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.",
+        ),
+        surface,
+      );
+    }
+  });
+
+  it("the planning guide says an offer can be ordered later, and what the order then answers", () => {
+    for (const surface of SURFACES) {
+      const create = renderText("{{tool:orders create}}", surface);
+      assert.ok(
+        flat(renderGuide(surface, "planning")).includes(
+          `An offer can be ordered later too: \`${create}\` checks its price and terms again, and answers \`offer_changed\` with the new offer when they moved. If the request needs more hotels`,
+        ),
+        surface,
+      );
     }
   });
 });

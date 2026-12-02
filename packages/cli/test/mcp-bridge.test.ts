@@ -555,7 +555,7 @@ describe("fortrip mcp bridge", () => {
     const call = await bridge.request(callTool(2));
     const list = await bridge.request(listTools(3));
 
-    assert.deepEqual(call, { jsonrpc: "2.0", id: 2, result: hostedToolError(unavailable) });
+    assert.deepEqual(call, { jsonrpc: "2.0", id: 2, result: hostedToolError(unavailable, "search_hotels") });
     // A request that isn't a tool call can only get a JSON-RPC error: it
     // says what the envelope says.
     assert.equal(list.error?.code, -32603);
@@ -569,12 +569,18 @@ describe("fortrip mcp bridge", () => {
 
   it("every request carries the CLI's user agent: to the hosted server, and the sign-in's to the API", async () => {
     assert.equal(USER_AGENT, `fortrip-cli/${VERSION}`);
-    const { bridge } = await bridgeWithRevokedToken();
+    const { bridge, revoked } = await bridgeWithRevokedToken();
     bridge.send(initialized);
 
     // A 401, the refresh it leads to and the replay; then a tool call.
     assert.deepEqual((await bridge.request(listTools(2))).result, { tools: MCP_TOOLS });
     assert.deepEqual((await bridge.request(callTool(3))).result, MCP_CALL_RESULT);
+    // The notification has no reply to wait for, and its own 401 may wait a
+    // quarter second for the refresh another message holds: its replay is
+    // seen before the test ends, or that wait ends inside a later test.
+    await until(() =>
+      api.mcpRequests.find((request) => request.message.method === initialized.method && request.token !== revoked),
+    );
 
     const paths = new Set(api.requests.map((request) => request.path));
     for (const path of [new URL(mcpUrl).pathname, "/v1/auth/config", "/oauth/token"]) {
@@ -617,7 +623,7 @@ describe("fortrip mcp bridge", () => {
     assert.equal(
       toolError(reply).text,
       // The service's message is its text, not the contract's: a JSON string.
-      `Error client_outdated: ${JSON.stringify(CLIENT_OUTDATED.body.error.message)}\nNot retryable.`,
+      `Error client_outdated: ${JSON.stringify(CLIENT_OUTDATED.body.error.message)}`,
     );
     assert.equal(api.mcpRequests.length - sent, 1);
     assert.equal(api.counts.refreshes, 0);
@@ -866,7 +872,7 @@ describe("fortrip mcp bridge, signed out", () => {
 
     const reply = await bridge.request(callTool(2));
 
-    assert.deepEqual(reply, { jsonrpc: "2.0", id: 2, result: hostedToolError(unavailable) });
+    assert.deepEqual(reply, { jsonrpc: "2.0", id: 2, result: hostedToolError(unavailable, "search_hotels") });
     assert.equal(api.counts.config, 1);
     assert.deepEqual(api.mcpRequests, []);
   });

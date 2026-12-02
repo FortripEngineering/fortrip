@@ -42,19 +42,6 @@ export const RENDER_SURFACES = Object.keys({ mcp: true, cli: true } satisfies Re
 
 export type Text = { where: string; text: string; usdAllowed?: boolean };
 
-/** The guide's section on paying by token, which may say "in USD". */
-const TOKEN_SECTION = /^## Paying without the link$[\s\S]*?(?=^## )/m;
-
-/** A Markdown guide or skill, its token section allowed "in USD". */
-function guideTexts(where: string, markdown: string): Text[] {
-  const section = markdown.match(TOKEN_SECTION)?.[0];
-  if (section === undefined) return [{ where, text: markdown }];
-  return [
-    { where, text: markdown.replace(TOKEN_SECTION, "") },
-    { where: `${where} (Paying without the link)`, text: section, usdAllowed: true },
-  ];
-}
-
 /** Every description in a JSON schema. */
 function schemaTexts(where: string, node: unknown): Text[] {
   if (Array.isArray(node)) return node.flatMap((item, n) => schemaTexts(`${where}[${n}]`, item));
@@ -77,7 +64,6 @@ const OFFER = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers
 const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   invalid_request: { issues: [{ pointer: "/stay", message: "must be a stay" }] },
   cursor_invalid: { reason: "expired" },
-  offer_expired: { offerId: OFFER.offerId, expiredAt: "2026-11-01T00:00:00Z" },
   offer_changed: {
     changes: [
       {
@@ -90,23 +76,30 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
     offer: OFFER,
   },
   offer_already_ordered: { orderId: ORDER },
-  order_in_progress: { orderId: ORDER },
-  order_not_cancellable: { orderId: "ord_BundTokenPay00000000", cancel: { action: null, blockedBy: "confirming", penalty: null, refund: null } },
+  cancellation_changed: {
+    orderId: "ord_BundTokenPay00000000",
+    cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+  },
+  order_not_cancellable: {
+    orderId: "ord_BundTokenPay00000000",
+    status: "confirming",
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+  },
   order_not_payable: { orderId: ORDER, status: "confirmed" },
   payment_in_progress: { orderId: ORDER },
   payment_total_mismatch: { orderId: ORDER, total: { amount: "365.00", currency: "USD" } },
-  payment_credential_invalid: { reason: "currency" },
-  payment_declined: { declineCode: null },
-  payment_method_unavailable: { reason: "payment_open_on_page" },
+  payment_credential_invalid: { orderId: ORDER, reason: "currency" },
+  payment_declined: { orderId: ORDER, declineCode: null },
+  payment_action_required: { orderId: ORDER },
+  payment_method_unavailable: { orderId: ORDER, reason: "token_not_offered" },
   destination_ambiguous: errorDetails("error-destination-ambiguous-suzhou"),
   destination_not_found: errorDetails("error-not-a-locality-patong"),
   search_too_broad: errorDetails("error-search-too-broad-bali"),
-  stay_unsupported: { reason: "max_nights", max: 30 },
+  stay_unsupported: { reason: "max_nights", max: 15 },
   stay_in_past: { checkIn: "2026-01-01", timeZone: "Asia/Shanghai" },
   offer_unavailable: { offerId: OFFER.offerId, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
-  rate_limited: { rateLimit: "search" },
-  supplier_unavailable: { outcome: "not_started" },
+  rate_limited: { rateLimit: "hotels_search" },
 };
 
 export function errorTexts(): Text[] {
@@ -228,12 +221,12 @@ export function agentSources(): Record<string, Text[]> {
       ]),
     ],
     guide: SURFACES.flatMap((surface) =>
-      TOPICS.flatMap((topic) => guideTexts(`renderGuide ${surface} ${topic}`, renderGuide(surface, topic))),
+      TOPICS.map((topic) => ({ where: `renderGuide ${surface} ${topic}`, text: renderGuide(surface, topic) })),
     ),
     errors: errorTexts(),
     results: resultTexts(),
-    skills: skillFiles.flatMap((file) => guideTexts(file, readFileSync(join(ROOT, file), "utf8"))),
-    plugins: pluginFiles.flatMap((file) => guideTexts(file, pluginText(file))),
+    skills: skillFiles.map((file) => ({ where: file, text: readFileSync(join(ROOT, file), "utf8") })),
+    plugins: pluginFiles.map((file) => ({ where: file, text: pluginText(file) })),
   };
 }
 

@@ -8,25 +8,35 @@
         "status": "awaiting_payment",
         "createdAt": "2026-11-02T10:00:00Z",
         "updatedAt": "2026-11-02T10:00:00Z",
-        "contact": null,
+        "contact": {
+          "name": "Ana Ferreira",
+          "email": "ana.ferreira@example.com",
+          "phone": "+351 21 555 0142"
+        },
         "items": [
           {
             "type": "hotel",
             "hotel": {
               "hotelId": null,
               "name": "Canal House Lisbon",
-              "names": {
-                "en": "Canal House Lisbon",
-                "zh": null
-              },
+              "localName": null,
               "checkIn": "2026-12-03",
               "checkOut": "2026-12-05",
-              "timeZone": "Europe/Lisbon",
+              "timeZone": null,
               "rooms": [
                 {
-                  "adults": 1,
+                  "adults": 2,
                   "childrenAges": [],
-                  "guests": null,
+                  "guests": [
+                    {
+                      "firstName": "Ana",
+                      "lastName": "Ferreira"
+                    },
+                    {
+                      "firstName": "Rui",
+                      "lastName": "Ferreira"
+                    }
+                  ],
                   "roomType": {
                     "name": {
                       "text": "Classic Double",
@@ -52,10 +62,12 @@
                 "status": "unknown",
                 "readAt": "2026-11-02T10:00:00Z",
                 "freeCancellationEndsAt": null,
-                "penalties": [],
-                "timeZone": "Europe/Lisbon"
+                "penalties": []
               },
-              "confirmation": null,
+              "confirmation": {
+                "mode": "unknown",
+                "withinMinutes": null
+              },
               "payAtProperty": {
                 "disclosure": "incomplete",
                 "items": []
@@ -70,21 +82,24 @@
         },
         "payment": {
           "status": "unpaid",
-          "url": "https://fortrip.ai/stays/book/sb_9f3k2Lx",
+          "url": "https://fortrip.ai/orders/ord_OtherStore0000000000/pay",
           "expiresAt": "2026-11-02T10:30:00Z",
-          "localCurrencyAtCheckout": false,
-          "localCharge": null,
           "tokenRequest": null
         },
         "cancel": {
-          "action": "close",
           "blockedBy": null,
-          "penalty": null,
-          "refund": null
+          "penalty": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "refund": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
         },
         "cancelled": null,
         "failure": null,
-        "manageUrl": "https://fortrip.ai/stays/book/sb_9f3k2Lx"
+        "manageUrl": "https://fortrip.ai/orders/ord_OtherStore0000000000"
       },
       {
         "orderId": "ord_KataNoLink0000000000",
@@ -103,10 +118,7 @@
             "hotel": {
               "hotelId": "htl_KataBeach00000000000",
               "name": "Kata Beach Resort",
-              "names": {
-                "en": "Kata Beach Resort",
-                "zh": "卡塔海滩度假村"
-              },
+              "localName": null,
               "checkIn": "2026-12-20",
               "checkOut": "2026-12-27",
               "timeZone": "Asia/Bangkok",
@@ -211,8 +223,7 @@
                       "currency": "USD"
                     }
                   }
-                ],
-                "timeZone": "Asia/Bangkok"
+                ]
               },
               "confirmation": {
                 "mode": "instant",
@@ -234,12 +245,9 @@
           "status": "authorized",
           "url": null,
           "expiresAt": null,
-          "localCurrencyAtCheckout": true,
-          "localCharge": null,
           "tokenRequest": null
         },
         "cancel": {
-          "action": null,
           "blockedBy": "payment_in_progress",
           "penalty": null,
           "refund": null
@@ -265,10 +273,7 @@
             "hotel": {
               "hotelId": "htl_BundRiverside0000000",
               "name": "The Bund Riverside Hotel",
-              "names": {
-                "en": "The Bund Riverside Hotel",
-                "zh": "外滩江畔酒店"
-              },
+              "localName": "外滩江畔酒店",
               "checkIn": "2026-11-14",
               "checkOut": "2026-11-16",
               "timeZone": "Asia/Shanghai",
@@ -330,8 +335,7 @@
                       "currency": "USD"
                     }
                   }
-                ],
-                "timeZone": "Asia/Shanghai"
+                ]
               },
               "confirmation": {
                 "mode": "instant",
@@ -353,15 +357,18 @@
           "status": "unpaid",
           "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
           "expiresAt": "2026-11-01T12:50:00Z",
-          "localCurrencyAtCheckout": true,
-          "localCharge": null,
           "tokenRequest": null
         },
         "cancel": {
-          "action": "close",
           "blockedBy": null,
-          "penalty": null,
-          "refund": null
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
         },
         "cancelled": null,
         "failure": null,
@@ -384,10 +391,7 @@
             "hotel": {
               "hotelId": "htl_LakesideGarden000000",
               "name": "Lakeside Garden Resort",
-              "names": {
-                "en": "Lakeside Garden Resort",
-                "zh": "湖畔花园度假酒店"
-              },
+              "localName": "湖畔花园度假酒店",
               "checkIn": "2026-11-20",
               "checkOut": "2026-11-23",
               "timeZone": "Asia/Shanghai",
@@ -448,8 +452,7 @@
                       "currency": "USD"
                     }
                   }
-                ],
-                "timeZone": "Asia/Shanghai"
+                ]
               },
               "confirmation": {
                 "mode": "on_request",
@@ -464,8 +467,7 @@
                       "amount": "80.00",
                       "currency": "CNY"
                     },
-                    "mandatory": true,
-                    "basis": "per_night"
+                    "mandatory": true
                   }
                 ]
               },
@@ -481,15 +483,9 @@
           "status": "paid",
           "url": null,
           "expiresAt": null,
-          "localCurrencyAtCheckout": true,
-          "localCharge": {
-            "amount": "339.80",
-            "currency": "EUR"
-          },
           "tokenRequest": null
         },
         "cancel": {
-          "action": "cancel",
           "blockedBy": null,
           "penalty": {
             "amount": "91.50",

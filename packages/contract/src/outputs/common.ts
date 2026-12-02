@@ -4,16 +4,24 @@ import { localDate } from "../conventions/time.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 
 /*
- * Pieces every v1 response shares (spec §6): bilingual names, free text with
- * its locale, WGS84 points and the echoed stay. All open: objects keep
- * unknown fields, enums take any string.
+ * Pieces every v1 response shares (spec §6): a hotel's or a place's two
+ * names, free text with its locale, WGS84 points and the echoed stay. All
+ * open: objects keep unknown fields, enums take any string.
  */
 
-/** Both forms of a bilingual name; `null` where the catalogue lacks one. */
-export const names = openObject({
-  en: z.string().nullable(),
-  zh: z.string().nullable(),
-});
+/** A hotel's or a place's `name`: the one to show the user. */
+export const displayName = z
+  .string()
+  .describe("The name in the language asked for (locale), or in another language when Fortrip has none in it.");
+
+/** A hotel's or a place's `localName`, beside its `name`: the one a taxi
+ *  driver or a sign has. */
+export const localName = z
+  .string()
+  .nullable()
+  .describe(
+    "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known.",
+  );
 
 /** A WGS84 point. */
 export const latLng = openObject({ lat: z.number(), lng: z.number() });

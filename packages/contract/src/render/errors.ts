@@ -10,7 +10,7 @@ import {
 } from "../outputs/error-details.ts";
 import type { OfferChange } from "../outputs/order.ts";
 import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
-import { km, label, money, named, num, plural, raw, when } from "./format.ts";
+import { km, label, money, named, num, plural, raw } from "./format.ts";
 import {
   cancellationText,
   confirmationText,
@@ -35,16 +35,9 @@ const CREDENTIAL_INVALID_WORDS: Record<string, string> = {
 /** Why `pay_order` takes no token for the order, and what the user does
  *  instead. */
 const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
-  payment_open_on_page:
-    "The user has a payment open on the order's payment page, so a token can't pay it: they finish paying on that page",
-  token_not_offered: "This order takes no token now: the user pays by its payment link",
+  token_not_offered: "The user pays by its payment link",
   charge_refused:
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",
-};
-
-const SUPPLIER_OUTCOME_WORDS: Record<string, string> = {
-  not_started: "Nothing was sent to the hotel's supplier.",
-  unknown: "The request was sent and timed out: its outcome is unknown.",
 };
 
 /*
@@ -71,14 +64,11 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   invalid_request: "the request can't be accepted as sent, and nothing was done. Fix what each line below says, then send it again.",
   cursor_invalid: "this cursor can't continue its list.",
   unauthenticated: "the user is not signed in to Fortrip, or the sign-in is no longer accepted.",
-  forbidden: "this sign-in is not allowed to make this call.",
   not_found: "no such hotel, or no such order for this user.",
-  offer_expired: "the offer expired, and nothing was ordered.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
-  order_in_progress: "the order is still being created, or still being confirmed with the hotel.",
   cancellation_changed: "the penalty for cancelling is now higher than the one sent, and nothing was cancelled.",
-  order_not_cancellable: "the order can't be cancelled or closed the way that was asked, and nothing changed.",
+  order_not_cancellable: "the order can't be cancelled now, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
   payment_in_progress: "a payment of this order is under way.",
   payment_total_mismatch: "the payment was not made.",
@@ -96,21 +86,26 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   rate_limited: "too many calls of this kind in a short time.",
   ordering_paused: "ordering is paused on Fortrip's side.",
   service_unavailable: "Fortrip couldn't answer this time.",
-  supplier_unavailable: "the hotel's side couldn't be reached this time.",
   internal: "something went wrong on Fortrip's side.",
 };
 
 /** What happened, for the tools whose words differ from the code's. */
 const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, string>>>> = {
+  create_order: {
+    not_found: "no such offer.",
+  },
   request_price_match: {
     not_found: "no such offer.",
-    offer_expired:
-      "the offer expired, or Fortrip's own price for its room changed since the offer was made; no check was started.",
+    offer_changed: "the price or terms changed since the offer, and no price check was started.",
+    offer_unavailable: "no price check was started.",
   },
   get_price_match: {
     not_found: "no such price match for this user.",
   },
 };
+
+/** The tools that take an offerId: what they don't find is an offer. */
+const OFFER_TOOLS: ReadonlySet<ToolName> = new Set(["create_order", "request_price_match"]);
 
 const CURSOR_WORDS: Record<string, string> = {
   expired: "has expired",
@@ -120,9 +115,9 @@ const CURSOR_WORDS: Record<string, string> = {
 
 /** What each rate limit counts. */
 const RATE_LIMIT_WORDS: Record<string, string> = {
-  search: "hotel searches",
-  offers: "calls for offers",
-  hotel: "reads of a hotel's details",
+  hotels_search: "hotel searches",
+  hotels_offers: "calls for offers",
+  hotels_read: "reads of a hotel's details",
   orders_read: "reads of orders",
   orders_create: "orders created",
   orders_cancel: "cancellations",
@@ -162,7 +157,7 @@ function tooBroad(d: Details<"search_too_broad">, surface: RenderSurface): Ours[
     surface === "cli" ? "--locality <id>" : 'destination { kind: "locality", placeId: "<id>" }';
   const topName = d.localities.items[0] ? theirs(d.localities.items[0].place.name) : ours``;
   const lines = [
-    ours`${plural(d.matched, "hotel")} match; a price sort or a price filter covers at most ${num(d.poolLimit)}.`,
+    ours`${plural(d.matched, "hotel")} match.`,
     ours`Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with ${locality} and the same text, filters, stay and sort.`,
     ...localitiesLines(d.localities, null, surface),
   ];
@@ -183,7 +178,7 @@ function ambiguous(d: Details<"destination_ambiguous">, surface: RenderSurface):
       ? ours`${d.candidates.length} of ${d.candidatesTotal} shown`
       : ours`${d.candidatesTotal}`;
   const lines = [
-    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). Ask the user which one, then search with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}:`,
+    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). Ask the user which one (never pick one yourself), then search with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}:`,
   ];
   for (const c of d.candidates) {
     const hotels =
@@ -193,7 +188,7 @@ function ambiguous(d: Details<"destination_ambiguous">, surface: RenderSurface):
     lines.push(
       joined(
         [
-          ours`- Place: ${named(c.name, c.names)} ${token("id", c.placeId)}`,
+          ours`- Place: ${named(c.name, c.localName)} ${token("id", c.placeId)}`,
           ours`${code(c.kind, ours`kind not recognized`)} in ${joined([c.region && ours`${theirs(c.region.name)} ${token("id", c.region.placeId)}`, token("country", c.countryCode)], ", ")}`,
           c.population === null ? ours`population not recorded` : ours`population ${num(c.population)}`,
           hotels,
@@ -243,38 +238,16 @@ function notFound(d: Details<"destination_not_found">, surface: RenderSurface): 
   }
 }
 
-/** Which of cancel and close applies to the order instead of the one asked
- *  for, or what blocks both. The mode that applies is shown as the order's
- *  own Cancel line, with the call it takes, the order's id in it: the
- *  caller may have the order's penalty from this error alone, and the cancel
- *  rule after it points at that line. */
-function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurface): Ours[] {
-  const c = d.cancel;
-  if (c.action === "close") {
-    return [
-      ours`This order isn't paid, so it is closed, not cancelled. Its Cancel line now:`,
-      cancelLine(c, d.orderId, surface),
-    ];
-  }
-  if (c.action === "cancel") {
-    return [
-      ours`This order is paid, so it is cancelled under its terms, not closed. Its Cancel line now:`,
-      cancelLine(c, d.orderId, surface),
-      own(cancelNextStep(surface)),
-    ];
-  }
-  if (c.action !== null) {
-    return [ours`What applies to this order now: ${code(c.action, ours`an action not recognized`)}.`];
-  }
-  return [
-    ours`This order can be neither cancelled nor closed now: ${blockerText(c)}.`,
-  ];
-}
-
 /** What happened in detail and what to do next, by code. */
 function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean, tool?: ToolName): Ours[] {
   // `id` is an order's id, or the placeholder for one.
   const getOrder = (id: Ours) => (surface === "cli" ? ours`\`fortrip orders get ${id}\`` : ours`get_order`);
+  // The order to read and the call that reads it, the order named on both
+  // surfaces: after "read" or "Read".
+  const orderWith = (id: string) =>
+    surface === "cli"
+      ? ours`the order with \`fortrip orders get ${token("id", id)}\``
+      : ours`order ${token("id", id)} with get_order`;
   switch (e.code) {
     case "invalid_request": {
       const issues = e.details.issues.map((i) => ours`- Field ${token("pointer", i.pointer)}: ${theirs(i.message)}`);
@@ -291,41 +264,47 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? ours`The user signs in again through the browser. Never ask them to paste a token.`
           : ours`Ask the user to connect Fortrip again and sign in. Sign-in happens in the browser: never ask them to paste a token.`,
       ];
-    case "forbidden":
-      return [ours`Tell the user. Sending it again won't help.`];
     case "not_found":
-      return [ours`Use an id an earlier answer showed, exactly as shown.`];
-    case "offer_expired":
-      if (tool === "request_price_match") {
-        const again =
-          surface === "cli" ? ours`run \`fortrip hotels price-match\` again` : ours`call request_price_match again`;
-        return [
-          ours`Offer ${token("id", e.details.offerId)} can't be price-matched: get offers again, let the user choose again, then ${again} with the new offer.`,
-        ];
-      }
       return [
-        ours`Offer ${token("id", e.details.offerId)} expired at ${when(e.details.expiredAt, null)}: get offers again and let the user choose again.`,
+        tool !== undefined && OFFER_TOOLS.has(tool)
+          ? ours`Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.`
+          : ours`Use an id an earlier answer showed, exactly as shown.`,
       ];
     case "offer_changed":
       return [
         ours`Changes:`,
         ...e.details.changes.map(changeLine),
-        ours`New offer, held for ordering:`,
+        ours`New offer:`,
         offerLine(e.details.offer),
-        ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
+        // A price-match request asks again on the new offer; nothing is ordered.
+        tool === "request_price_match"
+          ? surface === "cli"
+            ? ours`Show the user these changes, then request the price match on the new offer: run \`fortrip hotels price-match\` with its offer id and the same flags.`
+            : ours`Show the user these changes, then request the price match on the new offer: call request_price_match with its offerId and the same site, link and total seen.`
+          : ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
       ];
     case "offer_already_ordered":
       return [
         ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
       ];
-    case "order_in_progress":
-      return [ours`Order ${token("id", e.details.orderId)}: wait, then send the same call again with the same details.`];
     case "cancellation_changed":
-      return [
-        ours`Read the order again with ${getOrder(ours`<orderId>`)}, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
-      ];
+      // The figures are the order's own, as the error carries them, and the
+      // cancel rule follows them as it follows an order's text. The line
+      // between them repeats part of that rule on purpose: only it says the
+      // yes the user already gave no longer counts. A blocked order has no
+      // figures: what blocks it is said instead.
+      return e.details.cancel.blockedBy === null
+        ? [
+            ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
+            cancelLine(e.details.cancel, e.details.orderId, surface),
+            ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+            own(cancelNextStep(surface)),
+          ]
+        : [
+            ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel)}.`,
+          ];
     case "order_not_cancellable":
-      return notCancellable(e.details, surface);
+      return [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];
     case "order_not_payable":
       return [
         ours`Order ${token("id", e.details.orderId)}, ${label(ORDER_STATUS_WORDS, e.details.status, ours`status not recognized`)}: read it with ${getOrder(token("id", e.details.orderId))}; this call charged nothing.`,
@@ -338,7 +317,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? ours`run the same \`fortrip orders pay ${token("id", e.details.orderId)}\` command again with \`--total ${token("amount", e.details.total.amount)}\``
           : ours`call pay_order again with it and the same token`;
       return [
-        ours`The total sent is not the order's: order ${token("id", e.details.orderId)} totals ${money(e.details.total)}, and that has not changed. Confirm this total with the user, then ${again}. Nothing was charged.`,
+        ours`The total sent is not the order's: order ${token("id", e.details.orderId)} totals ${money(e.details.total)}, and that has not changed. Confirm this total with the user, then ${again}.`,
       ];
     }
     case "payment_credential_invalid":
@@ -349,17 +328,17 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       const why = Object.hasOwn(PAYMENT_METHOD_UNAVAILABLE_WORDS, e.details.reason)
         ? label(PAYMENT_METHOD_UNAVAILABLE_WORDS, e.details.reason)
         : ours`This order takes no token now (reason ${code(e.details.reason, ours`not recognized`)}): the user pays by its payment link`;
-      return [ours`${why}. Read the order with ${getOrder(ours`<orderId>`)}. This call charged nothing.`];
+      return [ours`${why}. Read ${orderWith(e.details.orderId)}. This call charged nothing.`];
     }
     case "payment_declined": {
       const declined = e.details.declineCode ? ours`Declined (${token("id", e.details.declineCode)})` : ours`Declined`;
       return [
-        ours`${declined}: the user picks another card in their Link wallet for a new token, or pays by link: read the order with ${getOrder(ours`<orderId>`)} and give its payment link.`,
+        ours`${declined}: the user picks another card in their Link wallet for a new token, or pays by link: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
     }
     case "payment_action_required":
       return [
-        ours`The user pays by link instead: read the order with ${getOrder(ours`<orderId>`)} and give its payment link.`,
+        ours`The user pays by link instead: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
     case "destination_ambiguous":
       return ambiguous(e.details, surface);
@@ -379,7 +358,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         e.details.timeZone
           ? ours`Check-in ${token("date", e.details.checkIn)} is already past in ${token("timeZone", e.details.timeZone)}: ask the user for new dates.`
-          : ours`Check-in ${token("date", e.details.checkIn)} is already past: ask the user for new dates.`,
+          : ours`Ask the user for new dates.`,
       ];
     case "offer_unavailable":
       return [
@@ -387,31 +366,24 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "currency_unavailable":
       return [
-        ours`Prices in ${token("currency", e.details.currency)} aren't available yet. Tell the user, and ask whether to see USD prices.`,
+        ours`Tell the user, and ask whether to see USD prices.`,
       ];
     case "rate_limited":
       return [
         ours`The limit reached counts ${label(RATE_LIMIT_WORDS, e.details.rateLimit, ours`calls of a kind not recognized`)}: wait, then retry once.`,
       ];
     case "ordering_paused":
-      // The wait is on the retry line, when the server gives one.
+      // The wait is on the retry line, when there is one.
       return [
-        typeof e.retryAfterSeconds === "number"
+        waitLine(e.retryable, e.retryAfterSeconds) !== null
           ? ours`Tell the user, and try again later: no sooner than the retry line above says.`
           : ours`Tell the user, and try again later.`,
       ];
     case "service_unavailable":
       return [
-        tokenPay
-          ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user.`
+        tokenPay && (tool === undefined || tool === "pay_order")
+          ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user. When it was a payment, first read the order with ${getOrder(ours`<orderId>`)}, and say nothing about the money before that: the order shows whether the payment went through.`
           : ours`Retry once with the same details; if it fails again, tell the user.`,
-      ];
-    case "supplier_unavailable":
-      return [
-        Object.hasOwn(SUPPLIER_OUTCOME_WORDS, e.details.outcome)
-          ? label(SUPPLIER_OUTCOME_WORDS, e.details.outcome)
-          : ours`Outcome: ${code(e.details.outcome, ours`not recognized`)}.`,
-        ours`Retry once with the same details; if it fails again, tell the user.`,
       ];
     case "internal":
       return [ours`Tell the user; for help they email ${SUPPORT_EMAIL} with the request id below.`];
@@ -422,10 +394,16 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
   }
 }
 
+/** The retry line of an error whose text says what to do next: only the
+ *  wait, when the server gives one. Whether to retry is in the text itself. */
+function waitLine(retryable: unknown, after: unknown): Ours | null {
+  return retryable === true && typeof after === "number" ? ours`Retryable: retry after ${after} s.` : null;
+}
+
+/** The retry line of an error this build has no words for: all there is to
+ *  say whether a retry can help. */
 function retryLine(retryable: unknown, after: unknown): Ours {
-  if (retryable === true) {
-    return typeof after === "number" ? ours`Retryable: retry after ${after} s.` : ours`Retryable.`;
-  }
+  if (retryable === true) return waitLine(retryable, after) ?? ours`Retryable.`;
   return retryable === false ? ours`Not retryable.` : ours`Retryable: unknown.`;
 }
 
@@ -472,11 +450,12 @@ export function renderError(
       : typeof body.message === "string"
         ? theirs(body.message)
         : null;
-  const lines = [
-    happened === null ? head : ours`${head}: ${happened}`,
-    retryLine(body.retryable, body.retryAfterSeconds),
-  ];
-  if (typeof body.pointer === "string") lines.push(ours`Field: ${token("pointer", body.pointer)}`);
+  const retry = known ? waitLine(body.retryable, body.retryAfterSeconds) : retryLine(body.retryable, body.retryAfterSeconds);
+  const lines = [happened === null ? head : ours`${head}: ${happened}`];
+  if (retry !== null) lines.push(retry);
+  // An issue that names the error's own pointer says the field already.
+  const listed = known?.code === "invalid_request" && known.details.issues.some((i) => i.pointer === body.pointer);
+  if (typeof body.pointer === "string" && !listed) lines.push(ours`Field: ${token("pointer", body.pointer)}`);
   if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false, options.tool));
   else if (body.details !== undefined) lines.push(ours`Details: ${raw(body.details)}`);
   // The CLI ends every error with its request id. Over MCP only the error

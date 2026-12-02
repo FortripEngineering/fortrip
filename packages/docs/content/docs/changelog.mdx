@@ -7,6 +7,104 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 8.0.0
+
+Not released yet.
+
+A major release, with no compatibility with earlier versions. What breaks, and what to do:
+
+- An offer has no `expiresAt`.
+- `offer_expired` is gone. An old offer is ordered like any other: `create_order` answers `offer_changed` when its price or terms moved, and `not_found` once the service no longer has it.
+- A matched offer's `expiresAt` is now `totalValidUntil`: the offer does not expire; what ends is the matched total. A matched offer ordered after `matchedOffer.totalValidUntil` answers `offer_changed`, at Fortrip's own price.
+- `request_price_match` no longer answers `offer_expired`: a price match can be asked on an older offer too.
+- `request_price_match` on an offer whose price changed since it was made answers `offer_changed` with `changes` and the new `offer`, the details `create_order` gives, and starts no check: show the user the changes and ask for the price match on the new offer.
+- `order_in_progress` is gone. A second `create_order` call for the same offer, with the same details, answers the same order, even while the first is still running. While the booking is still being confirmed with the hotel, `cancel_order` answers `order_not_cancellable` with `status: "confirming"` and `cancel.blockedBy: "order_status"`.
+- `cancel_order` no longer answers `payment_in_progress`. While a payment of the order is under way, it answers `order_not_cancellable` with `cancel.blockedBy: "payment_in_progress"`: read the order again shortly. `payment_in_progress` is answered by `pay_order` alone.
+- A stay that has started no longer blocks a cancellation, and the blocker that said so is gone: the order's `cancel` says what its terms allow. From the day after check-out, the order reads `cancel.blockedBy: "stay_over"` and `cancel_order` can't cancel it: for help, the user emails support.
+- An order's `reference` is an opaque string, with no pattern. New orders' references are longer, such as `FT-7KQ2MX9P`, and older orders keep theirs. Don't parse or validate its format: show it as given.
+- An id is its prefix and letters or digits, of any length: `hotelId`, `offerId`, `roomTypeId`, `orderId` and `priceMatchId` are no longer 20 characters after the prefix. A `placeId` is `plc_` and letters or digits, not always a number. Pass ids back exactly as received; don't check their length or read a number out of a `placeId`.
+- `pay_order`'s `sharedPaymentToken` is text of 1 to 255 characters, with no pattern: its format is Stripe's, so the service and Stripe judge the token, and one without `spt_` is not refused before it is sent.
+- The contract no longer checks booking fields for card numbers: a guest name, the contact, the special requests, or a price match's site or link holding one is not refused for it. Never ask for, accept or pass on card details, as before.
+- `pay_order` answers once the hotel has answered: usually with the order `confirmed`, otherwise `confirming`, or `failed` if the hotel refused, its payment released. It can take about two minutes, so allow for it; if the call times out, call it again with the same token: it is never charged twice.
+- The `payment_method_unavailable` reason `payment_open_on_page` is gone: `pay_order` no longer refuses a token while the user has a payment open on the payment page. Only one of the two payments goes through.
+- An order's `payment` has no `localCurrencyAtCheckout`: an order is charged its total, in the order's currency, and the payment never converts it.
+- An order's `payment` has no `localCharge`, for the same reason.
+- A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
+- `supplier_unavailable` is gone: `service_unavailable` (HTTP 503, retryable, no `details`) is the one answer when Fortrip or the hotel's side can't answer now. No error is sent with HTTP 504, and there is no `details.outcome`: wait as long as the error says, then send the same call again, which is safe.
+- In an offers answer, a hotel's `unavailable` reason `supplier_unavailable` is now `temporarily_unavailable`: the same meaning, its offers couldn't be fetched this time.
+- `forbidden` is gone: nothing answered it.
+- `pay_order` on an order still `awaiting_payment` whose payment window closes within 2 minutes answers `payment_method_unavailable` with `reason: "token_not_offered"` (it answered `order_not_payable`): the user pays by the payment link. `order_not_payable`'s `details.status` is never `awaiting_payment`.
+- `cancel.blockedBy` has 7 values, not 13: `payment_in_progress`, `order_status`, `stay_over`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only`. The new `order_status` replaces `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` and `needs_attention`, each of which only repeated the order's status: read the reason from the order's `status` (a `cancelled` order where the blocker was `already_cancelled`). The text of an order and of `order_not_cancellable` words it as before.
+- `order_not_cancellable`'s `details` has `status`, the order's status, beside `orderId` and `cancel`.
+- `cancellation_changed` has `details`: `{ orderId, cancel }`, the order's `cancel` as it is now, with the new `penalty` and `refund`. Its text shows both, and the call that passes the new penalty: show the user both and ask again, with no second read of the order.
+- `cancel_order` has one mode: it takes `orderId` and `maximumPenalty`, and `maximumPenalty` is required. `close: true` is gone. An unpaid order is cancelled with the same call, with `maximumPenalty` set to the order's `cancel.penalty`, which is 0 in the order's currency: the order becomes `closed`, nothing is charged and it can no longer be paid, as before. A call that sends `close` is refused with `invalid_request`.
+- `cancel.action` is gone: an order's `cancel` is `{ blockedBy, penalty, refund }`. The order can be cancelled now when `cancel.blockedBy` is `null`, and then `penalty` and `refund` are both set; with a blocker, both are `null`. An unpaid order that can be cancelled reads a `penalty` of 0 and a `refund` of 0 in the order's currency, where it read `action: "close"`.
+- `order_not_cancellable` is answered only when something blocks the cancellation, and its `cancel.blockedBy` says what: it no longer answers a call made in the mode that didn't apply to the order, and its text no longer names a mode.
+- `fortrip orders cancel` has no `--close`, and `--max-penalty` is required: an unpaid order is cancelled with `--max-penalty 0`. With `--close`, or without `--max-penalty`, the command is refused with exit 2 and nothing is sent.
+- `payment_credential_invalid`, `payment_declined`, `payment_action_required` and `payment_method_unavailable` each have `orderId` in `details` (`payment_action_required` had no `details`), and the texts of the last three name the order to read.
+- A stay has one ceiling, 15 nights, and one answer over it: `stay_unsupported` with `reason: "max_nights"` and `max: 15`, on a search with a stay as on offers. A stay over 30 nights no longer answers `invalid_request`; the `stay` input only requires `checkOut` to be after `checkIn`.
+- A search whose check-in has passed answers `stay_in_past` (HTTP 422) with `details: { checkIn, timeZone: null }`, where it answered `invalid_request`: a check-in is past for a search once it is before today's date at UTC-12, as before.
+- Three rate limits are renamed, so that each name carries its category as the order limits do: `search` is `hotels_search`, `offers` is `hotels_offers` and `hotel` is `hotels_read`, in `rate_limited`'s `details.rateLimit`. Their limits are unchanged, and so are `orders_read`, `orders_create`, `orders_cancel`, `orders_pay` and `price_match`.
+- A fee payable at the property has no `basis`: `payAtProperty.items[]` is `{ kind, amount, mandatory }`, on an offer and on an order, and the text of a fee no longer says "per night" or "basis unknown". Nothing replaces it.
+- An offer's and an order's `cancellation` has no `timeZone`: its times are instants in UTC. The hotel's time zone is the `timeZone` of the hotel, in a search, in hotel details and on an order's hotel.
+- A hotel and a place have `name` and `localName`, and `names: { en, zh }` is gone, on a search's hotels, on hotel details, on an offers answer's hotels, on an order's hotel, and on every place. `name` is in the requested `locale`, or in another language when Fortrip has none in it, as before. The new `localName` is the name to recognise the hotel or place by where it is: in the local language when Fortrip has it, otherwise in English; it is `null` when it is the same as `name`, or not known. Where `names.en` or `names.zh` was read for a second name to show, read `localName`; to get the name in a given language, ask with that `locale`. The text shows the two as before, `"<name>" ("<localName>")`, and a place's as "also named", only when `localName` is set.
+- An order's `contact` and its hotel's `confirmation` are never `null`. A confirmation mode that is not on record reads `confirmation.mode: "unknown"`, where the order read `confirmation: null`, and its text says "confirmation mode unknown". A room's `guests` is still `null` when none are on record; the text then says "none on record".
+- A hotel's `policies` and `amenities` are each the list itself, or `null` when the catalogue lists none, as `photos` and `roomTypes` are: the `{ listed, items }` wrapper is gone. Read `policies` where `policies.items` was read, and compare with `null` where `listed` was read. A `null` list of amenities still doesn't say the hotel has none.
+- The search note `indicative_prices` is gone, and nothing replaces it: every search with a stay carried it, and it repeated what the answer says. That a search's prices are estimates is `pricing.mode: "indicative"`, and the Stay line of the text.
+- A price match's `state` is now `status`, with the same four values: `checking`, `matched`, `partial` and `declined`.
+- A price match's id is `priceMatchId`, where it was `claimId`: in the answer, as `get_price_match`'s argument, in the path `GET /v1/price-matches/{priceMatchId}`, and as the argument of `fortrip hotels price-match-status`. The id itself and its `clm_` prefix are unchanged, so an id already held still reads its price match.
+- The price match reason `site_not_credible` is now `site_not_covered`, with the same meaning: not a site price match covers.
+- Every field of a price match is always present, and `null` when it does not apply or is not on record: `priceMatchId` and `progressUrl` (`null` only when the request was declined before any check started), `checkAgainAfterSeconds`, `step`, `seen`, `matchedOffer`, `otherTotal`, `ourFeesAtProperty`, `reason`, `note` and `propertyFeeLeftOut`, and a price seen's `room` and `terms`. Compare with `null` where a missing field was tested for.
+- Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
+
+Formats that Fortrip may change, or doesn't control, are no longer pinned: an order's reference, the length of an id, a place's id and the payment token.
+
+Cancellation times are stated in UTC; the hotel's time zone is still given as data.
+
+A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, when the hotel takes no cancellation of the rate, or `cancel.blockedBy: null` with the whole total as the `penalty`: the order's `cancel` says which. Earlier versions said it can always be cancelled, for the whole total.
+
+`list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, waiting helps while the order's status is `confirming` or `cancelling`, or its `cancel.blockedBy` is `payment_in_progress`; nothing else that blocks it passes by waiting.
+
+On the payment page, a card is entered on the page itself, in Stripe's form; Alipay, WeChat Pay and a CNY order's cashier continue to the provider, as before. Earlier versions said the page continues to the payment provider for a card too.
+
+The text of an order says what to do next in more cases. An `expired` or `closed` order says it can't be paid any more, and that booking the stay takes new offers and a new order. A `confirming` order says when to expect the hotel's answer, and to read it again when the user next asks. A failed order whose reason is `unknown` says no stay was booked and to get offers again. After `service_unavailable` on a payment and on its retry, the text says to read the order before saying anything about the money. The Cancel line of an unpaid order says that nothing was paid, so cancelling costs nothing and closes the order, and gives the call with `maximumPenalty` 0.
+
+Over MCP, the text of `search_hotels` and of `get_hotel_offers` ends with the paragraph on how to present hotels only when the answer shows at least one hotel: a search that matched no hotel, and an offers answer whose `hotels` is empty, end without it. The paragraph itself is unchanged, and `get_hotel` always ends with it.
+
+Over MCP, the server's `instructions` are shorter, under 1,200 characters: the call order, sign-in and three rules that hold across tools. They no longer repeat what a tool's description, an error's text or the rules that end a result say, and nothing breaks. `destination_ambiguous`'s text now says never to pick a place yourself, and the descriptions of a place name, of its `countryCode` and of a room's `guests` now say what only the instructions said. The text of an error with a known code prints a retry line only when it gives a wait. A search result's header no longer carries the hotel count: the Counts line does.
+
+### Package
+
+- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired`, no `order_in_progress`, no `supplier_unavailable` and no `forbidden`: handle `service_unavailable` where `supplier_unavailable` was handled. `SUPPLIER_OUTCOME_STATUS` is no longer exported.
+- The `Offer` type and the `offer` schema have no `expiresAt`. A TypeScript build that reads it must change.
+- `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
+- `CANCEL_BLOCKERS` and the `CancelBlocker` type have the 7 values above: `stay_over` in place of the blocker for a started stay, and `order_status` in place of `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` and `needs_attention`. A TypeScript build that names a removed blocker must change: for one of those seven, compare the order's `status` instead.
+- `orderReference` is a plain string: it no longer checks a pattern.
+- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `priceMatchId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
+- `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
+- `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
+- The `Order` type and the `order` schema have no `payment.localCurrencyAtCheckout` and no `payment.localCharge`. A TypeScript build that reads them must change.
+- `UNAVAILABLE_REASONS` has `temporarily_unavailable` in place of `supplier_unavailable`.
+- `ERROR_DETAILS.cancellation_changed` and `ERROR_DETAILS.payment_action_required` are schemas, no longer `null`.
+- `cancelOrderInput` is `{ orderId, maximumPenalty }`: `maximumPenalty` is required, and there is no `close`.
+- `CANCEL_ACTIONS` and the `CancelAction` type are no longer exported, and `orderCancel` and the `Order` type's `cancel` have no `action`. A TypeScript build that reads `cancel.action` must change: compare `cancel.blockedBy` with `null`.
+- In `COMMANDS`, `orders cancel` has one flag, `max-penalty`, which is required.
+- `LIMITS.nights` (15) replaces `LIMITS.nightsSupplier` and `LIMITS.nightsFortrip`. The `stay` schema no longer refuses a stay for its length.
+- `RATE_LIMITS` and the `RateLimitName` type have the keys `hotels_search`, `hotels_offers` and `hotels_read` in place of `search`, `offers` and `hotel`.
+- `createSearchHotelsInput` is no longer exported: `searchHotelsInput` is a plain schema that holds no clock and no longer refuses a check-in in the past. A build that called `createSearchHotelsInput(now)` uses `searchHotelsInput`.
+- `SEARCH_NOTE_CODES` and the `SearchNoteCode` type have no `indicative_prices`.
+- The `names` schema is no longer exported, and the `hotel`, `hotelSummary`, `place`, `placeRef`, `order` and `hotelOffersResult` schemas have `localName` (a string or `null`) where they had `names`. A TypeScript build that reads `names` must change.
+- The `order` schema's `contact` and `items[].hotel.confirmation` are not nullable. A TypeScript build that handles `null` for either can drop that branch.
+- The `hotel` schema's `policies` and `amenities` are nullable arrays, so `Hotel["policies"]` is an array or `null`. A TypeScript build that reads `.listed` or `.items` on either must change.
+- The `payAtProperty` schema's items have no `basis`, and the `cancellation` schema has no `timeZone`; so the `Offer` and `Order` types. A TypeScript build that reads either must change.
+- `PRICE_MATCH_STATUSES` and the `PriceMatchStatus` type replace `PRICE_MATCH_STATES` and `PriceMatchState`. The id schema `priceMatchId` replaces `claimId`, and `getPriceMatchInput` is `{ priceMatchId }`. `PRICE_MATCH_REASONS` and the `PriceMatchReason` type have `site_not_covered` in place of `site_not_credible`.
+- The `priceMatch` schema has `status` and `priceMatchId` where it had `state` and `claimId`, and no optional field: each is nullable instead, as are `priceSeen`'s `room` and `terms`. The `matchedOffer` schema has `totalValidUntil` where it had `expiresAt`. A TypeScript build that reads the old names, or compares a field with `undefined`, must change.
+- In `COMMANDS`, `hotels price-match-status` takes the positional `priceMatchId`. The text of a price match says the status and names `priceMatchId` in the call that reads it again, and a matched one says until when its total can be ordered.
+- `GUEST_NAME_PATTERN` and `GUEST_NAME_TITLE`, the `pattern` and `title` attributes of a web form, are no longer exported, from the root entry or from `@fortrip/agent-contract/guest-name`: a form that used them defines its own. `guestNameRe`, `normalizeGuestName` and `GUEST_NAME_MESSAGE` stay, in both entries.
+- The package has no `@fortrip/agent-contract/regions` entry, so no `ENABLED_REGIONS` and no `EnabledRegion` type: the list is the [Enabled regions](/regions) page, and its Markdown at `/regions.md`.
+- `API` is no longer exported. Read an endpoint's path from `HTTP_ROUTES` or `ACCOUNT_ROUTES` (`HTTP_ROUTES.search_hotels.path`), and build one request's path with `routePath` (`routePath(HTTP_ROUTES.get_order, { orderId })`).
+- `formatMoney`, `UNKNOWN_IS_NOT_NO_EXEMPTIONS` and the `HttpToolName` type (use `ToolName`) are no longer exported, nor are the helpers the schemas are built with: `openEnum`, `protocolObject`, `strictInput`, `flag`, `nonEmpty`, `oneOf`, `text`, `wholeNumber`, `countIsoDateDays` and `isIsoDate`. Every schema and type of a request or an answer still is. A build that imports one of these must change.
+
 ## 7.1.0
 
 Released 2026-11-30.

@@ -57,7 +57,7 @@ export function cancellationText(c: Cancellation): Ours {
   if (c.status === "unknown") return unknown;
   const steps = joined(
     c.penalties.map(
-      (p) => ours`${money(p.amount)} from ${p.startsAt === null ? "booking" : when(p.startsAt, c.timeZone)}`,
+      (p) => ours`${money(p.amount)} from ${p.startsAt === null ? "booking" : when(p.startsAt)}`,
     ),
     "; ",
   );
@@ -65,20 +65,12 @@ export function cancellationText(c: Cancellation): Ours {
     const head =
       c.freeCancellationEndsAt === null
         ? ours`free cancellation until check-in`
-        : ours`free cancellation until ${when(c.freeCancellationEndsAt, c.timeZone)}`;
+        : ours`free cancellation until ${when(c.freeCancellationEndsAt)}`;
     return steps ? ours`${head}, then ${steps}` : head;
   }
   const head = label(PENALTY_STATUSES, c.status, unknown);
   return steps ? ours`${head}: ${steps}` : head;
 }
-
-const BASES: Record<string, string> = {
-  per_stay: "per stay",
-  per_night: "per night",
-  per_person: "per person",
-  per_person_per_night: "per person per night",
-  unknown: "basis unknown",
-};
 
 const FEE_KINDS: Record<string, string> = {
   tax: "tax",
@@ -94,7 +86,6 @@ export function feesText(p: PayAtProperty): Ours {
       return joined(
         [
           i.amount ? ours`${kind} ${money(i.amount)}` : ours`${kind}, amount not stated`,
-          label(BASES, i.basis, ours`basis unknown`),
           i.mandatory ? ours`mandatory` : ours`optional`,
         ],
         ", ",
@@ -142,7 +133,6 @@ export function offerLine(o: Offer): Ours {
       cancellationText(o.cancellation),
       confirmationText(o.confirmation),
       feesText(o.payAtProperty),
-      ours`offer expires ${when(o.expiresAt, null)}`,
     ],
     " · ",
   );
@@ -188,11 +178,11 @@ const OMITTED: Record<string, string> = {
   unreadable: "unreadable",
 };
 
-/** How `surface` names the per-hotel limit, the two filters and the room types argument. */
+/** How `surface` names the per-hotel limit and the two filters. */
 function limitWords(surface: RenderSurface) {
   return surface === "cli"
-    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given", roomTypes: "--room-type" } as const)
-    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent", roomTypes: "roomTypeIds" } as const);
+    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given" } as const)
+    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent" } as const);
 }
 
 /** Offers left out because the call's hotels share its offers: a call for
@@ -213,38 +203,32 @@ function callLimitText(o: Record<string, unknown>, sent: number | null, roomType
  * by the limit that cut them. `sent` is the limit the call gave, or null:
  * then the default cut them, and no parameter is named as the caller's.
  * A limit already at the most there is leaves only a filter to show more.
- * With the room type list (a call for one hotel) the way to the offers cut
- * is first to ask for their room type, from the list under the line. Where
- * the call priced several hotels (`roomTypes` is null) the line says instead
- * that a call for this hotel alone lists every room type with an offer.
+ * With the room type list (a call for one hotel) the list under the line
+ * says how to get a room type's offers. Where the call priced several
+ * hotels (`roomTypes` is null) the line says instead that a call for this
+ * hotel alone lists every room type with an offer.
  */
 function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
   const listed = roomTypes !== null && roomTypes.length > 0;
-  const { roomTypes: roomTypesArg } = limitWords(surface);
   const cut = ours`${plural(n, "more offer")} not shown`;
   const exist = ours`may show them — don't conclude they don't exist`;
-  const ask = ours`asking for a room type listed below with ${roomTypesArg}`;
-  const text = limitSentence(cut, exist, ask, sent, listed, surface);
+  const text = limitSentence(cut, exist, sent, listed, surface);
   return roomTypes === null ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
 }
 
-function limitSentence(cut: Ours, exist: Ours, ask: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
+function limitSentence(cut: Ours, exist: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
   const { limit, filters, sent: was } = limitWords(surface);
   if (sent === null) {
     return listed
-      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${ask}, a ${limit} up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
+      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; a ${limit} up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
       : ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${limit} up to ${LIMITS.offersPerHotelMax} in a call for this hotel alone, or a filtered request (${filters}), ${exist}`;
   }
   if (sent >= LIMITS.offersPerHotelMax) {
-    return listed
-      ? ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; ${ask} or a filtered request (${filters}) ${exist}`
-      : ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`;
+    return ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`;
   }
-  return listed
-    ? ours`${cut}: over your ${limit} (${sent}); ${ask}, a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
-    : ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`;
+  return ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`;
 }
 
 /** The room types to list for a hotel: none when the answer has no list
@@ -260,9 +244,9 @@ const FULL: ListForm = { compact: false, keep: Infinity };
 
 /**
  * The room types a call for one hotel found, after its offers. A line is
- * not an offer: its price is the lowest total quoted for the room type, not
- * held, and nothing can be ordered from it, so no line says "Offer" and the
- * heading says so.
+ * not an offer: its price is the lowest total quoted for the room type, and
+ * nothing can be ordered from it, so no line says "Offer" and the heading
+ * says so.
  * `hotelId` names the hotel when its lines stand apart from its offers.
  * `form` shortens the list when the whole result would be too long to read:
  * the lines leave out the room type's facts, then the dearest are not listed
@@ -323,7 +307,7 @@ const UNAVAILABLE: Record<string, string> = {
   nationality_restricted: "restricted by nationality",
   offers_unreadable: "offers unreadable",
   not_found: "hotel not found",
-  supplier_unavailable: "offers could not be fetched this time",
+  temporarily_unavailable: "offers could not be fetched this time",
   stay_in_past: "check-in is already past",
 };
 
@@ -366,7 +350,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm): string {
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
-    ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC, then the hotel's time zone.`,
+    ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC.`,
   ];
   if (r.hotels.length === 0) {
     // Room types with an offer under an unavailable hotel's name: it is not that no hotel has offers.
@@ -374,7 +358,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm
     lines.push(ours``, listed ? ours`No offers to show for this request.` : ours`No hotel has offers for this stay.`);
   }
   for (const h of r.hotels) {
-    lines.push(ours``, ours`Hotel: ${named(h.name, h.names)} · ${token("id", h.hotelId)} · ${plural(h.offers.length, "offer")}`);
+    lines.push(ours``, ours`Hotel: ${named(h.name, h.localName)} · ${token("id", h.hotelId)} · ${plural(h.offers.length, "offer")}`);
     h.offers.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o)}`));
     lines.push(...unknownTermLines(h.offers));
     const omitted = omittedText(h.omitted);

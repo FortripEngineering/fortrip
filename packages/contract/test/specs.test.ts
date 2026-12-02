@@ -34,10 +34,12 @@ import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { order, orderList } from "../src/outputs/order.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
 import { searchResult } from "../src/outputs/search.ts";
+import { renderError, renderToolResult } from "../src/render/index.ts";
 import {
   CANCEL_NEXT_STEP,
   cancelNextStep,
   ORDER_NEXT_STEP,
+  PAY_NEXT_STEP,
   META_KEYS,
   SERVER_INFO,
   TOOLS,
@@ -102,6 +104,25 @@ function fieldOf(
     walked.push(part);
   }
   return node;
+}
+
+/** A golden fixture's result or error as the text an MCP model reads: where
+ *  a rule a description no longer repeats is said. */
+function textOf(fixture: string): string {
+  const { tool, data, envelope, status } = JSON.parse(
+    readFileSync(new URL(`./fixtures/v1/${fixture}.json`, import.meta.url), "utf8"),
+  );
+  return tool ? renderToolResult(tool, data) : renderError(envelope, status);
+}
+
+/** An error's text over MCP, from its code and details. */
+function errorText(code: string, status: number, details: object, forTool?: ToolName): string {
+  return renderError(
+    { error: { code, message: "A message.", retryable: false, requestId: "req_1", details } },
+    status,
+    "mcp",
+    { tool: forTool },
+  );
 }
 
 function tool(name: ToolName): ToolSpec {
@@ -172,7 +193,7 @@ const orderFixture = {
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
-        names: { en: "Hotel A", zh: null },
+        localName: null,
         checkIn: "2026-11-10",
         checkOut: "2026-11-12",
         timeZone: "Asia/Shanghai",
@@ -207,9 +228,8 @@ const orderFixture = {
           readAt: "2026-10-24T08:00:00Z",
           freeCancellationEndsAt: null,
           penalties: [],
-          timeZone: "Asia/Shanghai",
         },
-        confirmation: null,
+        confirmation: { mode: "unknown", withinMinutes: null },
         payAtProperty: { disclosure: "incomplete", items: [] },
         confirmationNumber: null,
       },
@@ -220,11 +240,9 @@ const orderFixture = {
     status: "unpaid",
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
     expiresAt: "2026-10-25T08:00:00Z",
-    localCurrencyAtCheckout: true,
-    localCharge: null,
     tokenRequest: null,
   },
-  cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
+  cancel: { blockedBy: null, penalty: { amount: "0.00", currency: "USD" }, refund: { amount: "0.00", currency: "USD" } },
   cancelled: null,
   failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
@@ -245,15 +263,27 @@ const TOOL_NAMES = [
 
 describe("TOOLS", () => {
   // Payment methods change; the currency text names the channel, not a list.
-  it("currency says each currency has its own channel, and lists no payment methods", () => {
+  it("currency says how CNY is paid, and lists no payment methods", () => {
     for (const name of ["search_hotels", "get_hotel_offers"]) {
       const spec = TOOLS.find((t) => t.name === name)!;
       const json = z.toJSONSchema(spec.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
       const text = json.properties.currency.description;
-      assert.match(text, /Each currency is paid through its own channel, with its own payment methods; the order's payment page shows them\./, name);
-      assert.match(text, /CNY is paid through payment channels in mainland China and suits a user who pays that way\./, name);
+      assert.match(text, /^The currency of every price: USD \(default\) or CNY\. CNY is paid through payment channels in mainland China and suits a user who pays that way\./, name);
       assert.doesNotMatch(text, /Alipay|WeChat|bank card|currency_unavailable|where available/, name);
     }
+  });
+
+  // No other text an MCP model reads before ordering says it.
+  it("the currency of offers says an order made from them is charged in it", () => {
+    const json = (name: string) =>
+      z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
+    assert.ok(json("get_hotel_offers").properties.currency.description.endsWith(" An order made from these offers is charged in this currency."));
+    assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
+  });
+
+  it("text says it is matched word for word", () => {
+    const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: { text: { description: string } } };
+    assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
   });
 
   it("lists the ten tools in call order", () => {
@@ -282,22 +312,42 @@ describe("TOOLS", () => {
     );
   });
 
-  // The fact stays here; which link the user then pays is a rule, and rides
-  // on the offer_already_ordered error (render.test.ts).
-  it("create_order says another order of a stay takes a new offer", () => {
+  // Which link the user then pays is said here too: the server instructions
+  // no longer say it, and the offer_already_ordered error (render.test.ts)
+  // is read only when the same offer is ordered again.
+  it("create_order says another order of a stay takes a new offer, and to pay only the new link", () => {
     const create = TOOLS.find((t) => t.name === "create_order");
     assert.match(
       create?.description ?? "",
-      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer\./,
+      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link\./,
     );
-    assert.doesNotMatch(create?.description ?? "", /tell the user/);
   });
 
-  it("pay_order describes paying by token: who can, for which order, what it takes and answers", () => {
+  // What an error's text, a result's last lines or a field's description
+  // says is not said again in a description.
+  it("no description names what destination_ambiguous or cancellation_changed answers, or a next page", () => {
+    for (const { name, description } of TOOLS) {
+      assert.doesNotMatch(description, /answers destination_ambiguous|cancellation_changed|A next page/i, name);
+    }
+  });
+
+  // A list leaves out what get_order still returns: an agent that misses an old
+  // expired or closed order reads it by its orderId.
+  it("list_orders says it leaves out expired and closed orders older than 7 days, and get_order still returns them", () => {
+    const list = TOOLS.find((t) => t.name === "list_orders")?.description ?? "";
+    assert.match(list, / Expired and closed orders older than 7 days are left out; get_order still returns them\.$/);
+    assert.ok(list.length <= 1024, String(list.length));
+  });
+
+  it("pay_order describes paying by token: who can, for which order, what it takes and answers; what to request the token with is the pay rule's", () => {
     const pay = TOOLS.find((t) => t.name === "pay_order")?.description ?? "";
     assert.match(pay, /^Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user's Link wallet/);
-    // The order's text names what the token is requested with, by its label.
-    assert.match(pay, /an order whose text has a "Pay without the link" line, which gives the business_profile and the usage limits to request the token with/);
+    // The order's text names what the token is requested with, by its label,
+    // and the rule that ends that text says to request it so.
+    assert.match(pay, /an order whose text has a "Pay without the link" line\. Any other order is paid by its link\./);
+    assert.match(PAY_NEXT_STEP, /request the token for this order from the user's Link wallet with the business_profile and the usage limits on that line/);
+    assert.match(PAY_NEXT_STEP, /Once pay_order succeeds, the payment link stops working; a failed payment leaves it open\.$/);
+    assert.ok(textOf("order-payable-by-token").endsWith(PAY_NEXT_STEP));
     assert.match(pay, /It takes the orderId, the token as sharedPaymentToken and the order's total; a token pays one order\./);
     // Paid by token only: no trace of a method to choose, or of the wallets that left.
     assert.doesNotMatch(pay, /Alipay|WeChat|method/i);
@@ -317,6 +367,12 @@ describe("TOOLS", () => {
     }
   });
 
+  it("get_hotel_offers no longer promises a time", () => {
+    const { description } = tool("get_hotel_offers");
+    assert.doesNotMatch(description, /expire/i);
+    assert.ok(description.includes(" the confirmation mode, and an offerId for create_order. Up to limitPerHotel offers per hotel, "), description);
+  });
+
   // A directory's review asks of each description when the tool is used.
   it("every tool a client without payment by token is offered says first when it is used", () => {
     for (const spec of index.toolsFor({ tokenPay: false })) {
@@ -327,8 +383,7 @@ describe("TOOLS", () => {
   // The same review bars asking for a location the user did not give.
   it("search_hotels takes the place the user asked for, never a location they did not give", () => {
     const search = TOOLS.find((t) => t.name === "search_hotels")!;
-    assert.match(search.description, /destination is the place the user asked for, never a location they did not give: /);
-    assert.ok(JSON.stringify(z.toJSONSchema(search.input, { io: "input" })).includes("Never a position the user did not give."));
+    assert.match(search.description, /destination is the place the user asked for, never a location they did not give\.$/);
   });
 
   // Spec §6: MCP tool inputs mirror the HTTP bodies and query exactly.
@@ -407,7 +462,7 @@ describe("TOOLS", () => {
     );
   });
 
-  // The same details answer the same order while the offer is held.
+  // The same details answer the same order.
   it("create_order's and pay_order's hints are destructive, idempotent, open world", () => {
     for (const name of ["create_order", "pay_order"] as const) {
       assert.deepEqual(tool(name).annotations, {
@@ -431,9 +486,9 @@ describe("TOOLS", () => {
     });
   });
 
-  // It starts a check of another site and answers a claim. The same call
-  // again answers the same claim while its check runs, while its matched
-  // offer is valid, and after a decline that judged the site; after any
+  // It starts a check of another site and answers a price match. The same call
+  // again answers the same price match while its check runs, while its matched
+  // total is valid, and after a decline that judged the site; after any
   // other decline it can start another check, which counts against the
   // account's checks. Nothing is ordered, paid or cancelled.
   it("request_price_match's hints are a write that destroys nothing, not idempotent, open world; get_price_match reads Fortrip's own records", () => {
@@ -453,24 +508,11 @@ describe("TOOLS", () => {
     });
   });
 
-  it("request_price_match says when it is used, what it takes, the wait, and to say nothing of a match before one", () => {
+  it("request_price_match says when it is used and what it answers", () => {
     const { description } = tool("request_price_match");
     assert.match(description, /^Use this when the user says they saw this stay cheaper on another site\./);
-    assert.match(description, /offerId/);
-    assert.match(description, /the site's name/);
-    assert.match(description, /Ask the user for the link to the page where they saw it and send it/);
-    assert.match(description, /a comparison site's link that leads to the booking site counts/);
-    assert.match(description, /total they saw/);
     assert.match(description, /answers at once/);
     assert.match(description, /progress link/);
-    assert.match(description, /up to ten minutes/);
-    assert.match(description, /call get_price_match/);
-    assert.match(description, /after the seconds the answer states, not sooner/);
-    // A model in a chat cannot wait within its turn.
-    assert.match(description, /if you cannot wait, ask the user to ask again in a few minutes\./);
-    assert.match(description, /Say nothing to the user about a match until the state is matched/);
-    assert.match(description, /create_order/);
-    assert.match(description, /consent/);
     assert.match(description, /or declined with the reason when no check starts/);
     assert.match(
       description,
@@ -479,19 +521,51 @@ describe("TOOLS", () => {
     assert.ok(description.length <= 1024, String(description.length));
   });
 
-  it("get_price_match says when it is used and which states carry a new offer", () => {
+  it("what a price match takes is said by its four fields", () => {
+    const fields = jsonOf(requestPriceMatchInput).properties ?? {};
+    assert.match(fields.offerId?.description ?? "", /^The offerId of the offer the user saw cheaper on another site/);
+    assert.match(fields.site?.description ?? "", /^The other site's name as the user gave it/);
+    assert.match(
+      fields.link?.description ?? "",
+      /^The link to the page where the user saw the price: on that site, or on a comparison site that leads to it\. Ask the user for it\. /,
+    );
+    assert.match(fields.seenTotal?.description ?? "", /^The total the user says they saw on that site for the same stay, if they gave one/);
+    assert.equal(jsonOf(getPriceMatchInput).properties?.priceMatchId?.description, "The priceMatchId the price-match request answered with.");
+  });
+
+  it("the wait, and to say nothing of a match before one, are said by the text of a check under way", () => {
+    const checking = textOf("price-match-checking");
+    assert.match(checking, /Look again in 60 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
+    // A model in a chat cannot wait within its turn.
+    assert.match(checking, /if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\./);
+    assert.match(checking, /The check can take up to ten minutes\./);
+    assert.match(checking, /Until the status is matched or partial, say nothing to the user about a match or a lower price\.$/);
+  });
+
+  it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
+    for (const fixture of ["price-match-matched", "price-match-partial"]) {
+      const text = textOf(fixture);
+      assert.match(text, /^New offer: off_\w+ · total USD [\d.]+ · saves USD [\d.]+$/m, fixture);
+      assert.match(text, /^To book at this price: call create_order with offer off_\w+, by \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC; /m, fixture);
+    }
+    assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stopped short of it/);
+    const declined = textOf("price-match-declined-not-lower");
+    assert.match(declined, /^Seen on /m);
+    assert.match(declined, /^Why: the site was not lower than Fortrip's price\.$/m);
+    assert.match(declined, /^No new offer: /m);
+  });
+
+  it("get_price_match says when it is used and the statuses it returns", () => {
     const { description } = tool("get_price_match");
     assert.match(description, /^Use this when the user asks how a price-match check is going/);
-    assert.match(description, /Only matched or partial carries a new offer/);
-    assert.match(description, /look again only after the wait the answer states; if you cannot wait, ask the user to ask again in a few minutes\./);
-    assert.match(description, /declined says what was seen and why/i);
+    assert.match(description, /It returns the status: checking \(with the latest step and when to look again\), matched, partial or declined\.$/);
     assert.ok(description.length <= 1024, String(description.length));
   });
 
   it("request_price_match takes the offer, the site's name, and optionally the link, the total seen and the locale", () => {
     assert.deepEqual(Object.keys(jsonOf(requestPriceMatchInput).properties ?? {}), ["offerId", "site", "link", "seenTotal", "locale"]);
     assert.deepEqual(jsonOf(requestPriceMatchInput).required, ["offerId", "site"]);
-    assert.deepEqual(Object.keys(jsonOf(getPriceMatchInput).properties ?? {}), ["claimId"]);
+    assert.deepEqual(Object.keys(jsonOf(getPriceMatchInput).properties ?? {}), ["priceMatchId"]);
     const offerId = "off_0123456789abcdefABCD";
     const ok = (input: unknown) => requestPriceMatchInput.safeParse(input).success;
     assert.ok(ok({ offerId, site: "A booking site" }));
@@ -512,47 +586,58 @@ describe("TOOLS", () => {
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "eur" } }));
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "EUR", note: "x" } }));
     assert.ok(!ok({ offerId, site: "A site", note: "cheaper there" }));
-    // A card number is never taken as free text.
-    for (const input of [
-      { offerId, site: "4242 4242 4242 4242" },
-      { offerId, site: "A site", link: "https://example.com/?card=4242424242424242" },
-    ]) {
-      const result = requestPriceMatchInput.safeParse(input);
-      assert.ok(!result.success && result.error.issues.some((issue) => /card/i.test(issue.message)), JSON.stringify(input));
-    }
-    assert.ok(getPriceMatchInput.safeParse({ claimId: "clm_0123456789abcdefABCD" }).success);
-    assert.ok(!getPriceMatchInput.safeParse({ claimId: "ord_0123456789abcdefABCD" }).success);
+    assert.ok(getPriceMatchInput.safeParse({ priceMatchId: "clm_0123456789abcdefABCD" }).success);
+    assert.ok(!getPriceMatchInput.safeParse({ priceMatchId: "ord_0123456789abcdefABCD" }).success);
   });
 
-  it("get_hotel_offers names the hotel limit and the default offers per hotel from the code", () => {
+  it("get_hotel_offers names the hotel limit from the code, and its limitPerHotel field the default offers per hotel", () => {
     const { description } = tool("get_hotel_offers");
     assert.ok(description.includes(`up to ${LIMITS.offersHotels} hotels`), description);
-    assert.ok(
-      description.includes(`default ${LIMITS.offersPerHotelDefault}`),
-      description,
+    assert.equal(
+      jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
+      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
     );
   });
 
-  it("get_hotel_offers says a call for one hotel lists every room type, and roomTypeIds asks for them", () => {
+  it("the offers text says a call for one hotel lists every room type, and its Room types line that roomTypeIds asks for them", () => {
     const { description } = tool("get_hotel_offers");
-    assert.ok(
-      description.includes(
-        "a call for one hotel alone lists every room type that has an offer, with its lowest total, and roomTypeIds returns the offers of the room types you name.",
-      ),
-      description,
-    );
     assert.ok(description.length <= 1024, String(description.length));
     assert.match(description, /^Use this when the user /);
+    // Offers not shown still exist: the text says so where they are missing.
+    assert.match(
+      textOf("offers-two-hotels-one-unavailable"),
+      /^Limit: 2 more offers not shown: .* may show them — don't conclude they don't exist\. A call for this hotel alone also lists every room type with an offer\.$/m,
+    );
+    assert.match(
+      textOf("offers-one-hotel-room-types"),
+      /^Room types with an offer for this stay: all of them under the request's filters, shown or not\. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it\. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to \d+\.$/m,
+    );
+    assert.match(jsonOf(hotelOffersInput).properties?.roomTypeIds?.description ?? "", /^The room types to return offers for, by their ids from a recent answer for this hotel/);
   });
 
   // C2: the result is an unpaid order with a payment link.
-  it("create_order says it answers an unpaid order with a payment link, and where changes go", () => {
+  it("create_order says it answers an unpaid order with a payment link, and where changes go; the guests field and the offer_changed error say the rest", () => {
     const { description } = tool("create_order");
-    // A paired eval (Haiku, S6) lost bookings when these two were cut:
-    // one guest per room is enough, and offer_changed needs the user again.
-    assert.ok(description.includes("Send the contact and, for each room of the offer, at least one guest."));
-    assert.ok(description.includes("the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it."));
+    // A paired eval (Haiku, S6) lost bookings when these two were cut from
+    // the description: one guest per room is enough, and offer_changed needs
+    // the user again. They are said by the field the guests go in and by the
+    // error's own text.
+    const rooms = fieldOf(jsonOf(createOrderInput), "items.hotel.rooms");
+    assert.equal(rooms?.description, "One entry per room of the offer, in order, not one per adult.");
+    assert.match(
+      rooms?.items?.properties?.guests?.description ?? "",
+      /^Guests staying in this room: at least one, no more than the room sleeps\. List only the guests the user named; one is enough, even when more adults share the room\./,
+    );
+    const { data } = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8"));
+    const offer = data.hotels[0].offers[0];
+    const changed = errorText("offer_changed", 409, {
+      changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
+      offer,
+    });
+    assert.match(changed, /^Error offer_changed \(HTTP 409\): the price or terms changed since the offer, and nothing was ordered\.$/m);
+    assert.match(changed, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
     assert.match(description, /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
+    assert.match(description, /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./);
     assert.match(description, /payment link/);
     assert.ok(description.includes(SUPPORT_EMAIL), description);
     // Spec §5.7: create_order points to cancel_order instead.
@@ -562,7 +647,8 @@ describe("TOOLS", () => {
 
   // The first order call of a weaker model nested everything correctly and
   // also sent a top-level offerId, which a strict input refuses (39 of 39
-  // runs). The shape says where the offer goes, three times over.
+  // runs). The shape says where the offer goes, three times over: a repeat
+  // kept on purpose, since the evaluation's models are not that one.
   it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
     const json = jsonOf(createOrderInput);
     assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact"]);
@@ -577,23 +663,45 @@ describe("TOOLS", () => {
     );
   });
 
-  it("cancel_order says what it takes and what it answers, and leaves the consent rule to the order's text", () => {
+  it("cancel_order says what it takes and what it answers, and leaves the consent rule to the order's text and a higher penalty to cancellation_changed's", () => {
     const { description } = tool("cancel_order");
     // It names the order's Cancel line, which the model reads, not a field
     // of the JSON it doesn't.
-    assert.match(description, /Paid \(the order's Cancel line says it can be cancelled\): pass maximumPenalty, the penalty on that line exactly as shown\./);
+    assert.match(description, /It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown\./);
     assert.doesNotMatch(description, /clear yes|only after the user/);
-    assert.match(description, /It takes the orderId and exactly one of maximumPenalty \(a paid order\) and close: true \(an unpaid one\)\./);
-    assert.match(description, /The order becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
-    assert.match(description, /the answer is cancellation_changed and nothing changed\./);
+    assert.match(description, /A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
+    assert.match(description, /The same call again answers the order as it is\.$/);
+    assert.match(
+      errorText("cancellation_changed", 409, {
+        orderId: "ord_LakeConfirmed0000000",
+        cancel: { blockedBy: null, penalty: { amount: "150.00", currency: "USD" }, refund: { amount: "216.00", currency: "USD" } },
+      }),
+      /^Error cancellation_changed \(HTTP 409\): the penalty for cancelling is now higher than the one sent, and nothing was cancelled\.$/m,
+    );
   });
 
-  it("cancel_order says what closing does, and that neither mode ever does the other's work", () => {
+  it("cancel_order has one mode: an unpaid order's Cancel line and the maximumPenalty field say it is cancelled for nothing, which closes it", () => {
     const { description, annotations } = tool("cancel_order");
-    assert.match(description, /^Use this when the user asks to cancel a paid order or to close an unpaid one\. It cancels a paid order under its terms, or closes an unpaid one\./);
-    assert.match(description, /close: true closes it: nothing is charged, and it can no longer be paid\./);
-    assert.match(description, /answers order_not_cancellable, which says which mode applies now or what blocks both: nothing is cancelled or closed by the other mode\./);
-    assert.match(description, /While a payment is under way the answer is payment_in_progress\./);
+    assert.match(description, /^Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet\. /);
+    assert.match(
+      textOf("order-awaiting-payment"),
+      /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
+    );
+    assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an order not paid\.$/);
+    assert.match(textOf("order-closed"), /can't be paid any more/);
+    // What blocks a cancellation is the error's to say.
+    assert.match(
+      errorText("order_not_cancellable", 409, {
+        orderId: "ord_LakeConfirmed0000000",
+        status: "confirmed",
+        cancel: { blockedBy: "stay_over", penalty: null, refund: null },
+      }),
+      /^Error order_not_cancellable \(HTTP 409\): the order can't be cancelled now, and nothing changed\.\nWhat blocks it: the stay is over; /,
+    );
+    assert.doesNotMatch(description, /close: true|\bmode\b|exactly one/);
+    // A payment under way blocks it: order_not_cancellable says so.
+    // payment_in_progress is pay_order's alone.
+    assert.doesNotMatch(description, /payment_in_progress/);
     assert.ok(description.length <= 1024, String(description.length));
     assert.equal(annotations.destructiveHint, true);
     assert.equal(annotations.idempotentHint, true);
@@ -671,14 +779,17 @@ describe("CANCEL_NEXT_STEP", () => {
     assert.match(CANCEL_NEXT_STEP, /Never state a refund the order's text does not show\./);
   });
 
-  // The input picks the mode, and nothing is cancelled or closed by
-  // the other one. The paragraph says which order takes which.
-  it("says the rule is for a paid order, and how an unpaid one is closed instead", () => {
+  // An order not paid has no penalty and no refund to show: its own Cancel
+  // line says how it is cancelled, on the user's word.
+  it("says the rule is for a paid order; an unpaid order's Cancel line says how that one is cancelled", () => {
+    for (const rule of [CANCEL_NEXT_STEP, cancelNextStep("cli")]) {
+      assert.match(rule, /This is for a paid order, one whose Cancel line shows a penalty and a refund\.$/);
+      assert.doesNotMatch(rule, /unpaid/);
+    }
     assert.match(
-      CANCEL_NEXT_STEP,
-      /This is for a paid order, one whose Cancel line says it can be cancelled; an unpaid order is closed instead, with close: true and no maximumPenalty, only once the user says they no longer want it\.$/,
+      textOf("order-awaiting-payment"),
+      /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order /m,
     );
-    assert.match(cancelNextStep("cli"), /an unpaid order is closed instead, with --close and no --max-penalty, only once the user says they no longer want it\.$/);
   });
 });
 
@@ -711,6 +822,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
     assert.deepEqual(required, {
       // --body can give each of these instead.
       "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
+      "orders cancel": { "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
     });
@@ -885,7 +997,7 @@ describe("COMMANDS", () => {
       limit: "limit",
       locale: "locale",
     });
-    assert.deepEqual(fields("orders cancel"), { "max-penalty": "maximumPenalty", close: "close" });
+    assert.deepEqual(fields("orders cancel"), { "max-penalty": "maximumPenalty" });
     assert.deepEqual(fields("orders pay"), { token: "sharedPaymentToken", total: "total" });
     for (const name of ["login", "logout", "whoami", "mcp"]) {
       assert.deepEqual(command(name).flags, [], name);
@@ -906,7 +1018,7 @@ describe("COMMANDS", () => {
       "hotels get": ["<hotelId> hotelId"],
       "hotels offers": [],
       "hotels price-match": ["<offerId> offerId"],
-      "hotels price-match-status": ["<claimId> claimId"],
+      "hotels price-match-status": ["<priceMatchId> priceMatchId"],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
       "orders list": [],
@@ -1196,8 +1308,8 @@ describe("CLI-only options", () => {
     );
   });
 
-  // `orders cancel` sends its mode only from a flag (C7): the penalty the
-  // user agreed to, or `--close`.
+  // `orders cancel` sends its penalty only from a flag (C7): the one the
+  // user agreed to.
   it("--body is taken by the commands that send a body, but cancel, --no-browser by login", () => {
     const options = Object.fromEntries(
       COMMANDS.map((spec) => [typed(spec), all(spec.options ?? [])]),

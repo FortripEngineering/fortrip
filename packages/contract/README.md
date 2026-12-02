@@ -9,20 +9,22 @@ apart. The API it describes is documented at
 
 It has one peer dependency, `zod` (`^4.4.0`), and runs anywhere
 ES2023 does. Its major version changes when the contract breaks, not with
-the API: `7.x` serves Fortrip API v1.
+the API: `8.x` serves Fortrip API v1.
 
 ```ts
-import { API, LIMITS, PUBLIC_ORIGINS, containsCardNumber } from "@fortrip/agent-contract";
+import { HTTP_ROUTES, LIMITS, PUBLIC_ORIGINS, routePath } from "@fortrip/agent-contract";
 
-PUBLIC_ORIGINS.api + API.hotelSearch; // "https://api.fortrip.ai/v1/hotels/search"
+PUBLIC_ORIGINS.api + HTTP_ROUTES.search_hotels.path; // "https://api.fortrip.ai/v1/hotels/search"
+routePath(HTTP_ROUTES.get_order, { orderId: "ord_x" }); // "/v1/orders/ord_x"
 LIMITS.rooms; // 8
 ```
 
 It exports:
 
-- `API`, `PUBLIC_ORIGINS`, `MCP_PATH`, `LIMITS`, `ERROR_CODES`,
-  `SEARCH_SORTS` and `FILTERABLE_AMENITIES`: paths, hosts, limits, error codes
-  and vocabularies;
+- `HTTP_ROUTES` and `ACCOUNT_ROUTES`, each endpoint's method, path and query
+  fields, with `routePath(route, input)`, the path of one request;
+  `PUBLIC_ORIGINS`, `MCP_PATH`, `LIMITS`, `ERROR_CODES`, `SEARCH_SORTS` and
+  `FILTERABLE_AMENITIES`: hosts, limits, error codes and vocabularies;
 - `searchHotelsInput`, `getHotelInput`, `hotelOffersInput`,
   `createOrderInput`, `getOrderInput`, `listOrdersInput`,
   `cancelOrderInput` and `payOrderInput`, the zod schemas of the requests,
@@ -47,14 +49,13 @@ It exports:
   `cancelNextStep(surface)` and `payNextStep(surface)`, which word two of
   them for `"mcp"` or `"cli"`), and `renderGuide(surface, topic)`, the agent
   guide as Markdown for `"mcp"`, `"claude-skill"` or `"cli"`;
-- field rules such as `containsCardNumber`, the guest-name rule and the date
-  helpers, and `CONTRACT_VERSION`.
+- the guest-name rule (`guestNameRe`, `normalizeGuestName` and
+  `GUEST_NAME_MESSAGE`), and `CONTRACT_VERSION`.
 
-Browser code that only needs the guest-name rule (`GUEST_NAME_PATTERN`,
-`GUEST_NAME_TITLE`, `GUEST_NAME_MESSAGE`, `guestNameRe`, `normalizeGuestName`)
-can import it from `@fortrip/agent-contract/guest-name`. That module imports
-no package, so it does not pull in `zod` or the schemas the root entry builds
-at load. The root entry exports the same names.
+Browser code that only needs the guest-name rule can import it from
+`@fortrip/agent-contract/guest-name`. That module imports no package, so it
+does not pull in `zod` or the schemas the root entry builds at load. The root
+entry exports the same names.
 
 Apache License 2.0 (versions before 2.0.0: MIT). Copyright 2026 FortripAI, Inc.
 "Fortrip" is a trademark of FortripAI, Inc. The license does not grant

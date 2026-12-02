@@ -2,8 +2,8 @@ import {
   ACCOUNT_ROUTES,
   HTTP_ROUTES,
   type HttpRoute,
-  type HttpToolName,
   PUBLIC_ORIGINS,
+  type ToolName,
 } from "@fortrip/agent-contract";
 
 /** `https://api.fortrip.ai/v1`: the contract's paths all start with `/v1`. */
@@ -15,7 +15,7 @@ export interface Endpoint {
   path: string;
   title: string;
   /** The MCP tool that takes the same input, if any. */
-  tool: HttpToolName | null;
+  tool: ToolName | null;
   /** The page slug of the CLI command that calls it. */
   cliSlug: string;
   /** Where the input is read. */
@@ -28,7 +28,7 @@ type Docs = Pick<Endpoint, "title" | "cliSlug" | "input" | "auth">;
 
 /** What the routes don't say, by tool, in docs order; a tool the contract
  *  routes fails the typecheck until it is listed. */
-const TOOL_ENDPOINTS: Record<HttpToolName, Docs> = {
+const TOOL_ENDPOINTS: Record<ToolName, Docs> = {
   search_hotels: { title: "Search hotels", cliSlug: "hotels-search", input: "body", auth: true },
   get_hotel: { title: "Hotel details", cliSlug: "hotels-get", input: "query", auth: true },
   get_hotel_offers: { title: "Live offers", cliSlug: "hotels-offers", input: "body", auth: true },
@@ -48,7 +48,7 @@ const ACCOUNT_ENDPOINTS: Record<keyof typeof ACCOUNT_ROUTES, Docs> = {
 
 /** The v1 endpoints (spec §6), in docs order. */
 export const ENDPOINTS: Endpoint[] = [
-  ...(Object.keys(TOOL_ENDPOINTS) as HttpToolName[]).map((tool) => ({
+  ...(Object.keys(TOOL_ENDPOINTS) as ToolName[]).map((tool) => ({
     method: HTTP_ROUTES[tool].method,
     path: HTTP_ROUTES[tool].path,
     tool,
@@ -63,7 +63,7 @@ export const ENDPOINTS: Endpoint[] = [
 ];
 
 /** The page of an operation with a tool: `/reference/<tool>`. */
-export const referenceHref = (tool: HttpToolName) => `/reference/${tool}`;
+export const referenceHref = (tool: ToolName) => `/reference/${tool}`;
 
 /** Where the reference page's input starts, as Fumadocs OpenAPI names its
  *  sections: the JSON body of a POST, else the path or query parameters. */

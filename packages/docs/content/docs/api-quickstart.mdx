@@ -77,6 +77,8 @@ The answer, abridged:
 
 ## List orders [#list]
 
+Orders come newest first. `expired` and `closed` orders older than 7 days are left out; [`get_order`](/reference/get_order) still returns them.
+
 <Example name="list-orders" />
 
 The answer, abridged:
@@ -85,7 +87,7 @@ The answer, abridged:
 
 ## Cancel [#cancel]
 
-The order's `cancel.action` says which request applies: `cancel`, sent with `maximumPenalty` set to the order's `cancel.penalty`, or `close`, sent with `close: true`. See [Cancel or close](/payments#cancel).
+When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
 
 <Example name="cancel" />
 
@@ -95,7 +97,7 @@ The answer, abridged:
 
 ## Price match [#price-match]
 
-When the user says they saw an offer's stay cheaper on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `claimId` and `state: "checking"`; a request can also be declined at once, with a `reason`, and such an answer may have no `claimId`. It is not a guarantee: only the site named, or the booking site the link leads to, is checked, and the result can be that no match is available right now. If Fortrip's own price for the room changed since the offer was made, the request answers [`offer_expired`](/errors#code-offer_expired): get offers again and ask for a price match on the new offer.
+When the user says they saw an offer's stay cheaper on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `priceMatchId` and `status: "checking"`; a request can also be declined at once, with a `reason`, and such an answer's `priceMatchId` may be `null`. It is not a guarantee: the result can be that no match is available right now. If the offer's price changed since it was made, the request answers [`offer_changed`](/errors#code-offer_changed) with `changes` and the new `offer`, as [Create order](#order) does, and no check is started: show the user the changes and ask for a price match on the new offer.
 
 <Example name="price-match" />
 
@@ -103,7 +105,7 @@ The answer, abridged:
 
 <ResponseExample name="price-match" />
 
-Read the price match again after `checkAgainAfterSeconds` for as long as its `state` is `checking`. Say nothing to the user about a match or a lower price until the state is `matched` or `partial`.
+Read the price match again after `checkAgainAfterSeconds` for as long as its `status` is `checking`. Say nothing to the user about a match or a lower price until the status is `matched` or `partial`.
 
 <Example name="get-price-match" />
 
@@ -111,4 +113,4 @@ The answer once the check is over and the price is matched, abridged. A `partial
 
 <ResponseExample name="get-price-match" />
 
-Order the `matchedOffer.offerId` with [Create order](#order) as any offer, before `matchedOffer.expiresAt`.
+Order the `matchedOffer.offerId` with [Create order](#order) as any offer, by `matchedOffer.totalValidUntil`: after it the offer is ordered at Fortrip's own price, and `create_order` answers [`offer_changed`](/errors#code-offer_changed).

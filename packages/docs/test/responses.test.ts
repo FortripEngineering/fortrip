@@ -29,7 +29,7 @@ describe("example responses", () => {
       const result = strictOutput(priceMatch).safeParse(answer);
       assert.ok(result.success, `${name}: ${JSON.stringify(result.error?.issues)}`);
       assert.equal(answer.offerId, EXAMPLE_IDS.offerId, name);
-      assert.equal(answer.claimId, EXAMPLE_IDS.claimId, name);
+      assert.equal(answer.priceMatchId, EXAMPLE_IDS.priceMatchId, name);
       assert.deepEqual(answer.ourTotal, RESPONSES.get_hotel_offers.hotels[0]?.offers[0]?.total, name);
     }
     assert.equal(RESPONSES.request_price_match, PRICE_MATCH_RESPONSES.checking);

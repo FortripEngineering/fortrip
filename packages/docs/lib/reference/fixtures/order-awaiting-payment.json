@@ -15,10 +15,7 @@
       "hotel": {
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "name": "Kamo Lantern Hotel",
-        "names": {
-          "en": "Kamo Lantern Hotel",
-          "zh": "鸭川灯笼酒店"
-        },
+        "localName": null,
         "checkIn": "2027-03-10",
         "checkOut": "2027-03-12",
         "timeZone": "Asia/Tokyo",
@@ -78,8 +75,7 @@
                 "currency": "USD"
               }
             }
-          ],
-          "timeZone": "Asia/Tokyo"
+          ]
         },
         "confirmation": {
           "mode": "instant",
@@ -94,8 +90,7 @@
                 "amount": "200",
                 "currency": "JPY"
               },
-              "mandatory": true,
-              "basis": "per_person_per_night"
+              "mandatory": true
             }
           ]
         },
@@ -111,8 +106,6 @@
     "status": "unpaid",
     "url": "https://fortrip.ai/pay/ord_Wr4tY7uI0oPa3SdF6gHj?s=Lk9b1Q9xT4mK7pW2rZ8vN3c",
     "expiresAt": "2027-02-20T11:49:12Z",
-    "localCurrencyAtCheckout": true,
-    "localCharge": null,
     "tokenRequest": {
       "handler": {
         "id": "stripe_payments",
@@ -144,10 +137,15 @@
     }
   },
   "cancel": {
-    "action": "close",
     "blockedBy": null,
-    "penalty": null,
-    "refund": null
+    "penalty": {
+      "amount": "0.00",
+      "currency": "USD"
+    },
+    "refund": {
+      "amount": "0.00",
+      "currency": "USD"
+    }
   },
   "cancelled": null,
   "failure": null,

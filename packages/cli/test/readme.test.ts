@@ -73,7 +73,8 @@ describe("README", () => {
   it("states no access token lifetime: Fortrip's token response does (expires_in)", async () => {
     const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
     assert.doesNotMatch(readme, /\b24 hours?\b|\ba day\b/i);
-    assert.match(readme, /Access tokens are short-lived/);
+    // FORTRIP_TOKEN's row says it of an access token.
+    assert.match(readme, /^\| `FORTRIP_TOKEN` \| An access token, used instead of the saved sign-in\. It is short-lived,/m);
   });
 
   it("documents every environment variable the help lists, and the URLs the CLI defaults to", async () => {

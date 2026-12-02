@@ -3,13 +3,11 @@ import { describe, it } from "node:test";
 
 import { z } from "zod";
 
-import { CARD_NUMBER_MESSAGE, containsCardNumber } from "../src/card-number.ts";
 import { addIsoDateDays } from "../src/dates.ts";
 import { GUEST_NAME_MESSAGE } from "../src/guest-name.ts";
 import {
   cancelOrderInput,
   createOrderInput,
-  createSearchHotelsInput,
   destination,
   getHotelInput,
   getOrderInput,
@@ -73,7 +71,6 @@ const tokyo = {
 } as const;
 const hotel = "htl_aaaaaaaaaaaaaaaaaaaa";
 const offer = "off_aaaaaaaaaaaaaaaaaaaa";
-const VISA = "4111 1111 1111 1111";
 
 type Json = {
   description?: string;
@@ -164,11 +161,11 @@ describe("amenity codes", () => {
 });
 
 describe("stay", () => {
-  it("accepts one to eight rooms and 1 to 30 nights", () => {
+  it("accepts one to eight rooms, and any check-out after check-in", () => {
     assertAccepted(stay, goodStay);
     assertAccepted(stay, {
       checkIn,
-      checkOut: addIsoDateDays(checkIn, 30),
+      checkOut: addIsoDateDays(checkIn, LIMITS.nights),
       rooms: Array.from({ length: 8 }, () => ({
         adults: 8,
         childrenAges: [0, 17, 5, 5],
@@ -222,14 +219,27 @@ describe("stay", () => {
     assertAccepted(stay, { ...goodStay, rooms: [{ adults: 2, childrenAges: [] }] });
   });
 
-  it("refuses 0 and 31 nights, and a date that is not a date", () => {
-    assertRefusedAt(stay, { ...goodStay, checkOut: checkIn }, "checkOut");
-    assertRefusedAt(
-      stay,
-      { ...goodStay, checkOut: addIsoDateDays(checkIn, 31) },
-      "checkOut",
-    );
+  it("refuses a check-out that is not after check-in, and a date that is not a date", () => {
+    for (const checkOut of [checkIn, addIsoDateDays(checkIn, -1)]) {
+      assert.deepEqual(refusalOf(stay, { ...goodStay, checkOut }), [
+        { path: "checkOut", message: "checkOut must be after the check-in date" },
+      ]);
+    }
     assertRefusedAt(stay, { ...goodStay, checkIn: "2026-02-30" }, "checkIn");
+  });
+
+  // One ceiling, and one answer for a stay over it: the service's
+  // stay_unsupported (max_nights), on every entry that takes a stay. The
+  // schema counts no nights, so no stay is refused twice in two ways.
+  it("takes a stay longer than the ceiling: the service answers stay_unsupported for it", () => {
+    assert.equal(LIMITS.nights, 15);
+    for (const nights of [LIMITS.nights + 1, 30, 31, 400]) {
+      assertAccepted(stay, { ...goodStay, checkOut: addIsoDateDays(checkIn, nights) });
+    }
+    assert.equal(
+      stay.shape.checkOut.description,
+      "Check-out date in the hotel's calendar, yyyy-MM-dd, after check-in. Stays are 1 to 15 nights; a longer one answers stay_unsupported (max_nights): ask the user whether to split it into consecutive stays.",
+    );
   });
 
   it("names an unknown key", () => {
@@ -538,33 +548,17 @@ describe("searchHotelsInput", () => {
     );
   });
 
-  it("refuses a past check-in at UTC-12, with the clock injectable", () => {
-    // 2026-10-24 11:59Z is still 2026-10-23 at UTC-12.
-    const at = (iso: string) => createSearchHotelsInput(() => Date.parse(iso));
-    const input = (date: string) => ({
+  // The schema holds no clock: a check-in that has passed is the service's
+  // to answer (stay_in_past), as it is for offers, and the same input parses
+  // the same on any day.
+  it("takes a check-in in the past: the service answers stay_in_past for it", () => {
+    assertAccepted(searchHotelsInput, {
       destination: tokyo,
-      stay: { checkIn: date, checkOut: addIsoDateDays(date, 1), rooms: [room] },
+      stay: { checkIn: "2020-01-01", checkOut: "2020-01-02", rooms: [room] },
     });
-    const early = at("2026-10-24T11:59:00Z");
-    assertAccepted(early, input("2026-10-23"));
-    assertRefusedAt(early, input("2026-10-22"), "stay.checkIn");
-    const later = at("2026-10-24T12:00:00Z");
-    assertRefusedAt(later, input("2026-10-23"), "stay.checkIn");
-    assertAccepted(later, input("2026-10-24"));
   });
 
-  it("the default instance reads the real clock", () => {
-    assertRefusedAt(
-      searchHotelsInput,
-      {
-        destination: tokyo,
-        stay: { checkIn: "2020-01-01", checkOut: "2020-01-02", rooms: [room] },
-      },
-      "stay.checkIn",
-    );
-  });
-
-  it("a party with different rooms is fine, and so is a stay of 30 nights", () => {
+  it("a party with different rooms is fine, and so is a stay over the ceiling: the service answers for it", () => {
     assertAccepted(searchHotelsInput, {
       destination: tokyo,
       stay: {
@@ -671,11 +665,11 @@ describe("hotelOffersInput", () => {
     assert.deepEqual(json.required, ["hotelIds", "stay"]);
   });
 
-  it("describes limitPerHotel by the rule that resolves it", () => {
+  it("describes limitPerHotel by its range and its default", () => {
     const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
     assert.equal(
       json.properties?.limitPerHotel?.description,
-      "Offers per hotel, 1 to 30. Left out: 15 for each hotel that has offers while that is at most 45 offers in all, otherwise 45 split evenly among those hotels (5 hotels: 9 each; 15 hotels: 3 each). Given: that many for each hotel while that is at most 50 offers in all, otherwise 50 split evenly the same way. The answer says, for each hotel, how many more offers a call for that hotel alone would show.",
+      "Offers per hotel, 1 to 30. Default 15, fewer when the call's hotels share its 45 offers.",
     );
   });
 
@@ -825,10 +819,10 @@ describe("createOrderInput", () => {
     ]);
     const shape = z.toJSONSchema(createOrderInput, { io: "input" }) as any;
     const hotelRooms = shape.properties.items.items.properties.hotel.properties.rooms;
-    assert.equal(hotelRooms.description, "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.");
+    assert.equal(hotelRooms.description, "One entry per room of the offer, in order, not one per adult.");
     assert.equal(
       hotelRooms.items.properties.guests.description,
-      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
+      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
     );
   });
 
@@ -879,7 +873,7 @@ describe("createOrderInput", () => {
     assertRefusedAt(createOrderInput, { ...order, items: [] }, "items");
     assertRefusedAt(
       createOrderInput,
-      { ...order, items: [{ ...item, offerId: "off_1" }] },
+      { ...order, items: [{ ...item, offerId: "htl_1" }] },
       "items.0.offerId",
     );
   });
@@ -924,21 +918,6 @@ describe("createOrderInput", () => {
     assert.equal(
       json.properties?.contact?.properties?.name?.description,
       "Contact person's full name, in any script, at most 119 characters.",
-    );
-  });
-
-  it("refuses a card number inside the contact name, 15 digits or 16, and an over-long one as both mistakes", () => {
-    const AMEX = "3782 8224 6310 005";
-    assert.equal(containsCardNumber(AMEX), true);
-    for (const card of [AMEX, "378282246310005", "4111111111111111", VISA]) {
-      assert.deepEqual(refusalOf(createOrderInput, withContact({ name: `Wei Zhang ${card}` })), [
-        { path: "contact.name", message: CARD_NUMBER_MESSAGE },
-      ]);
-    }
-    // Same as the other free-text fields: a card is reported beside the length.
-    assert.deepEqual(
-      refusalOf(createOrderInput, withContact({ name: `${"a".repeat(120)} ${VISA}` })).map((issue) => issue.message),
-      ["name must be text of 1 to 119 characters", CARD_NUMBER_MESSAGE],
     );
   });
 
@@ -1016,37 +995,12 @@ describe("createOrderInput", () => {
     );
   });
 
-  it("rejects a card number in every free-text field", () => {
-    const requests = refusalOf(
-      createOrderInput,
-      withItem({ specialRequests: `Late arrival, card ${VISA}` }),
-    );
-    assert.equal(requests[0]?.path, "items.0.hotel.specialRequests");
-    assert.equal(requests[0]?.message, CARD_NUMBER_MESSAGE);
+  it("limits the special requests", () => {
     assertRefusedAt(
       createOrderInput,
       withItem({ specialRequests: "x".repeat(LIMITS.specialRequests + 1) }),
       "items.0.hotel.specialRequests",
     );
-    assert.deepEqual(refusalOf(createOrderInput, withContact({ name: `Wei Zhang ${VISA}` })), [
-      { path: "contact.name", message: CARD_NUMBER_MESSAGE },
-    ]);
-    assert.equal(
-      refusalOf(createOrderInput, withContact({ phone: "4111111111111111" }))[0]
-        ?.message,
-      CARD_NUMBER_MESSAGE,
-    );
-    assert.equal(
-      refusalOf(
-        createOrderInput,
-        withItem({
-          rooms: [{ guests: [{ firstName: VISA, lastName: "Zhang" }] }],
-        }),
-      )[0]?.message,
-      CARD_NUMBER_MESSAGE,
-    );
-    // A phone number is not a card.
-    assertAccepted(createOrderInput, withContact({ phone: "+4915112345678" }));
   });
 
   it("names an unknown key at every level", () => {
@@ -1100,73 +1054,57 @@ describe("getOrderInput and listOrdersInput", () => {
 describe("cancelOrderInput", () => {
   const orderId = "ord_aaaaaaaaaaaaaaaaaaaa";
   const penalty = { amount: "12.50", currency: "CNY" };
-  const exactlyOne =
-    "Send exactly one of close and maximumPenalty: close (true) closes an unpaid order; maximumPenalty cancels a paid one, with the penalty the user agreed to as a ceiling";
+  // Neither refusal gives a sample amount: sent back as it is, it would be the user's ceiling.
+  const FROM = "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency.";
+  const notMoney = `maximumPenalty must be Money, { amount, currency }: ${FROM}`;
+  const missing = `maximumPenalty is required: ${FROM}`;
 
-  const closeError =
-    "close must be true to close an unpaid order; leave it out when cancelling a paid order with maximumPenalty";
-
-  it("closes an unpaid order with close: true", () => {
-    assertAccepted(cancelOrderInput, { orderId, close: true });
-    for (const close of [false, "true", 1, null]) {
-      assert.deepEqual(
-        refusalOf(cancelOrderInput, { orderId, close }),
-        [{ path: "close", message: closeError }],
-        JSON.stringify(close),
-      );
-    }
-  });
-
-  it("cancels a paid order with the penalty the user agreed to, as Money", () => {
+  it("cancels an order with the penalty the user agreed to, as Money", () => {
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: penalty });
+    // An order not paid: its penalty is 0.
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "0.00", currency: "USD" } });
     // The order's cancel.penalty as returned: a website order's may be in any currency.
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "EUR" } });
     assert.deepEqual(refusalOf(cancelOrderInput, { orderId, maximumPenalty: 12.5 }), [
-      {
-        path: "maximumPenalty",
-        message: 'maximumPenalty must be Money as returned: { amount: "132.40", currency: "USD" }',
-      },
+      { path: "maximumPenalty", message: notMoney },
     ]);
     assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "-1", currency: "USD" } }, "maximumPenalty.amount");
     assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "eur" } }, "maximumPenalty.currency");
   });
 
-  it("takes exactly one of the two, and says what each is for", () => {
-    // Neither: the order alone no longer closes it.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "close", message: exactlyOne }]);
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty }), [
-      { path: "maximumPenalty", message: exactlyOne },
-    ]);
-    // One mistake, one refusal: a close that isn't true is not also a missing mode.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, close: false, maximumPenalty: penalty }), [
-      { path: "close", message: closeError },
-    ]);
+  it("has one mode: the penalty is required, and close is no key of it", () => {
+    // The order alone cancels nothing.
+    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "maximumPenalty", message: missing }]);
+    assert.deepEqual(
+      refusalOf(cancelOrderInput, { orderId, close: true }).map((issue) => issue.message),
+      [missing, "Unknown field: close"],
+    );
+    for (const message of [missing, notMoney]) assert.doesNotMatch(message, /\d\.\d/);
+    assert.equal(
+      refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty })[0]?.message,
+      "Unknown field: close",
+    );
   });
 
   it("needs the order and is strict", () => {
-    assertRefusedAt(cancelOrderInput, { orderId: hotel, close: true }, "orderId");
-    assertRefusedAt(cancelOrderInput, { close: true }, "orderId");
+    assertRefusedAt(cancelOrderInput, { orderId: hotel, maximumPenalty: penalty }, "orderId");
+    assertRefusedAt(cancelOrderInput, { maximumPenalty: penalty }, "orderId");
     assert.equal(
-      refusalOf(cancelOrderInput, { orderId, close: true, refund: 1 })[0]?.message,
+      refusalOf(cancelOrderInput, { orderId, maximumPenalty: penalty, refund: 1 })[0]?.message,
       "Unknown field: refund",
     );
   });
 
-  it("describes each mode by the order it acts on", () => {
+  it("describes the penalty by where the order gives it", () => {
     const json = z.toJSONSchema(cancelOrderInput, { io: "input" }) as Json;
-    assert.equal(
-      json.properties?.close?.description,
-      "Send true to close an unpaid order: nothing is charged. Send exactly one of close and maximumPenalty.",
-    );
-    assert.equal(json.properties?.close?.const, true);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "maximumPenalty"]);
     assert.equal(
       json.properties?.maximumPenalty?.description,
       // The concept first, for a model that reads the order as text; the
       // path in parentheses, for a reader of the JSON.
-      "Send it to cancel a paid order: the penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty). Send exactly one of close and maximumPenalty.",
+      "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
     );
-    assert.deepEqual(json.required, ["orderId"]);
+    assert.deepEqual(json.required, ["orderId", "maximumPenalty"]);
   });
 });
 
@@ -1174,8 +1112,7 @@ describe("payOrderInput", () => {
   const orderId = "ord_aaaaaaaaaaaaaaaaaaaa";
   const total = { amount: "132.40", currency: "USD" };
   const token = "spt_1TestToken0123456789";
-  const tokenError =
-    "sharedPaymentToken must be a Stripe shared payment token: spt_ followed by letters and digits";
+  const tokenError = "sharedPaymentToken must be the shared payment token the user's agent got from Stripe";
 
   it("takes the order, the token and the total, all required", () => {
     assertAccepted(payOrderInput, { orderId, sharedPaymentToken: token, total });
@@ -1194,8 +1131,13 @@ describe("payOrderInput", () => {
     assertRefusedAt(payOrderInput, { orderId, sharedPaymentToken: token }, "total");
   });
 
-  it("holds the token to spt_ and the total to Money in USD, the one currency a token pays in", () => {
-    for (const sharedPaymentToken of ["tok_1", "", "spt_", "spt_a-b", 5]) {
+  it("takes any token up to 255 characters, Stripe's to judge, and holds the total to Money in USD, the one currency a token pays in", () => {
+    // The token's format is Stripe's: anything else it is sent is the caller's to get right, and
+    // Stripe refuses a non-token with payment_credential_invalid.
+    for (const sharedPaymentToken of ["tok_1", "spt_", "spt_a-b", "x", "s".repeat(255)]) {
+      assertAccepted(payOrderInput, { orderId, sharedPaymentToken, total });
+    }
+    for (const sharedPaymentToken of ["", "s".repeat(256), 5, null]) {
       assert.deepEqual(
         refusalOf(payOrderInput, { orderId, sharedPaymentToken, total }),
         [{ path: "sharedPaymentToken", message: tokenError }],
@@ -1254,6 +1196,8 @@ describe("payOrderInput", () => {
     }
   });
 
+  // That a token pays a USD order only is said by pay_order's description
+  // (specs.test.ts) and by the refusal of another currency, above.
   it("describes the token without naming another way to send it", () => {
     const json = z.toJSONSchema(payOrderInput, { io: "input" }) as Json;
     assert.equal(
@@ -1262,7 +1206,7 @@ describe("payOrderInput", () => {
     );
     assert.equal(
       json.properties?.total?.description,
-      "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total). In USD: a token pays a USD order only, and any other order is paid by its payment link.",
+      "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total).",
     );
     // Paid by token only: no other way to send one, and no method to name.
     assert.doesNotMatch(JSON.stringify(json), /Exactly one of|instrument|method/);

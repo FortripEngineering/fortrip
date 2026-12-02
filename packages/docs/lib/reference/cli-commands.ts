@@ -62,8 +62,8 @@ const DOCS: Record<string, { title: string; group: string; output?: string; how?
       title: "Cancel order",
       group: "Orders",
       how: [
-        "Give exactly one of `--max-penalty` and `--close`. With neither, the command is refused with exit 2: nothing is read and nothing is sent. `fortrip orders get <orderId>` shows which applies, on the order's Cancel line, with the command to run.",
-        "With one of them, the CLI reads the order once, then cancels or closes it. The other flag's order (`--close` on an order that can be cancelled, `--max-penalty` on one that can be closed) is not sent: the command answers as the service does, `order_not_cancellable` with the order's Cancel line, and exits 1. Any other order is sent, and the service answers for it. `--close` on an order already `closed` or `expired` prints it and exits 0.",
+        "`--max-penalty` is required. Without it, the command is refused with exit 2: nothing is read and nothing is sent. `fortrip orders get <orderId>` shows the penalty on the order's Cancel line, with the command to run.",
+        "The CLI reads the order once, for the penalty's currency, then sends the cancellation, and the service answers for the order: one that can't be cancelled now answers `order_not_cancellable` and the command exits 1; one already `cancelled`, `closed` or `expired` is printed as it is, and the command exits 0.",
         "`--max-penalty` takes the amount alone: the CLI sends it in the currency of the order's penalty.",
       ],
     },

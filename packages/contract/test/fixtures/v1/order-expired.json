@@ -17,10 +17,7 @@
         "hotel": {
           "hotelId": "htl_BundRiverside0000000",
           "name": "The Bund Riverside Hotel",
-          "names": {
-            "en": "The Bund Riverside Hotel",
-            "zh": "外滩江畔酒店"
-          },
+          "localName": "外滩江畔酒店",
           "checkIn": "2026-11-14",
           "checkOut": "2026-11-16",
           "timeZone": "Asia/Shanghai",
@@ -78,8 +75,7 @@
                   "currency": "USD"
                 }
               }
-            ],
-            "timeZone": "Asia/Shanghai"
+            ]
           },
           "confirmation": {
             "mode": "instant",
@@ -101,13 +97,10 @@
       "status": "unpaid",
       "url": null,
       "expiresAt": null,
-      "localCurrencyAtCheckout": true,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {
-      "action": null,
-      "blockedBy": "expired",
+      "blockedBy": "order_status",
       "penalty": null,
       "refund": null
     },

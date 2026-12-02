@@ -16,16 +16,12 @@
       {
         "hotelId": "htl_BundRiverside0000000",
         "name": "The Bund Riverside Hotel",
-        "names": {
-          "en": "The Bund Riverside Hotel",
-          "zh": "外滩江畔酒店"
-        },
+        "localName": "外滩江畔酒店",
         "offers": [
           {
             "offerId": "off_BundKingRoomOnly0000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundDeluxeKing000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "Deluxe King Room",
@@ -63,8 +59,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",
@@ -87,7 +82,6 @@
             "offerId": "off_BundKingBreakfast000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundDeluxeKing000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "Deluxe King Room",
@@ -130,8 +124,7 @@
                     "currency": "USD"
                   }
                 }
-              ],
-              "timeZone": "Asia/Shanghai"
+              ]
             },
             "confirmation": {
               "mode": "instant",
@@ -154,7 +147,6 @@
             "offerId": "off_BundHalfBoard0000000",
             "hotelId": "htl_BundRiverside0000000",
             "roomTypeId": "rmt_BundRiverTwin0000000",
-            "expiresAt": "2026-11-01T09:30:00Z",
             "roomType": {
               "name": {
                 "text": "江景双床房",
@@ -189,8 +181,7 @@
               "status": "unknown",
               "readAt": "2026-11-01T09:00:00Z",
               "freeCancellationEndsAt": null,
-              "penalties": [],
-              "timeZone": null
+              "penalties": []
             },
             "confirmation": {
               "mode": "unknown",

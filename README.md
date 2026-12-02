@@ -56,12 +56,6 @@ Then ask your agent for a stay:
 
 ## How a booking works
 
-1. The agent searches, then gets live offers for the hotels the user likes.
-2. It creates an order for one offer. Nothing is charged.
-3. It shows the user the total, the stay and every term, and waits for a yes.
-4. The user pays on the order's payment link.
-5. The agent follows the order until the hotel confirms.
-
 [Orders and payment](https://docs.fortrip.ai/payments) has the whole flow, with cancelling.
 
 ## In this repository

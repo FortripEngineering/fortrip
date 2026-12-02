@@ -3,9 +3,9 @@ Hotel: "Canal House Lisbon" · not in the hotel catalogue · 2026-12-03 → 2026
 Room: "Classic Double", beds: "1 double bed", 18–22 m², max 2 guests, window · breakfast for 2 guests per room (labelled "Bed and breakfast")
 Guests: "Mateus Lima", "Clara Lima"
 Special requests: none
-Terms: cancellation terms unknown · confirmation mode not on record · fees not fully disclosed (fees or amounts may be missing)
+Terms: cancellation terms unknown · confirmation mode unknown · fees not fully disclosed (fees or amounts may be missing)
 Hotel confirmation number: "CHL-20944"
 Contact: "Mateus Lima" · "mateus.lima@example.com" · "+55 11 95555 0111"
 Total: EUR 236.00 · payment paid
 Cancel: not available: its cancellation terms are not on record; for help, the user emails support@fortrip.ai with the order's reference
-Manage: https://fortrip.ai/stays/orders/so_7m2Pq9d
+Manage: https://fortrip.ai/orders/ord_CanalTermsUnknown000

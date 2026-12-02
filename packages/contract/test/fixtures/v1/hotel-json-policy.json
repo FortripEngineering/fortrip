@@ -3,10 +3,7 @@
   "data": {
     "hotelId": "htl_HarbourViewInn000000",
     "name": "Harbour View Inn",
-    "names": {
-      "en": "Harbour View Inn",
-      "zh": null
-    },
+    "localName": null,
     "bookable": true,
     "stars": 3,
     "address": {
@@ -18,10 +15,7 @@
       "region": {
         "placeId": "plc_9100200",
         "name": "Fujian",
-        "names": {
-          "en": "Fujian",
-          "zh": "福建"
-        }
+        "localName": "福建"
       }
     },
     "location": {
@@ -42,25 +36,19 @@
       "from": null,
       "until": "11:00"
     },
-    "policies": {
-      "listed": true,
-      "items": [
-        {
-          "topic": "extra_bed",
-          "text": "[{\"guest\":\"Children 0-5\",\"bedding\":\"Existing beds\",\"charge\":\"Free\",\"note\":\"One child per room.\\r\\nBreakfast is not included.\"},{\"guest\":\"Children 6-17\",\"bedding\":\"Extra bed\",\"charge\":\"CNY 150 per night\",\"note\":null},{\"guest\":\"Adults\",\"bedding\":\"Extra bed\",\"charge\":\"CNY 300 per night\",\"note\":\"On request.\\r\\nSubject to availability.\"}]",
-          "locale": null
-        },
-        {
-          "topic": "pets",
-          "text": "Pets are not allowed.",
-          "locale": "en"
-        }
-      ]
-    },
-    "amenities": {
-      "listed": false,
-      "items": []
-    },
+    "policies": [
+      {
+        "topic": "extra_bed",
+        "text": "[{\"guest\":\"Children 0-5\",\"bedding\":\"Existing beds\",\"charge\":\"Free\",\"note\":\"One child per room.\\r\\nBreakfast is not included.\"},{\"guest\":\"Children 6-17\",\"bedding\":\"Extra bed\",\"charge\":\"CNY 150 per night\",\"note\":null},{\"guest\":\"Adults\",\"bedding\":\"Extra bed\",\"charge\":\"CNY 300 per night\",\"note\":\"On request.\\r\\nSubject to availability.\"}]",
+        "locale": null
+      },
+      {
+        "topic": "pets",
+        "text": "Pets are not allowed.",
+        "locale": "en"
+      }
+    ],
+    "amenities": null,
     "breakfastServed": true,
     "deposit": {
       "required": null,

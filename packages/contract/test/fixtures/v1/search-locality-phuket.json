@@ -6,20 +6,14 @@
       "place": {
         "placeId": "plc_9200002",
         "name": "Phuket",
-        "names": {
-          "en": "Phuket",
-          "zh": "普吉"
-        },
+        "localName": null,
         "kind": "settlement",
         "cityLike": null,
         "population": 89072,
         "region": {
           "placeId": "plc_9200001",
           "name": "Phuket Province",
-          "names": {
-            "en": "Phuket Province",
-            "zh": "普吉府"
-          }
+          "localName": null
         },
         "countryCode": "TH",
         "location": {
@@ -38,10 +32,7 @@
         "place": {
           "placeId": "plc_9200002",
           "name": "Phuket",
-          "names": {
-            "en": "Phuket",
-            "zh": "普吉"
-          }
+          "localName": null
         },
         "basis": "locality"
       },
@@ -90,10 +81,7 @@
       {
         "hotelId": "htl_PhuketOldTown0000000",
         "name": "Old Town Guesthouse",
-        "names": {
-          "en": "Old Town Guesthouse",
-          "zh": null
-        },
+        "localName": null,
         "stars": 2,
         "address": {
           "line": {
@@ -104,10 +92,7 @@
           "region": {
             "placeId": "plc_9200001",
             "name": "Phuket Province",
-            "names": {
-              "en": "Phuket Province",
-              "zh": "普吉府"
-            }
+            "localName": null
           }
         },
         "location": {
@@ -131,10 +116,7 @@
       {
         "hotelId": "htl_KaronHill00000000000",
         "name": "Karon Hill Residence",
-        "names": {
-          "en": "Karon Hill Residence",
-          "zh": "卡伦山公寓"
-        },
+        "localName": null,
         "stars": 3,
         "address": {
           "line": {
@@ -145,10 +127,7 @@
           "region": {
             "placeId": "plc_9200001",
             "name": "Phuket Province",
-            "names": {
-              "en": "Phuket Province",
-              "zh": "普吉府"
-            }
+            "localName": null
           }
         },
         "location": {
@@ -172,10 +151,7 @@
       {
         "hotelId": "htl_KataBeach00000000000",
         "name": "Kata Beach Resort",
-        "names": {
-          "en": "Kata Beach Resort",
-          "zh": "卡塔海滩度假村"
-        },
+        "localName": null,
         "stars": 4,
         "address": {
           "line": {
@@ -186,10 +162,7 @@
           "region": {
             "placeId": "plc_9200001",
             "name": "Phuket Province",
-            "names": {
-              "en": "Phuket Province",
-              "zh": "普吉府"
-            }
+            "localName": null
           }
         },
         "location": {
@@ -212,11 +185,6 @@
       }
     ],
     "nextCursor": null,
-    "notes": [
-      {
-        "code": "indicative_prices",
-        "message": "Prices are indicative: the lowest nightly reference price for one unit, converted to USD. They are not bookable; live offers give what the user pays."
-      }
-    ]
+    "notes": []
   }
 }

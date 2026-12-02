@@ -77,6 +77,8 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 列出订单 [#list]
 
+订单按从新到旧排列。超过 7 天的 `expired` 和 `closed` 订单不在列表中；[`get_order`](/reference/get_order) 仍会返回它们。
+
 <Example name="list-orders" />
 
 响应（节选）：
@@ -85,7 +87,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 取消 [#cancel]
 
-订单的 `cancel.action` 说明该发哪种请求：`cancel` 时，把 `maximumPenalty` 设为订单的 `cancel.penalty` 一起发送；`close` 时，发送 `close: true`。参见[取消或关闭](/payments#cancel)。
+订单的 `cancel.blockedBy` 为 `null` 时，现在可以取消：把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，未付款的订单为 0。参见[取消订单](/payments#cancel)。
 
 <Example name="cancel" />
 
@@ -95,7 +97,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 比价保障 [#price-match]
 
-当用户说在其他网站看到同一住处更便宜时，发送该报价的 `offerId` 和那个网站的名称。向用户要看到该价格的页面链接，作为 `link` 发送：核查会从这个页面开始，比价网站上跳转到预订网站的链接也算数。没有链接也会照常核查。如果用户给了看到的总价，也一并发送。Fortrip 随后只核查这一个网站，最长可能需要十分钟，所以响应会立即返回，带一个 `claimId` 和 `state: "checking"`；请求也可能被立即拒绝，此时带 `reason`，并且可能没有 `claimId`。这不是保证：只核查指定的网站，或链接跳转到的预订网站，结果也可能是目前没有可匹配的价格。如果报价生成后 Fortrip 自己的房价变了，请求会返回 [`offer_expired`](/errors#code-offer_expired)：重新获取报价，再针对新报价申请比价。
+当用户说在其他网站看到同一住处更便宜时，发送该报价的 `offerId` 和那个网站的名称。向用户要看到该价格的页面链接，作为 `link` 发送：核查会从这个页面开始，比价网站上跳转到预订网站的链接也算数。没有链接也会照常核查。如果用户给了看到的总价，也一并发送。Fortrip 随后只核查这一个网站，最长可能需要十分钟，所以响应会立即返回，带一个 `priceMatchId` 和 `status: "checking"`；请求也可能被立即拒绝，此时带 `reason`，并且 `priceMatchId` 可能是 `null`。这不是保证：结果也可能是目前没有可匹配的价格。如果报价生成后它的价格变了，请求会像[创建订单](#order)一样返回 [`offer_changed`](/errors#code-offer_changed)，附上 `changes` 和新的 `offer`，并且不会开始核查：把变化告诉用户，再针对新报价申请比价。
 
 <Example name="price-match" />
 
@@ -103,7 +105,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="price-match" />
 
-只要 `state` 还是 `checking`，就在 `checkAgainAfterSeconds` 之后再次读取。在状态变为 `matched` 或 `partial` 之前，不要向用户提任何匹配或更低价格的事。
+只要 `status` 还是 `checking`，就在 `checkAgainAfterSeconds` 之后再次读取。在状态变为 `matched` 或 `partial` 之前，不要向用户提任何匹配或更低价格的事。
 
 <Example name="get-price-match" />
 
@@ -111,4 +113,4 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="get-price-match" />
 
-在 `matchedOffer.expiresAt` 之前，像对待任何报价一样，用[创建订单](#order)为 `matchedOffer.offerId` 下单。
+在 `matchedOffer.totalValidUntil` 之前，像对待任何报价一样，用[创建订单](#order)为 `matchedOffer.offerId` 下单；过了这个时间，该报价按 Fortrip 自己的价格下单，`create_order` 会返回 [`offer_changed`](/errors#code-offer_changed)。

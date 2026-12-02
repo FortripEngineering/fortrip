@@ -59,7 +59,7 @@ Streamable HTTP，通过 OAuth 登录 Fortrip 账号；不需要 API key。只�
 
 ### 错误 [#errors]
 
-失败的调用带有 `isError: true` 和一个文本块。文本给出错误码、发生了什么、重试是否有用，以及下一步该调用什么。`_meta["ai.fortrip/error"]` 携带供代码使用的[错误信封](/errors)。输入由 Fortrip 而非客户端 SDK 校验，所以参数无效时也会以这种方式返回 `invalid_request`，并指出出错的字段。
+失败的调用带有 `isError: true` 和一个文本块。文本给出错误码、发生了什么，以及下一步该调用什么。输入由 Fortrip 而非客户端 SDK 校验，所以参数无效时也会以这种方式返回 `invalid_request`，并指出出错的字段。
 
 `create_order` 返回的一个 `offer_changed` 错误：
 
@@ -67,7 +67,7 @@ Streamable HTTP，通过 OAuth 登录 Fortrip 账号；不需要 API key。只�
 
 ## 服务器指令 [#instructions]
 
-连接时服务器会返回 `instructions`，它是智能体指南的简短版本：什么时候使用 Fortrip、调用顺序，以及用户付款前要给他们看什么。请把它保留在智能体的系统提示词中。`serverInfo` 携带服务器的 `name`、`title`、`description`、`websiteUrl` 和 `icons`。
+连接时服务器会返回 `instructions`：请把它保留在智能体的系统提示词中。用户付款或取消前要给他们看什么不在其中：[这些规则写在相应结果的末尾](#rules)。`serverInfo` 携带服务器的 `name`、`title`、`description`、`websiteUrl` 和 `icons`。
 
 ## 超时与重试 [#retries]
 

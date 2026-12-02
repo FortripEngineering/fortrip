@@ -4,8 +4,9 @@ export const LIMITS = {
   adultsPerRoom: 8,
   childrenPerRoom: 4,
   childAgeMax: 17,
-  nightsFortrip: 30,
-  nightsSupplier: 15,
+  /** The most nights of one stay: a longer one answers `stay_unsupported`
+   *  (`max_nights`) wherever a stay is taken. */
+  nights: 15,
   offersHotels: 15,
   /** Room types one offers call can ask for. */
   offersRoomTypes: 10,
@@ -46,8 +47,9 @@ export const LIMITS = {
    *  (`payment.expiresAt`) for the order to offer a token payment
    *  (`payment.tokenRequest`). */
   payMinMinutesLeft: 15,
-  /** `pay_order` refuses (`order_not_payable`) when the order's payment
-   *  window (`payment.expiresAt`) closes within this many minutes. */
+  /** `pay_order` takes no token (`payment_method_unavailable`, reason
+   *  `token_not_offered`) when the order's payment window
+   *  (`payment.expiresAt`) closes within this many minutes. */
   payCutoffMinutes: 2,
   tokensPerOrder: 5,
 } as const;

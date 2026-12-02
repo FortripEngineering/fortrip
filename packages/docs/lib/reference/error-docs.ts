@@ -6,14 +6,13 @@ import {
   LIMITS,
   localities,
   offer,
-  SUPPLIER_OUTCOME_STATUS,
 } from "@fortrip/agent-contract";
 import type { z } from "zod";
 import { fieldShape, type JsonSchema, shapeOf, toJsonSchema } from "./schema-rows.ts";
 
 export interface ErrorRow {
   code: ErrorCode;
-  /** `409`, or `503 / 504` for a code answered at two statuses. */
+  /** `409`, or `404 / 422` for a code answered at two statuses. */
   status: string;
   retryable: boolean;
   /** The fields of `details`, a Markdown line each (a union's branches,
@@ -31,34 +30,29 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The cursor expired, belongs to another request or user, or was never a cursor. Start again from the first page.",
   unauthenticated:
     "No API key or access token, or one Fortrip doesn't accept. For a key, check it wasn't revoked and that the account's API keys are on; for a token, sign in again.",
-  forbidden: "The token is valid but doesn't allow this call.",
   not_found:
     "No such hotel, offer, order or price match, or the order or price match belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
-  offer_expired:
-    "The offer's `expiresAt` has passed. Get offers again and order a new one. A price-match request also answers it when Fortrip's own price for the offer's room changed since the offer was made.",
   offer_changed:
-    "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)).",
+    "The price or a term changed since the offer, and nothing was ordered. Show the user `changes`, ask again, then order `offer`, a new offer with the new terms ([how](/payments#offer-changed)). A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`.",
   offer_already_ordered:
     "The offer was ordered with different details. An offer is ordered once, even when its order failed, expired or was closed: read the order in `orderId`, or get a new offer.",
-  order_in_progress:
-    "The same offer is being ordered by another request right now, or (for `cancel_order`) the order is still being confirmed. Retry after `retryAfterSeconds` to get its answer.",
   cancellation_changed:
-    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. Read the order, show the user its `cancel.penalty` and `cancel.refund`, and ask again.",
+    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. `cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the user both, and ask again before sending the new penalty. No second read is needed. If something came to block the cancellation meanwhile, `cancel.blockedBy` says what, `penalty` and `refund` are `null`, and there is nothing to send.",
   order_not_cancellable:
-    "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `stay_started`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
-  order_not_payable: `\`pay_order\` on an order that isn't awaiting payment, or whose payment window closes within ${LIMITS.payCutoffMinutes} minutes. \`status\` is the order's. This call charged nothing.`,
+    "The order can't be cancelled now, and nothing changed. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks the cancellation. `status` is the order's status, which is the reason when `blockedBy` is `order_status`. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `stay_over`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support.",
+  order_not_payable:
+    "`pay_order` on an order that isn't awaiting payment. `status` is the order's, never `awaiting_payment`. This call charged nothing.",
   payment_in_progress:
     "Another payment of the order is under way. Read the order after `retryAfterSeconds`.",
   payment_total_mismatch:
     "The `total` sent isn't the order's; `details.total` is, and it hasn't changed. Confirm that total with the user, then call again with it and the same token. This call charged nothing.",
   payment_credential_invalid:
-    "The shared payment token can't pay this order: request a new one. `currency` and `amount` mean its limits don't fit the order's `payment.tokenRequest.usageLimits`; `used` means it paid or tried an order before, and a token pays one order only.",
+    "The shared payment token can't pay the order (`orderId`): request a new one. `currency` and `amount` mean its limits don't fit the order's `payment.tokenRequest.usageLimits`; `used` means it paid or tried an order before, and a token pays one order only.",
   payment_declined:
-    "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by `payment.url`, which stays open.",
+    "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by the `payment.url` of the order (`orderId`), which stays open.",
   payment_action_required:
-    "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by `payment.url`, which stays open.",
-  payment_method_unavailable:
-    "No token can pay the order, whatever the token. `reason`: `payment_open_on_page` (the user has a payment open on the order's payment page, and finishes it there), `token_not_offered` (the order's `payment.tokenRequest` is `null`) or `charge_refused` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by `payment.url`. This call charged nothing.",
+    "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by the `payment.url` of the order (`orderId`), which stays open.",
+  payment_method_unavailable: `No token can pay the order (\`orderId\`), whatever the token. \`reason\`: \`token_not_offered\` (the order's \`payment.tokenRequest\` is \`null\`, or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or \`charge_refused\` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by \`payment.url\`. This call charged nothing.`,
   destination_ambiguous:
     `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. Ask the user which one is meant, then search it by \`placeId\`.`,
   destination_not_found:
@@ -66,9 +60,9 @@ const MEANINGS: Record<ErrorCode, string> = {
   search_too_broad:
     'A price sort or price filter over an area or text with more matches than can be priced (`poolLimit`). Search one of the listed `localities` as `{ kind: "locality", placeId }`.',
   stay_unsupported:
-    "Offers and orders take one party per call, with every room the same (`mixed_occupancy`), and stays up to `max` nights (`max_nights`).",
+    "Offers and orders take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays, each its own order.",
   stay_in_past:
-    "Check-in is already past in the hotel's time zone. Ask the user for new dates.",
+    "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates.",
   offer_unavailable:
     "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
   currency_unavailable:
@@ -78,8 +72,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   ordering_paused:
     "Ordering is paused for now. Search and offers still work, and an order already made can still be read. Retry after `retryAfterSeconds`.",
   service_unavailable:
-    "A service Fortrip depends on is briefly unavailable. Retry after `retryAfterSeconds`.",
-  supplier_unavailable: `The hotel's side didn't answer. \`not_started\` (${SUPPLIER_OUTCOME_STATUS.not_started}): nothing was sent, so retrying is safe. \`unknown\` (${SUPPLIER_OUTCOME_STATUS.unknown}): the call was sent and timed out, so it may have taken effect. Either way, sending the same call again is safe ([retries](/api#retries)).`,
+    "Fortrip, or a service it depends on, couldn't answer this time; the call may or may not have taken effect. Sending the same call again is safe ([retries](/api#retries)): wait `retryAfterSeconds` when it is given. After `pay_order`, read the order first.",
   client_outdated:
     "The Fortrip CLI that sent the call is a major version behind the service. `message` says so and gives the command that updates it. Only the CLI gets this, on its HTTP calls and through `fortrip mcp`.",
   internal: "An unexpected error. The `requestId` helps support find it.",

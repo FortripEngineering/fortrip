@@ -14,18 +14,19 @@ import { pageHtml, pageText } from "./built-page.ts";
 const meaning = (code: string) => ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
 
 describe("stale statements stay fixed", () => {
-  it("/api: the pay inputs, and no additive-only promise; /payments: the order's token", () => {
+  it("/api: no additive-only promise; /payments: the pay inputs and the order's token", () => {
     const text = pageText("/api");
     assert.doesNotMatch(text, /one of two ways/);
     assert.doesNotMatch(text, /changes only by adding/);
-    // The pay input is the token and the total: no other way is sent.
-    assert.match(text, /takes sharedPaymentToken, the token the user approved for the order, and total/);
     assert.doesNotMatch(text, /payment or method/);
     // §8.1 item 3, the owner's ruling, which the changelog states in full.
     assert.match(text, /major version/);
     assert.match(text, /changelog/);
     assert.match(pageText("/changelog"), /[Uu]ntil general availability/);
     const payments = pageText("/payments");
+    // The pay input is the token and the total: no other way is sent.
+    assert.match(payments, /with sharedPaymentToken and total, the order's total\. A token pays one order only\./);
+    assert.doesNotMatch(payments, /payment or method/);
     // An order offers a token as payment.tokenRequest; no list of methods.
     assert.ok(payments.includes("payment.tokenRequest"));
     assert.doesNotMatch(payments, /with method|payment\.methods/);
@@ -37,9 +38,9 @@ describe("stale statements stay fixed", () => {
     assert.match(text, /A result is text only\. content holds exactly one block, of type text/);
     assert.match(text, /There is no structuredContent, and no tool declares an outputSchema/);
     assert.doesNotMatch(text, /content\[1\]|WeChat Pay code|image/);
-    // An error is one text block too, its envelope in _meta.
+    // An error is one text block too, its envelope in _meta: the Metadata table's row says so.
     assert.match(text, /A failed call has isError: true and one text block\./);
-    assert.match(text, /_meta\["ai\.fortrip\/error"\] carries the error envelope/);
+    assert.match(text, /ai\.fortrip\/error Every error The error envelope, as the HTTP API answers it\./);
     // Every _meta key the hosted server returns has its row.
     const html = pageHtml("/mcp");
     assert.deepEqual(Object.values(META_KEYS), ["ai.fortrip/requestId", "ai.fortrip/replayed", "ai.fortrip/error"]);
@@ -86,24 +87,23 @@ describe("stale statements stay fixed", () => {
       assert.match(text, /The result is one text block, content\[0\]: the answer as compact text/, route);
       assert.doesNotMatch(text, /content\[1\]/, route);
     }
-    assert.match(pageText("/reference/search_hotels"), /then the presentation hint\./);
+    assert.match(pageText("/reference/search_hotels"), /then the presentation hint when the answer shows at least one hotel\./);
     assert.match(pageText("/reference/search_hotels"), /search_hotels · Read-only\. It takes the input above as one object\. The result/);
     assert.match(pageText("/reference/pay_order"), /pay_order · Pays an order\. It takes the input above as one object\. It is offered through the CLI's fortrip mcp alone\./);
   });
 
   // Agents no longer open an Alipay or WeChat Pay payment: the user pays
   // that way on the payment link's page.
-  it("the payments page names Alipay or WeChat Pay", () => {
-    assert.match(pageText("/payments"), /Alipay or WeChat Pay/);
+  it("the payments page names Alipay and WeChat Pay, in the payment link's way to pay", () => {
+    assert.match(pageText("/payments"), /Alipay and WeChat Pay continue to the provider/);
   });
 
   it("the payment errors name the token and the payment page, never a method agents no longer have", () => {
     assert.match(meaning("payment_total_mismatch"), /same token/);
     assert.match(meaning("payment_total_mismatch"), /hasn't changed/);
     assert.match(meaning("payment_total_mismatch"), /charged nothing/);
-    // payment_method_unavailable: a token refused while the user pays on the
-    // payment page, among its reasons.
-    assert.match(meaning("payment_method_unavailable"), /`payment_open_on_page` \(the user has a payment open on the order's payment page/);
+    // payment_method_unavailable: the user pays by the payment link instead.
+    assert.match(meaning("payment_method_unavailable"), /The user pays by `payment\.url`\./);
     for (const code of ["payment_total_mismatch", "payment_method_unavailable"]) {
       assert.doesNotMatch(meaning(code), /`method`|Alipay|WeChat|`payment\.methods`/, code);
     }
@@ -161,7 +161,7 @@ describe("stale statements stay fixed", () => {
       .map((f) => ({ file: f, text: readFileSync(join(docs, f), "utf8") }));
     const fixtureTexts = readdirSync(fixtures)
       .filter((f) => f.endsWith(".json"))
-      .map((f) => ({ file: f, text: fixtureText(f, readFileSync(join(fixtures, f), "utf8")) }));
+      .map((f) => ({ file: f, text: readFileSync(join(fixtures, f), "utf8") }));
     const libTexts = readdirSync(lib, { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".ts"))
       .map((f) => ({ file: `lib/${f}`, text: readFileSync(join(lib, f), "utf8") }));
@@ -231,15 +231,7 @@ const STALE: readonly RegExp[] = [
   /[Oo]rders per stay/,
   /hasn't failed or expired/,
   /unless the offer's order failed/,
+  // Contract 8: a price-match request on an offer whose price moved answers
+  // offer_changed, as create_order does. price_changed was never released.
+  /price_changed/,
 ];
-
-/** A fixture as text, less the server-sent notice it mirrors, which is the
- *  server's words for a USD search: exempt by name. */
-function fixtureText(file: string, source: string): string {
-  if (file !== "search-hotels.json") return source;
-  const data = JSON.parse(source);
-  const note = data.notes.find((n: { code: string }) => n.code === "indicative_prices");
-  assert.ok(note, "search-hotels.json: the indicative_prices note");
-  delete note.message;
-  return JSON.stringify(data, null, 2);
-}

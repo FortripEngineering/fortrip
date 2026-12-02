@@ -6,10 +6,7 @@
       "place": {
         "placeId": "plc_9100001",
         "name": "Shanghai",
-        "names": {
-          "en": "Shanghai",
-          "zh": "上海"
-        },
+        "localName": "上海",
         "kind": "region",
         "cityLike": true,
         "population": 24874500,
@@ -31,10 +28,7 @@
         "place": {
           "placeId": "plc_9100002",
           "name": "Shanghai",
-          "names": {
-            "en": "Shanghai",
-            "zh": "上海"
-          }
+          "localName": "上海"
         },
         "basis": "seat"
       },
@@ -73,10 +67,7 @@
             "place": {
               "placeId": "plc_9100002",
               "name": "Shanghai",
-              "names": {
-                "en": "Shanghai",
-                "zh": "上海"
-              }
+              "localName": "上海"
             },
             "count": 6953,
             "localityTotal": 6953,
@@ -85,10 +76,7 @@
                 "place": {
                   "placeId": "plc_9100011",
                   "name": "Jing'an",
-                  "names": {
-                    "en": "Jing'an",
-                    "zh": "静安"
-                  }
+                  "localName": "静安"
                 },
                 "members": 512
               },
@@ -96,10 +84,7 @@
                 "place": {
                   "placeId": "plc_9100012",
                   "name": "Huangpu",
-                  "names": {
-                    "en": "Huangpu",
-                    "zh": "黄浦"
-                  }
+                  "localName": "黄浦"
                 },
                 "members": 488
               },
@@ -107,10 +92,7 @@
                 "place": {
                   "placeId": "plc_9100013",
                   "name": "Xujiahui",
-                  "names": {
-                    "en": "Xujiahui",
-                    "zh": "徐家汇"
-                  }
+                  "localName": "徐家汇"
                 },
                 "members": 301
               }
@@ -120,10 +102,7 @@
             "place": {
               "placeId": "plc_9100021",
               "name": "Pudong",
-              "names": {
-                "en": "Pudong",
-                "zh": "浦东"
-              }
+              "localName": "浦东"
             },
             "count": 4120,
             "localityTotal": 4120,
@@ -132,10 +111,7 @@
                 "place": {
                   "placeId": "plc_9100022",
                   "name": "Lujiazui",
-                  "names": {
-                    "en": "Lujiazui",
-                    "zh": "陆家嘴"
-                  }
+                  "localName": "陆家嘴"
                 },
                 "members": 359
               }
@@ -145,10 +121,7 @@
             "place": {
               "placeId": "plc_9100031",
               "name": "Minhang",
-              "names": {
-                "en": "Minhang",
-                "zh": "闵行"
-              }
+              "localName": "闵行"
             },
             "count": 2210,
             "localityTotal": 2210,
@@ -158,10 +131,7 @@
             "place": {
               "placeId": "plc_9100041",
               "name": "Songjiang",
-              "names": {
-                "en": "Songjiang",
-                "zh": "松江"
-              }
+              "localName": "松江"
             },
             "count": 1306,
             "localityTotal": 1306,
@@ -170,10 +140,7 @@
                 "place": {
                   "placeId": "plc_9100042",
                   "name": "Sheshan",
-                  "names": {
-                    "en": "Sheshan",
-                    "zh": "佘山"
-                  }
+                  "localName": "佘山"
                 },
                 "members": 64
               }
@@ -193,10 +160,7 @@
       {
         "hotelId": "htl_BundRiverside0000000",
         "name": "The Bund Riverside Hotel",
-        "names": {
-          "en": "The Bund Riverside Hotel",
-          "zh": "外滩江畔酒店"
-        },
+        "localName": "外滩江畔酒店",
         "stars": 5,
         "address": {
           "line": {
@@ -207,10 +171,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": {
@@ -237,10 +198,7 @@
       {
         "hotelId": "htl_JinganCourt000000000",
         "name": "Jing'an Court Hotel",
-        "names": {
-          "en": "Jing'an Court Hotel",
-          "zh": "静安阁酒店"
-        },
+        "localName": "静安阁酒店",
         "stars": 4.5,
         "address": {
           "line": {
@@ -251,10 +209,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": {
@@ -278,10 +233,7 @@
       {
         "hotelId": "htl_NoAddress00000000000",
         "name": "Riverside Inn",
-        "names": {
-          "en": "Riverside Inn",
-          "zh": null
-        },
+        "localName": null,
         "stars": null,
         "address": {
           "line": null,
@@ -289,10 +241,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": null,
@@ -304,10 +253,7 @@
       {
         "hotelId": "htl_ZhOnlyName0000000000",
         "name": "静安小筑",
-        "names": {
-          "en": null,
-          "zh": "静安小筑"
-        },
+        "localName": null,
         "stars": 2,
         "address": {
           "line": {
@@ -318,10 +264,7 @@
           "region": {
             "placeId": "plc_9100001",
             "name": "Shanghai",
-            "names": {
-              "en": "Shanghai",
-              "zh": "上海"
-            }
+            "localName": "上海"
           }
         },
         "location": {
@@ -345,10 +288,6 @@
     ],
     "nextCursor": "c_shanghai_area_page_2",
     "notes": [
-      {
-        "code": "indicative_prices",
-        "message": "Prices are indicative: the lowest nightly reference price for one unit, converted to USD. They are not bookable; live offers give what the user pays."
-      },
       {
         "code": "area_absorbed",
         "message": "Shanghai: the whole municipality, starting from the city center.",

@@ -7,8 +7,8 @@ import {
   openUnion,
   type OpenFallback,
 } from "../conventions/open.ts";
-import { instant, localDate } from "../conventions/time.ts";
-import { ERROR_CODES, type ErrorCode, SUPPLIER_STATUSES } from "../errors.ts";
+import { localDate } from "../conventions/time.ts";
+import { ERROR_CODES, type ErrorCode } from "../errors.ts";
 import { offer } from "./offer.ts";
 import { money } from "../conventions/money.ts";
 import {
@@ -28,16 +28,6 @@ import { localities } from "./search.ts";
 
 const count = z.number().int();
 
-/** `supplier_unavailable`'s `details.outcome`: nothing was sent, or the call
- *  was sent and timed out. */
-const SUPPLIER_OUTCOMES = ["not_started", "unknown"] as const;
-
-/** The HTTP status `supplier_unavailable` is answered with, by its
- *  `details.outcome`: one of its statuses for each outcome it names. */
-export const SUPPLIER_OUTCOME_STATUS: Readonly<
-  Record<(typeof SUPPLIER_OUTCOMES)[number], (typeof SUPPLIER_STATUSES)[number]>
-> = { not_started: 503, unknown: 504 };
-
 export const ERROR_DETAILS = {
   invalid_request: openObject({
     issues: z.array(openObject({ pointer: z.string(), message: z.string() })),
@@ -46,18 +36,23 @@ export const ERROR_DETAILS = {
     reason: openEnum(["expired", "mismatch", "malformed"]),
   }),
   unauthenticated: null,
-  forbidden: null,
   not_found: null,
-  offer_expired: openObject({ offerId, expiredAt: instant }),
   offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
   offer_already_ordered: openObject({ orderId }),
-  order_in_progress: openObject({ orderId }),
-  cancellation_changed: null,
-  order_not_cancellable: openObject({
-    orderId: orderId.describe("The order the call was for."),
+  cancellation_changed: openObject({
+    orderId,
     cancel: orderCancel.describe(
-      "The order's cancel as it is now: the action that applies instead of the one asked for, or what blocks both.",
+      "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
     ),
+  }),
+  order_not_cancellable: openObject({
+    orderId,
+    status: openEnum(ORDER_STATUSES),
+    cancel: orderCancel.describe(
+      "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
+    ),
+  }).refine((d) => d.cancel.blockedBy !== null, {
+    error: "order_not_cancellable comes with a blocker: cancel.blockedBy is never null",
   }),
   order_not_payable: openObject({ orderId, status: openEnum(ORDER_STATUSES) }),
   payment_in_progress: openObject({ orderId }),
@@ -66,11 +61,13 @@ export const ERROR_DETAILS = {
     total: money.describe("The order's total, which the total sent did not equal; it has not changed."),
   }),
   payment_credential_invalid: openObject({
+    orderId,
     reason: openEnum(CREDENTIAL_INVALID_REASONS),
   }),
-  payment_declined: openObject({ declineCode: z.string().nullable() }),
-  payment_action_required: null,
+  payment_declined: openObject({ orderId, declineCode: z.string().nullable() }),
+  payment_action_required: openObject({ orderId }),
   payment_method_unavailable: openObject({
+    orderId,
     reason: openEnum(PAYMENT_METHOD_UNAVAILABLE_REASONS),
   }),
   destination_ambiguous: openObject({
@@ -130,9 +127,9 @@ export const ERROR_DETAILS = {
   currency_unavailable: openObject({ currency: z.string() }),
   rate_limited: openObject({
     rateLimit: openEnum([
-      "search",
-      "offers",
-      "hotel",
+      "hotels_search",
+      "hotels_offers",
+      "hotels_read",
       "orders_read",
       "orders_create",
       "orders_cancel",
@@ -142,9 +139,6 @@ export const ERROR_DETAILS = {
   }),
   ordering_paused: null,
   service_unavailable: null,
-  supplier_unavailable: openObject({
-    outcome: openEnum(SUPPLIER_OUTCOMES),
-  }),
   client_outdated: null,
   internal: null,
 } satisfies Readonly<Record<ErrorCode, z.ZodType | null>>;

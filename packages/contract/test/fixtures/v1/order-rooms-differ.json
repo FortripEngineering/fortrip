@@ -17,10 +17,7 @@
         "hotel": {
           "hotelId": null,
           "name": "Canal House Lisbon",
-          "names": {
-            "en": "Canal House Lisbon",
-            "zh": null
-          },
+          "localName": null,
           "checkIn": "2026-12-03",
           "checkOut": "2026-12-05",
           "timeZone": "Europe/Lisbon",
@@ -107,10 +104,12 @@
                   "currency": "EUR"
                 }
               }
-            ],
-            "timeZone": "Europe/Lisbon"
+            ]
           },
-          "confirmation": null,
+          "confirmation": {
+            "mode": "unknown",
+            "withinMinutes": null
+          },
           "payAtProperty": {
             "disclosure": "incomplete",
             "items": []
@@ -127,12 +126,9 @@
       "status": "paid",
       "url": null,
       "expiresAt": null,
-      "localCurrencyAtCheckout": false,
-      "localCharge": null,
       "tokenRequest": null
     },
     "cancel": {
-      "action": "cancel",
       "blockedBy": null,
       "penalty": {
         "amount": "410.00",
@@ -145,6 +141,6 @@
     },
     "cancelled": null,
     "failure": null,
-    "manageUrl": "https://fortrip.ai/stays/orders/so_4t8Yq2m"
+    "manageUrl": "https://fortrip.ai/orders/ord_CanalTwoRooms0000000"
   }
 }

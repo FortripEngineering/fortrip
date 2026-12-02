@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatMoney, money, requestMoney } from "../src/conventions/money.ts";
+import { money, requestMoney } from "../src/conventions/money.ts";
 import {
   hotelId,
   offerId,
   orderId,
   placeId,
+  priceMatchId,
   roomTypeId,
 } from "../src/conventions/ids.ts";
 import {
@@ -63,38 +64,47 @@ describe("money", () => {
     assert.equal(usd.safeParse({ amount: "10.00", currency: "CNY" }).error?.issues[0]?.message, "currency must be USD");
     assert.equal(usd.safeParse(10).error?.issues[0]?.message, 'total must be Money: { amount: "132.40", currency: "USD" }');
   });
-
-  it("formats as currency then amount", () => {
-    assert.equal(formatMoney({ amount: "132.40", currency: "USD" }), "USD 132.40");
-  });
 });
 
 describe("ids", () => {
-  it("accepts a prefix plus 20 base62 characters", () => {
-    assert.equal(hotelId.safeParse(`htl_${B62}`).success, true);
-    assert.equal(offerId.safeParse(`off_${B62}`).success, true);
-    assert.equal(orderId.safeParse(`ord_${B62}`).success, true);
-    assert.equal(roomTypeId.safeParse(`rmt_${B62}`).success, true);
+  // The length is the service's to change: today's 20 characters, and a shorter or longer id.
+  it("accepts its prefix plus letters or digits, of any length", () => {
+    for (const rest of [B62, `${B62}${B62}`, B62.slice(1), "a"]) {
+      assert.equal(hotelId.safeParse(`htl_${rest}`).success, true, rest);
+      assert.equal(offerId.safeParse(`off_${rest}`).success, true, rest);
+      assert.equal(orderId.safeParse(`ord_${rest}`).success, true, rest);
+      assert.equal(roomTypeId.safeParse(`rmt_${rest}`).success, true, rest);
+      assert.equal(priceMatchId.safeParse(`clm_${rest}`).success, true, rest);
+    }
   });
 
-  it("rejects short ids, long ids, bad characters and the wrong prefix", () => {
-    assert.equal(hotelId.safeParse(`htl_${B62.slice(1)}`).success, false);
-    assert.equal(hotelId.safeParse(`htl_${B62}a`).success, false);
-    assert.equal(hotelId.safeParse(`htl_${B62.slice(1)}-`).success, false);
+  // The prefix tells an agent it passed a hotel's name or the wrong kind of id.
+  it("refuses the wrong prefix, no prefix, nothing after it and other characters", () => {
     assert.equal(hotelId.safeParse(`off_${B62}`).success, false);
     assert.equal(offerId.safeParse(`htl_${B62}`).success, false);
-    assert.equal(orderId.safeParse(`ord_${B62}\n`).success, false);
     assert.equal(roomTypeId.safeParse(`off_${B62}`).success, false);
-    assert.equal(roomTypeId.safeParse(`rmt_${B62.slice(1)}`).success, false);
+    assert.equal(orderId.safeParse(`clm_${B62}`).success, false);
+    assert.equal(priceMatchId.safeParse(`ord_${B62}`).success, false);
+    assert.equal(hotelId.safeParse(B62).success, false);
+    assert.equal(hotelId.safeParse("Grand Hyatt Shanghai").success, false);
+    assert.equal(hotelId.safeParse("htl_").success, false);
+    assert.equal(hotelId.safeParse(`htl_${B62}-`).success, false);
+    assert.equal(orderId.safeParse(`ord_${B62}\n`).success, false);
+    assert.equal(hotelId.safeParse(`htl_${B62}`.toUpperCase()).success, false);
+    assert.equal(
+      hotelId.safeParse(`off_${B62}`).error?.issues[0]?.message,
+      "hotelId must be htl_ followed by letters or digits",
+    );
   });
 
-  it("accepts plc_ with 1 to 12 digits only", () => {
-    assert.equal(placeId.safeParse("plc_1796236").success, true);
-    assert.equal(placeId.safeParse("plc_1").success, true);
-    assert.equal(placeId.safeParse("plc_123456789012").success, true);
-    assert.equal(placeId.safeParse("plc_abc").success, false);
-    assert.equal(placeId.safeParse("plc_").success, false);
-    assert.equal(placeId.safeParse("plc_1234567890123").success, false);
+  it("accepts plc_ plus letters or digits, a number or not", () => {
+    for (const id of ["plc_1796236", "plc_1", "plc_1234567890123", "plc_abc", "plc_osm4f2K9"]) {
+      assert.equal(placeId.safeParse(id).success, true, id);
+    }
+    for (const id of ["plc_", "1796236", "htl_1796236", "plc_1-2", "PLC_1796236"]) {
+      assert.equal(placeId.safeParse(id).success, false, id);
+    }
+    assert.equal(placeId.safeParse("plc_").error?.issues[0]?.message, "placeId must be plc_ followed by letters or digits");
   });
 });
 
