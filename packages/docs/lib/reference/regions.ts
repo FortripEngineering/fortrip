@@ -1,4 +1,14 @@
-import { ENABLED_REGIONS, type EnabledRegion } from "@fortrip/agent-contract/regions";
+import regions from "./regions.json" with { type: "json" };
+
+/** A place Fortrip searches by region. */
+export interface EnabledRegion {
+  placeId: string;
+  countryCode: string;
+  name: string;
+}
+
+/** The regions a search can be scoped to. */
+export const ENABLED_REGIONS: readonly EnabledRegion[] = regions;
 
 export interface RegionGroup {
   countryCode: string;

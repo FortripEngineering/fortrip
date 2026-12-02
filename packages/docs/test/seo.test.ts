@@ -22,7 +22,6 @@ import {
   renderToolResult,
   TOOLS,
 } from "@fortrip/agent-contract";
-import { ENABLED_REGIONS } from "@fortrip/agent-contract/regions";
 
 import { fact } from "../components/fact.tsx";
 import { OPERATIONS } from "../lib/openapi/build.ts";
@@ -38,6 +37,7 @@ import { ERROR_ROWS } from "../lib/reference/error-docs.ts";
 import { TOOL_INPUTS } from "../lib/reference/input-docs.ts";
 import { limitRows, rateLimitRows } from "../lib/reference/limits.ts";
 import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
+import { ENABLED_REGIONS } from "../lib/reference/regions.ts";
 import { RESPONSE_DOCS, responseDoc } from "../lib/reference/response-docs.ts";
 import { inputRows } from "../lib/reference/schema-rows.ts";
 import { mdxRoute, pageHtml, pageMarkdown, pageRoutes, routeBody, withoutCode, withoutFences } from "./built-page.ts";

@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ENABLED_REGIONS } from "@fortrip/agent-contract/regions";
+import { ENABLED_REGIONS, regionGroups } from "../lib/reference/regions.ts";
 
-import { regionGroups } from "../lib/reference/regions.ts";
+test("the list has 754 regions with unique place ids", () => {
+  assert.equal(ENABLED_REGIONS.length, 754);
+  const ids = ENABLED_REGIONS.map((region) => region.placeId);
+  assert.ok(ids.every((id) => /^plc_\d+$/.test(id)));
+  assert.equal(new Set(ids).size, ids.length);
+});
 
-test("the page lists every contract region once, in the EnabledRegion shape", () => {
+test("the page lists every region once, in the EnabledRegion shape", () => {
   const listed = regionGroups().flatMap((group) => group.regions);
   assert.equal(listed.length, ENABLED_REGIONS.length);
   assert.deepEqual(

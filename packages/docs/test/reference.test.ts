@@ -13,11 +13,11 @@ import {
   RATE_LIMITS,
   TOOLS,
 } from "@fortrip/agent-contract";
-import { ENABLED_REGIONS } from "@fortrip/agent-contract/regions";
 
 import { fact } from "../components/fact.tsx";
 import { limitRows } from "../lib/reference/limits.ts";
 import { REFERENCE_PAGES } from "../lib/reference/pages.tsx";
+import { ENABLED_REGIONS } from "../lib/reference/regions.ts";
 import { RESPONSE_DOCS } from "../lib/reference/response-docs.ts";
 import { pageHtml, pageText } from "./built-page.ts";
 
