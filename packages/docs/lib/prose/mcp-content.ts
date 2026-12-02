@@ -48,10 +48,10 @@ export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
 };
 
 /** What each rule is, and when the text carries it. */
-export const RULE_DOCS: Record<Rule, { name: string; when: string | null; says: string }> = {
+export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string }> = {
   presentation: {
     name: "the presentation hint",
-    when: null,
+    when: "the answer shows at least one hotel",
     says: "it asks the model to show only what Fortrip returned, as cards where the client can draw them",
   },
   consent: {
@@ -80,7 +80,7 @@ const series = (items: string[]) =>
 export function contentSentence(tool: ToolName): string {
   const rules = MCP_TEXT_RULES[tool].map((rule) => {
     const { name, when } = RULE_DOCS[rule];
-    return when ? `${name} when ${when}` : name;
+    return `${name} when ${when}`;
   });
   const ending = rules.length > 0 ? `, then ${series(rules)}` : "";
   return `The result is one text block, \`content[0]\`: the answer as compact text${ending}.`;

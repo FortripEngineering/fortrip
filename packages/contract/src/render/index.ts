@@ -35,8 +35,16 @@ export { renderError } from "./errors.ts";
 
 export type RenderedTool = ToolName;
 
-/** The tools whose MCP text ends with how to present hotels. */
-const HOTEL_TOOLS = new Set<RenderedTool>(["search_hotels", "get_hotel", "get_hotel_offers"]);
+/** Whether `data`, the answer of `tool`, shows at least one hotel: a search
+ *  with hotels in its `data`, an offers answer with hotels in its `hotels`,
+ *  and every `get_hotel` answer. Read from the data as it came, as the other
+ *  rules are, so a result that does not parse still gets what it holds. */
+function showsHotel(tool: RenderedTool, data: unknown): boolean {
+  if (tool === "get_hotel") return true;
+  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return false;
+  const hotels = (data as Record<string, unknown> | null)?.[tool === "search_hotels" ? "data" : "hotels"];
+  return Array.isArray(hotels) && hotels.length > 0;
+}
 
 /**
  * The whole model-facing text of `data`, the answer of `tool`, on `surface`:
@@ -63,8 +71,10 @@ const HOTEL_TOOLS = new Set<RenderedTool>(["search_hotels", "get_hotel", "get_ho
  *   the pay rule (`payNextStep`) follows it, when an order has a "Pay
  *   without the link" line, and that one repeats it;
  * - on MCP, how to present hotels (`PRESENTATION_HINT`) for `search_hotels`,
- *   `get_hotel` and `get_hotel_offers`. The CLI's text carries none: there
- *   the rule is the skill's, as before.
+ *   `get_hotel` and `get_hotel_offers`, when the result shows at least one
+ *   hotel (`showsHotel`): a search that matched none, and an offers answer
+ *   with no hotel, have nothing to present. The CLI's text carries none:
+ *   there the rule is the skill's, as before.
  *
  * `options.tokenPay: false`, for a client not offered payment by token: no
  * order has a "Pay without the link" line, and no result ends with the pay
@@ -76,7 +86,7 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: { tokenPay?: boolean } = {},
 ): string {
-  const hint = surface === "mcp" && HOTEL_TOOLS.has(tool) ? `\n\n${PRESENTATION_HINT}` : "";
+  const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${PRESENTATION_HINT}` : "";
   return resultText(tool, options.tokenPay === false ? withoutTokenRequest(data) : data, surface, hint.length) + hint;
 }
 

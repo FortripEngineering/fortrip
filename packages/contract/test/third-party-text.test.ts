@@ -1412,7 +1412,11 @@ describe("every string of a result, replaced by a hostile one", () => {
 
   const ORDER_TOOLS = new Set<ToolName>(["create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
   const PRICE_MATCH_TOOLS = new Set<ToolName>(["request_price_match", "get_price_match"]);
-  const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
+  /** Whether the result shows a hotel: the paragraph ends only such a result. */
+  const showsHotel = (tool: ToolName, data: any): boolean =>
+    tool === "get_hotel" ||
+    (tool === "search_hotels" && data?.data?.length > 0) ||
+    (tool === "get_hotel_offers" && data?.hotels?.length > 0);
 
   /** Renders through the parse step; a result the schema refuses is checked
    *  as JSON, then rendered with the parse step bypassed. True when refused. */
@@ -1425,14 +1429,11 @@ describe("every string of a result, replaced by a hostile one", () => {
     const text = renderToolResult(tool, data, surface);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
     assertOurs(text, where, own, lookalikes);
-    // The whole text is the function's: how to present hotels ends a hotel
-    // result on MCP, once, and is in no other.
-    assert.equal(
-      text.split(PRESENTATION_HINT).length - 1,
-      surface === "mcp" && HOTEL_TOOLS.has(tool) ? 1 : 0,
-      where,
-    );
-    if (surface === "mcp" && HOTEL_TOOLS.has(tool)) assert.ok(text.endsWith(OUR_PRESENTATION), where);
+    // The whole text is the function's: how to present hotels ends a result
+    // that shows a hotel on MCP, once, and is in no other.
+    const presented = surface === "mcp" && showsHotel(tool, data);
+    assert.equal(text.split(PRESENTATION_HINT).length - 1, presented ? 1 : 0, where);
+    if (presented) assert.ok(text.endsWith(OUR_PRESENTATION), where);
     if (refused) assertOurs(DIRECT[tool](data, surface), `${where} (parse bypassed)`, own, lookalikes);
     return refused;
   }

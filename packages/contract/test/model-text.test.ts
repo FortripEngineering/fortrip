@@ -344,16 +344,21 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
   const times = (text: string) => text.split(PRESENTATION_HINT).length - 1;
 
-  it("an MCP result of search_hotels, get_hotel and get_hotel_offers ends with it, once; no other text has it", () => {
+  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel ends with it, once; no other text has it", () => {
     let hotels = 0;
+    const without: string[] = [];
     for (const f of fixtures) {
       if (f.tool === undefined) {
         for (const surface of RENDER_SURFACES) assert.equal(times(renderError(f.envelope, f.status, surface)), 0);
         continue;
       }
       const mcp = renderToolResult(f.tool, f.data, "mcp");
-      assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) ? 1 : 0, f.tool);
-      if (HOTEL_TOOLS.has(f.tool)) {
+      const data = f.data as { data?: unknown[]; hotels?: unknown[] };
+      // A search that matched no hotel, and an offers answer with none, have nothing to present.
+      const none = (f.tool === "search_hotels" && data.data!.length === 0) || (f.tool === "get_hotel_offers" && data.hotels!.length === 0);
+      if (none) without.push(f.tool);
+      assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) && !none ? 1 : 0, f.tool);
+      if (HOTEL_TOOLS.has(f.tool) && !none) {
         hotels++;
         assert.ok(mcp.endsWith(`\n\n${PRESENTATION_HINT}`), f.tool);
         // The CLI's text is the same data without it: there the rule is the skill's.
@@ -361,14 +366,29 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
       }
     }
     assert.ok(hotels >= 7, String(hotels));
+    assert.deepEqual(without.sort(), ["get_hotel_offers", "search_hotels"]);
   });
 
-  it("a hotel result that is not in the expected shape still ends with it", () => {
+  it("a search or an offers answer with hotels gets it, and one emptied of them does not", () => {
+    for (const [tool, key] of [["search_hotels", "data"], ["get_hotel_offers", "hotels"]] as const) {
+      const f = fixtures.find((x) => x.tool === tool && (x.data as Record<string, unknown[]>)[key]!.length > 0)!;
+      assert.equal(times(renderToolResult(tool, f.data)), 1, tool);
+      assert.equal(times(renderToolResult(tool, { ...(f.data as object), [key]: [] })), 0, tool);
+    }
+  });
+
+  it("a hotel result that is not in the expected shape ends with it when it holds a hotel", () => {
+    const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { hotels: [{}] } };
     for (const tool of HOTEL_TOOLS) {
-      const text = renderToolResult(tool, { unexpected: true });
+      const text = renderToolResult(tool, shown[tool]);
       assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
       assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`) && times(text) === 1, tool);
-      assert.equal(times(renderToolResult(tool, { unexpected: true }, "cli")), 0, tool);
+      assert.equal(times(renderToolResult(tool, shown[tool], "cli")), 0, tool);
+    }
+    for (const tool of ["search_hotels", "get_hotel_offers"] as const) {
+      const text = renderToolResult(tool, { unexpected: true });
+      assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
+      assert.equal(times(text), 0, tool);
     }
   });
 

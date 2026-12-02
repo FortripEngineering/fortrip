@@ -69,6 +69,8 @@ On the payment page, a card is entered on the page itself, in Stripe's form; Ali
 
 The text of an order says what to do next in more cases. An `expired` or `closed` order says it can't be paid any more, and that booking the stay takes new offers and a new order. A `confirming` order says when to expect the hotel's answer, and to read it again when the user next asks. A failed order whose reason is `unknown` says no stay was booked and to get offers again. After `service_unavailable` on a payment and on its retry, the text says to read the order before saying anything about the money. The Cancel line of an unpaid order says that nothing was paid, so cancelling costs nothing and closes the order, and gives the call with `maximumPenalty` 0.
 
+Over MCP, the text of `search_hotels` and of `get_hotel_offers` ends with the paragraph on how to present hotels only when the answer shows at least one hotel: a search that matched no hotel, and an offers answer whose `hotels` is empty, end without it. The paragraph itself is unchanged, and `get_hotel` always ends with it.
+
 ### Package
 
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.

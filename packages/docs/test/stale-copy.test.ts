@@ -86,7 +86,7 @@ describe("stale statements stay fixed", () => {
       assert.match(text, /The result is one text block, content\[0\]: the answer as compact text/, route);
       assert.doesNotMatch(text, /content\[1\]/, route);
     }
-    assert.match(pageText("/reference/search_hotels"), /then the presentation hint\./);
+    assert.match(pageText("/reference/search_hotels"), /then the presentation hint when the answer shows at least one hotel\./);
     assert.match(pageText("/reference/search_hotels"), /search_hotels · Read-only\. It takes the input above as one object\. The result/);
     assert.match(pageText("/reference/pay_order"), /pay_order · Pays an order\. It takes the input above as one object\. It is offered through the CLI's fortrip mcp alone\./);
   });

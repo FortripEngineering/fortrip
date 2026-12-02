@@ -359,7 +359,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
           const tools = TOOLS.filter((tool) => MCP_TEXT_RULES[tool.name].includes(rule)).map((tool) => tool.name);
           return [
             ...codeList(tools),
-            ...inline(` end with ${name}${when ? `, when ${when}` : ""}: ${says}.`),
+            ...inline(` end with ${name}, when ${when}: ${says}.`),
           ];
         }),
       ),

@@ -181,7 +181,8 @@ describe("the largest offers result of a call for one hotel", () => {
       for (const surface of ["mcp", "cli"] as const) {
         it(`${count} room types of ${nameLength} characters${unavailable ? ", unavailable hotel" : ""}, ${surface}: under ${BUDGET_CHARS} characters`, () => {
           const text = renderToolResult("get_hotel_offers", oneHotel(count, nameLength, unavailable), surface);
-          if (surface === "mcp") assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`));
+          // An answer whose one hotel is unavailable shows no hotel to present.
+          if (surface === "mcp") assert.equal(text.endsWith(`\n\n${PRESENTATION_HINT}`), !unavailable);
           assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
           const lines = listLines(text);
           if (count === 80 && nameLength === 50) {
