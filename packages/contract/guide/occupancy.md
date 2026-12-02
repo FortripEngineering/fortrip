@@ -5,5 +5,5 @@
 - Ask each child's age; offers need it.
 - If the party doesn't split evenly across the rooms (3 adults in 2 rooms), ask the user how it splits.
 - Offers and orders take one party per call, every room the same: for different parties, order once per party. `{{tool:hotels offers}}` answers `stay_unsupported` for mixed rooms; `{{tool:hotels search}}` accepts them but prices only from the dates, with the note `party_split_required`.
-- Limits: 1–{{limit:rooms}} rooms, 1–{{limit:adultsPerRoom}} adults and 0–{{limit:childrenPerRoom}} children (aged 0–{{limit:childAgeMax}}) per room, 1–{{limit:nightsSupplier}} nights, up to {{limit:offersHotels}} hotels per `{{tool:hotels offers}}` call. A longer stay also answers `stay_unsupported`: ask the user whether to split it into consecutive stays, each its own order.
+- Limits: 1–{{limit:rooms}} rooms, 1–{{limit:adultsPerRoom}} adults and 0–{{limit:childrenPerRoom}} children (aged 0–{{limit:childAgeMax}}) per room, 1–{{limit:nights}} nights, up to {{limit:offersHotels}} hotels per `{{tool:hotels offers}}` call. A longer stay also answers `stay_unsupported`: ask the user whether to split it into consecutive stays, each its own order.
 {{/if}}

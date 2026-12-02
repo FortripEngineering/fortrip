@@ -108,7 +108,7 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   destination_ambiguous: errorDetails("error-destination-ambiguous-suzhou"),
   destination_not_found: errorDetails("error-not-a-locality-patong"),
   search_too_broad: errorDetails("error-search-too-broad-bali"),
-  stay_unsupported: { reason: "max_nights", max: 30 },
+  stay_unsupported: { reason: "max_nights", max: 15 },
   stay_in_past: { checkIn: "2026-01-01", timeZone: "Asia/Shanghai" },
   offer_unavailable: { offerId: OFFER.offerId, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },

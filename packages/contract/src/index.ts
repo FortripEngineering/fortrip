@@ -41,7 +41,6 @@ export { renderGuide, type GuideOptions, type GuideSurface, type GuideTopic } fr
 export {
   cancelOrderInput,
   createOrderInput,
-  createSearchHotelsInput,
   destination,
   getHotelInput,
   getOrderInput,

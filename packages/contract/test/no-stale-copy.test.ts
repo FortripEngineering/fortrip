@@ -86,6 +86,11 @@ const STALE: readonly RegExp[] = [
   // Contract 8: what blocks a cancellation is never a copy of the order's
   // status.
   /already_cancelled/,
+  // Contract 8: a stay has one ceiling, answered by the service alone.
+  /nightsSupplier/,
+  /nightsFortrip/,
+  /\b30 nights\b/,
+  /must not be in the past/,
   /blockedBy: "?(?:expired|closed|failed|confirming|cancelling|needs_attention)/,
 ];
 

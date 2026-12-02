@@ -66,7 +66,7 @@ function issuesOf(fn: () => unknown): { pointer: string; message: string }[] {
   assert.fail("expected a usage error");
 }
 
-// Search refuses a check-in in the past, so the dates follow the clock.
+// The dates follow the clock, as a user's do: a stay in the past is the service's to refuse.
 const today = new Date().toISOString().slice(0, 10);
 const CHECK_IN = addIsoDateDays(today, 30);
 const CHECK_OUT = addIsoDateDays(today, 32);
@@ -579,13 +579,24 @@ describe("a request the contract refuses is not sent", () => {
     ]);
   });
 
-  it("a check-in in the past, and mixed rooms in offers", () => {
-    const yesterday = addIsoDateDays(today, -2);
+  it("a check-in in the past, a stay over the ceiling, and mixed rooms in offers are sent: the service answers", () => {
+    // stay_in_past and stay_unsupported (max_nights) are the API's answers,
+    // one each on every surface, not local refusals: the contract accepts them.
+    const past = addIsoDateDays(today, -2);
+    assert.equal(
+      parse("hotels search", ["--text", "x", "--check-in", past, "--check-out", today, "--room", "1"]).method,
+      "POST",
+    );
+    assert.equal(
+      parse("hotels search", ["--text", "x", "--check-in", CHECK_IN, "--check-out", addIsoDateDays(CHECK_IN, 31), "--room", "1"]).method,
+      "POST",
+    );
+    // A check-out that is not after check-in is still refused here.
     assert.deepEqual(
       issuesOf(() =>
-        parse("hotels search", ["--text", "x", "--check-in", yesterday, "--check-out", today, "--room", "1"]),
-      ).map((issue) => issue.pointer),
-      ["/stay/checkIn"],
+        parse("hotels search", ["--text", "x", "--check-in", CHECK_IN, "--check-out", CHECK_IN, "--room", "1"]),
+      ),
+      [{ pointer: "/stay/checkOut", message: "--check-out: checkOut must be after the check-in date" }],
     );
     // Offers take one party per call; mixed rooms are the API's answer
     // (stay_unsupported), not a local refusal: the contract accepts them.

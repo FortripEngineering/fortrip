@@ -25,8 +25,10 @@ import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
  * schema is strict (an unknown key is named, never dropped), carries its own
  * messages (see `fields.ts`) and describes every leaf: the descriptions reach
  * MCP clients and the docs through the JSON Schema. Whatever needs no catalogue
- * or supplier to decide is decided here and answers 400. Offers and orders do
- * not compare their dates with today: the service does, in the hotel's zone.
+ * or supplier to decide is decided here and answers 400. No schema compares a
+ * date with today or counts a stay's nights against the limit: the service
+ * does both (`stay_in_past`, `stay_unsupported`), so each has one answer on
+ * every surface.
  */
 
 const locale = oneOf("locale", ["en", "zh"] as const).describe(
@@ -42,15 +44,12 @@ const cursor = nonEmpty("cursor");
 // ---------------------------------------------------------------------------
 // Stay
 
-const nightsError = (name: string) =>
-  `${name} must be after the check-in date and at most ${LIMITS.nightsFortrip} nights later`;
-
 export const stay = strictInput({
   checkIn: localDate.describe(
     "Check-in date in the hotel's calendar, yyyy-MM-dd.",
   ),
   checkOut: localDate.describe(
-    `Check-out date in the hotel's calendar, yyyy-MM-dd. Stays are 1 to ${LIMITS.nightsSupplier} nights; a longer one answers stay_unsupported (max_nights), and past ${LIMITS.nightsFortrip} nights invalid_request: ask the user whether to split it into consecutive stays.`,
+    `Check-out date in the hotel's calendar, yyyy-MM-dd, after check-in. Stays are 1 to ${LIMITS.nights} nights; a longer one answers stay_unsupported (max_nights): ask the user whether to split it into consecutive stays.`,
   ),
   rooms: z
     .array(
@@ -80,12 +79,11 @@ export const stay = strictInput({
     ),
 }).superRefine((value, ctx) => {
   if (!isIsoDate(value.checkIn) || !isIsoDate(value.checkOut)) return;
-  const nights = countIsoDateDays(value.checkIn, value.checkOut);
-  if (nights < 1 || nights > LIMITS.nightsFortrip) {
+  if (countIsoDateDays(value.checkIn, value.checkOut) < 1) {
     ctx.addIssue({
       code: "custom",
       path: ["checkOut"],
-      message: nightsError("checkOut"),
+      message: "checkOut must be after the check-in date",
     });
   }
 });
@@ -246,120 +244,101 @@ const searchFilters = strictInput({
 /** A next page carries these and nothing else. */
 const NEXT_PAGE_KEYS = new Set(["cursor", "limit"]);
 
-/**
- * The search request, with the clock that decides "not before today at UTC-12"
- * (C5: the earliest calendar date on Earth) injectable for tests.
- */
-export function createSearchHotelsInput(now: () => number = Date.now) {
-  return strictInput({
-    destination: destination
-      .optional()
-      .describe("Where to search. A first page needs this or `text`."),
-    text: textQuery
-      .optional()
-      .describe(
-        `Hotel name, brand or area to match, 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
-      ),
-    stay: stay
-      .optional()
-      .describe(
-        "Dates and party. Needed for indicative prices. Search uses only the dates when the rooms differ.",
-      ),
-    pricing: oneOf("pricing", ["indicative", "none"] as const)
-      .optional()
-      .describe(
-        "`indicative` adds an indicative price per hotel and needs a stay; `none` skips prices. Default: indicative with a stay, otherwise none.",
-      ),
-    filters: searchFilters,
-    sort: oneOf("sort", SEARCH_SORTS)
-      .optional()
-      .describe(
-        "Result order. `distance` needs a destination, `relevance` needs `text`, `price_asc` and `price_desc` need indicative pricing. Default: relevance with `text`, otherwise distance.",
-      ),
-    limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
-      .optional()
-      .describe(
-        `Hotels per page, 1 to ${LIMITS.pageSizeMax}. Default ${LIMITS.pageSizeDefault}.`,
-      ),
-    cursor: cursor
-      .optional()
-      .describe(
-        "The cursor the previous response gave for its next page (`nextCursor`). A next page is the cursor and, optionally, `limit`; nothing else.",
-      ),
-    locale: locale.optional(),
-    currency: oneOf("currency", CURRENCIES).optional().describe(currencyDescription),
-  }).superRefine((input, ctx) => {
-    const issue = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: "custom", path, message });
+/** `POST /v1/hotels/search` and the MCP `search_hotels` arguments. */
+export const searchHotelsInput = strictInput({
+  destination: destination
+    .optional()
+    .describe("Where to search. A first page needs this or `text`."),
+  text: textQuery
+    .optional()
+    .describe(
+      `Hotel name, brand or area to match, 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
+    ),
+  stay: stay
+    .optional()
+    .describe(
+      "Dates and party. Needed for indicative prices. Search uses only the dates when the rooms differ.",
+    ),
+  pricing: oneOf("pricing", ["indicative", "none"] as const)
+    .optional()
+    .describe(
+      "`indicative` adds an indicative price per hotel and needs a stay; `none` skips prices. Default: indicative with a stay, otherwise none.",
+    ),
+  filters: searchFilters,
+  sort: oneOf("sort", SEARCH_SORTS)
+    .optional()
+    .describe(
+      "Result order. `distance` needs a destination, `relevance` needs `text`, `price_asc` and `price_desc` need indicative pricing. Default: relevance with `text`, otherwise distance.",
+    ),
+  limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
+    .optional()
+    .describe(
+      `Hotels per page, 1 to ${LIMITS.pageSizeMax}. Default ${LIMITS.pageSizeDefault}.`,
+    ),
+  cursor: cursor
+    .optional()
+    .describe(
+      "The cursor the previous response gave for its next page (`nextCursor`). A next page is the cursor and, optionally, `limit`; nothing else.",
+    ),
+  locale: locale.optional(),
+  currency: oneOf("currency", CURRENCIES).optional().describe(currencyDescription),
+}).superRefine((input, ctx) => {
+  const issue = (path: (string | number)[], message: string) =>
+    ctx.addIssue({ code: "custom", path, message });
 
-    if (input.cursor !== undefined) {
-      for (const [key, value] of Object.entries(input)) {
-        if (value !== undefined && !NEXT_PAGE_KEYS.has(key)) {
-          issue(
-            [key],
-            `${key} cannot be sent with cursor: a next page is the cursor and limit only`,
-          );
-        }
-      }
-      return;
-    }
-
-    if (input.destination === undefined && input.text === undefined) {
-      issue(["destination"], "Provide a destination or text");
-    }
-    if (input.sort === "distance" && input.destination === undefined) {
-      issue(["sort"], "sort distance needs a destination");
-    }
-    if (input.sort === "relevance" && input.text === undefined) {
-      issue(["sort"], "sort relevance needs text");
-    }
-
-    const indicative =
-      (input.pricing ?? (input.stay ? "indicative" : "none")) === "indicative";
-    if (input.pricing === "indicative" && input.stay === undefined) {
-      issue(["stay"], "pricing indicative needs a stay");
-    }
-    if (!indicative) {
-      const reason =
-        input.pricing === "none" ? 'pricing is "none"' : "there is no stay";
-      if (input.sort === "price_asc" || input.sort === "price_desc") {
+  if (input.cursor !== undefined) {
+    for (const [key, value] of Object.entries(input)) {
+      if (value !== undefined && !NEXT_PAGE_KEYS.has(key)) {
         issue(
-          ["sort"],
-          `${input.sort} needs indicative pricing, but ${reason}`,
-        );
-      }
-      if (input.filters?.price !== undefined) {
-        issue(
-          ["filters", "price"],
-          `filters.price needs indicative pricing, but ${reason}`,
+          [key],
+          `${key} cannot be sent with cursor: a next page is the cursor and limit only`,
         );
       }
     }
+    return;
+  }
 
-    const bound = input.filters?.price?.maxPerRoomNight;
-    const searchCurrency = input.currency ?? "USD";
-    if (bound !== undefined && bound.currency !== searchCurrency) {
+  if (input.destination === undefined && input.text === undefined) {
+    issue(["destination"], "Provide a destination or text");
+  }
+  if (input.sort === "distance" && input.destination === undefined) {
+    issue(["sort"], "sort distance needs a destination");
+  }
+  if (input.sort === "relevance" && input.text === undefined) {
+    issue(["sort"], "sort relevance needs text");
+  }
+
+  const indicative =
+    (input.pricing ?? (input.stay ? "indicative" : "none")) === "indicative";
+  if (input.pricing === "indicative" && input.stay === undefined) {
+    issue(["stay"], "pricing indicative needs a stay");
+  }
+  if (!indicative) {
+    const reason =
+      input.pricing === "none" ? 'pricing is "none"' : "there is no stay";
+    if (input.sort === "price_asc" || input.sort === "price_desc") {
       issue(
-        ["filters", "price", "maxPerRoomNight", "currency"],
-        `filters.price.maxPerRoomNight.currency is ${bound.currency}, but the search is in ${searchCurrency}${input.currency === undefined ? " (the default)" : ""}: send the price in ${searchCurrency}`,
+        ["sort"],
+        `${input.sort} needs indicative pricing, but ${reason}`,
       );
     }
-
-    const checkIn = input.stay?.checkIn;
-    if (checkIn !== undefined && isIsoDate(checkIn)) {
-      // The earliest calendar date on Earth is the date at UTC-12.
-      const earliest = new Date(now() - 12 * 3_600_000)
-        .toISOString()
-        .slice(0, 10);
-      if (checkIn < earliest) {
-        issue(["stay", "checkIn"], "stay.checkIn must not be in the past");
-      }
+    if (input.filters?.price !== undefined) {
+      issue(
+        ["filters", "price"],
+        `filters.price needs indicative pricing, but ${reason}`,
+      );
     }
-  });
-}
+  }
 
-/** `POST /v1/hotels/search` and the MCP `search_hotels` arguments. */
-export const searchHotelsInput = createSearchHotelsInput();
+  const bound = input.filters?.price?.maxPerRoomNight;
+  const searchCurrency = input.currency ?? "USD";
+  if (bound !== undefined && bound.currency !== searchCurrency) {
+    issue(
+      ["filters", "price", "maxPerRoomNight", "currency"],
+      `filters.price.maxPerRoomNight.currency is ${bound.currency}, but the search is in ${searchCurrency}${input.currency === undefined ? " (the default)" : ""}: send the price in ${searchCurrency}`,
+    );
+  }
+});
 
 export type SearchHotelsInput = z.input<typeof searchHotelsInput>;
 

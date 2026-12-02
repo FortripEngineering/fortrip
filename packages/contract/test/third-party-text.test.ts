@@ -1539,7 +1539,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("payment_method_unavailable", { orderId: ORDER_ID, reason: "token_not_offered" }),
     sample("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }),
     sample("destination_not_found", { reason: "unknown_id", placeId: "plc_9200010" }),
-    sample("stay_unsupported", { reason: "max_nights", max: 30 }),
+    sample("stay_unsupported", { reason: "max_nights", max: 15 }),
     sample("stay_unsupported", { reason: "mixed_occupancy" }),
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
     sample("currency_unavailable", { currency: "CNY" }),

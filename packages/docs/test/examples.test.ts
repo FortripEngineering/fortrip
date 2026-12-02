@@ -10,7 +10,6 @@ import { describe, it } from "node:test";
 
 import {
   ACCOUNT_ROUTES,
-  createSearchHotelsInput,
   HTTP_ROUTES,
   PAY_WAYS,
   PUBLIC_ORIGINS,
@@ -115,10 +114,7 @@ describe("examples", () => {
   it("each body is valid input for its tool, with the path fields added", () => {
     for (const example of EXAMPLES.filter((e) => e.body)) {
       const input = { ...example.fromUrl, ...bodyOf(example.name) };
-      const schema =
-        example.tool === "search_hotels"
-          ? createSearchHotelsInput(() => Date.parse("2026-11-05T00:00:00Z"))
-          : TOOLS.find((tool) => tool.name === example.tool)?.input;
+      const schema = TOOLS.find((tool) => tool.name === example.tool)?.input;
       assert.ok(schema, example.name);
       const result = schema.safeParse(input);
       assert.ok(result.success, `${example.name}: ${JSON.stringify(result.error?.issues)}`);

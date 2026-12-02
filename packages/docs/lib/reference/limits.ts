@@ -16,11 +16,10 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     "Per room, each with an age.",
   ],
   childAgeMax: (l) => ["Child age", `0–${l.childAgeMax}`, "Years, at check-in."],
-  nightsFortrip: null,
-  nightsSupplier: (l) => [
+  nights: (l) => [
     "Nights per stay",
-    String(l.nightsSupplier),
-    `Search, offers and orders answer \`stay_unsupported\` for a longer stay (\`invalid_request\` past ${l.nightsFortrip}); split it into consecutive stays, each its own order.`,
+    String(l.nights),
+    "Search, offers and orders answer `stay_unsupported` (`max_nights`) for a longer stay; split it into consecutive stays, each its own order.",
   ],
   offersHotels: (l) => [
     "Hotels per offers call",

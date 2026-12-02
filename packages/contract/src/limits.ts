@@ -4,8 +4,9 @@ export const LIMITS = {
   adultsPerRoom: 8,
   childrenPerRoom: 4,
   childAgeMax: 17,
-  nightsFortrip: 30,
-  nightsSupplier: 15,
+  /** The most nights of one stay: a longer one answers `stay_unsupported`
+   *  (`max_nights`) wherever a stay is taken. */
+  nights: 15,
   offersHotels: 15,
   /** Room types one offers call can ask for. */
   offersRoomTypes: 10,

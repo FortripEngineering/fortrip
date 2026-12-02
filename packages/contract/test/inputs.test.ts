@@ -8,7 +8,6 @@ import { GUEST_NAME_MESSAGE } from "../src/guest-name.ts";
 import {
   cancelOrderInput,
   createOrderInput,
-  createSearchHotelsInput,
   destination,
   getHotelInput,
   getOrderInput,
@@ -162,11 +161,11 @@ describe("amenity codes", () => {
 });
 
 describe("stay", () => {
-  it("accepts one to eight rooms and 1 to 30 nights", () => {
+  it("accepts one to eight rooms, and any check-out after check-in", () => {
     assertAccepted(stay, goodStay);
     assertAccepted(stay, {
       checkIn,
-      checkOut: addIsoDateDays(checkIn, 30),
+      checkOut: addIsoDateDays(checkIn, LIMITS.nights),
       rooms: Array.from({ length: 8 }, () => ({
         adults: 8,
         childrenAges: [0, 17, 5, 5],
@@ -220,14 +219,27 @@ describe("stay", () => {
     assertAccepted(stay, { ...goodStay, rooms: [{ adults: 2, childrenAges: [] }] });
   });
 
-  it("refuses 0 and 31 nights, and a date that is not a date", () => {
-    assertRefusedAt(stay, { ...goodStay, checkOut: checkIn }, "checkOut");
-    assertRefusedAt(
-      stay,
-      { ...goodStay, checkOut: addIsoDateDays(checkIn, 31) },
-      "checkOut",
-    );
+  it("refuses a check-out that is not after check-in, and a date that is not a date", () => {
+    for (const checkOut of [checkIn, addIsoDateDays(checkIn, -1)]) {
+      assert.deepEqual(refusalOf(stay, { ...goodStay, checkOut }), [
+        { path: "checkOut", message: "checkOut must be after the check-in date" },
+      ]);
+    }
     assertRefusedAt(stay, { ...goodStay, checkIn: "2026-02-30" }, "checkIn");
+  });
+
+  // One ceiling, and one answer for a stay over it: the service's
+  // stay_unsupported (max_nights), on every entry that takes a stay. The
+  // schema counts no nights, so no stay is refused twice in two ways.
+  it("takes a stay longer than the ceiling: the service answers stay_unsupported for it", () => {
+    assert.equal(LIMITS.nights, 15);
+    for (const nights of [LIMITS.nights + 1, 30, 31, 400]) {
+      assertAccepted(stay, { ...goodStay, checkOut: addIsoDateDays(checkIn, nights) });
+    }
+    assert.equal(
+      stay.shape.checkOut.description,
+      "Check-out date in the hotel's calendar, yyyy-MM-dd, after check-in. Stays are 1 to 15 nights; a longer one answers stay_unsupported (max_nights): ask the user whether to split it into consecutive stays.",
+    );
   });
 
   it("names an unknown key", () => {
@@ -536,33 +548,17 @@ describe("searchHotelsInput", () => {
     );
   });
 
-  it("refuses a past check-in at UTC-12, with the clock injectable", () => {
-    // 2026-10-24 11:59Z is still 2026-10-23 at UTC-12.
-    const at = (iso: string) => createSearchHotelsInput(() => Date.parse(iso));
-    const input = (date: string) => ({
+  // The schema holds no clock: a check-in that has passed is the service's
+  // to answer (stay_in_past), as it is for offers, and the same input parses
+  // the same on any day.
+  it("takes a check-in in the past: the service answers stay_in_past for it", () => {
+    assertAccepted(searchHotelsInput, {
       destination: tokyo,
-      stay: { checkIn: date, checkOut: addIsoDateDays(date, 1), rooms: [room] },
+      stay: { checkIn: "2020-01-01", checkOut: "2020-01-02", rooms: [room] },
     });
-    const early = at("2026-10-24T11:59:00Z");
-    assertAccepted(early, input("2026-10-23"));
-    assertRefusedAt(early, input("2026-10-22"), "stay.checkIn");
-    const later = at("2026-10-24T12:00:00Z");
-    assertRefusedAt(later, input("2026-10-23"), "stay.checkIn");
-    assertAccepted(later, input("2026-10-24"));
   });
 
-  it("the default instance reads the real clock", () => {
-    assertRefusedAt(
-      searchHotelsInput,
-      {
-        destination: tokyo,
-        stay: { checkIn: "2020-01-01", checkOut: "2020-01-02", rooms: [room] },
-      },
-      "stay.checkIn",
-    );
-  });
-
-  it("a party with different rooms is fine, and so is a stay of 30 nights", () => {
+  it("a party with different rooms is fine, and so is a stay over the ceiling: the service answers for it", () => {
     assertAccepted(searchHotelsInput, {
       destination: tokyo,
       stay: {

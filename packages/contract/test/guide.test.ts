@@ -581,7 +581,7 @@ describe("the full guides", () => {
       const text = flat(main);
       assert.ok(
         text.includes(
-          `1–${LIMITS.rooms} rooms, 1–${LIMITS.adultsPerRoom} adults and 0–${LIMITS.childrenPerRoom} children (aged 0–${LIMITS.childAgeMax}) per room, 1–${LIMITS.nightsSupplier} nights`,
+          `1–${LIMITS.rooms} rooms, 1–${LIMITS.adultsPerRoom} adults and 0–${LIMITS.childrenPerRoom} children (aged 0–${LIMITS.childAgeMax}) per room, 1–${LIMITS.nights} nights`,
         ),
       );
     });
@@ -611,14 +611,14 @@ describe("renderText", () => {
   });
 
   it("renders limits and the support address", () => {
-    assert.equal(renderText("{{limit:nightsSupplier}}", "cli"), String(LIMITS.nightsSupplier));
+    assert.equal(renderText("{{limit:nights}}", "cli"), String(LIMITS.nights));
     assert.equal(renderText("{{support}}", "mcp"), SUPPORT_EMAIL);
   });
 
   it("renders a distance in meters as kilometres, and nothing else that way", () => {
     assert.equal(renderText("{{km:radiusMetersDefault}}", "cli"), `${LIMITS.radiusMetersDefault / 1000} km`);
     assert.equal(renderText("{{km:radiusMetersMax}}", "mcp"), "80 km");
-    for (const text of ["{{km:nightsSupplier}}", "{{km:radiusMeters}}", "{{km:rooms}}"]) {
+    for (const text of ["{{km:nights}}", "{{km:radiusMeters}}", "{{km:rooms}}"]) {
       assert.throws(() => renderText(text, "cli"), /guide/i, text);
     }
   });

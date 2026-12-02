@@ -203,9 +203,9 @@ An error on stderr starts with "Error" and its code, then says what happened, wh
 | `offer_changed` | The price or terms changed since the offer: the error lists every change (marking those worse for the user) and the new offer. Show the user every change and ask again; if they still want it, order the new offer. A price-match request answers it too: show the changes, then request the price match on the new offer |
 | `offer_unavailable` | The offer is sold out or was refused, and other offers for the same room may be gone too: get offers again and let the user choose again |
 | `offer_already_ordered` | This offer was already ordered with other details: show the order the error names instead. An offer is ordered once, even when its order failed, expired or was closed: to order with other details, get offers again |
-| `stay_unsupported` | Rooms for different parties: order once per party. Too many nights: the error says the most one order takes |
+| `stay_unsupported` | Rooms for different parties: order once per party. Too many nights, which a search answers too: the error says the most one stay takes |
 | `currency_unavailable` | Prices in that currency aren't available yet: tell the user, and ask whether to see USD prices |
-| `stay_in_past` | Check-in has passed in the hotel's time zone: ask for new dates |
+| `stay_in_past` | Check-in has passed, in the hotel's time zone or, for a search, everywhere: ask for new dates |
 | `ordering_paused` | Ordering is paused on Fortrip's side: tell the user, and try again only after the wait the error gives |
 | `order_not_cancellable` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with `fortrip orders get`. Anything else that blocks both doesn't pass by waiting |
 
