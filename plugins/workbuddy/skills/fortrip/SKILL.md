@@ -7,6 +7,8 @@ Fortrip: hotel search, live offers and orders with a payment link.
 
 Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`; `list_orders` lists, `cancel_order` cancels an order, paid or not. Every result is text: follow the rules that end it.
 
+A name in parentheses after a hotel's or a place's name is its local name: the one signs and taxi drivers there use.
+
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.
 

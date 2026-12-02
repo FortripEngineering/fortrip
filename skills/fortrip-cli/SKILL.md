@@ -22,6 +22,8 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 
 In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.
 
+A name in parentheses after a hotel's or a place's name is its local name: the one signs and taxi drivers there use.
+
 For flexible dates, a budget, split stays, several destinations or "find me the best", read [references/planning.md](references/planning.md) before searching.
 
 ## Setup
