@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { API, type AuthConfig, authConfig, SUPPORT_EMAIL } from "@fortrip/agent-contract";
+import { ACCOUNT_ROUTES, type AuthConfig, authConfig, SUPPORT_EMAIL } from "@fortrip/agent-contract";
 
 import { type ApiResponse, isEnvelope, isUnreachable, postForm, request, unwrap } from "./api.ts";
 import { openBrowser } from "./browser.ts";
@@ -457,7 +457,7 @@ export async function login({
 
 /** Where and how to sign in to `apiUrl`: its public sign-in config. */
 async function loadAuthConfig(apiUrl: string): Promise<AuthConfig> {
-  const parsed = authConfig.safeParse(unwrap(await request(apiUrl, API.authConfig)));
+  const parsed = authConfig.safeParse(unwrap(await request(apiUrl, ACCOUNT_ROUTES.authConfig.path)));
   if (!parsed.success) {
     throw new CliError(`${apiUrl} sent a sign-in config this CLI can't read.`, EXIT.error);
   }
@@ -660,8 +660,8 @@ async function revokeReplaced(
 export async function whoami(apiUrl: string, token?: string): Promise<unknown> {
   const data = unwrap(
     token
-      ? await request(apiUrl, API.me, { token })
-      : await authorizedRequest(apiUrl, API.me),
+      ? await request(apiUrl, ACCOUNT_ROUTES.me.path, { token })
+      : await authorizedRequest(apiUrl, ACCOUNT_ROUTES.me.path),
   ) as Record<string, unknown>;
   return { ...data, apiUrl };
 }

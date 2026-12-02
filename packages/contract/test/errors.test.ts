@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { ERROR_DETAILS } from "../src/outputs/error-details.ts";
-import { API, MCP_PATH, PUBLIC_ORIGINS } from "../src/paths.ts";
+import { MCP_PATH, PUBLIC_ORIGINS } from "../src/paths.ts";
 import {
   CURRENCIES,
   LIMITS,
@@ -127,43 +127,13 @@ describe("LIMITS and friends", () => {
   });
 });
 
-describe("v1 paths", () => {
-  it("builds the endpoints on the public origins", () => {
+describe("v1 hosts", () => {
+  it("are the public origins, with the MCP server at its root", () => {
     assert.deepEqual(PUBLIC_ORIGINS, {
       api: "https://api.fortrip.ai",
       mcp: "https://mcp.fortrip.ai",
     });
     assert.equal(MCP_PATH, "/");
-    assert.equal(API.me, "/v1/me");
-    assert.equal(API.authConfig, "/v1/auth/config");
-    assert.equal(API.hotelSearch, "/v1/hotels/search");
-    assert.equal(API.hotelOffers, "/v1/hotels/offers");
-    assert.equal(API.orders, "/v1/orders");
-  });
-
-  it("builds a hotel's and an order's path with optional query", () => {
-    assert.equal(API.hotel("htl_x"), "/v1/hotels/htl_x");
-    assert.equal(
-      API.hotel("htl_x", { roomTypes: true, locale: "zh" }),
-      "/v1/hotels/htl_x?include=roomTypes&locale=zh",
-    );
-    assert.equal(API.hotel("htl_x", { roomTypes: true }), "/v1/hotels/htl_x?include=roomTypes");
-    assert.equal(API.hotel("htl_x", { locale: "en" }), "/v1/hotels/htl_x?locale=en");
-    assert.equal(API.order("ord_x"), "/v1/orders/ord_x");
-    assert.equal(API.order("ord_x", { locale: "zh" }), "/v1/orders/ord_x?locale=zh");
-    assert.equal(API.orderCancel("ord_x"), "/v1/orders/ord_x/cancel");
-    assert.equal(API.orderCancel("ord/x"), "/v1/orders/ord%2Fx/cancel");
-  });
-
-  it("never exposes a /api/ path", () => {
-    const values = [
-      ...Object.values(PUBLIC_ORIGINS),
-      MCP_PATH,
-      ...Object.values(API).filter((v) => typeof v === "string"),
-      API.hotel("htl_x", { roomTypes: true, locale: "zh" }),
-      API.order("ord_x", { locale: "en" }),
-      API.orderCancel("ord_x"),
-    ];
-    for (const v of values) assert.ok(!v.includes("/api/"), v);
+    for (const v of [...Object.values(PUBLIC_ORIGINS), MCP_PATH]) assert.ok(!v.includes("/api/"), v);
   });
 });

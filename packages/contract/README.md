@@ -12,17 +12,19 @@ ES2023 does. Its major version changes when the contract breaks, not with
 the API: `8.x` serves Fortrip API v1.
 
 ```ts
-import { API, LIMITS, PUBLIC_ORIGINS } from "@fortrip/agent-contract";
+import { HTTP_ROUTES, LIMITS, PUBLIC_ORIGINS, routePath } from "@fortrip/agent-contract";
 
-PUBLIC_ORIGINS.api + API.hotelSearch; // "https://api.fortrip.ai/v1/hotels/search"
+PUBLIC_ORIGINS.api + HTTP_ROUTES.search_hotels.path; // "https://api.fortrip.ai/v1/hotels/search"
+routePath(HTTP_ROUTES.get_order, { orderId: "ord_x" }); // "/v1/orders/ord_x"
 LIMITS.rooms; // 8
 ```
 
 It exports:
 
-- `API`, `PUBLIC_ORIGINS`, `MCP_PATH`, `LIMITS`, `ERROR_CODES`,
-  `SEARCH_SORTS` and `FILTERABLE_AMENITIES`: paths, hosts, limits, error codes
-  and vocabularies;
+- `HTTP_ROUTES` and `ACCOUNT_ROUTES`, each endpoint's method, path and query
+  fields, with `routePath(route, input)`, the path of one request;
+  `PUBLIC_ORIGINS`, `MCP_PATH`, `LIMITS`, `ERROR_CODES`, `SEARCH_SORTS` and
+  `FILTERABLE_AMENITIES`: hosts, limits, error codes and vocabularies;
 - `searchHotelsInput`, `getHotelInput`, `hotelOffersInput`,
   `createOrderInput`, `getOrderInput`, `listOrdersInput`,
   `cancelOrderInput` and `payOrderInput`, the zod schemas of the requests,

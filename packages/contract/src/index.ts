@@ -171,7 +171,6 @@ export {
   type SearchResult,
 } from "./outputs/search.ts";
 export {
-  API,
   DOCS_ORIGIN,
   MCP_PATH,
   MCP_SERVER_URL,

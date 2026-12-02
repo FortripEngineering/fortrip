@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 
 import {
-  API,
   commandInvocation,
   type CommandSpec,
   type FlagSpec,
@@ -206,7 +205,7 @@ export function cancelRequest(
     );
   }
   const request = parseCommand(spec, argv, env);
-  return { method: "GET", path: API.order(orderId), orderId, request };
+  return { method: "GET", path: routePath(HTTP_ROUTES.get_order, { orderId }), orderId, request };
 }
 
 /** Where an input's values came from, for the wording of a refusal. */

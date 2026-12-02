@@ -1,5 +1,4 @@
 import {
-  API,
   COMMAND_GROUPS,
   COMMANDS,
   type CommandGroupSpec,
@@ -9,6 +8,7 @@ import {
   HTTP_ROUTES,
   type RenderedTool,
   renderToolResult,
+  routePath,
   type ToolName,
 } from "@fortrip/agent-contract";
 
@@ -148,7 +148,7 @@ async function run(argv: string[]): Promise<Answer> {
  *  and the person is told how it is paid instead. */
 async function payableInUsd(apiUrl: string, spec: CommandSpec, rest: string[]): Promise<void> {
   const [orderId] = parseOptions(spec, rest).positionals as [string];
-  const order = unwrap(await authorizedRequest(apiUrl, API.order(orderId), { method: "GET" }));
+  const order = unwrap(await authorizedRequest(apiUrl, routePath(HTTP_ROUTES.get_order, { orderId }), { method: "GET" }));
   const currency = (order as { total?: { currency?: unknown } } | null)?.total?.currency;
   const read = `\`${commandInvocation({ group: "orders", name: "get" })} ${orderId}\``;
   if (typeof currency !== "string") {

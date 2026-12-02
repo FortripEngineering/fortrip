@@ -10,7 +10,6 @@ import { promisify } from "node:util";
 
 import {
   addIsoDateDays,
-  API,
   COMMAND_GROUPS,
   COMMANDS,
   commandInvocation,
@@ -159,7 +158,7 @@ describe("requests", () => {
     const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.5"]);
     assert.equal(code, 0, stderr);
     assert.equal(requests.length, 2);
-    assert.equal(requests[1]?.url, API.orderCancel(ORDER));
+    assert.equal(requests[1]?.url, `/v1/orders/${ORDER}/cancel`);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.5", currency: "USD" } });
   });
 
@@ -170,7 +169,7 @@ describe("requests", () => {
     replies = [{ status: 200, body: order }, reply];
     const cny = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"]);
     assert.equal(cny.code, 0, cny.stderr);
-    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
+    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
@@ -195,7 +194,7 @@ describe("requests", () => {
     replies = [{ status: 200, body: order }, reply];
     const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"]);
     assert.equal(code, 0, stderr);
-    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
+    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "EUR" } });
   });
 
@@ -251,7 +250,7 @@ describe("requests", () => {
     const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
     assert.equal(code, 0, stderr);
     assert.equal(stdout, `${renderToolResult("cancel_order", closed, "cli")}\n`);
-    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
+    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "0.00", currency: "USD" } });
   });
 
@@ -330,7 +329,7 @@ describe("requests", () => {
 
   it("hotels search posts the contract's body", async () => {
     await cli(SEARCH);
-    assert.equal(requests[0]?.url, API.hotelSearch);
+    assert.equal(requests[0]?.url, "/v1/hotels/search");
     assert.deepEqual(requests[0]?.body, {
       destination: { kind: "place_name", name: "Bangkok", countryCode: "TH" },
       stay: {
@@ -414,7 +413,7 @@ describe("requests", () => {
     assert.equal(code, 0, stderr);
     assert.equal(requests.length, 2);
     assert.equal(requests[0]?.method, "GET");
-    assert.equal(requests[0]?.url, API.order(ORDER));
+    assert.equal(requests[0]?.url, `/v1/orders/${ORDER}`);
     assert.equal(requests[1]?.method, "POST");
     assert.equal(requests[1]?.url, `/v1/orders/${ORDER}/pay`);
     assert.deepEqual(requests[1]?.body, {
@@ -803,7 +802,7 @@ describe("whoami", () => {
     reply = { status: 200, body: { userId: "user_1", email: "a@b.c", name: null } };
     const text = await cli(["whoami"]);
     assert.equal(text.code, 0);
-    assert.equal(requests[0]?.url, API.me);
+    assert.equal(requests[0]?.url, "/v1/me");
     assert.equal(
       text.stdout,
       `Signed in to ${apiUrl}.\nuserId: user_1\nemail: a@b.c\nname: not given\n`,

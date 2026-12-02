@@ -7,7 +7,6 @@ import { describe, it } from "node:test";
 
 import {
   addIsoDateDays,
-  API,
   COMMANDS,
   commandInvocation,
   type CommandSpec,
@@ -110,7 +109,7 @@ const CASES: {
       ...["--sort", "price_asc", "--limit", "10", "--locale", "en", "--currency", "cny"],
     ],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: {
       destination: { kind: "place_name", name: "Bangkok", countryCode: "TH", radiusMeters: 5000 },
       text: "Riverside",
@@ -138,35 +137,35 @@ const CASES: {
     name: "hotels search",
     argv: ["--place", PLACE],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "place", placeId: PLACE } },
   },
   {
     name: "hotels search",
     argv: ["--locality", PLACE, "--sort", "distance"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "locality", placeId: PLACE }, sort: "distance" },
   },
   {
     name: "hotels search",
     argv: ["--point", "13.75, -100.5", "--radius-meters", "2000"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "point", location: { lat: 13.75, lng: -100.5 }, radiusMeters: 2000 } },
   },
   {
     name: "hotels search",
     argv: ["--country-only", "mv"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { destination: { kind: "country", countryCode: "MV" } },
   },
   {
     name: "hotels search",
     argv: ["--cursor", "abc.def", "--limit", "5"],
     method: "POST",
-    path: API.hotelSearch,
+    path: "/v1/hotels/search",
     body: { cursor: "abc.def", limit: 5 },
   },
   {
@@ -189,7 +188,7 @@ const CASES: {
       ...["--locale", "en", "--currency", "usd"],
     ],
     method: "POST",
-    path: API.hotelOffers,
+    path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL, HOTEL_2],
       stay: {
@@ -213,7 +212,7 @@ const CASES: {
       ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
     ],
     method: "POST",
-    path: API.hotelOffers,
+    path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL],
       stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] },
@@ -227,7 +226,7 @@ const CASES: {
       ...["--guest", "1:Jane:Smith", ...CONTACT, "--special-requests", "Late arrival"],
     ],
     method: "POST",
-    path: API.orders,
+    path: "/v1/orders",
     body: {
       items: [
         {
@@ -381,12 +380,12 @@ describe("every command builds the request the contract accepts", () => {
   });
 
   it("paths come from the contract", () => {
-    assert.equal(parse("hotels get", [HOTEL, "--room-types"]).path, API.hotel(HOTEL, { roomTypes: true }));
+    assert.equal(parse("hotels get", [HOTEL, "--room-types"]).path, `/v1/hotels/${HOTEL}?include=roomTypes`);
     // The 5.x flag is gone, not kept as an alias.
     assert.throws(() => parse("hotels get", [HOTEL, "--rooms"]), /--rooms/);
-    assert.equal(parse("orders get", [ORDER]).path, API.order(ORDER));
-    assert.ok(parse("orders list", []).path.startsWith(API.orders));
-    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1"]).path, API.orderCancel(ORDER));
+    assert.equal(parse("orders get", [ORDER]).path, `/v1/orders/${ORDER}`);
+    assert.ok(parse("orders list", []).path.startsWith("/v1/orders"));
+    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1"]).path, `/v1/orders/${ORDER}/cancel`);
   });
 
   it("a command that sends no request has nothing to parse", () => {
@@ -935,7 +934,7 @@ describe("every command an order's text gives parses as typed", () => {
         const request = parse(`orders ${name}`, argv);
         assert.equal(request.method, "POST", line);
         const orderId = argv[0] as string;
-        assert.equal(request.path, name === "pay" ? `/v1/orders/${orderId}/pay` : API.orderCancel(orderId), line);
+        assert.equal(request.path, name === "pay" ? `/v1/orders/${orderId}/pay` : `/v1/orders/${orderId}/cancel`, line);
         if (name === "pay") pays++;
         else cancels++;
       }
