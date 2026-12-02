@@ -215,7 +215,7 @@ Any code:
 - `cursor_invalid`: the page is gone; start again from the first page.
 - `not_found`: no such hotel, offer or order for this user. An offer made days ago may no longer be kept: get offers again.
 - `rate_limited`: wait as long as the error says, then retry once.
-- `service_unavailable` and `supplier_unavailable`: wait as long as the error says, then retry once with the same details; if it fails again, tell the user.
+- `service_unavailable`: wait as long as the error says, then retry once with the same details; if it fails again, tell the user.
 - Any other code: read what the error says. If it is retryable, wait as long as it says and retry once; otherwise tell the user instead of guessing.
 
 ## Cancelling an order

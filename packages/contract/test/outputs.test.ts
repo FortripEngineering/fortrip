@@ -211,7 +211,7 @@ const offersFixture = {
   hotels: [{ hotelId: HTL, name: "Hotel A", names: { en: "Hotel A", zh: null }, offers: [offerFixture], roomTypes: null, omitted }],
   unavailable: [
     { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
-    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "supplier_unavailable", omitted: null, roomTypes: null },
+    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
   ],
 };
 
@@ -282,7 +282,6 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   },
   cursor_invalid: { reason: "expired" },
   unauthenticated: undefined,
-  forbidden: undefined,
   not_found: undefined,
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
@@ -321,7 +320,6 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   rate_limited: { rateLimit: "search" },
   ordering_paused: undefined,
   service_unavailable: undefined,
-  supplier_unavailable: { outcome: "not_started" },
   client_outdated: undefined,
   internal: undefined,
 };
@@ -737,7 +735,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 0 }));
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "unknown_id", placeId: "plc_9" }));
     parsesBoth(errorEnvelope, envelope("stay_unsupported", { reason: "mixed_occupancy" }));
-    parsesBoth(errorEnvelope, envelope("supplier_unavailable", { outcome: "unknown" }));
   });
 });
 
@@ -860,7 +857,7 @@ const PUBLIC_KEYS = new Set([
   "lng", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
   "message", "min", "mode", "more", "name", "nameAsText", "names", "nextCursor",
-  "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches", "outcome",
+  "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches",
   "payAtProperty", "payment", "penalties", "penalty", "perRoomNight", "phone", "photo", "photos", "place", "placeId",
   "pointer", "policies", "poolLimit", "poolRadiusMeters", "population", "previous",
   "priced", "pricing", "radiusMeters", "radiusSource", "rateLimit", "readAt", "reason", "reference", "refund",

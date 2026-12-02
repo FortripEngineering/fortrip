@@ -1041,7 +1041,6 @@ describe("a value of an open enum the package does not know", () => {
       ["no-token reason", (v) => sample("payment_method_unavailable", { reason: v }), "\nThis order takes no token now (reason not recognized): "],
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
-      ["outcome", (v) => sample("supplier_unavailable", { outcome: v }), "\nOutcome: not recognized.\n"],
       ["cancel action", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", cancel: { action: v, blockedBy: null, penalty: null, refund: null } }), "\nWhat applies to this order now: an action not recognized.\n"],
       ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", cancel: { action: null, blockedBy: v, penalty: null, refund: null } }), " now: reason not recognized.\n"],
       ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0] }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
@@ -1302,8 +1301,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     // unauthenticated
     /^Ask the user to connect Fortrip again and sign in\. /,
     /^The user signs in again through the browser\. /,
-    // forbidden, ordering_paused, internal
-    /^Tell the user(?:\. Sending it again won't help\.$|, and try again later(?:\.$|: no sooner than the retry line above says\.$)|; for help they email )/,
+    // ordering_paused, internal
+    /^Tell the user(?:, and try again later(?:\.$|: no sooner than the retry line above says\.$)|; for help they email )/,
     // not_found
     /^Use an id an earlier answer showed, exactly as shown\.$/,
     // offer_unavailable, and the new offer of offer_changed
@@ -1359,11 +1358,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Prices in /,
     // rate_limited
     /^The limit reached counts /,
-    // service_unavailable, supplier_unavailable
+    // service_unavailable
     /^Retry once with the same details/,
-    /^Nothing was sent to the hotel's supplier\.$/,
-    /^The request was sent and timed out: its outcome is unknown\.$/,
-    /^Outcome: /,
   ];
 
   /** Every line is Fortrip's own beginning or a quoted line under a block's
@@ -1543,10 +1539,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
     sample("currency_unavailable", { currency: "CNY" }),
     sample("rate_limited", { rateLimit: "search" }),
-    sample("supplier_unavailable", { outcome: "unknown" }),
     // No details: what to do is said from the code alone.
     sample("unauthenticated"),
-    sample("forbidden"),
     sample("not_found"),
     sample("cancellation_changed"),
     sample("payment_action_required"),

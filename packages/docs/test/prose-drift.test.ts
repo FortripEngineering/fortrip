@@ -9,7 +9,6 @@ import {
   ORDER_HTTP,
   RATE_LIMITS,
   SEARCH_RULES,
-  SUPPLIER_OUTCOME_STATUS,
 } from "@fortrip/agent-contract";
 
 import { ENVIRONMENT } from "../../cli/src/environment.ts";
@@ -50,7 +49,6 @@ const NUMBERS = new Set(
     ...Object.values(SEARCH_RULES),
     ...Object.values(ORDER_HTTP),
     ...Object.values(RATE_LIMITS).flatMap((r) => [r.limit, r.windowSeconds]),
-    ...Object.values(SUPPLIER_OUTCOME_STATUS),
   ].filter((v): v is number => typeof v === "number" && v >= 10),
 );
 

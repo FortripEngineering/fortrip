@@ -79,6 +79,10 @@ const STALE: readonly RegExp[] = [
   /local currency/i,
   /card charged/,
   /Stripe's rate/,
+  // Contract 8: one code says an answer can't be given now, and the code
+  // nothing answered is gone.
+  /supplier_unavailable/,
+  /\bforbidden\b/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

@@ -6,14 +6,13 @@ import {
   LIMITS,
   localities,
   offer,
-  SUPPLIER_OUTCOME_STATUS,
 } from "@fortrip/agent-contract";
 import type { z } from "zod";
 import { fieldShape, type JsonSchema, shapeOf, toJsonSchema } from "./schema-rows.ts";
 
 export interface ErrorRow {
   code: ErrorCode;
-  /** `409`, or `503 / 504` for a code answered at two statuses. */
+  /** `409`, or `404 / 422` for a code answered at two statuses. */
   status: string;
   retryable: boolean;
   /** The fields of `details`, a Markdown line each (a union's branches,
@@ -31,7 +30,6 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The cursor expired, belongs to another request or user, or was never a cursor. Start again from the first page.",
   unauthenticated:
     "No API key or access token, or one Fortrip doesn't accept. For a key, check it wasn't revoked and that the account's API keys are on; for a token, sign in again.",
-  forbidden: "The token is valid but doesn't allow this call.",
   not_found:
     "No such hotel, offer, order or price match, or the order or price match belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
   offer_changed:
@@ -74,8 +72,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   ordering_paused:
     "Ordering is paused for now. Search and offers still work, and an order already made can still be read. Retry after `retryAfterSeconds`.",
   service_unavailable:
-    "A service Fortrip depends on is briefly unavailable. Retry after `retryAfterSeconds`.",
-  supplier_unavailable: `The hotel's side didn't answer. \`not_started\` (${SUPPLIER_OUTCOME_STATUS.not_started}): nothing was sent, so retrying is safe. \`unknown\` (${SUPPLIER_OUTCOME_STATUS.unknown}): the call was sent and timed out, so it may have taken effect. Either way, sending the same call again is safe ([retries](/api#retries)).`,
+    "Fortrip, or a service it depends on, couldn't answer this time; the call may or may not have taken effect. Sending the same call again is safe ([retries](/api#retries)): wait `retryAfterSeconds` when it is given. After `pay_order`, read the order first.",
   client_outdated:
     "The Fortrip CLI that sent the call is a major version behind the service. `message` says so and gives the command that updates it. Only the CLI gets this, on its HTTP calls and through `fortrip mcp`.",
   internal: "An unexpected error. The `requestId` helps support find it.",

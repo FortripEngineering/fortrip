@@ -104,7 +104,6 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   offer_unavailable: { offerId: OFFER.offerId, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
   rate_limited: { rateLimit: "search" },
-  supplier_unavailable: { outcome: "not_started" },
 };
 
 export function errorTexts(): Text[] {

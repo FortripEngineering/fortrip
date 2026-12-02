@@ -159,7 +159,7 @@ export const UNAVAILABLE_REASONS = [
   "nationality_restricted",
   "offers_unreadable",
   "not_found",
-  "supplier_unavailable",
+  "temporarily_unavailable",
   "stay_in_past",
 ] as const;
 
@@ -186,7 +186,7 @@ export const hotelOffersResult = openObject({
     openObject({
       hotelId,
       reason: openEnum(UNAVAILABLE_REASONS).describe(
-        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
+        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       roomTypes,

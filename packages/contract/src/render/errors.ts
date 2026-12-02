@@ -40,11 +40,6 @@ const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",
 };
 
-const SUPPLIER_OUTCOME_WORDS: Record<string, string> = {
-  not_started: "Nothing was sent to the hotel's supplier.",
-  unknown: "The request was sent and timed out: its outcome is unknown.",
-};
-
 /*
  * The error envelope as text, built from its `code` and `details`: the
  * server's `message` is written for HTTP readers and names JSON paths, so
@@ -69,7 +64,6 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   invalid_request: "the request can't be accepted as sent, and nothing was done. Fix what each line below says, then send it again.",
   cursor_invalid: "this cursor can't continue its list.",
   unauthenticated: "the user is not signed in to Fortrip, or the sign-in is no longer accepted.",
-  forbidden: "this sign-in is not allowed to make this call.",
   not_found: "no such hotel, or no such order for this user.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
@@ -92,7 +86,6 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   rate_limited: "too many calls of this kind in a short time.",
   ordering_paused: "ordering is paused on Fortrip's side.",
   service_unavailable: "Fortrip couldn't answer this time.",
-  supplier_unavailable: "the hotel's side couldn't be reached this time.",
   internal: "something went wrong on Fortrip's side.",
 };
 
@@ -293,8 +286,6 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? ours`The user signs in again through the browser. Never ask them to paste a token.`
           : ours`Ask the user to connect Fortrip again and sign in. Sign-in happens in the browser: never ask them to paste a token.`,
       ];
-    case "forbidden":
-      return [ours`Tell the user. Sending it again won't help.`];
     case "not_found":
       return [
         tool !== undefined && OFFER_TOOLS.has(tool)
@@ -403,13 +394,6 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         tokenPay
           ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user. When it was a payment, first read the order with ${getOrder(ours`<orderId>`)}, and say nothing about the money before that: the order shows whether the payment went through.`
           : ours`Retry once with the same details; if it fails again, tell the user.`,
-      ];
-    case "supplier_unavailable":
-      return [
-        Object.hasOwn(SUPPLIER_OUTCOME_WORDS, e.details.outcome)
-          ? label(SUPPLIER_OUTCOME_WORDS, e.details.outcome)
-          : ours`Outcome: ${code(e.details.outcome, ours`not recognized`)}.`,
-        ours`Retry once with the same details; if it fails again, tell the user.`,
       ];
     case "internal":
       return [ours`Tell the user; for help they email ${SUPPORT_EMAIL} with the request id below.`];

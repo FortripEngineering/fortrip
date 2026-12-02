@@ -30,6 +30,9 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - An order's `payment` has no `localCurrencyAtCheckout`: an order is charged its total, in the order's currency, and the payment never converts it.
 - An order's `payment` has no `localCharge`, for the same reason.
 - A payment link is `…/pay/<orderId>?s=…`, with a new kind of secret. Pass it on exactly as given.
+- `supplier_unavailable` is gone: `service_unavailable` (HTTP 503, retryable, no `details`) is the one answer when Fortrip or the hotel's side can't answer now. No error is sent with HTTP 504, and there is no `details.outcome`: wait as long as the error says, then send the same call again, which is safe.
+- In an offers answer, a hotel's `unavailable` reason `supplier_unavailable` is now `temporarily_unavailable`: the same meaning, its offers couldn't be fetched this time.
+- `forbidden` is gone: nothing answered it.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
 Formats that Fortrip may change, or doesn't control, are no longer pinned: an order's reference, the length of an id, a place's id and the payment token.
@@ -55,6 +58,8 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
 - `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
 - The `Order` type and the `order` schema have no `payment.localCurrencyAtCheckout` and no `payment.localCharge`. A TypeScript build that reads them must change.
+- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `supplier_unavailable` and no `forbidden`: handle `service_unavailable` where `supplier_unavailable` was handled. `SUPPLIER_OUTCOME_STATUS` is no longer exported.
+- `UNAVAILABLE_REASONS` has `temporarily_unavailable` in place of `supplier_unavailable`.
 
 ## 7.1.0
 

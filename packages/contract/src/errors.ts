@@ -3,7 +3,6 @@ export type ErrorCode =
   | "invalid_request"
   | "cursor_invalid"
   | "unauthenticated"
-  | "forbidden"
   | "not_found"
   | "offer_changed"
   | "offer_already_ordered"
@@ -26,13 +25,8 @@ export type ErrorCode =
   | "rate_limited"
   | "ordering_paused"
   | "service_unavailable"
-  | "supplier_unavailable"
   | "client_outdated"
   | "internal";
-
-/** The statuses `supplier_unavailable` is sent with (by its `details.outcome`:
- *  `SUPPLIER_OUTCOME_STATUS`). */
-export const SUPPLIER_STATUSES = [503, 504] as const;
 
 /** The HTTP statuses each code is sent with, and whether a retry can help.
  *  `not_found` is 404 when the path names what is missing and 422 when the
@@ -44,7 +38,6 @@ export const ERROR_CODES: Readonly<
   invalid_request: { status: [400], retryable: false },
   cursor_invalid: { status: [400], retryable: false },
   unauthenticated: { status: [401], retryable: false },
-  forbidden: { status: [403], retryable: false },
   not_found: { status: [404, 422], retryable: false },
   offer_changed: { status: [409], retryable: false },
   offer_already_ordered: { status: [409], retryable: false },
@@ -67,7 +60,6 @@ export const ERROR_CODES: Readonly<
   rate_limited: { status: [429], retryable: true },
   ordering_paused: { status: [503], retryable: true },
   service_unavailable: { status: [503], retryable: true },
-  supplier_unavailable: { status: SUPPLIER_STATUSES, retryable: true },
   client_outdated: { status: [426], retryable: false },
   internal: { status: [500], retryable: false },
 };

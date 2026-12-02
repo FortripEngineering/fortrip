@@ -199,40 +199,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "forbidden"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "not_found"
               },
               "message": {
@@ -3594,64 +3560,6 @@
             "properties": {
               "code": {
                 "type": "string",
-                "const": "supplier_unavailable"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "outcome": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "not_started",
-                          "unknown"
-                        ]
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "outcome"
-                ],
-                "additionalProperties": {}
-              },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "details",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
                 "const": "client_outdated"
               },
               "message": {
@@ -5510,7 +5418,7 @@
                     "nationality_restricted",
                     "offers_unreadable",
                     "not_found",
-                    "supplier_unavailable",
+                    "temporarily_unavailable",
                     "stay_in_past"
                   ]
                 },
@@ -5518,7 +5426,7 @@
                   "type": "string"
                 }
               ],
-              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), supplier_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
+              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
             },
             "omitted": {
               "anyOf": [

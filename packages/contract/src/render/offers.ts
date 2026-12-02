@@ -322,7 +322,7 @@ const UNAVAILABLE: Record<string, string> = {
   nationality_restricted: "restricted by nationality",
   offers_unreadable: "offers unreadable",
   not_found: "hotel not found",
-  supplier_unavailable: "offers could not be fetched this time",
+  temporarily_unavailable: "offers could not be fetched this time",
   stay_in_past: "check-in is already past",
 };
 

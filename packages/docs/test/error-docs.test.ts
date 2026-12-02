@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ERROR_CODES, ERROR_DETAILS, LIMITS, SUPPLIER_OUTCOME_STATUS } from "@fortrip/agent-contract";
+import { ERROR_CODES, ERROR_DETAILS, LIMITS } from "@fortrip/agent-contract";
 
 import { RETRY_DOCS, RETRY_WAYS } from "../lib/prose/retries.ts";
 import { detailFields, ERROR_ROWS } from "../lib/reference/error-docs.ts";
@@ -29,7 +29,6 @@ test("details are listed field by field, as the contract's shapes", () => {
     ERROR_ROWS.find((row) => row.code === code)?.details;
   assert.deepEqual(details("cursor_invalid"), ['`reason`: `"expired" | "mismatch" | "malformed"`']);
   assert.deepEqual(details("payment_in_progress"), ["`orderId`: `string`"]);
-  assert.deepEqual(details("supplier_unavailable"), ['`outcome`: `"not_started" | "unknown"`']);
   assert.deepEqual(details("stay_in_past"), ["`checkIn`: `string`", "`timeZone`: `string | null`"]);
   assert.deepEqual(details("payment_total_mismatch"), ["`orderId`: `string`", "`total`: `{ amount: string; currency: string }`"]);
   // A union lists each of its branches whole.
@@ -86,16 +85,13 @@ test("the meanings say what the contract and its guide say", () => {
   assert.deepEqual(ERROR_ROWS.find((row) => row.code === "offer_unavailable")?.details, ["`offerId`: `string`", '`reason`: `"sold_out" | "refused"`']);
 });
 
-test("the pay cutoff and supplier_unavailable's statuses come from the contract", () => {
+test("the pay cutoff comes from the contract", () => {
   const meaning = (code: keyof typeof ERROR_CODES) =>
     ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
   assert.ok(
     meaning("order_not_payable").includes(`whose payment window closes within ${LIMITS.payCutoffMinutes} minutes`),
     meaning("order_not_payable"),
   );
-  for (const [outcome, status] of Object.entries(SUPPLIER_OUTCOME_STATUS)) {
-    assert.ok(meaning("supplier_unavailable").includes(`\`${outcome}\` (${status})`), outcome);
-  }
 });
 
 test("the retry advice places exactly the codes a retry can help, each once", () => {

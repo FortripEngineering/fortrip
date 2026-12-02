@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { z } from "zod";
-
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
-import { SUPPLIER_OUTCOME_STATUS } from "../src/index.ts";
 import { ERROR_DETAILS } from "../src/outputs/error-details.ts";
 import { API, MCP_PATH, PUBLIC_ORIGINS } from "../src/paths.ts";
 import {
@@ -18,7 +15,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   invalid_request: [[400], false],
   cursor_invalid: [[400], false],
   unauthenticated: [[401], false],
-  forbidden: [[403], false],
   not_found: [[404, 422], false],
   offer_changed: [[409], false],
   offer_already_ordered: [[409], false],
@@ -41,7 +37,6 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   rate_limited: [[429], true],
   ordering_paused: [[503], true],
   service_unavailable: [[503], true],
-  supplier_unavailable: [[503, 504], true],
   client_outdated: [[426], false],
   internal: [[500], false],
 };
@@ -84,19 +79,11 @@ describe("payment_total_mismatch", () => {
   });
 });
 
-describe("SUPPLIER_OUTCOME_STATUS", () => {
-  it("answers 503 when nothing was sent and 504 when the call timed out", () => {
-    assert.deepEqual(SUPPLIER_OUTCOME_STATUS, { not_started: 503, unknown: 504 });
-  });
-
-  it("uses only supplier_unavailable's statuses, and covers every outcome it names", () => {
-    for (const status of Object.values(SUPPLIER_OUTCOME_STATUS)) {
-      assert.ok(ERROR_CODES.supplier_unavailable.status.includes(status), String(status));
-    }
-    // openEnum is a union of the known values and any string.
-    const outcome = ERROR_DETAILS.supplier_unavailable.shape.outcome as unknown as z.ZodUnion<[z.ZodEnum, z.ZodString]>;
-    const known = outcome._zod.def.options[0].options;
-    assert.deepEqual(Object.keys(SUPPLIER_OUTCOME_STATUS).sort(), [...known].sort());
+describe("service_unavailable", () => {
+  it("is the one code for an answer that can't be given now: a 503 a retry can help, with no details", () => {
+    assert.ok(!("supplier_unavailable" in ERROR_CODES));
+    assert.deepEqual(ERROR_CODES.service_unavailable, { status: [503], retryable: true });
+    assert.equal(ERROR_DETAILS.service_unavailable, null);
   });
 });
 

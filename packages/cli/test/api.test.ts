@@ -48,7 +48,7 @@ describe("unwrap", () => {
       [404, "not_found"],
       [409, "offer_changed"],
       [422, "destination_ambiguous"],
-      [503, "supplier_unavailable"],
+      [503, "service_unavailable"],
       [500, "internal"],
     ] as const) {
       assert.equal(exitCodeOf(() => unwrap(response(status, envelope(code)))), EXIT.error, code);
@@ -196,7 +196,7 @@ describe("transport errors", () => {
       [500, JSON.stringify(envelope("internal")), undefined],
       [
         503,
-        JSON.stringify(envelope("supplier_unavailable", "Supplier unavailable", { retryable: true })),
+        JSON.stringify(envelope("service_unavailable", "Service unavailable", { retryable: true })),
         true,
       ],
       [404, "<html>Not found</html>", undefined],

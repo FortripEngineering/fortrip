@@ -91,7 +91,7 @@ const PLAIN_ENGLISH = new Set([
   "description", "details", "disclosure", "dominated", "environment", "error", "failure", "field", "from", "handler",
   "hotels", "id", "included", "includes", "issues", "known", "label", "line", "listed", "localities", "mandatory",
   "matched", "meals", "members", "message", "mode", "more", "names", "notes", "offer", "offers", "omitted",
-  "outcome", "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
+  "payment", "penalties", "penalty", "photo", "photos", "places", "pointer", "policies", "population", "previous",
   "priced", "reason", "reference", "refund", "region", "required", "resolution", "retryable", "schema", "scope",
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
   "website", "window", "worse",
@@ -486,7 +486,8 @@ describe("the rules that moved out of descriptions are in the text that governs 
     for (const surface of RENDER_SURFACES) {
       assert.ok(lineWith(error("rate_limited", { rateLimit: "orders_pay" }, surface), "retry once").endsWith("counts payments: wait, then retry once."));
       assert.equal(
-        lineWith(error("supplier_unavailable", { outcome: "unknown" }, surface), "Retry once"),
+        // For a client not offered payment by token, the line names none.
+        lineWith(renderError({ error: { code: "service_unavailable", message: SERVER_MESSAGE, retryable: true, requestId: "req_1" } }, 503, surface, { tokenPay: false }), "Retry once"),
         "Retry once with the same details; if it fails again, tell the user.",
       );
     }

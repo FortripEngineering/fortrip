@@ -20,7 +20,7 @@ export const PAY_AFTER_TIMEOUT =
  * these are exactly the codes `ERROR_CODES` marks retryable.
  */
 export const RETRY_WAYS = {
-  once: ["rate_limited", "ordering_paused", "service_unavailable", "supplier_unavailable"],
+  once: ["rate_limited", "ordering_paused", "service_unavailable"],
   readOrder: ["payment_in_progress"],
 } as const satisfies Record<string, readonly ErrorCode[]>;
 
