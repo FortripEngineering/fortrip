@@ -1483,12 +1483,12 @@ describe("orders and the consent rule", () => {
     // A reason not on record never changes: reading the order again would not help.
     assert.equal(
       why("unknown"),
-      "Why it failed: the reason is not on record. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or for help, the user emails support@fortrip.ai with the order's reference",
+      "Why it failed: no more specific reason is available. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or for help, the user emails support@fortrip.ai with the order's reference",
     );
     assert.doesNotMatch(why("unknown"), /read the order again/);
     data.failure = { reason: "struck_by_lightning" };
     assert.equal(render(fixture).split("\n")[1], "Why it failed: struck_by_lightning");
-    // One encoding: a failed order whose reason is not on record says `unknown`. One with no
+    // One encoding: a failed order with no more specific reason says `unknown`. One with no
     // failure at all is not an order this build reads.
     data.failure = null;
     assert.match(render(fixture), /^This get_order result is not in the expected shape; as JSON: /);
@@ -1620,7 +1620,7 @@ describe("orders and the consent rule", () => {
     const cases: [Golden, string, string][] = [
       // Two statuses, as two blockers: the time ran out, or the caller closed it.
       ["order-expired", `not paid: the time to pay ran out (${unpayable})`, "its time to pay ran out, so there is nothing to cancel or close"],
-      ["order-closed", `closed unpaid, as asked (${unpayable})`, "it was closed unpaid, as asked, so there is nothing to cancel or close"],
+      ["order-closed", `closed unpaid (${unpayable})`, "it was closed unpaid, so there is nothing to cancel or close"],
       ["order-stay-over", "confirmed", `the stay is over; ${support}`],
       ["order-needs-attention", "needs attention from Fortrip", `Fortrip is looking into this order; ${support}`],
       ["order-terms-unknown", "confirmed", `its cancellation terms are not on record; ${support}`],
@@ -1781,7 +1781,7 @@ describe("orders and the consent rule", () => {
     assert.equal(new Set(ORDER_STATUSES.map(head)).size, ORDER_STATUSES.length);
     for (const status of ORDER_STATUSES) assert.notEqual(head(status), "status not recognized", status);
     assert.equal(head("expired"), "not paid: the time to pay ran out (it can't be paid any more: to book the stay, get offers again and order a new offer)");
-    assert.equal(head("closed"), "closed unpaid, as asked (it can't be paid any more: to book the stay, get offers again and order a new offer)");
+    assert.equal(head("closed"), "closed unpaid (it can't be paid any more: to book the stay, get offers again and order a new offer)");
     assert.equal(head("teleported"), "teleported");
     // The fixtures say each in both places: the status, and what blocks a cancellation.
     for (const way of ["expired", "closed"] as const) {
@@ -2061,7 +2061,7 @@ describe("orders and the consent rule", () => {
         assertReadAs("order-confirmed", (o) => (o.failure = failure), () => {});
       }
       const text = renderToolResult("get_order", { ...(load("order-failed") as ToolFixture).data, failure: "sold out" });
-      assert.match(text, /^Why it failed: the reason is not on record\. /m);
+      assert.match(text, /^Why it failed: no more specific reason is available\. /m);
     });
 
     it("what a token is requested with: the order then takes none, and is paid by its link", () => {

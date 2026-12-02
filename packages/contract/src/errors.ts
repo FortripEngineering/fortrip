@@ -36,7 +36,8 @@ export const SUPPLIER_STATUSES = [503, 504] as const;
 
 /** The HTTP statuses each code is sent with, and whether a retry can help.
  *  `not_found` is 404 when the path names what is missing and 422 when the
- *  request body does. */
+ *  request body does. A path asked with a method it doesn't take answers
+ *  `invalid_request` with 405: no operation's own answer, so not listed. */
 export const ERROR_CODES: Readonly<
   Record<ErrorCode, { status: readonly number[]; retryable: boolean }>
 > = {

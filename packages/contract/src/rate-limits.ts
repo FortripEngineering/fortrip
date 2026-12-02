@@ -6,7 +6,7 @@ export type RateLimitName = NonNullable<
   ErrorBody<"rate_limited">["details"]
 >["rateLimit"];
 
-/** Requests one token may make against each rate limit in a window. */
+/** Requests one account may make against each rate limit in a window. */
 export const RATE_LIMITS: Record<
   RateLimitName,
   { limit: number; windowSeconds: number }

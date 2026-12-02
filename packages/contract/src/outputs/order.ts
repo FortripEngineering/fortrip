@@ -11,8 +11,9 @@ import { cancellation, confirmation, meals, payAtProperty } from "./offer.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
-/** `expired`: unpaid, the time to pay ran out. `closed`: unpaid, closed at
- *  the caller's request. Neither was charged, and neither can be paid. */
+/** `expired`: unpaid, the time to pay ran out. `closed`: unpaid, closed
+ *  before that, at the caller's request or by Fortrip. Neither was charged,
+ *  and neither can be paid. */
 export const ORDER_STATUSES = [
   "awaiting_payment",
   "expired",
@@ -47,8 +48,8 @@ export type CancelAction = (typeof CANCEL_ACTIONS)[number];
 
 /** What keeps an order from being cancelled or closed now, one situation
  *  each. `payment_in_progress`: unpaid, with a payment under way.
- *  `expired`: unpaid, its time to pay ran out. `closed`: unpaid, closed at
- *  the caller's request. `failed`: no stay was booked. `confirming`: paid or
+ *  `expired`: unpaid, its time to pay ran out. `closed`: unpaid, closed
+ *  before that. `failed`: no stay was booked. `confirming`: paid or
  *  held, the booking still with the hotel. `cancelling`: a cancellation is
  *  under way. `cancellation_not_allowed`: the hotel takes no cancellation
  *  for the order at all, even one that keeps the whole total. A
@@ -171,7 +172,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it.",
+      "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it.",
     ),
   penalty: money
     .nullable()
@@ -268,7 +269,7 @@ export const orderCancelled = openObject({
 /** Why a failed order booked no stay. */
 export const orderFailure = openObject({
   reason: openEnum(FAILURE_REASONS).describe(
-    "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: not on record.",
+    "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available.",
   ),
 });
 
@@ -276,7 +277,7 @@ export const order = openObject({
   orderId,
   reference: orderReference,
   status: openEnum(ORDER_STATUSES).describe(
-    "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed at the caller's request. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it.",
+    "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it.",
   ),
   createdAt: instant,
   updatedAt: instant,
@@ -294,10 +295,12 @@ export const order = openObject({
     ),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
-    "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it.",
+    "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
   payment: openObject({
-    status: openEnum(PAYMENT_STATUSES),
+    status: openEnum(PAYMENT_STATUSES).describe(
+      "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded.",
+    ),
     url: z
       .string()
       .nullable()
@@ -324,11 +327,11 @@ export const order = openObject({
   failure: orderFailure
     .nullable()
     .describe(
-      "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed.",
+      "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed.",
     ),
   manageUrl: z.string().nullable().describe("The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."),
 }).refine((o) => o.status !== "failed" || o.failure !== null, {
-  error: "a failed order says why: failure is set, with the reason unknown when it is not on record",
+  error: "a failed order says why: failure is set, with the reason unknown when no more specific one is available",
 });
 
 export type Order = z.infer<typeof order>;

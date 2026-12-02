@@ -34,7 +34,7 @@ const UNPAYABLE = "it can't be paid any more: to book the stay, get offers again
 export const ORDER_STATUS_WORDS: Record<string, string> = {
   awaiting_payment: "awaiting payment",
   expired: `not paid: the time to pay ran out (${UNPAYABLE})`,
-  closed: `closed unpaid, as asked (${UNPAYABLE})`,
+  closed: `closed unpaid (${UNPAYABLE})`,
   confirming: "confirming with the hotel",
   confirmed: "confirmed",
   failed: "failed",
@@ -59,7 +59,7 @@ const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's ref
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   payment_in_progress: "a payment is under way; read the order again shortly",
   expired: "its time to pay ran out, so there is nothing to cancel or close",
-  closed: "it was closed unpaid, as asked, so there is nothing to cancel or close",
+  closed: "it was closed unpaid, so there is nothing to cancel or close",
   failed: "no stay was booked, so there is nothing to cancel",
   confirming:
     "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
@@ -81,7 +81,7 @@ const FAILURE_WORDS: Record<string, string> = {
   // A cause is offered, never asserted, and a real name is never to be
   // altered to get past the hotel's system: that is for support.
   hotel_refused: `the hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
-  unknown: `the reason is not on record. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or ${SUPPORT}`,
+  unknown: `no more specific reason is available. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or ${SUPPORT}`,
 };
 
 /** What became of a failed order's money, by its payment status. */

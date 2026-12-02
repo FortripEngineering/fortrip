@@ -70,7 +70,7 @@ shows you the stay, the penalty those terms charge now and the refund (what
 you paid less the penalty), and waits for you to confirm. You're charged no
 more than the penalty you agreed to: if it has gone up since, nothing is
 cancelled and Claude asks you again. The order shows as cancelling until the
-hotel has cancelled it and the refund is issued. Once the stay is over,
+hotel has cancelled it; the refund follows. Once the stay is over,
 or when the terms don't allow a cancellation here, email support@fortrip.ai with
 the order's reference. A cancelled order shows what the cancellation kept
 and what it refunded.

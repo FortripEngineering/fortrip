@@ -66,12 +66,16 @@ export const payAtProperty = openObject({
 );
 
 export const cancellation = openObject({
-  status: openEnum(["free", "partial_penalty", "non_refundable", "unknown"]),
-  readAt: instant.describe("When these terms were read: status and penalties are as of this time."),
-  freeCancellationEndsAt: instant.nullable(),
-  penalties: z.array(
-    openObject({ startsAt: instant.nullable(), amount: money }),
+  status: openEnum(["free", "partial_penalty", "non_refundable", "unknown"]).describe(
+    "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free.",
   ),
+  readAt: instant.describe("When these terms were read: status and penalties are as of this time."),
+  freeCancellationEndsAt: instant
+    .nullable()
+    .describe("While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."),
+  penalties: z
+    .array(openObject({ startsAt: instant.nullable(), amount: money }))
+    .describe("What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."),
   timeZone: z.string().nullable(),
 }).describe("The cancellation terms, read at readAt.");
 

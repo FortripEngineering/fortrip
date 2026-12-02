@@ -630,7 +630,8 @@
                                     {
                                       "type": "string"
                                     }
-                                  ]
+                                  ],
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -646,7 +647,8 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                                 },
                                 "penalties": {
                                   "type": "array",
@@ -688,7 +690,8 @@
                                       "amount"
                                     ],
                                     "additionalProperties": {}
-                                  }
+                                  },
+                                  "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                                 },
                                 "timeZone": {
                                   "anyOf": [
@@ -728,7 +731,8 @@
                                     {
                                       "type": "string"
                                     }
-                                  ]
+                                  ],
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -744,7 +748,8 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                                 },
                                 "penalties": {
                                   "type": "array",
@@ -786,7 +791,8 @@
                                       "amount"
                                     ],
                                     "additionalProperties": {}
-                                  }
+                                  },
+                                  "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                                 },
                                 "timeZone": {
                                   "anyOf": [
@@ -1468,7 +1474,8 @@
                               {
                                 "type": "string"
                               }
-                            ]
+                            ],
+                            "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                           },
                           "readAt": {
                             "type": "string",
@@ -1484,7 +1491,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                           },
                           "penalties": {
                             "type": "array",
@@ -1526,7 +1534,8 @@
                                 "amount"
                               ],
                               "additionalProperties": {}
-                            }
+                            },
+                            "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                           },
                           "timeZone": {
                             "anyOf": [
@@ -1933,7 +1942,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
                       },
                       "penalty": {
                         "anyOf": [
@@ -4926,7 +4935,8 @@
                           {
                             "type": "string"
                           }
-                        ]
+                        ],
+                        "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                       },
                       "readAt": {
                         "type": "string",
@@ -4942,7 +4952,8 @@
                           {
                             "type": "null"
                           }
-                        ]
+                        ],
+                        "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                       },
                       "penalties": {
                         "type": "array",
@@ -4984,7 +4995,8 @@
                             "amount"
                           ],
                           "additionalProperties": {}
-                        }
+                        },
+                        "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                       },
                       "timeZone": {
                         "anyOf": [
@@ -5864,7 +5876,7 @@
             "type": "string"
           }
         ],
-        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed at the caller's request. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
       },
       "createdAt": {
         "type": "string",
@@ -6352,7 +6364,8 @@
                             {
                               "type": "string"
                             }
-                          ]
+                          ],
+                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                         },
                         "readAt": {
                           "type": "string",
@@ -6368,7 +6381,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                         },
                         "penalties": {
                           "type": "array",
@@ -6410,7 +6424,8 @@
                               "amount"
                             ],
                             "additionalProperties": {}
-                          }
+                          },
+                          "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                         },
                         "timeZone": {
                           "anyOf": [
@@ -6649,7 +6664,7 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "payment": {
         "type": "object",
@@ -6670,7 +6685,8 @@
               {
                 "type": "string"
               }
-            ]
+            ],
+            "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
           },
           "url": {
             "anyOf": [
@@ -6886,7 +6902,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
           },
           "penalty": {
             "anyOf": [
@@ -7031,7 +7047,7 @@
                     "type": "string"
                   }
                 ],
-                "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: not on record."
+                "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
               }
             },
             "required": [
@@ -7043,7 +7059,7 @@
             "type": "null"
           }
         ],
-        "description": "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed."
+        "description": "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed."
       },
       "manageUrl": {
         "anyOf": [
@@ -7111,7 +7127,7 @@
                   "type": "string"
                 }
               ],
-              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed at the caller's request. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
             },
             "createdAt": {
               "type": "string",
@@ -7599,7 +7615,8 @@
                                   {
                                     "type": "string"
                                   }
-                                ]
+                                ],
+                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                               },
                               "readAt": {
                                 "type": "string",
@@ -7615,7 +7632,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
                               },
                               "penalties": {
                                 "type": "array",
@@ -7657,7 +7675,8 @@
                                     "amount"
                                   ],
                                   "additionalProperties": {}
-                                }
+                                },
+                                "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
                               },
                               "timeZone": {
                                 "anyOf": [
@@ -7896,7 +7915,7 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In USD or CNY, the currency of the offer the order was made from; an order made on the Fortrip website may be in another currency. Fees payable at the property are not in it."
+              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "payment": {
               "type": "object",
@@ -7917,7 +7936,8 @@
                     {
                       "type": "string"
                     }
-                  ]
+                  ],
+                  "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
                 },
                 "url": {
                   "anyOf": [
@@ -8133,7 +8153,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed at the caller's request. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
                 },
                 "penalty": {
                   "anyOf": [
@@ -8278,7 +8298,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: not on record."
+                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
                     }
                   },
                   "required": [
@@ -8290,7 +8310,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Why no stay was booked: always set on a failed order, its reason unknown when not on record. null unless status is failed."
+              "description": "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed."
             },
             "manageUrl": {
               "anyOf": [

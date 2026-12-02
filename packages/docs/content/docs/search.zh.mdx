@@ -50,7 +50,7 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 ## Locality [#localities]
 
-在区域上搜索时会列出它的 `localities`：匹配酒店最多的 <Fact path="LIMITS.localitiesShown" /> 个城镇，每个城镇汇集其附近的酒店。每一项都有本次搜索中的 `count`、不限条件的 `total`，以及它 `includes` 的最多 <Fact path="SEARCH_RULES.localityIncludes" /> 个地点（如 "Mestre, incl. Venice"）。以 `{ kind: "locality", placeId }` 搜索其中一个：返回的数量正好是它的 `total`。
+在区域上搜索时会列出它的 `localities`：匹配酒店最多的 <Fact path="LIMITS.localitiesShown" /> 个城镇，每个城镇汇集其附近的酒店。每一项都有本次搜索中的 `count`、不限条件的 `localityTotal`，以及它 `includes` 的最多 <Fact path="SEARCH_RULES.localityIncludes" /> 个地点（如 "Mestre, incl. Venice"）。以 `{ kind: "locality", placeId }` 搜索其中一个：返回的数量正好是它的 `total`。
 
 按价格排序或按价格筛选时，最多为 <Fact path="LIMITS.poolLimit" /> 家酒店计算价格。在半径内酒店更多时，只为最近的那些计算价格，说明 `pool_limited` 会给出覆盖的距离。在区域或文本搜索中酒店更多时，返回 `search_too_broad`，并附可供选择的 localities。
 
