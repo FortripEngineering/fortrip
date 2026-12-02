@@ -120,10 +120,10 @@ export const destination = z.discriminatedUnion(
         .literal("place_name", { error: "kind must be place_name" })
         .describe("A place named in words, with its country."),
       name: text("name", 1, LIMITS.textLength).describe(
-        "The place name, in any language, e.g. Tokyo or 东京.",
+        "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count.",
       ),
       countryCode: countryCode.describe(
-        "ISO 3166-1 alpha-2 country the place is in, e.g. JP.",
+        "ISO 3166-1 alpha-2 country the place is in, e.g. JP. Ask the user when it is unclear.",
       ),
       radiusMeters,
     }),
@@ -514,7 +514,7 @@ export const createOrderInput = strictInput({
                     error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
                   })
                   .describe(
-                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
+                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
                   ),
               }),
               { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },

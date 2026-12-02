@@ -178,7 +178,7 @@ function ambiguous(d: Details<"destination_ambiguous">, surface: RenderSurface):
       ? ours`${d.candidates.length} of ${d.candidatesTotal} shown`
       : ours`${d.candidatesTotal}`;
   const lines = [
-    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). Ask the user which one, then search with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}:`,
+    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). Ask the user which one (never pick one yourself), then search with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}:`,
   ];
   for (const c of d.candidates) {
     const hotels =

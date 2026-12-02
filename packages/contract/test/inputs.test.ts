@@ -822,7 +822,7 @@ describe("createOrderInput", () => {
     assert.equal(hotelRooms.description, "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.");
     assert.equal(
       hotelRooms.items.properties.guests.description,
-      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room.",
+      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
     );
   });
 
