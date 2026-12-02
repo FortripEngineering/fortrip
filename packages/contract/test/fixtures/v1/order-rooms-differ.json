@@ -109,7 +109,10 @@
               }
             ]
           },
-          "confirmation": null,
+          "confirmation": {
+            "mode": "unknown",
+            "withinMinutes": null
+          },
           "payAtProperty": {
             "disclosure": "incomplete",
             "items": []

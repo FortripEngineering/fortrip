@@ -5799,49 +5799,42 @@
         "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
       },
       "contact": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "description": "The contact's full name, as given when ordering."
-              },
-              "email": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Where the confirmation is sent; null when none is on record."
-              },
-              "phone": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The contact's phone number; null when none is on record."
-              }
-            },
-            "required": [
-              "name",
-              "email",
-              "phone"
-            ],
-            "additionalProperties": {}
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The contact's full name, as given when ordering."
           },
-          {
-            "type": "null"
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the confirmation is sent; null when none is on record."
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The contact's phone number; null when none is on record."
           }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
         ],
-        "description": "Who the hotel and the confirmation reach, as given when ordering. null when none is on record yet: an order started on the Fortrip website gives it at checkout."
+        "additionalProperties": {},
+        "description": "Who the hotel and the confirmation reach, as given when ordering."
       },
       "items": {
         "minItems": 1,
@@ -5962,7 +5955,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The guests the order names for this room, as given when ordering. null when none are on record yet: an order started on the Fortrip website names them at checkout."
+                            "description": "The guests the order names for this room, as given when ordering; null when none are on record."
                           },
                           "roomType": {
                             "type": "object",
@@ -6350,52 +6343,44 @@
                       "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
                     },
                     "confirmation": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "mode": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant",
-                                    "on_request",
-                                    "unknown"
-                                  ]
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ],
-                              "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "instant",
+                                "on_request",
+                                "unknown"
+                              ]
                             },
-                            "withinMinutes": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                            {
+                              "type": "string"
                             }
-                          },
-                          "required": [
-                            "mode",
-                            "withinMinutes"
                           ],
-                          "additionalProperties": {},
-                          "description": "How the hotel confirms a booking of this offer."
+                          "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
                         },
-                        {
-                          "type": "null"
+                        "withinMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
                         }
+                      },
+                      "required": [
+                        "mode",
+                        "withinMinutes"
                       ],
-                      "description": "How the hotel confirms the booking, as the order's offer gave it; null when not on record."
+                      "additionalProperties": {},
+                      "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
                     },
                     "payAtProperty": {
                       "type": "object",
@@ -6992,49 +6977,42 @@
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
             },
             "contact": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string",
-                      "description": "The contact's full name, as given when ordering."
-                    },
-                    "email": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Where the confirmation is sent; null when none is on record."
-                    },
-                    "phone": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The contact's phone number; null when none is on record."
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "email",
-                    "phone"
-                  ],
-                  "additionalProperties": {}
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The contact's full name, as given when ordering."
                 },
-                {
-                  "type": "null"
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Where the confirmation is sent; null when none is on record."
+                },
+                "phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The contact's phone number; null when none is on record."
                 }
+              },
+              "required": [
+                "name",
+                "email",
+                "phone"
               ],
-              "description": "Who the hotel and the confirmation reach, as given when ordering. null when none is on record yet: an order started on the Fortrip website gives it at checkout."
+              "additionalProperties": {},
+              "description": "Who the hotel and the confirmation reach, as given when ordering."
             },
             "items": {
               "minItems": 1,
@@ -7155,7 +7133,7 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "The guests the order names for this room, as given when ordering. null when none are on record yet: an order started on the Fortrip website names them at checkout."
+                                  "description": "The guests the order names for this room, as given when ordering; null when none are on record."
                                 },
                                 "roomType": {
                                   "type": "object",
@@ -7543,52 +7521,44 @@
                             "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
                           },
                           "confirmation": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "mode": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "enum": [
-                                          "instant",
-                                          "on_request",
-                                          "unknown"
-                                        ]
-                                      },
-                                      {
-                                        "type": "string"
-                                      }
-                                    ],
-                                    "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                            "type": "object",
+                            "properties": {
+                              "mode": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "on_request",
+                                      "unknown"
+                                    ]
                                   },
-                                  "withinMinutes": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ],
-                                    "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                                  {
+                                    "type": "string"
                                   }
-                                },
-                                "required": [
-                                  "mode",
-                                  "withinMinutes"
                                 ],
-                                "additionalProperties": {},
-                                "description": "How the hotel confirms a booking of this offer."
+                                "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
                               },
-                              {
-                                "type": "null"
+                              "withinMinutes": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
                               }
+                            },
+                            "required": [
+                              "mode",
+                              "withinMinutes"
                             ],
-                            "description": "How the hotel confirms the booking, as the order's offer gave it; null when not on record."
+                            "additionalProperties": {},
+                            "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
                           },
                           "payAtProperty": {
                             "type": "object",

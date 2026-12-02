@@ -194,7 +194,7 @@ const orderRoom = stayEcho.shape.rooms.element.extend({
     .array(openObject({ firstName: z.string(), lastName: z.string() }))
     .nullable()
     .describe(
-      "The guests the order names for this room, as given when ordering. null when none are on record yet: an order started on the Fortrip website names them at checkout.",
+      "The guests the order names for this room, as given when ordering; null when none are on record.",
     ),
   roomType: roomType.describe(
     "The room type booked for this room, as its offer gave it; a fact not on record is null.",
@@ -219,9 +219,9 @@ const hotelItem = openObject({
     cancellation: cancellation.describe(
       "The cancellation terms the order was made on, read at readAt; cancel says what can be done now.",
     ),
-    confirmation: confirmation
-      .nullable()
-      .describe("How the hotel confirms the booking, as the order's offer gave it; null when not on record."),
+    confirmation: confirmation.describe(
+      "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record.",
+    ),
     payAtProperty,
     confirmationNumber: z.string().nullable(),
   }),
@@ -265,11 +265,7 @@ export const order = openObject({
       .nullable()
       .describe("Where the confirmation is sent; null when none is on record."),
     phone: z.string().nullable().describe("The contact's phone number; null when none is on record."),
-  })
-    .nullable()
-    .describe(
-      "Who the hotel and the confirmation reach, as given when ordering. null when none is on record yet: an order started on the Fortrip website gives it at checkout.",
-    ),
+  }).describe("Who the hotel and the confirmation reach, as given when ordering."),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",

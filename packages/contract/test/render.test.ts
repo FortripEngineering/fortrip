@@ -52,7 +52,7 @@ const GOLDENS = [
   "order-failed",
   "order-cancelled",
   "order-rooms-differ",
-  "order-website-checkout",
+  "order-made-on-website",
   "order-payment-processing",
   "order-free-to-cancel",
   "order-expired",
@@ -1348,14 +1348,15 @@ describe("orders and the consent rule", () => {
     hotel.specialRequests = "High floor,\nnear the lift";
     o.contact = { name: "王小明", email: null, phone: "+86 138 0013 8000" };
     const lines = render(fixture).split("\n");
-    assert.ok(lines.includes('Guests: room 1 "Mary Smith", "Tom Smith"; room 2 none named yet'));
+    assert.ok(lines.includes('Guests: room 1 "Mary Smith", "Tom Smith"; room 2 none on record'));
     assert.ok(lines.includes('Special requests: "High floor, near the lift"'));
     assert.ok(lines.includes('Contact: "王小明" · no email on record · "+86 138 0013 8000"'));
-    o.contact = null;
     hotel.rooms = hotel.rooms.map((r: Record<string, unknown>) => ({ ...r, guests: null }));
     const none = render(fixture).split("\n");
-    assert.ok(none.includes("Guests: none named yet"));
-    assert.ok(none.includes("Contact: none on record yet"));
+    assert.ok(none.includes("Guests: none on record"));
+    // An order always has its contact: one without is not an order, and is shown as JSON.
+    o.contact = null;
+    assert.match(render(fixture), /^This create_order result is not in the expected shape; as JSON: /);
   });
 
   it("keeps single-line free text on one line: names, contact fields, requests, room type and confirmation number", () => {
@@ -1417,7 +1418,7 @@ describe("orders and the consent rule", () => {
       );
       assert.ok(
         lines.includes(
-          'Room 2: "Attic Twin", beds not listed, size not stated, max occupancy not listed, no window · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking · guests: none named yet',
+          'Room 2: "Attic Twin", beds not listed, size not stated, max occupancy not listed, no window · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking · guests: none on record',
         ),
         lines.join("\n"),
       );
@@ -1436,20 +1437,20 @@ describe("orders and the consent rule", () => {
     });
   });
 
-  it("the terms are the stay's: cancellation, confirmation and fees, the confirmation mode written out when not on record", () => {
+  it("the terms are the stay's: cancellation, confirmation and fees, a confirmation mode not on record written as unknown", () => {
     assert.match(
       render(load("order-confirmed")),
       /^Terms: partial penalty now: USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: /m,
     );
     assert.match(
-      render(load("order-website-checkout")),
-      /^Terms: cancellation terms unknown · confirmation mode not on record · fees not fully disclosed/m,
+      render(load("order-made-on-website")),
+      /^Terms: cancellation terms unknown · confirmation mode unknown · fees not fully disclosed/m,
     );
   });
 
   it("the total has its currency once", () => {
     assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid$/m);
-    assert.match(render(load("order-website-checkout")), /^Total: EUR 410\.00 · payment unpaid$/m);
+    assert.match(render(load("order-made-on-website")), /^Total: EUR 410\.00 · payment unpaid$/m);
     assert.match(render(load("order-awaiting-payment")), /^Total: USD 365\.00 · payment unpaid$/m);
   });
 
@@ -1740,7 +1741,7 @@ describe("orders and the consent rule", () => {
   });
 
   it("an order awaiting payment says its payment link and when it expires, and nothing of a sign-in", () => {
-    for (const name of ["order-awaiting-payment", "order-website-checkout"] as const) {
+    for (const name of ["order-awaiting-payment", "order-made-on-website"] as const) {
       const fixture = load(name) as ToolFixture;
       const data = fixture.data as Record<string, any>;
       const text = render(fixture);
@@ -1750,7 +1751,7 @@ describe("orders and the consent rule", () => {
       );
       assert.doesNotMatch(text, /sign-in|signs in/i, name);
     }
-    assert.match(render(load("order-website-checkout")), /^Payment link \(expires 2026-11-02 10:30 UTC\): /m);
+    assert.match(render(load("order-made-on-website")), /^Payment link \(expires 2026-11-02 10:30 UTC\): /m);
   });
 
   it("an order whose page is null renders no Manage line, and the same order with a page renders it", () => {
@@ -2379,8 +2380,8 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one from the website, and a page of orders.
-    assert.deepEqual([...new Set(holding)].sort(), ["list-orders", "order-awaiting-payment", "order-payable-by-token", "order-website-checkout"]);
+    // An order awaiting payment, one payable by token, one made on the website, and a page of orders.
+    assert.deepEqual([...new Set(holding)].sort(), ["list-orders", "order-awaiting-payment", "order-made-on-website", "order-payable-by-token"]);
   });
 
   it("a page with an order to pay and an order to cancel: the cancel rule, the consent rule, the pay rule", () => {

@@ -1,12 +1,16 @@
 {
   "tool": "get_order",
   "data": {
-    "orderId": "ord_CanalCheckout0000000",
+    "orderId": "ord_CanalWebsite00000000",
     "reference": "FT-W5J7XA",
     "status": "awaiting_payment",
     "createdAt": "2026-11-02T10:00:00Z",
     "updatedAt": "2026-11-02T10:00:00Z",
-    "contact": null,
+    "contact": {
+      "name": "Ana Ferreira",
+      "email": "ana.ferreira@example.com",
+      "phone": "+351 21 555 0142"
+    },
     "items": [
       {
         "type": "hotel",
@@ -14,17 +18,26 @@
           "hotelId": null,
           "name": "Canal House Lisbon",
           "names": {
-            "en": "Canal House Lisbon",
+            "en": null,
             "zh": null
           },
           "checkIn": "2026-12-03",
           "checkOut": "2026-12-05",
-          "timeZone": "Europe/Lisbon",
+          "timeZone": null,
           "rooms": [
             {
-              "adults": 1,
+              "adults": 2,
               "childrenAges": [],
-              "guests": null,
+              "guests": [
+                {
+                  "firstName": "Ana",
+                  "lastName": "Ferreira"
+                },
+                {
+                  "firstName": "Rui",
+                  "lastName": "Ferreira"
+                }
+              ],
               "roomType": {
                 "name": {
                   "text": "Classic Double",
@@ -52,7 +65,10 @@
             "freeCancellationEndsAt": null,
             "penalties": []
           },
-          "confirmation": null,
+          "confirmation": {
+            "mode": "unknown",
+            "withinMinutes": null
+          },
           "payAtProperty": {
             "disclosure": "incomplete",
             "items": []
@@ -67,7 +83,7 @@
     },
     "payment": {
       "status": "unpaid",
-      "url": "https://fortrip.ai/stays/book/sb_9f3k2Lx",
+      "url": "https://fortrip.ai/orders/ord_CanalWebsite00000000/pay",
       "expiresAt": "2026-11-02T10:30:00Z",
       "tokenRequest": null
     },
@@ -84,6 +100,6 @@
     },
     "cancelled": null,
     "failure": null,
-    "manageUrl": "https://fortrip.ai/stays/book/sb_9f3k2Lx"
+    "manageUrl": "https://fortrip.ai/orders/ord_CanalWebsite00000000"
   }
 }

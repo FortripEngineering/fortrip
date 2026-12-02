@@ -550,8 +550,11 @@ describe("v1 response fixtures parse, open and strict", () => {
   it("an order's hotel item carries the stay's terms by an offer's names", () => {
     const [item] = orderFixture.items;
     const hotelWith = (change: object) => ({ ...orderFixture, items: [{ ...item, hotel: { ...item!.hotel, ...change } }] });
-    // A confirmation mode not on record is null.
-    parsesBoth(order, hotelWith({ confirmation: null }));
+    // A confirmation mode not on record is the mode unknown, never a null confirmation.
+    parsesBoth(order, hotelWith({ confirmation: { mode: "unknown", withinMinutes: null } }));
+    assert.equal(order.safeParse(hotelWith({ confirmation: null })).success, false);
+    // An order always has its contact.
+    assert.equal(order.safeParse({ ...orderFixture, contact: null }).success, false);
     for (const field of ["cancellation", "confirmation", "payAtProperty"] as const) {
       const { [field]: _gone, ...without } = item!.hotel;
       assert.equal(order.safeParse({ ...orderFixture, items: [{ ...item, hotel: without }] }).success, false, field);

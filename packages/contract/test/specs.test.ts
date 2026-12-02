@@ -208,7 +208,7 @@ const orderFixture = {
           freeCancellationEndsAt: null,
           penalties: [],
         },
-        confirmation: null,
+        confirmation: { mode: "unknown", withinMinutes: null },
         payAtProperty: { disclosure: "incomplete", items: [] },
         confirmationNumber: null,
       },

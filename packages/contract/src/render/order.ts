@@ -101,10 +101,10 @@ const FAILED_MONEY_WORDS: Record<string, string> = {
   refunded: "the user was charged, and the charge was refunded",
 };
 
-/** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none named yet. */
+/** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
 function guestsText(room: Room): Ours {
   const names = (room.guests ?? []).map((g) => theirs(`${g.firstName} ${g.lastName}`));
-  return names.length ? joined(names, ", ") : ours`none named yet`;
+  return names.length ? joined(names, ", ") : ours`none on record`;
 }
 
 /** The rooms' type, meals and guests. Rooms booked alike share one "Room"
@@ -142,7 +142,7 @@ function itemLines(item: Item): Ours[] {
     ),
     ...roomLines(h.rooms),
     h.specialRequests === null ? ours`Special requests: none` : ours`Special requests: ${theirs(h.specialRequests)}`,
-    ours`Terms: ${cancellationText(h.cancellation)} · ${h.confirmation ? confirmationText(h.confirmation) : "confirmation mode not on record"} · ${feesText(h.payAtProperty)}`,
+    ours`Terms: ${cancellationText(h.cancellation)} · ${confirmationText(h.confirmation)} · ${feesText(h.payAtProperty)}`,
     h.confirmationNumber === null
       ? ours`Hotel confirmation number: none yet`
       : ours`Hotel confirmation number: ${theirs(h.confirmationNumber)}`,
@@ -150,7 +150,6 @@ function itemLines(item: Item): Ours[] {
 }
 
 function contactLine(c: Order["contact"]): Ours {
-  if (c === null) return ours`Contact: none on record yet`;
   return joined(
     [
       ours`Contact: ${theirs(c.name)}`,
