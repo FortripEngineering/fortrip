@@ -9412,7 +9412,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "The floor of each night of the stay, added up."
+                      "description": "The lowest price of each night of the stay, added up."
                     }
                   },
                   "required": [

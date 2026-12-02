@@ -82,7 +82,7 @@ export const searchNote = openUnion(
 /** An estimate from a price floor; only offers can be booked. */
 export const indicativePrice = openObject({
   fromPerRoomNight: money.describe("fromPerRoomStay divided by the nights."),
-  fromPerRoomStay: money.describe("The floor of each night of the stay, added up."),
+  fromPerRoomStay: money.describe("The lowest price of each night of the stay, added up."),
 }).describe(
   "An estimate, not bookable: what is charged is an offer's total.",
 );
