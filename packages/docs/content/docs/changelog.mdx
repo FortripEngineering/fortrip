@@ -73,18 +73,16 @@ Over MCP, the text of `search_hotels` and of `get_hotel_offers` ends with the pa
 
 ### Package
 
-- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.
+- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired`, no `order_in_progress`, no `supplier_unavailable` and no `forbidden`: handle `service_unavailable` where `supplier_unavailable` was handled. `SUPPLIER_OUTCOME_STATUS` is no longer exported.
 - The `Offer` type and the `offer` schema have no `expiresAt`. A TypeScript build that reads it must change.
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
-- `CANCEL_BLOCKERS` and the `CancelBlocker` type have `stay_over` in place of the blocker for a started stay. A TypeScript build that names that blocker must change.
+- `CANCEL_BLOCKERS` and the `CancelBlocker` type have the 7 values above: `stay_over` in place of the blocker for a started stay, and `order_status` in place of `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` and `needs_attention`. A TypeScript build that names a removed blocker must change: for one of those seven, compare the order's `status` instead.
 - `orderReference` is a plain string: it no longer checks a pattern.
 - `hotelId`, `offerId`, `roomTypeId`, `orderId` and `priceMatchId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
 - `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
 - `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
 - The `Order` type and the `order` schema have no `payment.localCurrencyAtCheckout` and no `payment.localCharge`. A TypeScript build that reads them must change.
-- `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `supplier_unavailable` and no `forbidden`: handle `service_unavailable` where `supplier_unavailable` was handled. `SUPPLIER_OUTCOME_STATUS` is no longer exported.
 - `UNAVAILABLE_REASONS` has `temporarily_unavailable` in place of `supplier_unavailable`.
-- `CANCEL_BLOCKERS` and the `CancelBlocker` type have the 7 values above. A TypeScript build that names `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` or `needs_attention` as a blocker must change: compare the order's `status` instead.
 - `ERROR_DETAILS.cancellation_changed` and `ERROR_DETAILS.payment_action_required` are schemas, no longer `null`.
 - `cancelOrderInput` is `{ orderId, maximumPenalty }`: `maximumPenalty` is required, and there is no `close`.
 - `CANCEL_ACTIONS` and the `CancelAction` type are no longer exported, and `orderCancel` and the `Order` type's `cancel` have no `action`. A TypeScript build that reads `cancel.action` must change: compare `cancel.blockedBy` with `null`.
@@ -100,6 +98,10 @@ Over MCP, the text of `search_hotels` and of `get_hotel_offers` ends with the pa
 - `PRICE_MATCH_STATUSES` and the `PriceMatchStatus` type replace `PRICE_MATCH_STATES` and `PriceMatchState`. The id schema `priceMatchId` replaces `claimId`, and `getPriceMatchInput` is `{ priceMatchId }`. `PRICE_MATCH_REASONS` and the `PriceMatchReason` type have `site_not_covered` in place of `site_not_credible`.
 - The `priceMatch` schema has `status` and `priceMatchId` where it had `state` and `claimId`, and no optional field: each is nullable instead, as are `priceSeen`'s `room` and `terms`. The `matchedOffer` schema has `totalValidUntil` where it had `expiresAt`. A TypeScript build that reads the old names, or compares a field with `undefined`, must change.
 - In `COMMANDS`, `hotels price-match-status` takes the positional `priceMatchId`. The text of a price match says the status and names `priceMatchId` in the call that reads it again, and a matched one says until when its total can be ordered.
+- `GUEST_NAME_PATTERN` and `GUEST_NAME_TITLE`, the `pattern` and `title` attributes of a web form, are no longer exported, from the root entry or from `@fortrip/agent-contract/guest-name`: a form that used them defines its own. `guestNameRe`, `normalizeGuestName` and `GUEST_NAME_MESSAGE` stay, in both entries.
+- The package has no `@fortrip/agent-contract/regions` entry, so no `ENABLED_REGIONS` and no `EnabledRegion` type: the list is the [Enabled regions](/regions) page, and its Markdown at `/regions.md`.
+- `API` is no longer exported. Read an endpoint's path from `HTTP_ROUTES` or `ACCOUNT_ROUTES` (`HTTP_ROUTES.search_hotels.path`), and build one request's path with `routePath` (`routePath(HTTP_ROUTES.get_order, { orderId })`).
+- `formatMoney`, `UNKNOWN_IS_NOT_NO_EXEMPTIONS` and the `HttpToolName` type (use `ToolName`) are no longer exported, nor are the helpers the schemas are built with: `openEnum`, `protocolObject`, `strictInput`, `flag`, `nonEmpty`, `oneOf`, `text`, `wholeNumber`, `countIsoDateDays` and `isIsoDate`. Every schema and type of a request or an answer still is. A build that imports one of these must change.
 
 ## 7.1.0
 
