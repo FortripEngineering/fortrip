@@ -50,11 +50,10 @@ It exports:
 - field rules such as the guest-name rule and the date helpers, and
   `CONTRACT_VERSION`.
 
-Browser code that only needs the guest-name rule (`GUEST_NAME_PATTERN`,
-`GUEST_NAME_TITLE`, `GUEST_NAME_MESSAGE`, `guestNameRe`, `normalizeGuestName`)
-can import it from `@fortrip/agent-contract/guest-name`. That module imports
-no package, so it does not pull in `zod` or the schemas the root entry builds
-at load. The root entry exports the same names.
+Browser code that only needs the guest-name rule can import it from
+`@fortrip/agent-contract/guest-name`. That module imports no package, so it
+does not pull in `zod` or the schemas the root entry builds at load. The root
+entry exports the same names.
 
 Apache License 2.0 (versions before 2.0.0: MIT). Copyright 2026 FortripAI, Inc.
 "Fortrip" is a trademark of FortripAI, Inc. The license does not grant

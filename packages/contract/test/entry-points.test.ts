@@ -8,13 +8,7 @@ type GuestName = typeof import("../src/guest-name.ts");
 // are imported by URL so `tsc --noEmit` does not need `dist/` to exist.
 const dist = (name: string) => new URL(`../dist/${name}`, import.meta.url);
 
-const GUEST_NAME_EXPORTS = [
-  "GUEST_NAME_MESSAGE",
-  "GUEST_NAME_PATTERN",
-  "GUEST_NAME_TITLE",
-  "guestNameRe",
-  "normalizeGuestName",
-];
+const GUEST_NAME_EXPORTS = ["GUEST_NAME_MESSAGE", "guestNameRe", "normalizeGuestName"];
 
 /** Every module specifier a built file imports, re-exports or `import()`s. */
 function specifiersOf(source: string): string[] {
@@ -60,8 +54,6 @@ describe("the ./guest-name entry point", () => {
 
     assert.deepEqual(Object.keys(entry).sort(), GUEST_NAME_EXPORTS);
     assert.equal(entry.GUEST_NAME_MESSAGE, root.GUEST_NAME_MESSAGE);
-    assert.equal(entry.GUEST_NAME_PATTERN, root.GUEST_NAME_PATTERN);
-    assert.equal(entry.GUEST_NAME_TITLE, root.GUEST_NAME_TITLE);
     assert.deepEqual(entry.guestNameRe, root.guestNameRe);
     for (const value of ["  O’Brien  ", "Anne \t Marie", "Wei"]) {
       assert.equal(

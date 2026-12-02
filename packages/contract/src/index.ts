@@ -30,13 +30,7 @@ export {
   unknownFieldsMessage,
   wholeNumber,
 } from "./fields.ts";
-export {
-  GUEST_NAME_MESSAGE,
-  GUEST_NAME_PATTERN,
-  GUEST_NAME_TITLE,
-  guestNameRe,
-  normalizeGuestName,
-} from "./guest-name.ts";
+export { GUEST_NAME_MESSAGE, guestNameRe, normalizeGuestName } from "./guest-name.ts";
 export { renderGuide, type GuideOptions, type GuideSurface, type GuideTopic } from "./guide.ts";
 export {
   cancelOrderInput,
