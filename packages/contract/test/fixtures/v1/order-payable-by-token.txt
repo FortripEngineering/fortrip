@@ -9,7 +9,7 @@ Contact: "Kenji Sato" · "kenji.sato@example.com" · "+81 90 1234 5678"
 Total: USD 365.00 · payment unpaid
 Payment link (expires 2026-11-01 12:50 UTC): https://fortrip.ai/pay/ord_BundTokenPay00000000?s=Lk9e5F6g7H8
 Pay without the link: call pay_order { orderId: "ord_BundTokenPay00000000", sharedPaymentToken: "<spt_…>", total: { amount: "365.00", currency: "USD" } } with a shared payment token via com.stripe.payments (handler stripe_payments, business_profile profile_test_1); usage limits for the token request: max_amount 36500 (cents), currency usd, expires_at 1793537400 (2026-11-01 12:50 UTC).
-Cancel: can be closed now, nothing is charged; close it only if the user says they no longer want it (call cancel_order { orderId: "ord_BundTokenPay00000000", close: true })
+Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user's yes: call cancel_order { orderId: "ord_BundTokenPay00000000", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_BundTokenPay00000000
 
 Before you give the user an order's payment link, show them its total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.

@@ -91,12 +91,12 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   offer_already_ordered: { orderId: ORDER },
   cancellation_changed: {
     orderId: "ord_BundTokenPay00000000",
-    cancel: { action: "cancel", blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+    cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
   },
   order_not_cancellable: {
     orderId: "ord_BundTokenPay00000000",
     status: "confirming",
-    cancel: { action: null, blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
   },
   order_not_payable: { orderId: ORDER, status: "confirmed" },
   payment_in_progress: { orderId: ORDER },

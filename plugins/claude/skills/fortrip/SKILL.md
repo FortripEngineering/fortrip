@@ -17,7 +17,7 @@ The tools are on Fortrip's MCP server, named `fortrip` in this plugin (a Fortrip
 | `fortrip:create_order` | An unpaid order for one offer, with its terms and a payment link |
 | `fortrip:get_order` | One order and its status, including whether the hotel confirmed it |
 | `fortrip:list_orders` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip:get_order` still returns them |
-| `fortrip:cancel_order` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; closes an unpaid one |
+| `fortrip:cancel_order` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
 
 In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.
 
@@ -124,7 +124,7 @@ Give the user, for each offer, what its line shows:
 
 - The payment link works like a payment credential: anyone holding it can pay. Give it to this user only, never in shared channels, documents, logs or tickets.
 - The link expires at the time its line gives; the order then reads as not paid, and can no longer be paid. To order the stay again, get offers again, and confirm the new order with the user before giving its link.
-- Another order of the stay (another party, or a corrected guest name or contact) needs a new offer: get offers again. When it replaces an unpaid order, tell the user to pay only the new link; the earlier one expires unpaid, or can be closed now with `fortrip:cancel_order` and `close: true` once the user says they no longer want it.
+- Another order of the stay (another party, or a corrected guest name or contact) needs a new offer: get offers again. When it replaces an unpaid order, tell the user to pay only the new link; the earlier one expires unpaid, or can be closed now with `fortrip:cancel_order`, as its Cancel line shows, once the user says they no longer want it.
 - An order awaiting payment whose Payment link line says there is none has a payment being processed: read it again shortly with `fortrip:get_order`, and don't give an earlier link.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link.
 
@@ -154,7 +154,7 @@ A tool error starts with "Error" and its code, then says what happened, whether 
 | `currency_unavailable` | Prices in that currency aren't available yet: tell the user, and ask whether to see USD prices |
 | `stay_in_past` | Check-in has passed, in the hotel's time zone or, for a search, everywhere: ask for new dates |
 | `ordering_paused` | Ordering is paused on Fortrip's side: tell the user, and try again only after the wait the error gives |
-| `order_not_cancellable` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with `fortrip:get_order`. Anything else that blocks both doesn't pass by waiting |
+| `order_not_cancellable` | Nothing was cancelled: the error says what blocks it. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with `fortrip:get_order`. Anything else that blocks it doesn't pass by waiting |
 
 Any code:
 
@@ -167,15 +167,15 @@ Any code:
 
 ## Cancelling an order
 
-`fortrip:get_order` and `fortrip:list_orders` say on each order's Cancel line what can be done to it now. A paid order that can be cancelled has the penalty under its terms and the refund, what was paid less the penalty, both in the order's currency; an unpaid one can be closed instead. Otherwise the line says what blocks both.
+`fortrip:get_order` and `fortrip:list_orders` say on each order's Cancel line whether it can be cancelled now. A paid order that can be cancelled has the penalty under its terms and the refund, what was paid less the penalty, both in the order's currency; an unpaid one costs nothing to cancel, which closes it. Otherwise the line says what blocks it.
 
 1. Show the user the stay (hotel, dates) and the penalty and the refund on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
 2. End that reply by asking the user to confirm the cancellation, and wait for a clear yes.
 3. Then make the call the Cancel line gives, exactly as shown: `fortrip:cancel_order` with `maximumPenalty` set to the penalty on that line. Never state a refund the order's text doesn't show, and never choose or work out an amount yourself.
 
-The order is then cancelling, and cancelled once the hotel has cancelled: check it with `fortrip:get_order`, which then says what the cancellation kept and returned, and whether the refund has been sent yet. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to, and nothing was cancelled: the error shows the order's Cancel line as it is now, so show the user the penalty and the refund on it and ask again. `order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one.
+The order is then cancelling, and cancelled once the hotel has cancelled: check it with `fortrip:get_order`, which then says what the cancellation kept and returned, and whether the refund has been sent yet. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to, and nothing was cancelled: the error shows the order's Cancel line as it is now, so show the user the penalty and the refund on it and ask again. `order_not_cancellable` means nothing was cancelled, and says what blocks it.
 
-Close an unpaid order only once the user says they no longer want it: call `fortrip:cancel_order` with `close: true`. It then reads as not paid, and nothing is charged.
+Cancel an unpaid order only once the user says they no longer want it: make the call its Cancel line gives, `fortrip:cancel_order` with `maximumPenalty` 0. Nothing was paid, so there is no penalty and no refund to show. It then reads as not paid, and nothing is charged.
 
 ## Changes and support
 

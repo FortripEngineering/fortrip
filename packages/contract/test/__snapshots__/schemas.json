@@ -1821,28 +1821,6 @@
                   "cancel": {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "anyOf": [
-                          {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "cancel",
-                                  "close"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-                      },
                       "blockedBy": {
                         "anyOf": [
                           {
@@ -1868,7 +1846,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -1894,7 +1872,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
                       },
                       "refund": {
                         "anyOf": [
@@ -1920,17 +1898,16 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
                       }
                     },
                     "required": [
-                      "action",
                       "blockedBy",
                       "penalty",
                       "refund"
                     ],
                     "additionalProperties": {},
-                    "description": "The order's cancel as it is now: action cancel, with the penalty a cancellation now keeps and the refund it returns."
+                    "description": "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns."
                   }
                 },
                 "required": [
@@ -2007,28 +1984,6 @@
                   "cancel": {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "anyOf": [
-                          {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "cancel",
-                                  "close"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-                      },
                       "blockedBy": {
                         "anyOf": [
                           {
@@ -2054,7 +2009,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -2080,7 +2035,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
                       },
                       "refund": {
                         "anyOf": [
@@ -2106,17 +2061,16 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
                       }
                     },
                     "required": [
-                      "action",
                       "blockedBy",
                       "penalty",
                       "refund"
                     ],
                     "additionalProperties": {},
-                    "description": "The order's cancel as it is now: the action that applies instead of the one asked for, or what blocks both."
+                    "description": "The order's cancel as it is now: blockedBy says what blocks a cancellation."
                   }
                 },
                 "required": [
@@ -6933,28 +6887,6 @@
       "cancel": {
         "type": "object",
         "properties": {
-          "action": {
-            "anyOf": [
-              {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "cancel",
-                      "close"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-          },
           "blockedBy": {
             "anyOf": [
               {
@@ -6980,7 +6912,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+            "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -7006,7 +6938,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
           },
           "refund": {
             "anyOf": [
@@ -7032,17 +6964,16 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
           }
         },
         "required": [
-          "action",
           "blockedBy",
           "penalty",
           "refund"
         ],
         "additionalProperties": {},
-        "description": "What cancel_order can do to the order now: cancel it for a penalty and a refund, close it, or neither."
+        "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
       },
       "cancelled": {
         "anyOf": [
@@ -8178,28 +8109,6 @@
             "cancel": {
               "type": "object",
               "properties": {
-                "action": {
-                  "anyOf": [
-                    {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "cancel",
-                            "close"
-                          ]
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
-                },
                 "blockedBy": {
                   "anyOf": [
                     {
@@ -8225,7 +8134,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                  "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [
@@ -8251,7 +8160,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
                 },
                 "refund": {
                   "anyOf": [
@@ -8277,17 +8186,16 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
                 }
               },
               "required": [
-                "action",
                 "blockedBy",
                 "penalty",
                 "refund"
               ],
               "additionalProperties": {},
-              "description": "What cancel_order can do to the order now: cancel it for a penalty and a refund, close it, or neither."
+              "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
             },
             "cancelled": {
               "anyOf": [

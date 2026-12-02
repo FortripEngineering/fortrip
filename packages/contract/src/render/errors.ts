@@ -9,7 +9,7 @@ import {
   type KnownErrorBody,
 } from "../outputs/error-details.ts";
 import type { OfferChange } from "../outputs/order.ts";
-import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
+import type { RenderSurface, ToolName } from "../tools.ts";
 import { km, label, money, named, num, plural, raw } from "./format.ts";
 import {
   cancellationText,
@@ -68,7 +68,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
   cancellation_changed: "the penalty for cancelling is now higher than the one sent, and nothing was cancelled.",
-  order_not_cancellable: "the order can't be cancelled or closed the way that was asked, and nothing changed.",
+  order_not_cancellable: "the order can't be cancelled now, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
   payment_in_progress: "a payment of this order is under way.",
   payment_total_mismatch: "the payment was not made.",
@@ -238,35 +238,6 @@ function notFound(d: Details<"destination_not_found">, surface: RenderSurface): 
   }
 }
 
-/** Which of cancel and close applies to the order instead of the one asked
- *  for, or what blocks both (a blocker that is the order's status is worded
- *  from `status`). The mode that applies is shown as the order's
- *  own Cancel line, with the call it takes, the order's id in it: the
- *  caller may have the order's penalty from this error alone, and the cancel
- *  rule after it points at that line. */
-function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurface): Ours[] {
-  const c = d.cancel;
-  if (c.action === "close") {
-    return [
-      ours`This order isn't paid, so it is closed, not cancelled. Its Cancel line now:`,
-      cancelLine(c, d.orderId, surface),
-    ];
-  }
-  if (c.action === "cancel") {
-    return [
-      ours`This order is paid, so it is cancelled under its terms, not closed. Its Cancel line now:`,
-      cancelLine(c, d.orderId, surface),
-      own(cancelNextStep(surface)),
-    ];
-  }
-  if (c.action !== null) {
-    return [ours`What applies to this order now: ${code(c.action, ours`an action not recognized`)}.`];
-  }
-  return [
-    ours`This order can be neither cancelled nor closed now: ${blockerText(c, d.status)}.`,
-  ];
-}
-
 /** What happened in detail and what to do next, by code. */
 function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean, tool?: ToolName): Ours[] {
   // `id` is an order's id, or the placeholder for one.
@@ -317,9 +288,9 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
       ];
     case "cancellation_changed":
-      // The figures are the order's own, as the error carries them: an
-      // action other than cancel has none, so the order is read again.
-      return e.details.cancel.action === "cancel"
+      // The figures are the order's own, as the error carries them: a
+      // blocked order has none, so the order is read again.
+      return e.details.cancel.blockedBy === null
         ? [
             ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
             cancelLine(e.details.cancel, e.details.orderId, surface),
@@ -329,7 +300,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
             ours`Read ${orderWith(e.details.orderId)} again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
           ];
     case "order_not_cancellable":
-      return notCancellable(e.details, surface);
+      return [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];
     case "order_not_payable":
       return [
         ours`Order ${token("id", e.details.orderId)}, ${label(ORDER_STATUS_WORDS, e.details.status, ours`status not recognized`)}: read it with ${getOrder(token("id", e.details.orderId))}; this call charged nothing.`,

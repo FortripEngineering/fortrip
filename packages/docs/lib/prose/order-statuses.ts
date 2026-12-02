@@ -19,7 +19,7 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
   expired:
     "Not paid: the time to pay ran out, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   closed:
-    "Not paid: the order was closed at the caller's request (`cancel_order` with `close: true`), and nothing was charged. It can't be paid any more: get offers again and order anew.",
+    "Not paid: the order was cancelled unpaid at the caller's request (`cancel_order`), which closed it, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   confirming:
     "Paid, or the amount held, and the booking is with the hotel. Next comes `confirmed` once the hotel confirms and the payment is charged, `failed` if the hotel can't confirm, or `needs_attention` if a person has to resolve it.",
   confirmed:
@@ -59,9 +59,9 @@ const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``
  */
 export const CANCEL_BLOCKER_DOCS: Record<CancelBlocker, string> = {
   payment_in_progress: "Unpaid, with a payment under way. Read the order again shortly.",
-  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel or close. \`failed\`: no stay was booked. \`confirming\`: paid or held, and the booking is still with the hotel; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and \`cancelled\` says what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}.`,
+  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: no stay was booked. \`confirming\`: paid or held, and the booking is still with the hotel; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and \`cancelled\` says what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}.`,
   stay_over: `The stay is over. For help, ${SUPPORT}.`,
-  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or \`action: "cancel"\` with a \`penalty\` equal to the total: the order's \`cancel\` says which. For help, ${SUPPORT}.`,
+  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or \`blockedBy: null\` with a \`penalty\` equal to the total: the order's \`cancel\` says which. For help, ${SUPPORT}.`,
   cancellation_refused: `The hotel refused a cancellation, and the booking stands. For help, ${SUPPORT}.`,
   terms_unknown: `The cancellation terms are not on record. For help, ${SUPPORT}.`,
   support_only: `The booking stands, and it can't be cancelled here. To cancel it, ${SUPPORT}.`,

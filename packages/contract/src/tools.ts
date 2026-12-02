@@ -124,7 +124,7 @@ export const CALLS = {
     cancel: "call cancel_order with maximumPenalty",
     cancelWith:
       "make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else",
-    closeMode: "with close: true and no maximumPenalty",
+    unpaid: "with the call its Cancel line gives, exactly as shown",
     pay: "call pay_order",
     payWith:
       "make the pay_order call that line gives, exactly as shown, with the token in place of <spt_…>: its total is the order's Total, never a figure from anywhere else",
@@ -134,7 +134,7 @@ export const CALLS = {
     cancel: "run `fortrip orders cancel` with --max-penalty",
     cancelWith:
       "run the command that Cancel line gives, exactly as shown: its --max-penalty is the amount of the penalty on that line, never a figure from anywhere else",
-    closeMode: "with --close and no --max-penalty",
+    unpaid: "with the command its Cancel line gives, exactly as shown",
     pay: "run `fortrip orders pay`",
     payWith:
       "run the command that line gives, exactly as shown, with the token in place of <spt_…>: its --total is the order's total, never a figure from anywhere else",
@@ -145,17 +145,17 @@ export const CALLS = {
 /**
  * The consent rule of a cancellation, as `surface` names the call. It
  * follows the text of every `get_order`, `list_orders`, `cancel_order` and
- * `pay_order` result that holds an order whose Cancel line says it can be
- * cancelled (a paid one): the last paragraph there, or the one before
- * `ORDER_NEXT_STEP` when the result also holds a payment link. The `order_not_cancellable` error carries it too,
- * after the order's Cancel line. It names no penalty: the figure and the
- * call that passes it are the order's own, on that line. Its last sentence
- * says which mode an unpaid order takes instead: nothing is cancelled or
- * closed by the other mode.
+ * `pay_order` result that holds a paid order whose Cancel line says it can
+ * be cancelled: the last paragraph there, or the one before
+ * `ORDER_NEXT_STEP` when the result also holds a payment link. It names no
+ * penalty: the figure and the call that passes it are the order's own, on
+ * that line. Its last sentence is about an order not paid, which has no
+ * penalty and no refund to show: it is cancelled by the call its own Cancel
+ * line gives, on the user's word.
  */
 export function cancelNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line says it can be cancelled; an unpaid order is closed instead, ${c.closeMode}, only once the user says they no longer want it.`;
+  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund; an unpaid order costs nothing to cancel, which closes it: cancel it ${c.unpaid}, only once the user says they no longer want it.`;
 }
 
 /** `cancelNextStep` over MCP. */
@@ -264,7 +264,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The answer is the order, awaiting payment: its reference, the total, the stay and its terms, and a payment link, a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. Send the contact and, for each room of the offer, at least one guest. If the price or terms changed since the offer, the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it. Sending the same details again returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer. cancel_order cancels or closes an order; for changes, or a cancellation it can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The answer is the order, awaiting payment: its reference, the total, the stay and its terms, and a payment link, a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. Send the contact and, for each room of the offer, at least one guest. If the price or terms changed since the offer, the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it. Sending the same details again returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer. cancel_order cancels an order; for changes, or a cancellation it can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -282,7 +282,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, for which penalty and refund, or closed; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one. It shows whether a payment went through.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one. It shows whether a payment went through.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,
@@ -300,7 +300,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel a paid order or to close an unpaid one. It cancels a paid order under its terms, or closes an unpaid one. It takes the orderId and exactly one of maximumPenalty (a paid order) and close: true (an unpaid one). Paid (the order's Cancel line says it can be cancelled): pass maximumPenalty, the penalty on that line exactly as shown. The order becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. If the penalty rose above maximumPenalty, the answer is cancellation_changed and nothing changed. Unpaid (the Cancel line says it can be closed): close: true closes it: nothing is charged, and it can no longer be paid. A mode that does not fit the order (close on an order paid meanwhile) answers order_not_cancellable, which says which mode applies now or what blocks both: nothing is cancelled or closed by the other mode. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. If the penalty rose above maximumPenalty, the answer is cancellation_changed and nothing changed. An order not paid costs nothing to cancel, so its Cancel line gives maximumPenalty 0: it is closed, nothing is charged, and it can no longer be paid. An order that can't be cancelled now answers order_not_cancellable, which says what blocks it. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,

@@ -98,7 +98,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 - <code><Fact path="ROUTES.create_order" /></code> 返回 <Fact path="ORDER_HTTP.createdStatus" />，订单状态为 `awaiting_payment`；再次发送相同内容时返回 <Fact path="ORDER_HTTP.replayedStatus" />，并带 <code><Fact path="ORDER_HTTP.replayedHeader" />: true</code>。
 - <code><Fact path="ROUTES.pay_order" /></code> 接受 `sharedPaymentToken`（用户为该订单批准的令牌）和 `total`（与订单返回的 `total` 完全一致）。两者都必填。
 
-流程、付款方式、订单状态以及取消和关闭，见[订单与支付](/payments)。
+流程、付款方式、订单状态以及取消，见[订单与支付](/payments)。
 
 ## TypeScript 类型 [#typescript]
 

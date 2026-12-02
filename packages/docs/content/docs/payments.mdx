@@ -1,6 +1,6 @@
 ---
 title: Orders and payment
-description: From a live offer to a confirmed booking. Create the order, confirm it with the user, take payment one way, then follow the order until the hotel confirms. Cancel a paid order, or close an unpaid one.
+description: From a live offer to a confirmed booking. Create the order, confirm it with the user, take payment one way, then follow the order until the hotel confirms. Cancel an order, paid or not.
 ---
 
 ## The flow [#flow]
@@ -105,27 +105,22 @@ A `failed` order booked no stay, and its payment is released or refunded in full
 
 Every `failed` order has `failure`: a reason that isn't on record is `unknown`. On any other order `failure` is `null`.
 
-## Cancel or close [#cancel]
+## Cancel an order [#cancel]
 
-Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) either cancels or closes, and the request says which:
+Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) cancels any order, paid or not, with one request: the order and `maximumPenalty`, the penalty the user agreed to (`--max-penalty <amount>` on the CLI).
 
-| | Cancel | Close |
-| --- | --- | --- |
-| For | A paid order, under its cancellation terms. | An unpaid order, wherever it was made. |
-| Send | `maximumPenalty` | `close: true` |
-| CLI | `--max-penalty <amount>` | `--close` |
-| Effect | The hotel booking is cancelled. The penalty is kept and the rest refunded. | Nothing is charged. The order is `closed` and can no longer be paid. |
-| Ask the user | Show the penalty and the refund, and wait for a clear yes. | Close it only once the user says they no longer want it. |
+1. Read the order's `cancel`. When its `blockedBy` is `null`, the order can be cancelled now, and `penalty` and `refund` say what that keeps and returns.
+2. Ask the user. For a paid order, show the penalty and the refund, and wait for a clear yes. An unpaid order has nothing to keep or return: cancel it only once the user says they no longer want it.
+3. Send `maximumPenalty` set to the order's `cancel.penalty`, exactly as returned.
 
-Send exactly one of `maximumPenalty` and `close`. Nothing is ever cancelled or closed by the other mode: a request whose mode doesn't fit the order, such as `close` on an order paid meanwhile, answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with the order's `cancel` as it is now. The same mode sent again answers the order it already cancelled or closed, and `close` on an order that already `expired` answers that order as it is.
+A paid order is cancelled under its cancellation terms: the hotel booking is cancelled, the penalty is kept and the rest refunded. An unpaid order, wherever it was made, is cancelled for nothing: its `cancel.penalty` is 0, nothing is charged, and the order is `closed` and can no longer be paid. The same request sent again answers the order as it is now, and so does a request for an order that already `expired`. An order that can't be cancelled now answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with its `status` and its `cancel`, and nothing changes.
 
 ### What `cancel` shows [#cancel-state]
 
-Every order says what can be done to it now, in `cancel`: `{ action, blockedBy, penalty, refund }`. Exactly one of `action` and `blockedBy` is set.
+Every order says whether it can be cancelled now, in `cancel`: `{ blockedBy, penalty, refund }`.
 
-- **`action: "cancel"`**: a paid order that can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0: the action is still `cancel`.
-- **`action: "close"`**: an unpaid order that can be closed. `penalty` and `refund` are `null`.
-- **`action: null`**: neither applies, and `blockedBy` says why:
+- **`blockedBy: null`**: the order can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. On an unpaid order both are 0 in the order's currency: nothing was paid, so nothing is kept or returned.
+- **`blockedBy` set**: the order can't be cancelled now, `penalty` and `refund` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
 
@@ -135,10 +130,10 @@ Set `maximumPenalty` to the order's `cancel.penalty`, exactly as returned. It is
 
 The order is `cancelling` while the hotel cancels, and `cancelled` once it has. A cancelled order's `cancelled` holds what the cancellation kept and returned: `{ at, penalty, refund }`. The refund goes back to the payment the order was paid with, and `payment.status` says whether it has arrived. If the hotel refuses the cancellation, the order is `confirmed` again, with `cancel.blockedBy` `cancellation_refused`.
 
-### Close an unpaid order [#close]
+### Cancel an unpaid order [#close]
 
-An unpaid order needs no closing: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `close: true` (`fortrip orders cancel <orderId> --close`).
+An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0`). The order is then `closed`.
 
-- While a payment of the order is under way, its `cancel` reads `blockedBy: "payment_in_progress"`, and closing answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with it: read the order again shortly.
+- While a payment of the order is under way, its `cancel` reads `blockedBy: "payment_in_progress"`, and cancelling answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with it: read the order again shortly.
 
 For a change, or a cancellation these can't make, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

@@ -43,20 +43,28 @@ const GUEST_FIELD = "items.hotel.rooms.guests";
 const ROOMS_FIELD = "items.hotel.rooms";
 
 /**
- * Flags that 6.0 removed, by the command that took them (or the one that
- * replaced it), each with the 6.0 way to say the same. For 5.x callers, who
- * would otherwise get the argument parser's advice about an unknown option.
- * It can go once no 5.x caller is left to tell.
+ * Flags that a release removed, by the release and the command that took
+ * them (or the one that replaced it), each with the way to say the same
+ * now. For callers of the earlier version, who would otherwise get the
+ * argument parser's advice about an unknown option. A release's can go once
+ * no caller of the version before it is left to tell.
  */
-const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  "fortrip orders create": {
-    "--first-name": "give the contact's full name as --name",
-    "--last-name": "give the contact's full name as --name",
+const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = {
+  "6.0": {
+    "fortrip orders create": {
+      "--first-name": "give the contact's full name as --name",
+      "--last-name": "give the contact's full name as --name",
+    },
+    "fortrip orders pay": {
+      "--method": "an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
+    },
+    "fortrip hotels get": { "--rooms": "use --room-types" },
   },
-  "fortrip orders pay": {
-    "--method": "an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
+  "8.0": {
+    "fortrip orders cancel": {
+      "--close": "an unpaid order is cancelled with --max-penalty 0, which closes it",
+    },
   },
-  "fortrip hotels get": { "--rooms": "use --room-types" },
 };
 
 /**
@@ -75,8 +83,11 @@ export function parseOptions(spec: CommandSpec, argv: string[]) {
   }
   for (const arg of argv) {
     if (arg === "--") break;
-    const now = REMOVED_FLAGS[commandInvocation(spec)]?.[arg.split("=")[0] as string];
-    if (now) throw usageError(`${arg.split("=")[0]} is no flag of ${commandInvocation(spec)} since 6.0: ${now}`);
+    const flag = arg.split("=")[0] as string;
+    for (const [release, removed] of Object.entries(REMOVED_FLAGS)) {
+      const now = removed[commandInvocation(spec)]?.[flag];
+      if (now) throw usageError(`${flag} is no flag of ${commandInvocation(spec)} since ${release}: ${now}`);
+    }
   }
   let parsed;
   try {
@@ -171,40 +182,31 @@ function requestCurrency(spec: CommandSpec, values: Values, input: Body, env: No
 }
 
 /**
- * `orders cancel` with the mode its flags give: the read of the order that
- * comes first (to close it only while it is unpaid, and for the penalty's
- * currency), whether `--close` was given, and the request that cancels or
- * closes, a penalty's currency a placeholder until the order is read.
- * `null` for any other command. Without a mode flag, as with both or with a
- * bad order id, the command line is refused as it stands (exit 2): nothing
- * is read and nothing is sent.
+ * `orders cancel`: the read of the order that comes first (for the
+ * penalty's currency) and the request that cancels, the penalty's currency a
+ * placeholder until the order is read. `null` for any other command.
+ * Without `--max-penalty`, as with a bad order id, the command line is
+ * refused as it stands (exit 2): nothing is read and nothing is sent.
  */
 export function cancelRequest(
   spec: CommandSpec,
   argv: string[],
   env: NodeJS.ProcessEnv,
-): (ApiRequest & { orderId: string; close: boolean; request: ApiRequest }) | null {
+): (ApiRequest & { orderId: string; request: ApiRequest }) | null {
   const flag = spec.tool === "cancel_order" ? spec.flags.find((f) => f.field === "maximumPenalty") : undefined;
   if (!flag) return null;
   const { values, positionals } = parseOptions(spec, argv);
-  const close = values.close === true;
-  const penalty = values[flag.flag] !== undefined;
-  if (close && penalty) {
-    throw usageError(
-      `--close and --${flag.flag} can't be given together: --close closes an unpaid order, --${flag.flag} cancels a paid one`,
-    );
-  }
   if (positionals.length !== 1) throw usageError(`Usage: ${usageLine(spec)}`);
   const orderId = positionals[0] as string;
-  if (!close && !penalty) {
+  if (values[flag.flag] === undefined) {
     check({ ...spec, tool: "get_order" }, { orderId }, HTTP_ROUTES.get_order, { given: new Set() });
     const read = `${commandInvocation({ group: "orders", name: "get" })} ${orderId}`;
     throw usageError(
-      `${commandInvocation(spec)} needs exactly one of --${flag.flag} ${flag.placeholder}, to cancel a paid order for the penalty the user agreed to, and --close, to close an unpaid one. Nothing was sent. \`${read}\` shows which applies, on the order's Cancel line, with the command to run.`,
+      `${commandInvocation(spec)} needs --${flag.flag} ${flag.placeholder}, the penalty the user agreed to. Nothing was sent. \`${read}\` shows it, on the order's Cancel line, with the command to run.`,
     );
   }
   const request = parseCommand(spec, argv, env);
-  return { method: "GET", path: API.order(orderId), orderId, close, request };
+  return { method: "GET", path: API.order(orderId), orderId, request };
 }
 
 /** Where an input's values came from, for the wording of a refusal. */

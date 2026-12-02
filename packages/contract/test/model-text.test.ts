@@ -86,7 +86,7 @@ const STRIPE_NAMES = new Set(["business_profile", "max_amount", "expires_at"]);
  * wherever it stands. A new lowercase key is listed here or fails the test.
  */
 const PLAIN_ENGLISH = new Set([
-  "action", "address", "at", "basis", "beds", "bookable", "cancel", "cancellation", "cancelled", "candidates", "caption", "center",
+  "address", "at", "basis", "beds", "bookable", "cancel", "cancellation", "cancelled", "candidates", "caption", "center",
   "changes", "code", "config", "confirmation", "count", "coverage", "covers", "current", "data", "deposit",
   "description", "details", "disclosure", "dominated", "environment", "error", "failure", "field", "from", "handler",
   "hotels", "id", "included", "includes", "issues", "known", "label", "line", "listed", "localities", "mandatory",
@@ -128,7 +128,7 @@ function pointers(text: string): string[][] {
 }
 
 /** A key with its fields listed after it in prose: "the payment object
- *  (status, url)", "cancel (action and blockedBy)". Named when every word
+ *  (status, url)", "cancel (penalty and blockedBy)". Named when every word
  *  listed is a field of that key in an answer. */
 function proseForms(text: string): string[] {
   const found: string[] = [];
@@ -203,7 +203,7 @@ describe("the list of output JSON paths", () => {
     assert.deepEqual(planted("The terms are at /items/0/hotel/cancellation."), ["hotel.cancellation", "items.hotel.cancellation"]);
     // Prose forms: the key, then its fields in parentheses.
     assert.deepEqual(planted("See the payment object (status, url)."), ["payment (status, url)"]);
-    assert.deepEqual(planted("The cancel field (action and blockedBy) says which."), ["blockedBy", "cancel (action, blockedBy)"]);
+    assert.deepEqual(planted("The cancel field (penalty and blockedBy) says which."), ["blockedBy", "cancel (penalty, blockedBy)"]);
     assert.deepEqual(planted("Its payment (url) is the link."), ["payment (url)"]);
   });
 
@@ -306,7 +306,7 @@ describe("the three pinned rules are in the result they govern", () => {
   // eval rerun on 6.0.0-rc.1 measures whether it holds there alone.
   it("consent before cancelling: the cancel paragraph of the order's text, and not cancel_order's description", () => {
     assert.doesNotMatch(description("cancel_order"), /clear yes|only after the user/);
-    assert.ok(description("cancel_order").includes("Paid (the order's Cancel line says it can be cancelled): pass maximumPenalty, the penalty on that line exactly as shown."));
+    assert.ok(description("cancel_order").includes("It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown."));
     const RULE = "show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
     const confirmed = fixture("order-confirmed").data;
     for (const surface of RENDER_SURFACES) {
@@ -314,13 +314,6 @@ describe("the three pinned rules are in the result they govern", () => {
       // The last paragraph of every read that holds an order that can be cancelled.
       assert.ok(renderToolResult("get_order", confirmed, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
       assert.ok(renderToolResult("list_orders", { data: [confirmed], nextCursor: null }, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
-      // And of the refusal that tells a caller the order is cancelled, not closed.
-      const refusal = renderError(
-        { error: { code: "order_not_cancellable", message: SERVER_MESSAGE, retryable: false, requestId: "req_1", details: { orderId: confirmed.orderId, status: confirmed.status, cancel: confirmed.cancel } } },
-        409,
-        surface,
-      );
-      assert.ok(refusal.split("\n").includes(cancelNextStep(surface)), surface);
     }
   });
 
@@ -463,7 +456,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
 
   it("cancellation_changed: the order's Cancel line as it is now, then show the figures and ask again", () => {
     const TOKEN_PAY = "ord_BundTokenPay00000000";
-    const cancel = { action: "cancel", blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
+    const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
       const lines = error("cancellation_changed", { orderId: TOKEN_PAY, cancel }, surface).split("\n");
       const at = lines.indexOf(`The Cancel line of order ${TOKEN_PAY} now:`);
@@ -477,9 +470,9 @@ describe("the rules that moved out of descriptions are in the text that governs 
       );
       assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
       assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
-      // An order that reads otherwise has no figures to show: it is read again, by its id.
-      const close = { action: "close", blockedBy: null, penalty: null, refund: null };
-      const line = lineWith(error("cancellation_changed", { orderId: TOKEN_PAY, cancel: close }, surface), "ask them again before cancelling");
+      // An order blocked meanwhile has no figures to show: it is read again, by its id.
+      const blocked = { blockedBy: "order_status", penalty: null, refund: null };
+      const line = lineWith(error("cancellation_changed", { orderId: TOKEN_PAY, cancel: blocked }, surface), "ask them again before cancelling");
       assert.equal(
         line,
         surface === "cli"

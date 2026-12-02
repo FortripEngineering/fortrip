@@ -174,7 +174,7 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
-    order.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
+    order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: order }, reply];
     assert.equal((await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"])).code, 0);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
@@ -199,21 +199,27 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "EUR" } });
   });
 
-  it("orders cancel --close with --max-penalty exits 2 and sends nothing", async () => {
-    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--close", "--max-penalty", "0.00"]);
-    assert.equal(code, 2);
-    assert.match(stderr, /--close/);
-    assert.match(stderr, /--max-penalty/);
-    assert.equal(requests.length, 0);
+  // 8.0: one command cancels any order. The flag that closed an unpaid one
+  // answers with what does so now.
+  it("orders cancel --close is refused with what replaced it: exit 2, nothing read or sent", async () => {
+    for (const args of [["--close"], ["--close", "--max-penalty", "0.00"]]) {
+      const { code, stderr } = await cli(["orders", "cancel", ORDER, ...args]);
+      assert.equal(code, 2);
+      assert.equal(
+        stderr,
+        "Error: --close is no flag of fortrip orders cancel since 8.0: an unpaid order is cancelled with --max-penalty 0, which closes it\n",
+      );
+      assert.equal(requests.length, 0);
+    }
   });
 
   /*
-   * Without a mode flag the command line is incomplete, and that is all it is: exit 2, nothing
-   * read and nothing sent, the same sentence as text and in --json. What the order allows is
-   * on its Cancel line, which `orders get` prints with the command to run.
+   * Without the penalty the command line is incomplete, and that is all it is: exit 2, nothing
+   * read and nothing sent, the same sentence as text and in --json. The penalty is on the
+   * order's Cancel line, which `orders get` prints with the command to run.
    */
-  it("orders cancel without --max-penalty or --close is refused as it stands: exit 2, nothing read or sent, text and --json alike", async () => {
-    const message = `fortrip orders cancel needs exactly one of --max-penalty <amount>, to cancel a paid order for the penalty the user agreed to, and --close, to close an unpaid one. Nothing was sent. \`fortrip orders get ${ORDER}\` shows which applies, on the order's Cancel line, with the command to run.`;
+  it("orders cancel without --max-penalty is refused as it stands: exit 2, nothing read or sent, text and --json alike", async () => {
+    const message = `fortrip orders cancel needs --max-penalty <amount>, the penalty the user agreed to. Nothing was sent. \`fortrip orders get ${ORDER}\` shows it, on the order's Cancel line, with the command to run.`;
     for (const name of ["order-confirmed", "order-awaiting-payment", "order-stay-over"]) {
       requests = [];
       reply = { status: 200, body: (await fixture(name)).data };
@@ -233,190 +239,76 @@ describe("requests", () => {
     }
   });
 
-  /** What the service answers a mode that does not fit the order, made from the order read. */
-  const notCancellable = (status: unknown, cancel: unknown) => ({
-    error: {
-      code: "order_not_cancellable",
-      message: "The order can't be cancelled or closed the way that was asked, and nothing was sent.",
-      retryable: false,
-      requestId: "local_0",
-      details: { orderId: ORDER, status, cancel },
-    },
-  });
-
-  /*
-   * The other mode's order (--max-penalty on one that can be closed, --close on one that can
-   * be cancelled) is refused as the service refuses it (order_not_cancellable, exit 1), from
-   * the order's own cancel state and without sending: the same error as text and in --json,
-   * with the command for the mode that applies.
-   */
-  it("the other mode's order is refused as order_not_cancellable: exit 1, nothing posted, text and --json alike", async () => {
-    const cases: [string, string[], RegExp][] = [
-      ["order-awaiting-payment", ["--max-penalty", "0.00"], new RegExp(`^Cancel: can be closed now, .* \\(run \`fortrip orders cancel ${ORDER} --close\`\\)$`, "m")],
-      ["order-confirmed", ["--close"], new RegExp(`^Cancel: can cancel now: penalty USD 120\\.00, refund USD 246\\.00 \\(only after the user's yes: run \`fortrip orders cancel ${ORDER} --max-penalty 120\\.00\`\\)$`, "m")],
-    ];
-    for (const [name, mode, says] of cases) {
-      requests = [];
-      const { data } = await fixture(name);
-      reply = { status: 200, body: data };
-      const { status, cancel } = data as { status: unknown; cancel: unknown };
-      const envelope = notCancellable(status, cancel);
-      strictOutput(errorEnvelope).parse(envelope);
-      const text = await cli(["orders", "cancel", ORDER, ...mode]);
-      assert.equal(text.code, 1, name);
-      assert.equal(text.stdout, "");
-      assert.equal(text.stderr.replace(/local_[0-9a-f]+/, "local_0"), `${renderError(envelope, undefined, "cli")}\n`, name);
-      assert.match(text.stderr, says, name);
-      assert.doesNotMatch(text.stderr, /<orderId>|cancel\.penalty/, name);
-      const json = await cli(["orders", "cancel", ORDER, ...mode, "--json"]);
-      assert.equal(json.code, 1, name);
-      const sent = JSON.parse(json.stderr);
-      assert.match(sent.error.requestId, /^local_[0-9a-f]+$/);
-      assert.deepEqual({ error: { ...sent.error, requestId: "local_0" } }, envelope, name);
-      assert.deepEqual(requests.map((r) => r.method), ["GET", "GET"], name);
-    }
-  });
-
-  it("the other mode's order whose cancel state doesn't read whole is not sent: exit 1", async () => {
-    const order = { ...((await fixture("order-awaiting-payment")).data as Record<string, unknown>), cancel: { action: "cancel" } };
-    reply = { status: 200, body: order };
-    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
-    assert.equal(code, 1);
-    assert.equal(stderr, `Error: Not sent: order ${ORDER} doesn't show what can be done to it now. Read it with \`fortrip orders get ${ORDER}\`.\n`);
-    assert.deepEqual(requests.map((r) => r.method), ["GET"]);
-  });
-
-  it("orders cancel --close closes an unpaid order: one read, then the close", async () => {
+  it("orders cancel --max-penalty 0 cancels an unpaid order, which closes it: one read, then the same call", async () => {
     const { data } = await fixture("order-awaiting-payment");
     const closed = structuredClone(data) as Record<string, any>;
     closed.status = "closed";
     closed.payment.url = null;
     closed.payment.expiresAt = null;
-    closed.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
+    closed.cancel = { blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: data }, { status: 200, body: closed }];
-    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
+    // As the order's Cancel line gives it.
+    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
     assert.equal(code, 0, stderr);
     assert.equal(stdout, `${renderToolResult("cancel_order", closed, "cli")}\n`);
     assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
-    assert.deepEqual(requests[1]?.body, { close: true });
+    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "0.00", currency: "USD" } });
   });
 
-  // A payment that starts between the read and the close: the service answers
+  // A payment that starts between the read and the cancel: the service answers
   // order_not_cancellable with the order's cancel, never payment_in_progress.
-  it("orders cancel --close on an order whose payment began after the read prints order_not_cancellable and exits 1", async () => {
+  it("orders cancel on an order whose payment began after the read prints order_not_cancellable and exits 1", async () => {
     const { data } = await fixture("order-awaiting-payment");
     const envelope = {
       error: {
         code: "order_not_cancellable",
-        message: "This order can be neither cancelled nor closed now.",
+        message: "This order can't be cancelled now.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, status: "awaiting_payment", cancel: { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null } },
+        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null } },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);
     replies = [{ status: 200, body: data }, { status: 409, body: envelope }];
-    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
+    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
     assert.equal(code, 1);
     assert.equal(stdout, "");
     assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
-    assert.ok(stderr.includes("\nThis order can be neither cancelled nor closed now: a payment is under way; read the order again shortly.\n"), stderr);
+    assert.ok(stderr.includes("\nWhat blocks it: a payment is under way; read the order again shortly.\n"), stderr);
     assert.equal(requests.length, 2);
   });
 
-  it("orders cancel --close on an order already closed, or expired, prints it and exits 0, closing nothing", async () => {
+  // Whether an order can be cancelled is the service's to say: one already
+  // closed, or expired, is sent as any other, and answered as it is.
+  it("orders cancel on an order already closed, or expired, is sent, and prints the order the service answers", async () => {
     for (const ended of ["closed", "expired"] as const) {
       requests = [];
       const order = structuredClone((await fixture("order-awaiting-payment")).data) as Record<string, any>;
       order.status = ended;
       order.payment.url = null;
       order.payment.expiresAt = null;
-      order.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
+      order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
       strictOutput(orderSchema).parse(order);
       reply = { status: 200, body: order };
-      const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
+      const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
       assert.equal(code, 0, stderr);
       assert.equal(stdout, `${renderToolResult("cancel_order", order, "cli")}\n`);
-      assert.deepEqual(requests.map((r) => r.method), ["GET"], ended);
+      assert.deepEqual(requests.map((r) => r.method), ["GET", "POST"], ended);
     }
-  });
-
-  // Only the other mode's order is refused here. What blocks an order can
-  // pass between the read and the close, and an action this version does not
-  // know is not guessed at: such an order is sent, and the service answers.
-  it("orders cancel --close on an order that shows no action, or one this version doesn't know, is sent and the service answers", async () => {
-    const order = structuredClone((await fixture("order-awaiting-payment")).data) as Record<string, any>;
-    for (const [action, blockedBy, why] of [
-      [null, "payment_in_progress", "a payment is under way; read the order again shortly"],
-      ["a_later_action", null, null],
-    ] as const) {
-      requests = [];
-      order.cancel = { action, blockedBy, penalty: null, refund: null };
-      const envelope = {
-        error: {
-          code: "order_not_cancellable",
-          message: "This order can be neither cancelled nor closed now.",
-          retryable: false,
-          requestId: "req_1",
-          details: { orderId: ORDER, status: "awaiting_payment", cancel: { action: null, blockedBy: blockedBy ?? "support_only", penalty: null, refund: null } },
-        },
-      };
-      strictOutput(errorEnvelope).parse(envelope);
-      replies = [{ status: 200, body: order }, { status: 409, body: envelope }];
-      const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
-      assert.equal(code, 1, String(blockedBy));
-      assert.equal(stdout, "");
-      assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
-      if (why) assert.ok(stderr.includes(`\nThis order can be neither cancelled nor closed now: ${why}.\n`), stderr);
-      assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
-      assert.deepEqual(requests[1]?.body, { close: true });
-    }
-  });
-
-  // 6.0: a mode that doesn't fit the order's state is refused with the
-  // order's cancel as it is now; nothing is closed or cancelled by the other.
-  it("orders cancel --close answered order_not_cancellable (paid meanwhile) exits 1 with the action that applies, and closes nothing", async () => {
-    const { data } = await fixture("order-awaiting-payment");
-    const { cancel } = (await fixture("order-confirmed")).data as { cancel: { action: string } };
-    assert.equal(cancel.action, "cancel");
-    const envelope = {
-      error: {
-        code: "order_not_cancellable",
-        message: "This order is paid: cancel it under its terms with maximumPenalty.",
-        retryable: false,
-        requestId: "req_1",
-        details: { orderId: ORDER, status: "confirmed", cancel },
-      },
-    };
-    strictOutput(errorEnvelope).parse(envelope);
-    replies = [{ status: 200, body: data }, { status: 409, body: envelope }];
-    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
-    assert.equal(code, 1);
-    assert.equal(stdout, "");
-    assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
-    // The order's Cancel line, with its penalty, its refund and the command that cancels: never --close again.
-    assert.match(stderr, /^This order is paid, so it is cancelled under its terms, not closed\. Its Cancel line now:$/m);
-    assert.match(
-      stderr,
-      new RegExp(`^Cancel: can cancel now: penalty USD 120\\.00, refund USD 246\\.00 \\(only after the user's yes: run \`fortrip orders cancel ${ORDER} --max-penalty 120\\.00\`\\)$`, "m"),
-    );
-    assert.doesNotMatch(stderr, /<orderId>/);
-    assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET ${API.order(ORDER)}`, `POST ${API.orderCancel(ORDER)}`]);
-    assert.deepEqual(requests[1]?.body, { close: true });
   });
 
   it("orders cancel sends nothing for a bad order id, and passes on the read's error", async () => {
-    for (const mode of [[], ["--close"], ["--max-penalty", "1.00"]]) {
-      const bad = await cli(["orders", "cancel", "ao_1", ...mode]);
-      assert.equal(bad.code, 2, mode.join(" "));
-      assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, mode.join(" "));
+    for (const flags of [[], ["--max-penalty", "1.00"]]) {
+      const bad = await cli(["orders", "cancel", "ao_1", ...flags]);
+      assert.equal(bad.code, 2, flags.join(" "));
+      assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
       assert.equal(requests.length, 0);
     }
     reply = {
       status: 404,
       body: { error: { code: "not_found", message: "No such order.", retryable: false, requestId: "req_1" } },
     };
-    const missing = await cli(["orders", "cancel", ORDER, "--close"]);
+    const missing = await cli(["orders", "cancel", ORDER, "--max-penalty", "1.00"]);
     assert.equal(missing.code, 1);
     assert.match(missing.stderr, /^Error not_found/);
   });
@@ -741,7 +633,6 @@ describe("errors", () => {
     // orders cancel and orders pay read the order first: refused there, nothing is posted.
     for (const args of [
       ["orders", "cancel", ORDER, "--max-penalty", "12.50"],
-      ["orders", "cancel", ORDER, "--close"],
       ["orders", "pay", ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"],
     ]) {
       requests = [];

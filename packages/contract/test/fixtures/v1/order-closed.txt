@@ -7,5 +7,5 @@ Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-1
 Hotel confirmation number: none yet
 Contact: "Sofia Rossi" · "sofia.rossi@example.com" · "+39 347 555 0199"
 Total: USD 365.00 · payment unpaid
-Cancel: not available: it was closed unpaid, so there is nothing to cancel or close
+Cancel: not available: it was closed unpaid, so there is nothing to cancel
 Manage: https://fortrip.ai/orders/ord_BundClosed0000000000

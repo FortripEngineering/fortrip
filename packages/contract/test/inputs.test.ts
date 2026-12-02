@@ -1054,73 +1054,53 @@ describe("getOrderInput and listOrdersInput", () => {
 describe("cancelOrderInput", () => {
   const orderId = "ord_aaaaaaaaaaaaaaaaaaaa";
   const penalty = { amount: "12.50", currency: "CNY" };
-  const exactlyOne =
-    "Send exactly one of close and maximumPenalty: close (true) closes an unpaid order; maximumPenalty cancels a paid one, with the penalty the user agreed to as a ceiling";
+  const notMoney = 'maximumPenalty must be Money as returned: { amount: "132.40", currency: "USD" }';
 
-  const closeError =
-    "close must be true to close an unpaid order; leave it out when cancelling a paid order with maximumPenalty";
-
-  it("closes an unpaid order with close: true", () => {
-    assertAccepted(cancelOrderInput, { orderId, close: true });
-    for (const close of [false, "true", 1, null]) {
-      assert.deepEqual(
-        refusalOf(cancelOrderInput, { orderId, close }),
-        [{ path: "close", message: closeError }],
-        JSON.stringify(close),
-      );
-    }
-  });
-
-  it("cancels a paid order with the penalty the user agreed to, as Money", () => {
+  it("cancels an order with the penalty the user agreed to, as Money", () => {
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: penalty });
+    // An order not paid: its penalty is 0.
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "0.00", currency: "USD" } });
     // The order's cancel.penalty as returned: a website order's may be in any currency.
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "EUR" } });
     assert.deepEqual(refusalOf(cancelOrderInput, { orderId, maximumPenalty: 12.5 }), [
-      {
-        path: "maximumPenalty",
-        message: 'maximumPenalty must be Money as returned: { amount: "132.40", currency: "USD" }',
-      },
+      { path: "maximumPenalty", message: notMoney },
     ]);
     assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "-1", currency: "USD" } }, "maximumPenalty.amount");
     assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "eur" } }, "maximumPenalty.currency");
   });
 
-  it("takes exactly one of the two, and says what each is for", () => {
-    // Neither: the order alone no longer closes it.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "close", message: exactlyOne }]);
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty }), [
-      { path: "maximumPenalty", message: exactlyOne },
-    ]);
-    // One mistake, one refusal: a close that isn't true is not also a missing mode.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, close: false, maximumPenalty: penalty }), [
-      { path: "close", message: closeError },
-    ]);
+  it("has one mode: the penalty is required, and close is no key of it", () => {
+    // The order alone cancels nothing.
+    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "maximumPenalty", message: notMoney }]);
+    assert.deepEqual(
+      refusalOf(cancelOrderInput, { orderId, close: true }).map((issue) => issue.message),
+      [notMoney, "Unknown field: close"],
+    );
+    assert.equal(
+      refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty })[0]?.message,
+      "Unknown field: close",
+    );
   });
 
   it("needs the order and is strict", () => {
-    assertRefusedAt(cancelOrderInput, { orderId: hotel, close: true }, "orderId");
-    assertRefusedAt(cancelOrderInput, { close: true }, "orderId");
+    assertRefusedAt(cancelOrderInput, { orderId: hotel, maximumPenalty: penalty }, "orderId");
+    assertRefusedAt(cancelOrderInput, { maximumPenalty: penalty }, "orderId");
     assert.equal(
-      refusalOf(cancelOrderInput, { orderId, close: true, refund: 1 })[0]?.message,
+      refusalOf(cancelOrderInput, { orderId, maximumPenalty: penalty, refund: 1 })[0]?.message,
       "Unknown field: refund",
     );
   });
 
-  it("describes each mode by the order it acts on", () => {
+  it("describes the penalty by where the order gives it", () => {
     const json = z.toJSONSchema(cancelOrderInput, { io: "input" }) as Json;
-    assert.equal(
-      json.properties?.close?.description,
-      "Send true to close an unpaid order: nothing is charged. Send exactly one of close and maximumPenalty.",
-    );
-    assert.equal(json.properties?.close?.const, true);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "maximumPenalty"]);
     assert.equal(
       json.properties?.maximumPenalty?.description,
       // The concept first, for a model that reads the order as text; the
       // path in parentheses, for a reader of the JSON.
-      "Send it to cancel a paid order: the penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty). Send exactly one of close and maximumPenalty.",
+      "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
     );
-    assert.deepEqual(json.required, ["orderId"]);
+    assert.deepEqual(json.required, ["orderId", "maximumPenalty"]);
   });
 });
 

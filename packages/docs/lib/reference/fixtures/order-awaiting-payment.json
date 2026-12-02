@@ -142,10 +142,15 @@
     }
   },
   "cancel": {
-    "action": "close",
     "blockedBy": null,
-    "penalty": null,
-    "refund": null
+    "penalty": {
+      "amount": "0.00",
+      "currency": "USD"
+    },
+    "refund": {
+      "amount": "0.00",
+      "currency": "USD"
+    }
   },
   "cancelled": null,
   "failure": null,

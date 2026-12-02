@@ -108,7 +108,6 @@
       "tokenRequest": null
     },
     "cancel": {
-      "action": "cancel",
       "blockedBy": null,
       "penalty": {
         "amount": "0.00",

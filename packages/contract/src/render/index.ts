@@ -54,8 +54,8 @@ const HOTEL_TOOLS = new Set<RenderedTool>(["search_hotels", "get_hotel", "get_ho
  * (`readableSearch`, `readableOrder`).
  *
  * After the data come the rules it governs, each a paragraph, last:
- * - the cancel rule (`cancelNextStep`) when a result holds an order that can
- *   be cancelled now (one that can be closed carries none: closing has no
+ * - the cancel rule (`cancelNextStep`) when a result holds a paid order that
+ *   can be cancelled now (one not paid carries none: cancelling it has no
  *   penalty), for every order tool but `create_order`, whose answer is an
  *   order just made or made before, not one read to cancel;
  * - then the consent rule (`ORDER_NEXT_STEP`) whenever the result holds a
@@ -191,13 +191,18 @@ function holdsTokenRequest(value: unknown, seen = new Set<unknown>()): boolean {
   return Object.values(value).some((v) => holdsTokenRequest(v, seen));
 }
 
-/** Whether a raw value holds an order whose `cancel.action` is `cancel`:
- *  a paid one that can be cancelled now, for a penalty. */
+/** Whether a raw value holds a paid order that can be cancelled now: one
+ *  not awaiting payment whose `cancel.blockedBy` is null. */
 function holdsCancellable(value: unknown, seen = new Set<unknown>()): boolean {
   if (typeof value !== "object" || value === null || seen.has(value)) return false;
   seen.add(value);
-  const cancel = (value as { cancel?: unknown }).cancel;
-  if (typeof cancel === "object" && cancel !== null && (cancel as { action?: unknown }).action === "cancel") {
+  const { cancel, status } = value as { cancel?: unknown; status?: unknown };
+  if (
+    typeof cancel === "object" &&
+    cancel !== null &&
+    (cancel as { blockedBy?: unknown }).blockedBy === null &&
+    status !== "awaiting_payment"
+  ) {
     return true;
   }
   return Object.values(value).some((v) => holdsCancellable(v, seen));
@@ -214,7 +219,7 @@ function withConsent(
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
   return withRules(text, surface, {
-    cancel: CANCEL_TOOLS.has(tool) && some((o) => o.cancel.action === "cancel", holdsCancellable),
+    cancel: CANCEL_TOOLS.has(tool) && some((o) => o.cancel.blockedBy === null && o.status !== "awaiting_payment", holdsCancellable),
     consent: some((o) => o.payment.url !== null, holdsPaymentUrl),
     pay: some((o) => o.payment.tokenRequest !== null, holdsTokenRequest),
   });

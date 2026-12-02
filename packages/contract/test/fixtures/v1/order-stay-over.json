@@ -110,7 +110,6 @@
       "tokenRequest": null
     },
     "cancel": {
-      "action": null,
       "blockedBy": "stay_over",
       "penalty": null,
       "refund": null

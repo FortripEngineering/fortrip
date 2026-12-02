@@ -39,14 +39,7 @@ export const PAYMENT_STATUSES = [
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** What `cancel_order` can do to an order now: `cancel` a paid one under
- *  its terms (with `maximumPenalty`), or `close` an unpaid one (with
- *  `close: true`). */
-export const CANCEL_ACTIONS = ["cancel", "close"] as const;
-
-export type CancelAction = (typeof CANCEL_ACTIONS)[number];
-
-/** What keeps an order from being cancelled or closed now.
+/** What keeps an order from being cancelled now.
  *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
  *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
  *  `cancelling`, `cancelled` or `needs_attention`): an order has its status
@@ -54,8 +47,8 @@ export type CancelAction = (typeof CANCEL_ACTIONS)[number];
  *  are of a sound booking. `stay_over`: the stay is over.
  *  `cancellation_not_allowed`: the hotel takes no cancellation for the order
  *  at all, even one that keeps the whole total. A non-refundable rate may
- *  read this, when the hotel takes no cancellation of the rate, or action
- *  `cancel` with the whole total as the penalty: the order's `cancel` says
+ *  read this, when the hotel takes no cancellation of the rate, or no
+ *  blocker and the whole total as the penalty: the order's `cancel` says
  *  which. `cancellation_refused`: the hotel refused a cancellation, the
  *  booking standing as it was. `terms_unknown`: the cancellation terms are
  *  not on record. `support_only`: `cancel_order` can't cancel it; Fortrip's
@@ -154,47 +147,35 @@ export const tokenUsageLimits = openObject({
 
 export type TokenUsageLimits = z.infer<typeof tokenUsageLimits>;
 
-/** `order.cancel`, and what `order_not_cancellable` carries: what
- *  `cancel_order` can do to the order now. For the actions this build knows:
- *  `cancel` comes with `penalty` and `refund`, `close` with neither, and no
- *  action (null) with `blockedBy`. An action it does not know is not held to
- *  any of that, so a later one still reads. */
+/** `order.cancel`, and what `order_not_cancellable` carries: whether
+ *  `cancel_order` can cancel the order now, and for what. It can exactly
+ *  when `blockedBy` is null, and then `penalty` and `refund` are both set;
+ *  with a blocker both are null. An order not paid that can be cancelled
+ *  reads 0 for both: nothing was paid, so nothing is kept or returned, and
+ *  cancelling it closes it. */
 export const orderCancel = openObject({
-  action: openEnum(CANCEL_ACTIONS)
-    .nullable()
-    .describe(
-      "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why.",
-    ),
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()
     .describe(
-      "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel.",
+      "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set.",
     ),
   refund: money
     .nullable()
     .describe(
-      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel.",
+      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set.",
     ),
 })
-  .refine(
-    (c) => {
-      const figures = c.penalty !== null || c.refund !== null;
-      if (c.action === "cancel") return c.blockedBy === null && c.penalty !== null && c.refund !== null;
-      if (c.action === "close") return c.blockedBy === null && !figures;
-      if (c.action === null) return c.blockedBy !== null && !figures;
-      return true;
-    },
-    {
-      error:
-        "cancel comes with penalty and refund, close with neither, and both without blockedBy; a null action comes with blockedBy alone",
-    },
-  )
-  .describe("What cancel_order can do to the order now: cancel it for a penalty and a refund, close it, or neither.");
+  .refine((c) => (c.blockedBy === null ? c.penalty !== null && c.refund !== null : c.penalty === null && c.refund === null), {
+    error: "a null blockedBy comes with penalty and refund; a blocker comes with neither",
+  })
+  .describe(
+    "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it.",
+  );
 
 export type OrderCancel = z.infer<typeof orderCancel>;
 

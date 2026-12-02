@@ -54,7 +54,7 @@ const PAYMENT_WORDS: Record<string, string> = {
 
 const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's reference`;
 
-/** What keeps an order from being cancelled or closed now, in words;
+/** What keeps an order from being cancelled now, in words;
  *  `blockerText` says it, for an order and for `order_not_cancellable`. The
  *  blocker `order_status` is worded from the order's status
  *  (`STATUS_BLOCKER_WORDS`). */
@@ -68,11 +68,11 @@ const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   support_only: `the booking stands, and it can't be cancelled here; to cancel it, the user emails ${SUPPORT_EMAIL} with the order's reference`,
 };
 
-/** Why an order's status keeps it from being cancelled or closed, by the
+/** Why an order's status keeps it from being cancelled, by the
  *  status: what the blocker `order_status` says. */
 const STATUS_BLOCKER_WORDS: Record<string, string> = {
-  expired: "its time to pay ran out, so there is nothing to cancel or close",
-  closed: "it was closed unpaid, so there is nothing to cancel or close",
+  expired: "its time to pay ran out, so there is nothing to cancel",
+  closed: "it was closed unpaid, so there is nothing to cancel",
   failed: "no stay was booked, so there is nothing to cancel",
   confirming:
     "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
@@ -249,7 +249,7 @@ function cancelFigures(c: OrderCancel): Ours {
   return ours`penalty ${figure(c.penalty)}, refund ${figure(c.refund)}`;
 }
 
-/** The call that cancels a paid order for `penalty`, as `surface` makes it,
+/** The call that cancels an order for `penalty`, as `surface` makes it,
  *  whole: the order's own id and penalty are in it, so on a page of orders
  *  it can be made for no other. */
 function cancelCall(orderId: string, penalty: NonNullable<OrderCancel["penalty"]>, surface: RenderSurface): Ours {
@@ -258,39 +258,29 @@ function cancelCall(orderId: string, penalty: NonNullable<OrderCancel["penalty"]
     : ours`call cancel_order { orderId: ${theirs(orderId)}, maximumPenalty: { amount: ${theirs(penalty.amount)}, currency: ${theirs(penalty.currency)} } }`;
 }
 
-/** The call that closes an unpaid order, as `surface` makes it, whole. */
-function closeCall(orderId: string, surface: RenderSurface): Ours {
-  return surface === "cli"
-    ? ours`run \`fortrip orders cancel ${token("id", orderId)} --close\``
-    : ours`call cancel_order { orderId: ${theirs(orderId)}, close: true }`;
-}
-
 /**
- * The "Cancel: …" line: what `cancel_order` can do to an order now, and by
- * which of its two modes. Cancel it (a paid order), with the penalty, the
- * refund and the call that passes that penalty; close it (an unpaid one), on
- * the user's word, with its call; or what blocks both. It is an order's
- * line, and the line `order_not_cancellable` shows of the order it is about
- * (`orderId`): the cancel rule (`cancelNextStep`) points at it for the
- * figure and the call. `status` is the order's, which words the blocker
- * `order_status`: a caller that shows the line of an action needs none.
+ * The "Cancel: …" line: whether `cancel_order` can cancel an order now.
+ * When it can: the penalty, the refund and the call that passes that
+ * penalty, or, of an order not paid (`status` is `awaiting_payment`), that
+ * cancelling costs nothing and closes it, with the same call, its penalty 0.
+ * Otherwise what blocks it. It is an order's line, and the line
+ * `cancellation_changed` shows of the order it is about (`orderId`): the
+ * cancel rule (`cancelNextStep`) points at it for the figure and the call.
+ * `status` is the order's: it says whether the order is paid, and words the
+ * blocker `order_status`.
  */
 export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string): Ours {
-  if (c.action === "close") {
-    return ours`Cancel: can be closed now, nothing is charged; close it only if the user says they no longer want it (${closeCall(orderId, surface)})`;
-  }
-  if (c.action === "cancel") {
-    const now = ours`Cancel: can cancel now: ${cancelFigures(c)}`;
-    return c.penalty ? ours`${now} (only after the user's yes: ${cancelCall(orderId, c.penalty, surface)})` : now;
-  }
-  if (c.action !== null) return ours`Cancel: ${code(c.action, ours`an action not recognized`)}`;
-  return ours`Cancel: not available: ${blockerText(c, status)}`;
+  if (c.blockedBy !== null) return ours`Cancel: not available: ${blockerText(c, status)}`;
+  const now =
+    status === "awaiting_payment"
+      ? ours`Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order`
+      : ours`Cancel: can cancel now: ${cancelFigures(c)}`;
+  return c.penalty ? ours`${now} (only after the user's yes: ${cancelCall(orderId, c.penalty, surface)})` : now;
 }
 
-/** What blocks both cancelling and closing, in words. An order with no
- *  action always names it. `status` is the order's: the blocker
- *  `order_status` is worded from it, and a status with no sentence of its
- *  own says only that the status is why. */
+/** What blocks a cancellation, in words. `status` is the order's: the
+ *  blocker `order_status` is worded from it, and a status with no sentence
+ *  of its own says only that the status is why. */
 export function blockerText(c: OrderCancel, status?: string): Ours {
   if (c.blockedBy === "order_status") {
     return status !== undefined && Object.hasOwn(STATUS_BLOCKER_WORDS, status)

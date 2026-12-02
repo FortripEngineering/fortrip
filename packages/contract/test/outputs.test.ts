@@ -265,14 +265,16 @@ const orderFixture = {
     expiresAt: "2026-10-25T08:00:00Z",
     tokenRequest: null,
   },
-  cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
+  cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") },
   cancelled: null,
   failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
 
-const cancelNow = { action: "cancel", blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
-const blockedBy = (reason: string) => ({ action: null, blockedBy: reason, penalty: null, refund: null });
+const cancelNow = { blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
+/** An order not paid: cancelling keeps nothing and returns nothing. */
+const cancelUnpaid = { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") };
+const blockedBy = (reason: string) => ({ blockedBy: reason, penalty: null, refund: null });
 
 const totalChange = { field: "total", previous: usd("132.40"), current: usd("140.00"), worse: true };
 
@@ -560,23 +562,26 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(order.safeParse(hotelWith({ cancellation: null })).success, false);
   });
 
-  it("an order's cancel: an action, or what blocks both", () => {
+  it("an order's cancel: the penalty and the refund, or what blocks it", () => {
     parsesBoth(order, { ...orderFixture, status: "confirmed", cancel: cancelNow });
-    parsesBoth(order, { ...orderFixture, cancel: { action: "close", blockedBy: null, penalty: null, refund: null } });
+    // An order not paid: 0 for both, in its currency.
+    parsesBoth(order, { ...orderFixture, cancel: cancelUnpaid });
     for (const reason of CANCEL_BLOCKERS) parsesBoth(orderCancel, blockedBy(reason));
     // A paid order past its free deadline: the whole total kept, nothing refunded.
     parsesBoth(orderCancel, { ...cancelNow, penalty: usd("132.40"), refund: usd("0.00") });
-    // Both stay open: an action or a blocker this contract doesn't know reads.
+    // It stays open: a blocker this contract doesn't know reads.
     assert.ok(orderCancel.safeParse(blockedBy("later")).success);
     assert.equal(strictOutput(orderCancel).safeParse(blockedBy("later")).success, false);
-    assert.ok(orderCancel.safeParse({ action: "amend", blockedBy: null, penalty: null, refund: null }).success);
     // An order always says it.
     const { cancel: _cancel, ...withoutCancel } = orderFixture;
     assert.equal(order.safeParse(withoutCancel).success, false);
-    for (const field of ["action", "blockedBy", "penalty", "refund"] as const) {
+    for (const field of ["blockedBy", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelNow;
       assert.equal(orderCancel.safeParse(without).success, false, field);
     }
+    // Contract 8: one mode, so no action. The strict copy refuses the key.
+    assert.deepEqual(Object.keys(orderCancel.shape), ["blockedBy", "penalty", "refund"]);
+    assert.equal(strictOutput(orderCancel).safeParse({ action: "cancel", ...cancelNow }).success, false);
     // The 5.x values that were no reasons, and the one that meant four situations, are gone.
     for (const gone of ["cancellable", "unpaid", "not_confirmed", "in_progress"]) {
       assert.ok(!(CANCEL_BLOCKERS as readonly string[]).includes(gone), gone);
@@ -604,17 +609,17 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
 
-  it("an order's cancel holds exactly one of action and blockedBy, and figures only with action cancel", () => {
+  it("an order's cancel holds both figures exactly when nothing blocks it", () => {
     const refused: unknown[] = [
-      { action: null, blockedBy: null, penalty: null, refund: null },
-      { ...cancelNow, blockedBy: "stay_over" },
-      { action: "close", blockedBy: "payment_in_progress", penalty: null, refund: null },
-      // A penalty and a refund come with cancel, both, and only then.
-      { action: "close", blockedBy: null, penalty: usd("0.00"), refund: null },
-      { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
+      // Nothing blocks it: a penalty and a refund, both.
+      { blockedBy: null, penalty: null, refund: null },
       { ...cancelNow, penalty: null },
       { ...cancelNow, refund: null },
-      { ...cancelNow, penalty: null, refund: null },
+      // A blocker: neither.
+      { ...cancelNow, blockedBy: "stay_over" },
+      { ...cancelUnpaid, blockedBy: "payment_in_progress" },
+      { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
+      { ...blockedBy("later"), penalty: usd("132.40") },
     ];
     for (const cancel of refused) {
       assert.equal(orderCancel.safeParse(cancel).success, false, JSON.stringify(cancel));
@@ -625,25 +630,6 @@ describe("v1 response fixtures parse, open and strict", () => {
         false,
         JSON.stringify(cancel),
       );
-    }
-  });
-
-  // The rules above are for the actions this build knows. An action it does
-  // not know is not held to them: the enum stays open, whatever comes with it.
-  it("an order's cancel with an action this build does not know reads, whatever it carries", () => {
-    const later: unknown[] = [
-      { action: "amend", blockedBy: null, penalty: null, refund: null },
-      { action: "amend", blockedBy: null, penalty: usd("20.00"), refund: usd("112.40") },
-      { action: "amend", blockedBy: null, penalty: usd("20.00"), refund: null },
-      { action: "amend", blockedBy: "later", penalty: null, refund: null },
-    ];
-    for (const cancel of later) {
-      assert.ok(orderCancel.safeParse(cancel).success, JSON.stringify(cancel));
-      assert.ok(order.safeParse({ ...orderFixture, status: "confirmed", cancel }).success, JSON.stringify(cancel));
-      assert.ok(orderList.safeParse({ data: [orderFixture, { ...orderFixture, cancel }], nextCursor: null }).success);
-      assert.ok(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success, JSON.stringify(cancel));
-      // The strict copy knows only this build's actions.
-      assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
     }
   });
 
@@ -683,7 +669,7 @@ describe("v1 response fixtures parse, open and strict", () => {
 
   it("order_not_cancellable carries the order's cancel, the same object", () => {
     assert.equal(ERROR_DETAILS.order_not_cancellable.shape.cancel._zod.def, orderCancel._zod.def);
-    for (const cancel of [cancelNow, { action: "close", blockedBy: null, penalty: null, refund: null }, blockedBy("stay_over")]) {
+    for (const cancel of [cancelNow, cancelUnpaid, blockedBy("stay_over")]) {
       parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
       // It names its order: the call it leads to is that order's.
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
@@ -890,7 +876,7 @@ const PUBLIC_KEYS = new Set([
   "unspecifiedMainMeals", "until", "updatedAt", "url", "userId", "version", "website", "window",
   "withPrice", "withinMaxRadius", "withinMinutes", "worse", "zh",
   // Orders and errors in 6.0.
-  "action", "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
+  "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
   // A search note's details.
   "places",
   // A price match in 6.5.
@@ -972,9 +958,9 @@ describe("field descriptions", () => {
     assert.match(descriptionAt(order, "payment.tokenRequest.usageLimits.expires_at") ?? "", /Unix seconds/);
   });
 
-  it("cancel explains each action and everything that blocks both; failure, every reason", () => {
-    const action = descriptionAt(order, "cancel.action") ?? "";
-    for (const value of ["cancel: ", "close: ", "null: "]) assert.ok(action.includes(value), value);
+  it("cancel explains everything that blocks it, and what an order not paid reads; failure, every reason", () => {
+    assert.match(descriptionAt(order, "cancel.penalty") ?? "", /0 for an order not paid: nothing was paid, so nothing is kept\./);
+    assert.match(descriptionAt(order, "cancel.refund") ?? "", /for an order not paid, which has nothing to return\./);
     const blocked = descriptionAt(order, "cancel.blockedBy") ?? "";
     for (const value of CANCEL_BLOCKERS) assert.ok(blocked.includes(value), value);
     const reason = descriptionAt(order, "failure.reason") ?? "";
@@ -1195,14 +1181,13 @@ describe("one answer for cancelling an order still being confirmed", () => {
 // A non-refundable rate is not one answer: the hotel may take no cancellation
 // of it, or take one that keeps the whole total. The order's cancel says which.
 describe("a non-refundable rate reads either way", () => {
-  it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or action cancel with the whole total", () => {
+  it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or no blocker and the whole total", () => {
     const description = orderCancel.shape.blockedBy.description ?? "";
     assert.ok(
       description.includes(
-        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty.",
+        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty.",
       ),
       description,
     );
-    assert.doesNotMatch(description, /has action cancel instead/);
   });
 });

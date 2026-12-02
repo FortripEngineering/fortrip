@@ -89,7 +89,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `orders create` | Create an unpaid order for an offer, with a payment link |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |
-| `orders cancel <orderId>` | Cancel a paid order under its terms (--max-penalty), or close an unpaid one (--close) |
+| `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
 | `orders pay <orderId>` | Pay an order with a Link token (US and Canada), instead of its payment link |
 | `login` | Sign in through the browser |
 | `logout` | Revoke and forget the saved token |
@@ -120,13 +120,12 @@ now and, if so, the penalty under its terms and the refund.
 `orders cancel <orderId> --max-penalty <amount>` cancels it, with the penalty
 the person agreed to exactly as shown; if the penalty has gone up since,
 nothing changes and the command exits 1 with `cancellation_changed`, which
-shows the penalty and the refund now. An unpaid order is closed instead, once the person says they no longer want it:
-`orders cancel <orderId> --close` closes it, nothing is charged, and it
-becomes `closed`. Without `--max-penalty` or `--close` the command is
+shows the penalty and the refund now. An unpaid order costs nothing to cancel, once the person says they no longer want it:
+`orders cancel <orderId> --max-penalty 0` closes it, nothing is charged, and it
+becomes `closed`. Without `--max-penalty` the command is
 refused with exit 2 and nothing is sent: `orders get` shows the order's Cancel
-line, with the command to run. A flag that doesn't fit the order (`--close`
-on a paid one, `--max-penalty` on an unpaid one) is not sent either: the
-command answers `order_not_cancellable` and exits 1.
+line, with the command to run. An order that can't be cancelled now answers
+`order_not_cancellable`, which says what blocks it, and the command exits 1.
 
 ## For AI agents
 

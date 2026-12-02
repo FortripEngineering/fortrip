@@ -47,7 +47,7 @@ describe("order and payment guide", () => {
     assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。/);
   });
 
-  it("tells cancel from close, and describes exactly the contract's cancel blockers and failure reasons", () => {
+  it("cancels any order with one request, and describes exactly the contract's cancel blockers and failure reasons", () => {
     assert.deepEqual(Object.keys(CANCEL_BLOCKER_DOCS), [...CANCEL_BLOCKERS]);
     assert.deepEqual(Object.keys(FAILURE_REASON_DOCS), [...FAILURE_REASONS]);
     const html = pageHtml("/payments");
@@ -55,25 +55,30 @@ describe("order and payment guide", () => {
       assert.ok(html.includes(`<td><code>${value}</code></td>`), value);
     }
     const text = pageText("/payments");
-    assert.match(text, /Send exactly one of maximumPenalty and close\. Nothing is ever cancelled or closed by the other mode/);
-    assert.match(text, /close on an order paid meanwhile, answers order_not_cancellable with the order's cancel as it is now/);
+    assert.match(text, /cancels any order, paid or not, with one request: the order and maximumPenalty, the penalty the user agreed to/);
+    assert.match(text, /An order that can't be cancelled now answers order_not_cancellable with its status and its cancel, and nothing changes\./);
+    // One mode: no page names the other.
+    for (const page of ["/payments", "/zh/payments", "/api-quickstart", "/zh/api-quickstart", "/faq", "/zh/faq"]) {
+      assert.doesNotMatch(pageText(page), /close: true|--close|cancel\.action|\baction: /, page);
+    }
     // A payment under way is one of order_not_cancellable's blockers: payment_in_progress is pay_order's.
-    assert.match(text, /While a payment of the order is under way, its cancel reads blockedBy: "payment_in_progress", and closing answers order_not_cancellable with it: read the order again shortly\./);
+    assert.match(text, /While a payment of the order is under way, its cancel reads blockedBy: "payment_in_progress", and cancelling answers order_not_cancellable with it: read the order again shortly\./);
     assert.doesNotMatch(pageHtml("/payments"), /href="\/errors#code-payment_in_progress"/);
-    assert.match(pageText("/zh/payments"), /关闭会返回 order_not_cancellable 并附上它/);
-    // Any unpaid order can be closed, one started on the Fortrip website too.
-    assert.match(text, /An unpaid order, wherever it was made\./);
+    assert.match(pageText("/zh/payments"), /取消会返回 order_not_cancellable 并附上它/);
+    // Any unpaid order is cancelled for nothing, one started on the Fortrip website too.
+    assert.match(text, /An unpaid order, wherever it was made, is cancelled for nothing: its cancel\.penalty is 0, nothing is charged, and the order is closed and can no longer be paid\./);
     assert.doesNotMatch(text, /made through the API/);
-    assert.match(pageText("/zh/payments"), /未付款的订单，无论在哪里创建。/);
+    assert.match(pageText("/zh/payments"), /未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 cancel\.penalty 为 0，不扣款，订单变为 closed ，之后不能再付款。/);
     assert.doesNotMatch(pageText("/zh/payments"), /通过 API 创建的未付款订单/);
-    assert.match(text, /Exactly one of action and blockedBy is set\./);
+    assert.match(text, /Every order says whether it can be cancelled now, in cancel: \{ blockedBy, penalty, refund \}\./);
+    assert.match(text, /On an unpaid order both are 0 in the order's currency: nothing was paid, so nothing is kept or returned\./);
     assert.match(text, /A cancelled order's cancelled holds what the cancellation kept and returned: \{ at, penalty, refund \}/);
     // A failed order never reads failure: null (the contract refuses it).
     assert.match(text, /Every failed order has failure: a reason that isn't on record is unknown\. On any other order failure is null\./);
     // The blockers that changed meaning say their one situation.
     assert.match(CANCEL_BLOCKER_DOCS.cancellation_not_allowed, /takes no cancellation for this order at all, even one that keeps the whole total/);
     // A non-refundable rate may read either: the order's cancel says which.
-    assert.match(text, /A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action: "cancel" with a penalty equal to the total: the order's cancel says which\./);
+    assert.match(text, /A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or blockedBy: null with a penalty equal to the total: the order's cancel says which\./);
     assert.doesNotMatch(text, /is not this: it reads/);
     // A blocker that only repeated the order's status is order_status: its row says each status's reason.
     for (const status of ["expired", "closed", "failed", "confirming", "cancelling", "cancelled", "needs_attention"]) {

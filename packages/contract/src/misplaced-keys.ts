@@ -43,6 +43,8 @@ export interface MisplacedKey {
 const RENAMED_KEYS: readonly { in: string[]; key: string; now: string; says: string }[] = [
   { in: ["contact"], key: "firstName", now: "name", says: "contact takes one name, the full name" },
   { in: ["contact"], key: "lastName", now: "name", says: "contact takes one name, the full name" },
+  // 8.0: `cancel_order` has one mode.
+  { in: [], key: "close", now: "maximumPenalty", says: "an unpaid order is cancelled with maximumPenalty 0 in the order's currency" },
 ];
 
 type JsonSchema = {

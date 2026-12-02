@@ -5,7 +5,7 @@ description: Finds, compares, prices, orders and cancels hotel stays with Fortri
 
 Fortrip: hotel search, live offers and orders with a payment link.
 
-Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`; `list_orders` lists, `cancel_order` cancels a paid order or closes an unpaid one. Every result is text: follow the rules that end it.
+Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`; `list_orders` lists, `cancel_order` cancels an order, paid or not. Every result is text: follow the rules that end it.
 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.
@@ -25,4 +25,4 @@ If a tool says the user isn't signed in, ask them to reconnect.
 - Another order of the stay (another party, a corrected name or contact) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link.
 
-Cancel a paid order only after the user confirmed the penalty and the refund on its Cancel line; close an unpaid one only once they say they no longer want it. An order can't be changed, only cancelled under its terms and ordered again. For a cancellation that `cancel_order` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).
+Cancel a paid order only after the user confirmed the penalty and the refund on its Cancel line; cancel an unpaid one only once they say they no longer want it. An order can't be changed, only cancelled under its terms and ordered again. For a cancellation that `cancel_order` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).

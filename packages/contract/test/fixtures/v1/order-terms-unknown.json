@@ -97,7 +97,6 @@
       "tokenRequest": null
     },
     "cancel": {
-      "action": null,
       "blockedBy": "terms_unknown",
       "penalty": null,
       "refund": null

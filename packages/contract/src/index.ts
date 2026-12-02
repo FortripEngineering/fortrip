@@ -116,7 +116,6 @@ export {
   type Omitted,
 } from "./outputs/offer.ts";
 export {
-  CANCEL_ACTIONS,
   CANCEL_BLOCKERS,
   CREDENTIAL_INVALID_REASONS,
   FAILURE_REASONS,
@@ -130,7 +129,6 @@ export {
   PAYMENT_STATUSES,
   paymentHandler,
   tokenUsageLimits,
-  type CancelAction,
   type CancelBlocker,
   type CredentialInvalidReason,
   type FailureReason,

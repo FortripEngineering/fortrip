@@ -585,40 +585,15 @@ export const listOrdersInput = strictInput({
 
 export type ListOrdersInput = z.input<typeof listOrdersInput>;
 
-const cancelModeError =
-  "Send exactly one of close and maximumPenalty: close (true) closes an unpaid order; maximumPenalty cancels a paid one, with the penalty the user agreed to as a ceiling";
-
 /** `POST /v1/orders/{orderId}/cancel` and the MCP `cancel_order` arguments:
- *  the order and its mode, exactly one of `close` (an unpaid order) and
- *  `maximumPenalty` (a paid one, with the penalty the user agreed to as a
- *  ceiling). The server computes the refund; a higher penalty now answers
- *  `cancellation_changed`. */
+ *  the order, and the penalty the user agreed to as a ceiling. The server
+ *  computes the refund; a higher penalty now answers `cancellation_changed`.
+ *  An order not paid is cancelled the same way, its penalty 0: it is closed. */
 export const cancelOrderInput = strictInput({
   orderId: orderId.describe("The orderId of the order to cancel."),
-  close: z
-    .literal(true, {
-      error:
-        "close must be true to close an unpaid order; leave it out when cancelling a paid order with maximumPenalty",
-    })
-    .optional()
-    .describe(
-      "Send true to close an unpaid order: nothing is charged. Send exactly one of close and maximumPenalty.",
-    ),
-  maximumPenalty: echoedMoney("maximumPenalty")
-    .optional()
-    .describe(
-      "Send it to cancel a paid order: the penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty). Send exactly one of close and maximumPenalty.",
-    ),
-}).superRefine((input, ctx) => {
-  const both = input.close !== undefined && input.maximumPenalty !== undefined;
-  if (both || (input.close === undefined && input.maximumPenalty === undefined)) {
-    // Both: the second is the extra. Neither: the first is what is missing.
-    ctx.addIssue({
-      code: "custom",
-      path: [both ? "maximumPenalty" : "close"],
-      message: cancelModeError,
-    });
-  }
+  maximumPenalty: echoedMoney("maximumPenalty").describe(
+    "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
+  ),
 });
 
 export type CancelOrderInput = z.input<typeof cancelOrderInput>;

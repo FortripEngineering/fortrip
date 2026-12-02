@@ -31,8 +31,8 @@ export const RETRY_WAYS = {
  * (names with spacing and apostrophes normalized, the email lowercased, the
  * phone as its digits and a leading `+`); an offer is ordered once, and its
  * order answers it whatever its status; a token pays once and its replay answers
- * the first call's outcome; the same cancel mode repeated on an order it
- * already cancelled or closed answers that order.
+ * the first call's outcome; a cancel repeated on an order it already
+ * cancelled or closed answers that order.
  */
 export const RETRY_DOCS: readonly RetryDoc[] = [
   {
@@ -49,7 +49,7 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["cancel_order"],
-    again: "Safe with the same mode. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`. A repeated close answers the order, `closed`. The other mode is never applied: `close` on an order paid meanwhile answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks both passes by waiting.",
+    again: "Safe. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`, or `closed` for an order that was unpaid. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
   },
   {
     tools: ["search_hotels", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],

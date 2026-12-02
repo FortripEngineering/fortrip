@@ -7,7 +7,6 @@ import {
   type CommandSpec,
   GLOBAL_FLAGS,
   HTTP_ROUTES,
-  orderCancel,
   type RenderedTool,
   renderToolResult,
   type ToolName,
@@ -23,7 +22,6 @@ import {
   type ExitCode,
   fieldLines,
   formatError,
-  localRequestId,
   notices,
   usageError,
 } from "./errors.ts";
@@ -137,8 +135,8 @@ async function run(argv: string[]): Promise<Answer> {
       }
     }
   }
-  const mode = cancelRequest(spec, rest, process.env);
-  if (mode) return cancelOrder(apiUrl, spec, mode);
+  const cancel = cancelRequest(spec, rest, process.env);
+  if (cancel) return cancelOrder(apiUrl, spec, cancel);
   const { method, path, body } = parseCommand(spec, rest, process.env);
   if (spec.tool === "pay_order") await payableInUsd(apiUrl, spec, rest);
   const data = unwrap(await authorizedRequest(apiUrl, path, { method, body }));
@@ -167,41 +165,22 @@ async function payableInUsd(apiUrl: string, spec: CommandSpec, rest: string[]): 
 /** An order as `orders cancel` reads it, field by field: the read may not
  *  be in the contract's shape. */
 type ReadOrder = {
-  status?: unknown;
   total?: { currency?: unknown };
-  cancel?: { action?: unknown; penalty?: { currency?: unknown } | null };
+  cancel?: { penalty?: { currency?: unknown } | null };
 } | null;
 
 /**
- * `orders cancel` with its mode, after one read of the order. `--close`
- * closes an unpaid order, and answers one already closed, or expired, as it
- * is. `--max-penalty` cancels in the currency of the order's penalty, else
- * of its total. The other mode's order (`--close` on one that can be
- * cancelled, `--max-penalty` on one that can be closed) is not sent: it is
- * refused here as the service refuses it (`modeRefused`). Any other order is
- * sent, and the service answers for it: what blocks an order can pass, and
- * an action this version does not know is not guessed at.
+ * `orders cancel`, after one read of the order: `--max-penalty` is sent in
+ * the currency of the order's penalty, else of its total. The service
+ * answers for the order: whether it can be cancelled is its to say.
  */
 async function cancelOrder(
   apiUrl: string,
   spec: CommandSpec,
-  mode: NonNullable<ReturnType<typeof cancelRequest>>,
+  cancel: NonNullable<ReturnType<typeof cancelRequest>>,
 ): Promise<Answer> {
-  const { orderId, close, request } = mode;
-  const order = unwrap(await authorizedRequest(apiUrl, mode.path, { method: mode.method }));
-  const read = order as ReadOrder;
-  const action = read?.cancel?.action;
-  if (close) {
-    if (read?.status === "closed" || read?.status === "expired") {
-      return { data: order, text: renderToolResult("cancel_order", order, "cli") };
-    }
-    if (action === "cancel") throw modeRefused(orderId, order);
-    // A close that is answered closed the order: one paid meanwhile is
-    // refused with `order_not_cancellable`, never answered as it is.
-    const data = unwrap(await authorizedRequest(apiUrl, request.path, { method: "POST", body: request.body }));
-    return { data, text: renderToolResult("cancel_order", data, "cli") };
-  }
-  if (action === "close") throw modeRefused(orderId, order);
+  const { orderId, request } = cancel;
+  const read = unwrap(await authorizedRequest(apiUrl, cancel.path, { method: cancel.method })) as ReadOrder;
   const penalty = read?.cancel?.penalty?.currency;
   const currency = typeof penalty === "string" ? penalty : read?.total?.currency;
   if (typeof currency !== "string") {
@@ -212,36 +191,6 @@ async function cancelOrder(
   check(spec, { ...body, orderId }, HTTP_ROUTES.cancel_order);
   const data = unwrap(await authorizedRequest(apiUrl, request.path, { method: "POST", body }));
   return { data, text: renderToolResult("cancel_order", data, "cli") };
-}
-
-/**
- * The refusal of the other mode's order, as just read: what the
- * service answers such a call, `order_not_cancellable` with the order's
- * status and cancel state, made here so that nothing is sent. So it reads as the
- * service's does, as text (the order's Cancel line, with the command for
- * the mode that applies) and with `--json` (the envelope), and exits as it
- * does. An order that does not say what can be done to it is not sent
- * either.
- */
-function modeRefused(orderId: string, order: unknown): CliError {
-  const cancel = orderCancel.safeParse((order as { cancel?: unknown } | null)?.cancel);
-  if (!cancel.success) {
-    const read = `\`${commandInvocation({ group: "orders", name: "get" })} ${orderId}\``;
-    return new CliError(
-      `Not sent: order ${orderId} doesn't show what can be done to it now. Read it with ${read}.`,
-      EXIT.error,
-    );
-  }
-  const message = "The order can't be cancelled or closed the way that was asked, and nothing was sent.";
-  return new CliError(message, EXIT.error, {}, {
-    error: {
-      code: "order_not_cancellable",
-      message,
-      retryable: false,
-      requestId: localRequestId(),
-      details: { orderId, status: (order as { status?: unknown }).status, cancel: cancel.data },
-    },
-  });
 }
 
 /** `whoami`, and `login` once signed in: the account,

@@ -1,6 +1,6 @@
 ---
 title: 订单与支付
-description: 从实时报价到酒店确认的预订。创建订单、和用户确认、选一种方式付款，然后跟踪订单直到酒店确认。已付款的订单可以取消，未付款的可以关闭。
+description: 从实时报价到酒店确认的预订。创建订单、和用户确认、选一种方式付款，然后跟踪订单直到酒店确认。订单无论是否已付款都可以取消。
 ---
 
 ## 流程 [#flow]
@@ -105,27 +105,22 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 每个 `failed` 订单都有 `failure`：没有记录原因时为 `unknown`。其他订单的 `failure` 为 `null`。
 
-## 取消或关闭 [#cancel]
+## 取消订单 [#cancel]
 
-订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）要么取消，要么关闭，由请求指定：
+订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）用同一个请求取消任何订单，无论是否已付款：订单和 `maximumPenalty`，即用户同意的罚金（CLI 中为 `--max-penalty <amount>`）。
 
-| | 取消 | 关闭 |
-| --- | --- | --- |
-| 适用于 | 已付款的订单，按其取消条款。 | 未付款的订单，无论在哪里创建。 |
-| 发送 | `maximumPenalty` | `close: true` |
-| CLI | `--max-penalty <amount>` | `--close` |
-| 效果 | 取消酒店预订。扣除罚金，其余退款。 | 不扣款。订单变为 `closed`，之后不能再付款。 |
-| 询问用户 | 展示罚金和退款金额，等待明确的同意。 | 只有在用户表示不再需要时才关闭。 |
+1. 读取订单的 `cancel`。其中 `blockedBy` 为 `null` 时，订单现在可以取消，`penalty` 和 `refund` 说明取消时扣除和退回的金额。
+2. 询问用户。已付款的订单：展示罚金和退款金额，等待明确的同意。未付款的订单没有可扣除或退回的金额：只有在用户表示不再需要时才取消。
+3. 把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，与返回的完全一致。
 
-`maximumPenalty` 和 `close` 只能发送其中一个。另一种模式绝不会取消或关闭订单：如果请求的模式不适用于该订单，例如对期间已付款的订单发送 `close`，会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单当前的 `cancel`。再次发送相同的模式，会返回它已经取消或关闭的那笔订单；对已经 `expired` 的订单发送 `close`，会返回订单的当前状态。
+已付款的订单按其取消条款取消：取消酒店预订，扣除罚金，其余退款。未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 `cancel.penalty` 为 0，不扣款，订单变为 `closed`，之后不能再付款。再次发送相同的请求，会返回订单的当前状态；对已经 `expired` 的订单发送请求也是如此。现在不能取消的订单会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单的 `status` 和 `cancel`，订单不会有任何变化。
 
 ### `cancel` 显示什么 [#cancel-state]
 
-每个订单都在 `cancel` 中说明当前能对它做什么：`{ action, blockedBy, penalty, refund }`。`action` 和 `blockedBy` 有且只有一个有值。
+每个订单都在 `cancel` 中说明现在能否取消：`{ blockedBy, penalty, refund }`。
 
-- **`action: "cancel"`**：现在可以取消的已付款订单。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0：此时 action 仍然是 `cancel`。
-- **`action: "close"`**：可以关闭的未付款订单。`penalty` 和 `refund` 为 `null`。
-- **`action: null`**：两者都不适用，`blockedBy` 说明原因：
+- **`blockedBy: null`**：订单现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。未付款的订单两者都是 0，币种为订单的币种：没有付过款，所以没有可扣除或退回的金额。
+- **`blockedBy` 有值**：订单现在不能取消，`penalty` 和 `refund` 为 `null`，`blockedBy` 说明原因：
 
 <CancelBlockers />
 
@@ -135,10 +130,10 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 酒店处理取消期间，订单为 `cancelling`；完成后为 `cancelled`。已取消订单的 `cancelled` 记录了取消扣除和退回的金额：`{ at, penalty, refund }`。退款会原路退回到付款方式，`payment.status` 说明是否已到账。如果酒店拒绝取消，订单会重新变为 `confirmed`，`cancel.blockedBy` 为 `cancellation_refused`。
 
-### 关闭未付款的订单 [#close]
+### 取消未付款的订单 [#close]
 
-未付款的订单不需要关闭：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，发送 `close: true`（`fortrip orders cancel <orderId> --close`）。
+未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0`）。订单随后变为 `closed`。
 
-- 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，关闭会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
+- 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
 
 如需修改订单，或进行上述方式无法完成的取消，请用户发邮件到 <Fact path="SUPPORT_EMAIL" />，并附上订单的 `reference`。

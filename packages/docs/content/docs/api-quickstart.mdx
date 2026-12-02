@@ -87,7 +87,7 @@ The answer, abridged:
 
 ## Cancel [#cancel]
 
-The order's `cancel.action` says which request applies: `cancel`, sent with `maximumPenalty` set to the order's `cancel.penalty`, or `close`, sent with `close: true`. See [Cancel or close](/payments#cancel).
+When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
 
 <Example name="cancel" />
 

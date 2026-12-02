@@ -75,10 +75,15 @@
           "tokenRequest": null
         },
         "cancel": {
-          "action": "close",
           "blockedBy": null,
-          "penalty": null,
-          "refund": null
+          "penalty": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "refund": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
         },
         "cancelled": null,
         "failure": null,
@@ -235,7 +240,6 @@
           "tokenRequest": null
         },
         "cancel": {
-          "action": null,
           "blockedBy": "payment_in_progress",
           "penalty": null,
           "refund": null
@@ -352,10 +356,15 @@
           "tokenRequest": null
         },
         "cancel": {
-          "action": "close",
           "blockedBy": null,
-          "penalty": null,
-          "refund": null
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "0.00",
+            "currency": "USD"
+          }
         },
         "cancelled": null,
         "failure": null,
@@ -478,7 +487,6 @@
           "tokenRequest": null
         },
         "cancel": {
-          "action": "cancel",
           "blockedBy": null,
           "penalty": {
             "amount": "91.50",

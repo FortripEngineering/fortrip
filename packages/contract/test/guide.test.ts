@@ -348,8 +348,7 @@ describe("consent before cancelling an order", () => {
       );
       assert.match(text, /Never state a refund the order's text doesn't show, and never choose or work out an amount yourself/);
       assert.match(text, /`cancellation_changed` means the penalty is now higher than the one the user agreed to, and nothing was cancelled: the error shows the order's Cancel line as it is now, so show the user the penalty and the refund on it and ask again\./);
-      // The input picks the mode, and neither does the other's work.
-      assert.match(text, /`order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one\./);
+      assert.match(text, /`order_not_cancellable` means nothing was cancelled, and says what blocks it\./);
     });
   }
 
@@ -363,25 +362,26 @@ describe("consent before cancelling an order", () => {
     assert.match(renderGuide("cli", "main"), /--check-in YYYY-MM-DD/);
   });
 
-  // The CLI never cancels without the penalty the user agreed to: with no mode it sends nothing.
-  it("the CLI guide says orders cancel without --max-penalty or --close is refused, and where the command is", () => {
+  // The CLI never cancels without the penalty the user agreed to: without it, it sends nothing.
+  it("the CLI guide says orders cancel without --max-penalty is refused, and where the command is", () => {
     assert.match(
       flat(renderGuide("cli", "main")),
-      /Without `--max-penalty` or `--close`, `fortrip orders cancel` is refused with exit 2 and nothing is sent: `fortrip orders get` shows the order's Cancel line, with the command to run\./,
+      /Without `--max-penalty`, `fortrip orders cancel` is refused with exit 2 and nothing is sent: `fortrip orders get` shows the order's Cancel line, with the command to run\./,
     );
   });
 
-  // An unpaid order is closed only on the user's word, and never with a penalty.
+  // An unpaid order is cancelled only on the user's word, by the call its own
+  // Cancel line gives: the one call, its penalty 0.
   for (const surface of ["claude-skill", "cli"] as const) {
-    it(`${surface} main: close an unpaid order only once the user says they no longer want it`, () => {
+    it(`${surface} main: cancel an unpaid order only once the user says they no longer want it`, () => {
       const text = flat(renderGuide(surface, "main"));
-      const close = surface === "cli" ? "with `--close`" : "with `close: true`";
       assert.ok(
         text.includes(
-          `Close an unpaid order only once the user says they no longer want it: ${surface === "cli" ? "run" : "call"} \`${renderText("{{tool:orders cancel}}", surface)}\` ${close}.`,
+          `Cancel an unpaid order only once the user says they no longer want it: ${surface === "cli" ? "run the command" : "make the call"} its Cancel line gives, \`${renderText("{{tool:orders cancel}}", surface)}\` with \`${renderText("{{arg:maximumPenalty}}", surface)}\` 0.`,
         ),
         surface,
       );
+      assert.doesNotMatch(text, /close: true|--close/);
       // As the order's first line then says it: the status is in words there.
       assert.match(text, /It then reads as not paid, and nothing is charged\./);
       // A payment under way is a blocker of order_not_cancellable, not a code of its own.
@@ -400,7 +400,7 @@ describe("the MCP instructions", () => {
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       // Rules that left the tool descriptions and apply across calls.
       "when it replaces an unpaid order, tell the user to pay only the new link.",
-      "Cancel a paid order only after the user confirmed the penalty and the refund on its Cancel line; close an unpaid one only once they say they no longer want it.",
+      "Cancel a paid order only after the user confirmed the penalty and the refund on its Cancel line; cancel an unpaid one only once they say they no longer want it.",
       "Every result is text: follow the rules that end it.",
       "Never ask the user to paste a token",
       `emails ${SUPPORT_EMAIL}`,
@@ -753,7 +753,7 @@ describe("a client not offered payment by token", () => {
         .replace(" or, by token, through `pay_order`", ""),
     );
     // What is left still reads whole.
-    assert.match(without, /cancels a paid order or closes an unpaid one\. Every result is text/);
+    assert.match(without, /cancels an order, paid or not\. Every result is text/);
     assert.match(without, /^- First show the order's total and currency/m);
     assert.match(without, /payment happens only on the payment link\./);
     assert.ok(without.length <= 2500, String(without.length));
@@ -830,20 +830,20 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
     for (const surface of ["claude-skill", "cli"] as const) {
       assert.ok(
-        flat(renderGuide(surface, "main")).includes("`order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both"),
+        flat(renderGuide(surface, "main")).includes("`order_not_cancellable` means nothing was cancelled, and says what blocks it."),
         surface,
       );
     }
   });
 
-  // What blocks both says whether waiting helps: the three that pass are
+  // What blocks it says whether waiting helps: the three that pass are
   // named by their words, as the order's Cancel line gives them.
   it("the errors table says which of order_not_cancellable's blockers pass by waiting", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       const get = surface === "cli" ? "fortrip orders get" : "fortrip:get_order";
       assert.ok(
         renderGuide(surface, "main").split("\n").includes(
-          `| \`order_not_cancellable\` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with \`${get}\`. Anything else that blocks both doesn't pass by waiting |`,
+          `| \`order_not_cancellable\` | Nothing was cancelled: the error says what blocks it. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with \`${get}\`. Anything else that blocks it doesn't pass by waiting |`,
         ),
         surface,
       );

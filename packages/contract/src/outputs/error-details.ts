@@ -42,14 +42,14 @@ export const ERROR_DETAILS = {
   cancellation_changed: openObject({
     orderId: orderId.describe("The order the call was for."),
     cancel: orderCancel.describe(
-      "The order's cancel as it is now: action cancel, with the penalty a cancellation now keeps and the refund it returns.",
+      "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
     ),
   }),
   order_not_cancellable: openObject({
     orderId: orderId.describe("The order the call was for."),
     status: openEnum(ORDER_STATUSES).describe("The order's status."),
     cancel: orderCancel.describe(
-      "The order's cancel as it is now: the action that applies instead of the one asked for, or what blocks both.",
+      "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
     ),
   }),
   order_not_payable: openObject({ orderId, status: openEnum(ORDER_STATUSES) }),

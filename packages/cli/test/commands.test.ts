@@ -295,15 +295,6 @@ const CASES: {
     body: { maximumPenalty: { amount: "0", currency: "USD" } },
     inPath: { orderId: ORDER },
   },
-  // Closing an unpaid order sends its own mode.
-  {
-    name: "orders cancel",
-    argv: [ORDER, "--close"],
-    method: "POST",
-    path: `/v1/orders/${ORDER}/cancel`,
-    body: { close: true },
-    inPath: { orderId: ORDER },
-  },
   {
     name: "hotels price-match",
     argv: [OFFER, "--site", "A booking site", "--link", "https://example.com/hotel?id=7", "--seen-total", "320.00", "--seen-currency", "eur", "--locale", "zh"],
@@ -925,7 +916,6 @@ describe("every command an order's text gives parses as typed", () => {
 
   it("the Cancel line's and the pay line's commands, in every order fixture", () => {
     let cancels = 0;
-    let closes = 0;
     let pays = 0;
     for (const [file, fixture] of fixtures) {
       if (!["create_order", "get_order", "list_orders", "cancel_order", "pay_order"].includes(fixture.tool)) continue;
@@ -936,8 +926,8 @@ describe("every command an order's text gives parses as typed", () => {
       const typed = lines.flatMap((line) => [...line.matchAll(/`(fortrip orders (cancel|pay) [^`]+)`/g)].map((m) => m[1] as string));
       const expected = orders.flatMap((o) => [
         ...(o.payment.tokenRequest ? [`fortrip orders pay ${o.orderId} --token <spt_…> --total ${o.total.amount}`] : []),
-        ...(o.cancel.action === "cancel" ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount}`] : []),
-        ...(o.cancel.action === "close" ? [`fortrip orders cancel ${o.orderId} --close`] : []),
+        // One command cancels any order: an unpaid one's penalty is the 0 the order holds.
+        ...(o.cancel.blockedBy === null ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount}`] : []),
       ]);
       assert.deepEqual(typed, expected, file);
       for (const line of typed) {
@@ -947,11 +937,10 @@ describe("every command an order's text gives parses as typed", () => {
         const orderId = argv[0] as string;
         assert.equal(request.path, name === "pay" ? `/v1/orders/${orderId}/pay` : API.orderCancel(orderId), line);
         if (name === "pay") pays++;
-        else if (request.body?.close === true) closes++;
         else cancels++;
       }
     }
-    assert.ok(cancels >= 4 && closes >= 3 && pays >= 1, `${cancels} cancels, ${closes} closes, ${pays} pays`);
+    assert.ok(cancels >= 7 && pays >= 1, `${cancels} cancels, ${pays} pays`);
   });
 });
 
@@ -996,6 +985,11 @@ describe("parseOptions", () => {
       "--method is no flag of fortrip orders pay since 6.0: an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
     );
     assert.equal(refusal("hotels get", [HOTEL, "--rooms"]), "--rooms is no flag of fortrip hotels get since 6.0: use --room-types");
+    // 8.0: one command cancels any order.
+    assert.equal(
+      refusal("orders cancel", [ORDER, "--close"]),
+      "--close is no flag of fortrip orders cancel since 8.0: an unpaid order is cancelled with --max-penalty 0, which closes it",
+    );
     // Only where it was a flag: elsewhere it is unknown, as any other.
     for (const [name, argv] of [["hotels search", ["--rooms"]], ["orders get", [ORDER, "--method", "x"]], ["hotels offers", ["--first-name", "x"]]] as const) {
       assert.match(refusal(name, [...argv]), /^Unknown option /, `${name} ${argv.join(" ")}`);

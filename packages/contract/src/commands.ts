@@ -460,15 +460,9 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     field: "maximumPenalty",
     type: "string",
     placeholder: "<amount>",
+    required: "always",
     description:
-      "To cancel a paid order: the penalty the user agreed to, exactly as `orders get` shows it, in the order's currency, e.g. `12.50`. Give exactly one of it and --close: with neither the command is refused and nothing is sent, and `orders get` shows the penalty and the refund, or that the order can be closed.",
-  },
-  {
-    flag: "close",
-    field: "close",
-    type: "boolean",
-    description:
-      "Close an unpaid order, one whose Cancel line says it can be closed, only once the user says they no longer want it: nothing is charged, and it can no longer be paid. Nothing is sent for a paid order, which is cancelled with --max-penalty.",
+      "The penalty the user agreed to, exactly as `orders get` shows it on the order's Cancel line, in the order's currency, e.g. `12.50`; `0` for an unpaid order, which is closed and never charged. Without it the command is refused and nothing is sent: `orders get` shows the penalty and the refund, with the command to run.",
   },
 ]);
 
@@ -575,7 +569,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     group: "orders",
     name: "cancel",
     summary:
-      "Cancel a paid order under its terms (--max-penalty), or close an unpaid one (--close)",
+      "Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty)",
     tool: "cancel_order",
     flags: cancelFlags,
     positionals: [positional(cancelOrderInput, "orderId")],

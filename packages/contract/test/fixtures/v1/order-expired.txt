@@ -7,5 +7,5 @@ Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-1
 Hotel confirmation number: none yet
 Contact: "Olu Adeyemi" · "olu.adeyemi@example.com" · "+234 803 555 0142"
 Total: USD 365.00 · payment unpaid
-Cancel: not available: its time to pay ran out, so there is nothing to cancel or close
+Cancel: not available: its time to pay ran out, so there is nothing to cancel
 Manage: https://fortrip.ai/orders/ord_BundExpired000000000

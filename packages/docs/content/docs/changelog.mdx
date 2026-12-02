@@ -37,6 +37,10 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - `cancel.blockedBy` has 7 values, not 13: `payment_in_progress`, `order_status`, `stay_over`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only`. The new `order_status` replaces `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` and `needs_attention`, each of which only repeated the order's status: read the reason from the order's `status` (a `cancelled` order where the blocker was `already_cancelled`). The text of an order and of `order_not_cancellable` words it as before.
 - `order_not_cancellable`'s `details` has `status`, the order's status, beside `orderId` and `cancel`.
 - `cancellation_changed` has `details`: `{ orderId, cancel }`, the order's `cancel` as it is now, with the new `penalty` and `refund`. Its text shows both, and the call that passes the new penalty: show the user both and ask again, with no second read of the order.
+- `cancel_order` has one mode: it takes `orderId` and `maximumPenalty`, and `maximumPenalty` is required. `close: true` is gone. An unpaid order is cancelled with the same call, with `maximumPenalty` set to the order's `cancel.penalty`, which is 0 in the order's currency: the order becomes `closed`, nothing is charged and it can no longer be paid, as before. A call that sends `close` is refused with `invalid_request`.
+- `cancel.action` is gone: an order's `cancel` is `{ blockedBy, penalty, refund }`. The order can be cancelled now when `cancel.blockedBy` is `null`, and then `penalty` and `refund` are both set; with a blocker, both are `null`. An unpaid order that can be cancelled reads a `penalty` of 0 and a `refund` of 0 in the order's currency, where it read `action: "close"`.
+- `order_not_cancellable` is answered only when something blocks the cancellation, and its `cancel.blockedBy` says what: it no longer answers a call made in the mode that didn't apply to the order, and its text no longer names a mode.
+- `fortrip orders cancel` has no `--close`, and `--max-penalty` is required: an unpaid order is cancelled with `--max-penalty 0`. With `--close`, or without `--max-penalty`, the command is refused with exit 2 and nothing is sent.
 - `payment_credential_invalid`, `payment_declined`, `payment_action_required` and `payment_method_unavailable` each have `orderId` in `details` (`payment_action_required` had no `details`), and their texts name the order to read.
 - A stay has one ceiling, 15 nights, and one answer over it: `stay_unsupported` with `reason: "max_nights"` and `max: 15`, on a search with a stay as on offers. A stay over 30 nights no longer answers `invalid_request`; the `stay` input only requires `checkOut` to be after `checkIn`.
 - A search whose check-in has passed answers `stay_in_past` (HTTP 422) with `details: { checkIn, timeZone: null }`, where it answered `invalid_request`: a check-in is past for a search once it is before today's date at UTC-12, as before.
@@ -47,13 +51,13 @@ Formats that Fortrip may change, or doesn't control, are no longer pinned: an or
 
 Cancellation times are stated in UTC; the hotel's time zone is still given as data.
 
-A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, when the hotel takes no cancellation of the rate, or `cancel.action: "cancel"` with the whole total as the penalty: the order's `cancel` says which. Earlier versions said it always reads `action: "cancel"`.
+A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, when the hotel takes no cancellation of the rate, or `cancel.blockedBy: null` with the whole total as the `penalty`: the order's `cancel` says which. Earlier versions said it can always be cancelled, for the whole total.
 
-`list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, waiting helps while the order's status is `confirming` or `cancelling`, or its `cancel.blockedBy` is `payment_in_progress`; nothing else that blocks both passes by waiting.
+`list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, waiting helps while the order's status is `confirming` or `cancelling`, or its `cancel.blockedBy` is `payment_in_progress`; nothing else that blocks it passes by waiting.
 
 On the payment page, a card is entered on the page itself, in Stripe's form; Alipay, WeChat Pay and a CNY order's cashier continue to the provider, as before. Earlier versions said the page continues to the payment provider for a card too.
 
-The text of an order says what to do next in more cases. An `expired` or `closed` order says it can't be paid any more, and that booking the stay takes new offers and a new order. A `confirming` order says when to expect the hotel's answer, and to read it again when the user next asks. A failed order whose reason is `unknown` says no stay was booked and to get offers again. After `service_unavailable` on a payment and on its retry, the text says to read the order before saying anything about the money.
+The text of an order says what to do next in more cases. An `expired` or `closed` order says it can't be paid any more, and that booking the stay takes new offers and a new order. A `confirming` order says when to expect the hotel's answer, and to read it again when the user next asks. A failed order whose reason is `unknown` says no stay was booked and to get offers again. After `service_unavailable` on a payment and on its retry, the text says to read the order before saying anything about the money. The Cancel line of an unpaid order says that nothing was paid, so cancelling costs nothing and closes the order, and gives the call with `maximumPenalty` 0.
 
 ### Package
 
@@ -70,6 +74,9 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - `UNAVAILABLE_REASONS` has `temporarily_unavailable` in place of `supplier_unavailable`.
 - `CANCEL_BLOCKERS` and the `CancelBlocker` type have the 7 values above. A TypeScript build that names `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` or `needs_attention` as a blocker must change: compare the order's `status` instead.
 - `ERROR_DETAILS.cancellation_changed` and `ERROR_DETAILS.payment_action_required` are schemas, no longer `null`.
+- `cancelOrderInput` is `{ orderId, maximumPenalty }`: `maximumPenalty` is required, and there is no `close`.
+- `CANCEL_ACTIONS` and the `CancelAction` type are no longer exported, and `orderCancel` and the `Order` type's `cancel` have no `action`. A TypeScript build that reads `cancel.action` must change: compare `cancel.blockedBy` with `null`.
+- In `COMMANDS`, `orders cancel` has one flag, `max-penalty`, which is required.
 - `LIMITS.nights` (15) replaces `LIMITS.nightsSupplier` and `LIMITS.nightsFortrip`. The `stay` schema no longer refuses a stay for its length.
 - `RATE_LIMITS` and the `RateLimitName` type have the keys `hotels_search`, `hotels_offers` and `hotels_read` in place of `search`, `offers` and `hotel`.
 - `createSearchHotelsInput` is no longer exported: `searchHotelsInput` is a plain schema that holds no clock and no longer refuses a check-in in the past. A build that called `createSearchHotelsInput(now)` uses `searchHotelsInput`.

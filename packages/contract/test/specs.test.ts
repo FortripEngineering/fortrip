@@ -222,7 +222,7 @@ const orderFixture = {
     expiresAt: "2026-10-25T08:00:00Z",
     tokenRequest: null,
   },
-  cancel: { action: "close", blockedBy: null, penalty: null, refund: null },
+  cancel: { blockedBy: null, penalty: { amount: "0.00", currency: "USD" }, refund: { amount: "0.00", currency: "USD" } },
   cancelled: null,
   failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
@@ -585,19 +585,19 @@ describe("TOOLS", () => {
     const { description } = tool("cancel_order");
     // It names the order's Cancel line, which the model reads, not a field
     // of the JSON it doesn't.
-    assert.match(description, /Paid \(the order's Cancel line says it can be cancelled\): pass maximumPenalty, the penalty on that line exactly as shown\./);
+    assert.match(description, /It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown\./);
     assert.doesNotMatch(description, /clear yes|only after the user/);
-    assert.match(description, /It takes the orderId and exactly one of maximumPenalty \(a paid order\) and close: true \(an unpaid one\)\./);
-    assert.match(description, /The order becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
+    assert.match(description, /A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
     assert.match(description, /the answer is cancellation_changed and nothing changed\./);
   });
 
-  it("cancel_order says what closing does, and that neither mode ever does the other's work", () => {
+  it("cancel_order has one mode: an order not paid is cancelled for nothing, which closes it", () => {
     const { description, annotations } = tool("cancel_order");
-    assert.match(description, /^Use this when the user asks to cancel a paid order or to close an unpaid one\. It cancels a paid order under its terms, or closes an unpaid one\./);
-    assert.match(description, /close: true closes it: nothing is charged, and it can no longer be paid\./);
-    assert.match(description, /answers order_not_cancellable, which says which mode applies now or what blocks both: nothing is cancelled or closed by the other mode\./);
-    // A payment under way blocks both modes: order_not_cancellable says so.
+    assert.match(description, /^Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet\. /);
+    assert.match(description, /An order not paid costs nothing to cancel, so its Cancel line gives maximumPenalty 0: it is closed, nothing is charged, and it can no longer be paid\./);
+    assert.match(description, /An order that can't be cancelled now answers order_not_cancellable, which says what blocks it\./);
+    assert.doesNotMatch(description, /close: true|\bmode\b|exactly one/);
+    // A payment under way blocks it: order_not_cancellable says so.
     // payment_in_progress is pay_order's alone.
     assert.doesNotMatch(description, /payment_in_progress/);
     assert.ok(description.length <= 1024, String(description.length));
@@ -677,14 +677,14 @@ describe("CANCEL_NEXT_STEP", () => {
     assert.match(CANCEL_NEXT_STEP, /Never state a refund the order's text does not show\./);
   });
 
-  // The input picks the mode, and nothing is cancelled or closed by
-  // the other one. The paragraph says which order takes which.
-  it("says the rule is for a paid order, and how an unpaid one is closed instead", () => {
+  // An order not paid has no penalty and no refund to show: it is cancelled
+  // by the call its own Cancel line gives, on the user's word.
+  it("says the rule is for a paid order, and how an unpaid one is cancelled", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /This is for a paid order, one whose Cancel line says it can be cancelled; an unpaid order is closed instead, with close: true and no maximumPenalty, only once the user says they no longer want it\.$/,
+      /This is for a paid order, one whose Cancel line shows a penalty and a refund; an unpaid order costs nothing to cancel, which closes it: cancel it with the call its Cancel line gives, exactly as shown, only once the user says they no longer want it\.$/,
     );
-    assert.match(cancelNextStep("cli"), /an unpaid order is closed instead, with --close and no --max-penalty, only once the user says they no longer want it\.$/);
+    assert.match(cancelNextStep("cli"), /cancel it with the command its Cancel line gives, exactly as shown, only once the user says they no longer want it\.$/);
   });
 });
 
@@ -717,6 +717,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
     assert.deepEqual(required, {
       // --body can give each of these instead.
       "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
+      "orders cancel": { "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
     });
@@ -891,7 +892,7 @@ describe("COMMANDS", () => {
       limit: "limit",
       locale: "locale",
     });
-    assert.deepEqual(fields("orders cancel"), { "max-penalty": "maximumPenalty", close: "close" });
+    assert.deepEqual(fields("orders cancel"), { "max-penalty": "maximumPenalty" });
     assert.deepEqual(fields("orders pay"), { token: "sharedPaymentToken", total: "total" });
     for (const name of ["login", "logout", "whoami", "mcp"]) {
       assert.deepEqual(command(name).flags, [], name);
@@ -1202,8 +1203,8 @@ describe("CLI-only options", () => {
     );
   });
 
-  // `orders cancel` sends its mode only from a flag (C7): the penalty the
-  // user agreed to, or `--close`.
+  // `orders cancel` sends its penalty only from a flag (C7): the one the
+  // user agreed to.
   it("--body is taken by the commands that send a body, but cancel, --no-browser by login", () => {
     const options = Object.fromEntries(
       COMMANDS.map((spec) => [typed(spec), all(spec.options ?? [])]),

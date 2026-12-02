@@ -92,6 +92,14 @@ const STALE: readonly RegExp[] = [
   /\b30 nights\b/,
   /must not be in the past/,
   /blockedBy: "?(?:expired|closed|failed|confirming|cancelling|needs_attention)/,
+  // Contract 8: cancel_order has one mode. An order not paid is cancelled by
+  // the same call, for nothing, and an order's cancel names no action.
+  /close: true/,
+  /--close\b/,
+  /Cancel: can be closed now/,
+  /\bnor closed\b/,
+  /\b(?:which|other|either) mode\b/,
+  /\baction (?:is|cancel|close)\b/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

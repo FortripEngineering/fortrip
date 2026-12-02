@@ -113,7 +113,6 @@
       "tokenRequest": null
     },
     "cancel": {
-      "action": null,
       "blockedBy": "order_status",
       "penalty": null,
       "refund": null

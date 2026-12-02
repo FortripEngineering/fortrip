@@ -87,7 +87,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 取消 [#cancel]
 
-订单的 `cancel.action` 说明该发哪种请求：`cancel` 时，把 `maximumPenalty` 设为订单的 `cancel.penalty` 一起发送；`close` 时，发送 `close: true`。参见[取消或关闭](/payments#cancel)。
+订单的 `cancel.blockedBy` 为 `null` 时，现在可以取消：把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，未付款的订单为 0。参见[取消订单](/payments#cancel)。
 
 <Example name="cancel" />
 
