@@ -442,9 +442,9 @@ describe("TOOLS", () => {
     });
   });
 
-  // It starts a check of another site and answers a claim. The same call
-  // again answers the same claim while its check runs, while its matched
-  // offer is valid, and after a decline that judged the site; after any
+  // It starts a check of another site and answers a price match. The same call
+  // again answers the same price match while its check runs, while its matched
+  // total is valid, and after a decline that judged the site; after any
   // other decline it can start another check, which counts against the
   // account's checks. Nothing is ordered, paid or cancelled.
   it("request_price_match's hints are a write that destroys nothing, not idempotent, open world; get_price_match reads Fortrip's own records", () => {
@@ -476,10 +476,10 @@ describe("TOOLS", () => {
     assert.match(description, /progress link/);
     assert.match(description, /up to ten minutes/);
     assert.match(description, /call get_price_match/);
-    assert.match(description, /after the seconds the answer states, not sooner/);
+    assert.match(description, /after the wait the answer states, not sooner/);
     // A model in a chat cannot wait within its turn.
     assert.match(description, /if you cannot wait, ask the user to ask again in a few minutes\./);
-    assert.match(description, /Say nothing to the user about a match until the state is matched/);
+    assert.match(description, /Say nothing to the user about a match until the status is matched/);
     assert.match(description, /create_order/);
     assert.match(description, /consent/);
     assert.match(description, /or declined with the reason when no check starts/);
@@ -490,7 +490,7 @@ describe("TOOLS", () => {
     assert.ok(description.length <= 1024, String(description.length));
   });
 
-  it("get_price_match says when it is used and which states carry a new offer", () => {
+  it("get_price_match says when it is used and which statuses carry a new offer", () => {
     const { description } = tool("get_price_match");
     assert.match(description, /^Use this when the user asks how a price-match check is going/);
     assert.match(description, /Only matched or partial carries a new offer/);
@@ -502,7 +502,7 @@ describe("TOOLS", () => {
   it("request_price_match takes the offer, the site's name, and optionally the link, the total seen and the locale", () => {
     assert.deepEqual(Object.keys(jsonOf(requestPriceMatchInput).properties ?? {}), ["offerId", "site", "link", "seenTotal", "locale"]);
     assert.deepEqual(jsonOf(requestPriceMatchInput).required, ["offerId", "site"]);
-    assert.deepEqual(Object.keys(jsonOf(getPriceMatchInput).properties ?? {}), ["claimId"]);
+    assert.deepEqual(Object.keys(jsonOf(getPriceMatchInput).properties ?? {}), ["priceMatchId"]);
     const offerId = "off_0123456789abcdefABCD";
     const ok = (input: unknown) => requestPriceMatchInput.safeParse(input).success;
     assert.ok(ok({ offerId, site: "A booking site" }));
@@ -523,8 +523,8 @@ describe("TOOLS", () => {
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "eur" } }));
     assert.ok(!ok({ offerId, site: "A site", seenTotal: { amount: "320.00", currency: "EUR", note: "x" } }));
     assert.ok(!ok({ offerId, site: "A site", note: "cheaper there" }));
-    assert.ok(getPriceMatchInput.safeParse({ claimId: "clm_0123456789abcdefABCD" }).success);
-    assert.ok(!getPriceMatchInput.safeParse({ claimId: "ord_0123456789abcdefABCD" }).success);
+    assert.ok(getPriceMatchInput.safeParse({ priceMatchId: "clm_0123456789abcdefABCD" }).success);
+    assert.ok(!getPriceMatchInput.safeParse({ priceMatchId: "ord_0123456789abcdefABCD" }).success);
   });
 
   it("get_hotel_offers names the hotel limit and the default offers per hotel from the code", () => {
@@ -912,7 +912,7 @@ describe("COMMANDS", () => {
       "hotels get": ["<hotelId> hotelId"],
       "hotels offers": [],
       "hotels price-match": ["<offerId> offerId"],
-      "hotels price-match-status": ["<claimId> claimId"],
+      "hotels price-match-status": ["<priceMatchId> priceMatchId"],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
       "orders list": [],

@@ -15,14 +15,14 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 
 - An offer has no `expiresAt`.
 - `offer_expired` is gone. An old offer is ordered like any other: `create_order` answers `offer_changed` when its price or terms moved, and `not_found` once the service no longer has it.
-- A matched offer ordered after `matchedOffer.expiresAt` answers `offer_changed`, at Fortrip's own price.
+- A matched offer's `expiresAt` is now `totalValidUntil`: the offer does not expire; what ends is the matched total. A matched offer ordered after `matchedOffer.totalValidUntil` answers `offer_changed`, at Fortrip's own price.
 - `request_price_match` no longer answers `offer_expired`: a price match can be asked on an older offer too.
 - `request_price_match` on an offer whose price changed since it was made answers `offer_changed` with `changes` and the new `offer`, the details `create_order` gives, and starts no check: show the user the changes and ask for the price match on the new offer.
 - `order_in_progress` is gone. A second `create_order` call for the same offer, with the same details, answers the same order, even while the first is still running. While the booking is still being confirmed with the hotel, `cancel_order` answers `order_not_cancellable` with `status: "confirming"` and `cancel.blockedBy: "order_status"`.
 - `cancel_order` no longer answers `payment_in_progress`. While a payment of the order is under way, it answers `order_not_cancellable` with `cancel.blockedBy: "payment_in_progress"`: read the order again shortly. `payment_in_progress` is answered by `pay_order` alone.
 - A stay that has started no longer blocks a cancellation, and the blocker that said so is gone: the order's `cancel` says what its terms allow. From the day after check-out, the order reads `cancel.blockedBy: "stay_over"` and `cancel_order` can't cancel it: for help, the user emails support.
 - An order's `reference` is an opaque string, with no pattern. New orders' references are longer, such as `FT-7KQ2MX9P`, and older orders keep theirs. Don't parse or validate its format: show it as given.
-- An id is its prefix and letters or digits, of any length: `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` are no longer 20 characters after the prefix. A `placeId` is `plc_` and letters or digits, not always a number. Pass ids back exactly as received; don't check their length or read a number out of a `placeId`.
+- An id is its prefix and letters or digits, of any length: `hotelId`, `offerId`, `roomTypeId`, `orderId` and `priceMatchId` are no longer 20 characters after the prefix. A `placeId` is `plc_` and letters or digits, not always a number. Pass ids back exactly as received; don't check their length or read a number out of a `placeId`.
 - `pay_order`'s `sharedPaymentToken` is text of 1 to 255 characters, with no pattern: its format is Stripe's, so the service and Stripe judge the token, and one without `spt_` is not refused before it is sent.
 - The contract no longer checks booking fields for card numbers: a guest name, the contact, the special requests, or a price match's site or link holding one is not refused for it. Never ask for, accept or pass on card details, as before.
 - `pay_order` answers once the hotel has answered: usually with the order `confirmed`, otherwise `confirming`, or `failed` if the hotel refused, its payment released. It can take about two minutes, so allow for it; if the call times out, call it again with the same token: it is never charged twice.
@@ -51,6 +51,10 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - An order's `contact` and its hotel's `confirmation` are never `null`. A confirmation mode that is not on record reads `confirmation.mode: "unknown"`, where the order read `confirmation: null`, and its text says "confirmation mode unknown". A room's `guests` is still `null` when none are on record; the text then says "none on record".
 - A hotel's `policies` and `amenities` are each the list itself, or `null` when the catalogue lists none, as `photos` and `roomTypes` are: the `{ listed, items }` wrapper is gone. Read `policies` where `policies.items` was read, and compare with `null` where `listed` was read. A `null` list of amenities still doesn't say the hotel has none.
 - The search note `indicative_prices` is gone, and nothing replaces it: every search with a stay carried it, and it repeated what the answer says. That a search's prices are estimates is `pricing.mode: "indicative"`, and the Stay line of the text.
+- A price match's `state` is now `status`, with the same four values: `checking`, `matched`, `partial` and `declined`.
+- A price match's id is `priceMatchId`, where it was `claimId`: in the answer, as `get_price_match`'s argument, in the path `GET /v1/price-matches/{priceMatchId}`, and as the argument of `fortrip hotels price-match-status`. The id itself and its `clm_` prefix are unchanged, so an id already held still reads its price match.
+- The price match reason `site_not_credible` is now `site_not_covered`, with the same meaning: not a site price match covers.
+- Every field of a price match is always present, and `null` when it does not apply or is not on record: `priceMatchId` and `progressUrl` (`null` only when the request was declined before any check started), `checkAgainAfterSeconds`, `step`, `seen`, `matchedOffer`, `otherTotal`, `ourFeesAtProperty`, `reason`, `note` and `propertyFeeLeftOut`, and a price seen's `room` and `terms`. Compare with `null` where a missing field was tested for.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
 Formats that Fortrip may change, or doesn't control, are no longer pinned: an order's reference, the length of an id, a place's id and the payment token.
@@ -72,7 +76,7 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - `renderError` with `options.tool` words `not_found` for `create_order`, and `offer_unavailable` and `offer_changed` for `request_price_match`; it no longer words `offer_expired` or `order_in_progress`.
 - `CANCEL_BLOCKERS` and the `CancelBlocker` type have `stay_over` in place of the blocker for a started stay. A TypeScript build that names that blocker must change.
 - `orderReference` is a plain string: it no longer checks a pattern.
-- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `claimId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
+- `hotelId`, `offerId`, `roomTypeId`, `orderId` and `priceMatchId` take any length after the prefix, and `placeId` letters or digits after `plc_`; their messages say so. `payOrderInput` takes any `sharedPaymentToken` of 1 to 255 characters, with no pattern.
 - `containsCardNumber` and `CARD_NUMBER_MESSAGE` are no longer exported. A build that imports them must change.
 - `PAYMENT_METHOD_UNAVAILABLE_REASONS` and the `PaymentMethodUnavailableReason` type have no `payment_open_on_page`. A TypeScript build that names it must change.
 - The `Order` type and the `order` schema have no `payment.localCurrencyAtCheckout` and no `payment.localCharge`. A TypeScript build that reads them must change.
@@ -91,6 +95,9 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - The `order` schema's `contact` and `items[].hotel.confirmation` are not nullable. A TypeScript build that handles `null` for either can drop that branch.
 - The `hotel` schema's `policies` and `amenities` are nullable arrays, so `Hotel["policies"]` is an array or `null`. A TypeScript build that reads `.listed` or `.items` on either must change.
 - The `payAtProperty` schema's items have no `basis`, and the `cancellation` schema has no `timeZone`; so the `Offer` and `Order` types. A TypeScript build that reads either must change.
+- `PRICE_MATCH_STATUSES` and the `PriceMatchStatus` type replace `PRICE_MATCH_STATES` and `PriceMatchState`. The id schema `priceMatchId` replaces `claimId`, and `getPriceMatchInput` is `{ priceMatchId }`. `PRICE_MATCH_REASONS` and the `PriceMatchReason` type have `site_not_covered` in place of `site_not_credible`.
+- The `priceMatch` schema has `status` and `priceMatchId` where it had `state` and `claimId`, and no optional field: each is nullable instead, as are `priceSeen`'s `room` and `terms`. The `matchedOffer` schema has `totalValidUntil` where it had `expiresAt`. A TypeScript build that reads the old names, or compares a field with `undefined`, must change.
+- In `COMMANDS`, `hotels price-match-status` takes the positional `priceMatchId`. The text of a price match says the status and names `priceMatchId` in the call that reads it again, and a matched one says until when its total can be ordered.
 
 ## 7.1.0
 

@@ -27,7 +27,7 @@ export const EXAMPLE_IDS = {
   hotelId: search.data[0]!.hotelId,
   offerId: offers.hotels[0]!.offers[0]!.offerId,
   orderId: order.orderId,
-  claimId: priceMatchChecking.claimId,
+  priceMatchId: priceMatchChecking.priceMatchId,
 } as const;
 
 /** The answer of each operation (by its OpenAPI id) to its example request. */
@@ -158,8 +158,8 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   },
   order: { answer: order, paths: ["orderId", "reference", "status", "total", "payment.url", "payment.expiresAt"] },
   "get-order": { answer: order, paths: ["orderId", "status", "payment.status", "payment.url"] },
-  "price-match": { answer: priceMatchChecking, paths: ["state", "claimId", "progressUrl", "checkAgainAfterSeconds"] },
-  "get-price-match": { answer: priceMatchMatched, paths: ["state", "claimId", "matchedOffer", "seen[].total"] },
+  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds"] },
+  "get-price-match": { answer: priceMatchMatched, paths: ["status", "priceMatchId", "matchedOffer", "seen[].total"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },

@@ -85,7 +85,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels get <hotelId>` | Hotel details: description, policies, amenities and room types |
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
-| `hotels price-match-status <claimId>` | Show how a price match is going, and its new offer once matched |
+| `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
 | `orders create` | Create an unpaid order for an offer, with a payment link |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |

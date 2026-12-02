@@ -1215,7 +1215,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^To book at this price: /,
     /^Why: /,
     /^No new offer: /,
-    /^State /,
+    /^Status /,
   ];
 
   /** The presentation paragraph begins as a hostile line does: it is ours

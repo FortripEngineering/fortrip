@@ -3,11 +3,11 @@ import { describe, it } from "node:test";
 
 import { formatMoney, money, requestMoney } from "../src/conventions/money.ts";
 import {
-  claimId,
   hotelId,
   offerId,
   orderId,
   placeId,
+  priceMatchId,
   roomTypeId,
 } from "../src/conventions/ids.ts";
 import {
@@ -78,7 +78,7 @@ describe("ids", () => {
       assert.equal(offerId.safeParse(`off_${rest}`).success, true, rest);
       assert.equal(orderId.safeParse(`ord_${rest}`).success, true, rest);
       assert.equal(roomTypeId.safeParse(`rmt_${rest}`).success, true, rest);
-      assert.equal(claimId.safeParse(`clm_${rest}`).success, true, rest);
+      assert.equal(priceMatchId.safeParse(`clm_${rest}`).success, true, rest);
     }
   });
 
@@ -88,7 +88,7 @@ describe("ids", () => {
     assert.equal(offerId.safeParse(`htl_${B62}`).success, false);
     assert.equal(roomTypeId.safeParse(`off_${B62}`).success, false);
     assert.equal(orderId.safeParse(`clm_${B62}`).success, false);
-    assert.equal(claimId.safeParse(`ord_${B62}`).success, false);
+    assert.equal(priceMatchId.safeParse(`ord_${B62}`).success, false);
     assert.equal(hotelId.safeParse(B62).success, false);
     assert.equal(hotelId.safeParse("Grand Hyatt Shanghai").success, false);
     assert.equal(hotelId.safeParse("htl_").success, false);

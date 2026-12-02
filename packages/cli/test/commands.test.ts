@@ -1018,9 +1018,9 @@ describe("hotels price-match", () => {
     assert.equal(issuesOf(() => parse("hotels price-match", [OFFER, "--site", "A site", "--seen-currency", "EUR"]))[0]?.pointer, "/seenTotal/amount");
   });
 
-  it("price-match-status takes a claimId", () => {
+  it("price-match-status takes a priceMatchId", () => {
     assert.deepEqual(issuesOf(() => parse("hotels price-match-status", [ORDER])), [
-      { pointer: "/path/claimId", message: "<claimId>: claimId must be clm_ followed by letters or digits" },
+      { pointer: "/path/priceMatchId", message: "<priceMatchId>: priceMatchId must be clm_ followed by letters or digits" },
     ]);
   });
 
@@ -1033,7 +1033,7 @@ describe("hotels price-match", () => {
       const text = renderToolResult(fixture.tool as RenderedTool, fixture.data, "cli");
       for (const [, line] of text.matchAll(/`(fortrip hotels price-match-status [^`]+)`/g)) {
         const [, , name, ...argv] = (line as string).split(" ");
-        assert.equal(parse(`hotels ${name}`, argv).path, `/v1/price-matches/${fixture.data.claimId}`, file);
+        assert.equal(parse(`hotels ${name}`, argv).path, `/v1/price-matches/${fixture.data.priceMatchId}`, file);
         found++;
       }
       for (const [, line] of text.matchAll(/`(fortrip orders create [^`]+)`/g)) {

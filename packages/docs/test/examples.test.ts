@@ -52,7 +52,7 @@ const EXAMPLES: Example[] = [
   { name: "offers", route: HTTP_ROUTES.get_hotel_offers, tool: "get_hotel_offers", body: true },
   { name: "order", route: HTTP_ROUTES.create_order, tool: "create_order", body: true },
   { name: "price-match", route: HTTP_ROUTES.request_price_match, tool: "request_price_match", body: true },
-  { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { claimId: CLAIM } },
+  { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { priceMatchId: CLAIM } },
   { name: "pay-token", route: HTTP_ROUTES.pay_order, tool: "pay_order", fromUrl: { orderId: ORDER }, body: true },
   { name: "get-order", route: HTTP_ROUTES.get_order, tool: "get_order", fromUrl: { orderId: ORDER } },
   { name: "list-orders", route: HTTP_ROUTES.list_orders, tool: "list_orders", fromUrl: { limit: 10 } },

@@ -2737,10 +2737,10 @@ describe("price match", () => {
 
   it("while checking, names the next read for the surface, and shows no price seen", () => {
     const checking = data("price-match-checking");
-    checking.seen = [{ site: "TravelDeals", total: { amount: "1.00", currency: "USD" }, via: "site" }];
+    checking.seen = [{ site: "TravelDeals", total: { amount: "1.00", currency: "USD" }, via: "site", room: null, terms: null }];
     const mcp = renderToolResult("request_price_match", checking, "mcp");
     const cli = renderToolResult("request_price_match", checking, "cli");
-    assert.match(mcp, /^Look again in 60 seconds: call get_price_match \{ claimId: "clm_BundCheck00000000000" \}\. /m);
+    assert.match(mcp, /^Look again in 60 seconds: call get_price_match \{ priceMatchId: "clm_BundCheck00000000000" \}\. /m);
     assert.match(cli, /^Look again in 60 seconds: run `fortrip hotels price-match-status clm_BundCheck00000000000`\. /m);
     for (const text of [mcp, cli]) {
       assert.doesNotMatch(text, /Seen on|1\.00/);
@@ -2751,14 +2751,14 @@ describe("price match", () => {
         /\. Do not look sooner: if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\. The check can take up to ten minutes\. /,
       );
     }
-    delete checking.checkAgainAfterSeconds;
+    checking.checkAgainAfterSeconds = null;
     // With no wait stated there is nothing to be sooner than.
     const shortly = renderToolResult("get_price_match", checking);
     assert.match(shortly, /^Look again shortly: /m);
     assert.match(shortly, /\. If you cannot wait, give the user the progress page and ask them to ask again in a few minutes\. /);
     assert.doesNotMatch(shortly, /sooner/);
     // Without a progress page there is none to give.
-    delete checking.progressUrl;
+    checking.progressUrl = null;
     assert.match(
       renderToolResult("get_price_match", checking),
       /\. If you cannot wait, ask the user to ask again in a few minutes\. /,
@@ -2767,7 +2767,7 @@ describe("price match", () => {
 
   it("a match says how to order the new offer, on each surface, and leaves consent to the order", () => {
     const matched = data("price-match-matched");
-    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, before it expires; after that it costs Fortrip's own price\.$/m);
+    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, by 2026-11-19 10:30 UTC; after that the offer is ordered at Fortrip's own price\.$/m);
     assert.ok(!renderToolResult("get_price_match", matched).includes(ORDER_NEXT_STEP));
   });
 
@@ -2779,9 +2779,9 @@ describe("price match", () => {
       `${counts}this offer also has USD 20.00 due at the property, so the new total can be below the other site's total by that amount.`,
     ]);
     assert.deepEqual(feesLine(data("price-match-partial")), [`${counts}this offer also has USD 15.00 due at the property.`]);
-    // None when absent, zero, or on a decline.
+    // None when null, zero, or on a decline.
     for (const d of [
-      { ...data("price-match-matched"), ourFeesAtProperty: undefined },
+      { ...data("price-match-matched"), ourFeesAtProperty: null },
       { ...data("price-match-matched"), ourFeesAtProperty: { amount: "0.00", currency: "USD" } },
       { ...data("price-match-partial"), ourFeesAtProperty: { amount: "0", currency: "USD" } },
       { ...data("price-match-declined-not-lower"), ourFeesAtProperty: { amount: "20.00", currency: "USD" } },
@@ -2797,13 +2797,13 @@ describe("price match", () => {
 
   it("a partial match without the other site's total says it is not stated", () => {
     const partial = data("price-match-partial");
-    delete partial.otherTotal;
+    partial.otherTotal = null;
     assert.match(renderToolResult("get_price_match", partial), /^Other site's total: not stated\. /m);
   });
 
   it("a match without its new offer offers nothing to order", () => {
     const matched = data("price-match-matched");
-    delete matched.matchedOffer;
+    matched.matchedOffer = null;
     const text = renderToolResult("get_price_match", matched);
     assert.match(text, /^New offer: none in this answer; say nothing to the user about a match yet/m);
     assert.doesNotMatch(text, /create_order|To book/);
@@ -2815,7 +2815,7 @@ describe("price match", () => {
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
     assert.equal(why("not_offered"), "Why: that site does not sell this room for these dates, so there is no price to match.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see this stay's price on that site, so it could not check it.");
-    assert.equal(why("site_not_credible"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");
+    assert.equal(why("site_not_covered"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");
     assert.equal(why("unsupported"), "Why: price match is not available for this offer: for now it covers USD offers of one room, and not a price already matched.");
     assert.equal(why("daily_limit"), "Why: no more checks for now; try again later.");
     assert.equal(why("monthly_limit"), "Why: price match is not available for now.");
@@ -2825,12 +2825,12 @@ describe("price match", () => {
     assert.equal(why("Too Far!"), "Why: a reason not recognized.");
   });
 
-  it("a state not recognized says nothing of a match, and before a claim reads again by the same request", () => {
-    const text = renderToolResult("request_price_match", { ...data("price-match-declined-before-check"), state: "queued" });
+  it("a status not recognized says nothing of a match, and before it has an id reads again by the same request", () => {
+    const text = renderToolResult("request_price_match", { ...data("price-match-declined-before-check"), status: "queued" });
     assert.match(text, /^Price match · queued · /);
-    assert.match(text, /^State queued: say nothing to the user about a match, and look again: call request_price_match again with the same arguments\.$/m);
+    assert.match(text, /^Status queued: say nothing to the user about a match, and look again: call request_price_match again with the same arguments\.$/m);
     assert.match(
-      renderToolResult("request_price_match", { ...data("price-match-declined-before-check"), state: "queued" }, "cli"),
+      renderToolResult("request_price_match", { ...data("price-match-declined-before-check"), status: "queued" }, "cli"),
       /look again: run the same `fortrip hotels price-match` command again\.$/m,
     );
   });
@@ -2972,8 +2972,9 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   it("a matched price says until when, and what ordering it later costs", () => {
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const text = renderToolResult("get_price_match", data(name));
-      assert.match(text, /expires 20\d\d-/, name);
-      assert.match(text, /, as for any offer, before it expires; after that it costs Fortrip's own price\.$/, name);
+      assert.match(text, / · this total can be ordered until 20\d\d-\d\d-\d\d \d\d:\d\d UTC$/m, name);
+      assert.match(text, /, as for any offer, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that the offer is ordered at Fortrip's own price\.$/, name);
+      assert.doesNotMatch(text, /expire/, name);
     }
   });
 

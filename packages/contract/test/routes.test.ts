@@ -40,7 +40,7 @@ describe("HTTP routes", () => {
     assert.equal(p("cancel_order", { orderId: id }), API.orderCancel(id));
     assert.equal(p("pay_order", { orderId: id }), API.orderPay(id));
     assert.equal(p("request_price_match", {}), "/v1/price-matches");
-    assert.equal(p("get_price_match", { claimId: id }), "/v1/price-matches/a%2Fb%20c");
+    assert.equal(p("get_price_match", { priceMatchId: id }), "/v1/price-matches/a%2Fb%20c");
     assert.equal(HTTP_ROUTES.request_price_match.method, "POST");
     assert.equal(HTTP_ROUTES.get_price_match.method, "GET");
     assert.equal(p("list_orders", {}), API.orders);

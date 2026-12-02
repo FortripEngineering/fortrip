@@ -16,7 +16,7 @@ export const offerId = prefixed("off", "offerId");
 export const roomTypeId = prefixed("rmt", "roomTypeId");
 export const orderId = prefixed("ord", "orderId");
 /** A price-match check, from the moment it starts. */
-export const claimId = prefixed("clm", "claimId");
+export const priceMatchId = prefixed("clm", "priceMatchId");
 
 /** `plc_` plus letters or digits: opaque, like the other ids, so a place
  *  from another source parses too. */

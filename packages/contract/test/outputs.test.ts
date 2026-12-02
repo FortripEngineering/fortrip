@@ -20,7 +20,7 @@ import {
   orderList,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
-import { matchedOffer } from "../src/outputs/price-match.ts";
+import { matchedOffer, priceMatch } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
@@ -882,8 +882,8 @@ const PUBLIC_KEYS = new Set([
   // A search note's details.
   "places",
   // A price match in 6.5.
-  "checkAgainAfterSeconds", "claimId", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal",
-  "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "state", "step", "terms", "via",
+  "checkAgainAfterSeconds", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal", "priceMatchId",
+  "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "step", "terms", "totalValidUntil", "via",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1168,8 +1168,28 @@ describe("an offer has no expiry", () => {
     }
   });
 
-  it("a matched offer keeps its deadline", () => {
-    assert.equal("expiresAt" in matchedOffer.shape, true);
+  it("a matched offer says until when its total can be ordered, and has no expiry", () => {
+    assert.equal("totalValidUntil" in matchedOffer.shape, true);
+    assert.equal("expiresAt" in matchedOffer.shape, false);
+  });
+
+  // Null says "does not apply" or "not on record"; a field left out is a broken answer.
+  it("a price match and a price seen always have every field", () => {
+    const strict = strictOutput(priceMatch);
+    const matched = JSON.parse(fixtureText("price-match-matched")).data as Record<string, any>;
+    assert.equal(strict.safeParse(matched).success, true);
+    for (const key of Object.keys(priceMatch.shape)) {
+      const { [key]: _, ...rest } = matched;
+      assert.equal(strict.safeParse(rest).success, false, key);
+    }
+    for (const key of ["room", "terms"]) {
+      const { [key]: _, ...seen } = matched.seen[0];
+      assert.equal(strict.safeParse({ ...matched, seen: [seen] }).success, false, key);
+      assert.equal(strict.safeParse({ ...matched, seen: [{ ...seen, [key]: null }] }).success, true, key);
+    }
+    const declined = JSON.parse(fixtureText("price-match-declined-before-check")).data as Record<string, any>;
+    assert.equal(strict.safeParse(declined).success, true);
+    assert.equal(declined.priceMatchId, null);
   });
 });
 

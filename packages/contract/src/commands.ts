@@ -540,7 +540,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary: "Show how a price match is going, and its new offer once matched",
     tool: "get_price_match",
     flags: [],
-    positionals: [positional(getPriceMatchInput, "claimId")],
+    positionals: [positional(getPriceMatchInput, "priceMatchId")],
   },
   {
     group: "orders",

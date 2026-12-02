@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { addIsoDateDays, countIsoDateDays, isIsoDate } from "./dates.ts";
-import { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
+import { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -688,9 +688,9 @@ export const requestPriceMatchInput = strictInput({
 
 export type RequestPriceMatchInput = z.input<typeof requestPriceMatchInput>;
 
-/** `GET /v1/price-matches/{claimId}` and the MCP `get_price_match` arguments. */
+/** `GET /v1/price-matches/{priceMatchId}` and the MCP `get_price_match` arguments. */
 export const getPriceMatchInput = strictInput({
-  claimId: claimId.describe("The claimId the price-match request answered with."),
+  priceMatchId: priceMatchId.describe("The priceMatchId the price-match request answered with."),
 });
 
 export type GetPriceMatchInput = z.input<typeof getPriceMatchInput>;

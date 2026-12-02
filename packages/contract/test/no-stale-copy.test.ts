@@ -107,6 +107,13 @@ const STALE: readonly RegExp[] = [
   // in each of two languages.
   /\bnames\.(?:en|zh)\b/,
   /\bnames: \{/,
+  // Contract 8: a price match has a status and a priceMatchId, a reason
+  // site_not_covered, and a matched total that is valid until a time: its
+  // offer does not expire.
+  /\bclaimId\b/,
+  /site_not_credible/,
+  /the state is (?:matched|partial)/,
+  /before it expires/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

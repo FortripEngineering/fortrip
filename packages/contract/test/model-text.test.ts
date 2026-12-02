@@ -96,7 +96,7 @@ const PLAIN_ENGLISH = new Set([
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
   "website", "window", "worse",
   // A price match.
-  "note", "room", "saved", "seen", "state", "step", "terms", "via",
+  "note", "room", "saved", "seen", "step", "terms", "via",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

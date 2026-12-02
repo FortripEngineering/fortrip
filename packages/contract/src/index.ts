@@ -9,7 +9,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { claimId, hotelId, offerId, orderId, placeId, roomTypeId } from "./conventions/ids.ts";
+export { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 export { formatMoney, money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export {
   openEnum,
@@ -144,13 +144,13 @@ export {
 export {
   matchedOffer,
   PRICE_MATCH_REASONS,
-  PRICE_MATCH_STATES,
+  PRICE_MATCH_STATUSES,
   PRICE_SOURCES,
   priceMatch,
   priceSeen,
   type PriceMatch,
   type PriceMatchReason,
-  type PriceMatchState,
+  type PriceMatchStatus,
 } from "./outputs/price-match.ts";
 export {
   center,
