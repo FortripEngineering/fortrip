@@ -273,6 +273,19 @@ describe("TOOLS", () => {
     }
   });
 
+  // No other text an MCP model reads before ordering says it.
+  it("the currency of offers says an order made from them is charged in it", () => {
+    const json = (name: string) =>
+      z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
+    assert.ok(json("get_hotel_offers").properties.currency.description.endsWith(" An order made from these offers is charged in this currency."));
+    assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
+  });
+
+  it("text says it is matched word for word", () => {
+    const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: { text: { description: string } } };
+    assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
+  });
+
   it("lists the ten tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),

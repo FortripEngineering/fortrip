@@ -349,6 +349,21 @@ describe("search results", () => {
     assert.match(render(load("search-pool-limited")), /^- Note locality_available: .* with 6,953 matching hotels: /m);
   });
 
+  // The Counts line has the rest: how many match farther out or elsewhere.
+  it("few_hotels_in_scope says how many hotels match here", () => {
+    const note = (matched: number, surface: "mcp" | "cli") => {
+      const fixture = copy(load("search-pool-limited")) as ToolFixture;
+      fixture.data.notes = [{ code: "few_hotels_in_scope", message: "m" }];
+      (fixture.data.coverage as Record<string, unknown>).matched = matched;
+      return renderToolResult("search_hotels", fixture.data, surface).split("\n").find((l) => l.startsWith("- Note "));
+    };
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.equal(note(2, surface), "- Note few_hotels_in_scope: only 2 hotels here.");
+      assert.equal(note(1, surface), "- Note few_hotels_in_scope: only 1 hotel here.");
+      assert.equal(note(0, surface), "- Note few_hotels_in_scope: no hotel matches here.");
+    }
+  });
+
   // A note's details are an extra: when they do not parse, the note is worded from its code
   // alone, and the search around it is shown in full, never as one line of JSON.
   it("a note whose details do not parse is worded from its code alone, the rest of the search in full", () => {

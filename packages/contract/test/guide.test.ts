@@ -539,7 +539,8 @@ describe("consent before cancelling an order", () => {
       assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the penalty for cancelling is now higher than the one sent, and nothing was cancelled.");
       assert.equal(changed[1], "The Cancel line of order ord_BundAwaiting00000000 now:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
-      assert.match(changed[3]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
+      assert.equal(changed[3], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.match(changed[4]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
       assert.ok(
         errorOn(RENDERED[surface], "order_not_cancellable", 409, {
           orderId: "ord_BundAwaiting00000000",

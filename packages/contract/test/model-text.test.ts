@@ -472,7 +472,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
     }
   });
 
-  it("cancellation_changed: the order's Cancel line as it is now, then the cancel rule, which says to show the figures and ask again", () => {
+  it("cancellation_changed: the order's Cancel line as it is now, then to ask the user again, then the cancel rule", () => {
     const TOKEN_PAY = "ord_BundTokenPay00000000";
     const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
@@ -486,10 +486,14 @@ describe("the rules that moved out of descriptions are in the text that governs 
           ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00`\)$/
           : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
       );
-      // The cancel rule ends it, as it ends the order's own text: it says to
-      // show the figures on that line and to ask, so no line before it does.
-      assert.equal(lines[at + 2], cancelNextStep(surface));
-      assert.equal(lines.length, at + 3 + (surface === "cli" ? 1 : 0));
+      // The yes the user gave was for the lower penalty: only this line says
+      // it no longer counts, so it stands although the rule after it also
+      // says to show the figures and to ask.
+      assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.match(lines[at + 2]!, /ask them again/);
+      // The cancel rule ends it, as it ends the order's own text.
+      assert.equal(lines[at + 3], cancelNextStep(surface));
+      assert.equal(lines.length, at + 4 + (surface === "cli" ? 1 : 0));
       assert.match(
         cancelNextStep(surface),
         /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
@@ -504,6 +508,16 @@ describe("the rules that moved out of descriptions are in the text that governs 
         assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
         assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
       }
+    }
+  });
+
+  // A search has no hotel, so no time zone: the head says the date has passed, and this line the next step.
+  it("stay_in_past without a time zone ends by asking the user for new dates", () => {
+    for (const surface of RENDER_SURFACES) {
+      const lines = error("stay_in_past", { checkIn: "2026-11-01", timeZone: null }, surface).split("\n");
+      assert.equal(lines[0], "Error stay_in_past (HTTP 422): the check-in date has passed.");
+      assert.equal(lines[1], "Ask the user for new dates.");
+      assert.equal(lines.length, 2 + (surface === "cli" ? 1 : 0));
     }
   });
 

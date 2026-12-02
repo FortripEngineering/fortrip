@@ -289,12 +289,15 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "cancellation_changed":
       // The figures are the order's own, as the error carries them, and the
-      // cancel rule follows them as it follows an order's text. A blocked
-      // order has no figures: what blocks it is said instead.
+      // cancel rule follows them as it follows an order's text. The line
+      // between them repeats part of that rule on purpose: only it says the
+      // yes the user already gave no longer counts. A blocked order has no
+      // figures: what blocks it is said instead.
       return e.details.cancel.blockedBy === null
         ? [
             ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
             cancelLine(e.details.cancel, e.details.orderId, surface),
+            ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
             own(cancelNextStep(surface)),
           ]
         : [
