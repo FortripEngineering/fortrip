@@ -14,7 +14,7 @@ import {
 import { ENVIRONMENT } from "../../cli/src/environment.ts";
 import { PRE_RELEASE_POLICY } from "../lib/prose/compatibility.ts";
 import { ENVIRONMENT_ROWS } from "../lib/reference/environment.ts";
-import { pageHtml, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
 /*
  * The pages state some facts in prose. Each comes from the contract export
@@ -114,18 +114,19 @@ test("the search page states every name rule from SEARCH_RULES", () => {
   assert.doesNotMatch(prose(page), /50,000|\b5 km\b|100 times|up to 3 places/);
 });
 
-test("the API page states the order statuses, the replay header and the /me scopes from the contract", () => {
+test("the API page states the replay header and the /me scopes from the contract; create_order's reference lists both statuses", () => {
   const page = source("api.mdx");
-  for (const key of Object.keys(ORDER_HTTP)) {
-    assert.ok(page.includes(`<Fact path="ORDER_HTTP.${key}" />`), key);
-  }
+  assert.deepEqual(Object.keys(ORDER_HTTP), ["createdStatus", "replayedStatus", "replayedHeader"]);
+  assert.ok(page.includes('<Fact path="ORDER_HTTP.replayedHeader" />'));
   for (const key of Object.keys(ME_SCOPES)) {
     assert.ok(page.includes(`<Fact path="ME_SCOPES.${key}" />`), key);
   }
   assert.doesNotMatch(prose(page), /\b20[01]\b|Idempotent-Replayed/);
   const text = pageText("/api");
-  assert.ok(text.includes(`answers ${ORDER_HTTP.createdStatus} with an order`));
-  assert.ok(text.includes(`${ORDER_HTTP.replayedHeader}: true`));
+  assert.ok(text.includes(`HTTP ${ORDER_HTTP.replayedStatus} with ${ORDER_HTTP.replayedHeader}: true`));
+  const reference = pageMarkdown("/reference/create_order");
+  assert.ok(reference.includes(`- \`${ORDER_HTTP.replayedStatus}\`: [Order](`) && reference.includes(`, with \`${ORDER_HTTP.replayedHeader}: true\`\n`));
+  assert.ok(reference.includes(`- \`${ORDER_HTTP.createdStatus}\`: [Order](`));
   assert.ok(text.includes(`the ${ME_SCOPES.email} scope`));
 });
 

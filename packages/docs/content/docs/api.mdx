@@ -24,7 +24,7 @@ A key or a token acts as one Fortrip account: the orders, payment links and rate
 
 An API key starts with `ak_`. To get API keys, or to build an app that other people use with their own Fortrip accounts, email <Fact path="SUPPORT_EMAIL" /> from your Fortrip account's address. Once they are on, your account's profile on the Fortrip website (Manage account) has an **API keys** tab, where you create and revoke keys.
 
-- A key acts as the account that made it, with the scopes `profile email`, and needs no refresh.
+- A key has the scopes `profile email`, and needs no refresh.
 - A key can do everything the account can, cancelling and paying orders included. Keep it on a server, never in a web page or an app you ship.
 - A revoked key, or any key of an account whose API keys were turned off, answers `401 unauthenticated`. Turning an account's API keys back on makes its keys that weren't revoked work again.
 - Keys work on the HTTP API only. The [MCP server](/mcp) doesn't take them: MCP clients sign in with OAuth.
@@ -94,9 +94,6 @@ There is no `Idempotency-Key` header. The details of a call decide what the same
 There are no webhooks. After you give the user the payment link, read the order with <code><Fact path="ROUTES.get_order" /></code> when the user says they have paid, or every few seconds while they are paying, and keep reading while it is `confirming`. Each read counts against the `orders_read` limit of <Fact path="RATE_LIMITS.orders_read.limit" /> calls a minute. How long the hotel may take is in the offer's `confirmation`: `instant`, or `on_request` within `withinMinutes`.
 
 ## Orders [#orders]
-
-- <code><Fact path="ROUTES.create_order" /></code> answers <Fact path="ORDER_HTTP.createdStatus" /> with an order `awaiting_payment`, and <Fact path="ORDER_HTTP.replayedStatus" /> with <code><Fact path="ORDER_HTTP.replayedHeader" />: true</code> when the same details are sent again.
-- <code><Fact path="ROUTES.pay_order" /></code> takes `sharedPaymentToken`, the token the user approved for the order, and `total`, the order's `total` exactly as returned. Both are required.
 
 The flow, the ways to pay, the order statuses, and cancelling are in [Orders and payment](/payments).
 

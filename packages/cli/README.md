@@ -49,8 +49,7 @@ stops accepting the saved sign-in (it was revoked, or it expired and couldn't
 be renewed), the command does the same and keeps the old sign-in until the new
 link is approved.
 
-You stay signed in. Access tokens are short-lived and the CLI renews them
-itself, before they run out; refresh tokens don't expire, so the sign-in lasts
+You stay signed in. Refresh tokens don't expire, so the sign-in lasts
 until you run `fortrip logout`, which revokes this machine's sign-in and
 deletes it (other machines stay signed in). When Fortrip can't be reached, or
 no longer takes this version of the CLI, `logout` deletes the sign-in all the
@@ -60,17 +59,6 @@ account.
 The sign-in is saved in `~/.config/fortrip/credentials.json` (`$XDG_CONFIG_HOME`
 is honoured), mode `0600`, per API URL, so a token is only sent to the server
 that issued it.
-
-If a new or renewed sign-in can't be saved (the file stays busy or turns out to
-be damaged), the `hotels` and `orders` commands and `whoami` still work for that
-run, with the new token. The sign-in is kept in a `credentials.recovered-*.json`
-file next to the credentials file, and the command's output carries a
-`warning` and, when the sign-in could be kept, that file in `recoveryFile`
-(as `name: value` lines after the result; with `--json`, on stderr, so stdout
-stays the API's JSON). Later
-commands use it, and the next successful save merges it back. `login` doesn't
-carry on in that case: it exits 1, with `recoveryFile` in the error, and the
-sign-in is kept in that file all the same.
 
 If the directory itself can't be written (a read-only home, as in some remote
 agent environments), `login` exits 1 before it asks you to approve anything, and any

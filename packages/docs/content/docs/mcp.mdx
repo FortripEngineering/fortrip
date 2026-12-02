@@ -59,7 +59,7 @@ Hotel, room and place names, addresses, descriptions and policies are the hotel'
 
 ### Errors [#errors]
 
-A failed call has `isError: true` and one text block. The text gives the error's code, what happened and the next call to make. `_meta["ai.fortrip/error"]` carries the [error envelope](/errors) for your code. Input is checked by Fortrip, not by the client's SDK, so an invalid argument answers `invalid_request` this way, with the field at fault.
+A failed call has `isError: true` and one text block. The text gives the error's code, what happened and the next call to make. Input is checked by Fortrip, not by the client's SDK, so an invalid argument answers `invalid_request` this way, with the field at fault.
 
 An `offer_changed` error from `create_order`:
 
@@ -67,7 +67,7 @@ An `offer_changed` error from `create_order`:
 
 ## Server instructions [#instructions]
 
-On connect the server returns `instructions`, under 1,200 characters: what Fortrip is for, the call order, how the user signs in and a few rules that hold across tools. What to show the user before they pay or cancel is not in them: [those rules end the result](#rules) they apply to. Keep the instructions in your agent's system prompt. `serverInfo` carries the server's `name`, `title`, `description`, `websiteUrl` and `icons`.
+On connect the server returns `instructions`: keep them in your agent's system prompt. What to show the user before they pay or cancel is not in them: [those rules end the result](#rules) they apply to. `serverInfo` carries the server's `name`, `title`, `description`, `websiteUrl` and `icons`.
 
 ## Timeouts and retries [#retries]
 

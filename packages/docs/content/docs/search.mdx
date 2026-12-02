@@ -70,9 +70,7 @@ With a `stay`, each hotel can carry an `indicativePrice`: `fromPerRoomStay`, the
 
 It is an estimate, not a price for this party, and says nothing about availability: the lowest price of one unit, which may be a bed in a shared room, and it may be days old. It can be above or below the cheapest live offer, and it can't be booked: what is charged is an offer's `total`.
 
-Hotels without one stay listed with `indicativePrice: null`; price sorts put them last, and a price filter leaves them out and counts them. `pricing.covers` says which hotels were priced: `page`, the hotels on this page, or `pool`, every matching hotel, as a price sort or filter needs. When prices can't be looked up, the search still answers, with `pricing.status` `"unavailable"` and the note `prices_unavailable`.
-
-Every search answer has `currencyHint`. On a search that isn't in CNY it is `{ currency: "CNY", reason }` when the request comes from mainland China (`request_location`) or the user's latest sign-in to Fortrip was there (`sign_in_location`): CNY prices are available too, paid through payment channels in mainland China. It is a suggestion; otherwise it is `null`, which says nothing about where the user is.
+Hotels without one stay listed with `indicativePrice: null`; price sorts put them last, and a price filter leaves them out and counts them. When prices can't be looked up, the search still answers, with `pricing.status` `"unavailable"` and the note `prices_unavailable`.
 
 ## Counts and notes [#coverage]
 

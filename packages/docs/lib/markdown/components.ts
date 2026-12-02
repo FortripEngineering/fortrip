@@ -162,7 +162,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
       return [
         paragraph(
           inline(
-            `The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}. Nothing is charged before that.`,
+            `The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}.`,
           ),
         ),
       ];

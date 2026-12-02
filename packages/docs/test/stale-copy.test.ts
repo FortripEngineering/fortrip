@@ -14,18 +14,19 @@ import { pageHtml, pageText } from "./built-page.ts";
 const meaning = (code: string) => ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
 
 describe("stale statements stay fixed", () => {
-  it("/api: the pay inputs, and no additive-only promise; /payments: the order's token", () => {
+  it("/api: no additive-only promise; /payments: the pay inputs and the order's token", () => {
     const text = pageText("/api");
     assert.doesNotMatch(text, /one of two ways/);
     assert.doesNotMatch(text, /changes only by adding/);
-    // The pay input is the token and the total: no other way is sent.
-    assert.match(text, /takes sharedPaymentToken, the token the user approved for the order, and total/);
     assert.doesNotMatch(text, /payment or method/);
     // §8.1 item 3, the owner's ruling, which the changelog states in full.
     assert.match(text, /major version/);
     assert.match(text, /changelog/);
     assert.match(pageText("/changelog"), /[Uu]ntil general availability/);
     const payments = pageText("/payments");
+    // The pay input is the token and the total: no other way is sent.
+    assert.match(payments, /with sharedPaymentToken and total, the order's total\. A token pays one order only\./);
+    assert.doesNotMatch(payments, /payment or method/);
     // An order offers a token as payment.tokenRequest; no list of methods.
     assert.ok(payments.includes("payment.tokenRequest"));
     assert.doesNotMatch(payments, /with method|payment\.methods/);
@@ -37,9 +38,9 @@ describe("stale statements stay fixed", () => {
     assert.match(text, /A result is text only\. content holds exactly one block, of type text/);
     assert.match(text, /There is no structuredContent, and no tool declares an outputSchema/);
     assert.doesNotMatch(text, /content\[1\]|WeChat Pay code|image/);
-    // An error is one text block too, its envelope in _meta.
+    // An error is one text block too, its envelope in _meta: the Metadata table's row says so.
     assert.match(text, /A failed call has isError: true and one text block\./);
-    assert.match(text, /_meta\["ai\.fortrip\/error"\] carries the error envelope/);
+    assert.match(text, /ai\.fortrip\/error Every error The error envelope, as the HTTP API answers it\./);
     // Every _meta key the hosted server returns has its row.
     const html = pageHtml("/mcp");
     assert.deepEqual(Object.values(META_KEYS), ["ai.fortrip/requestId", "ai.fortrip/replayed", "ai.fortrip/error"]);
@@ -93,8 +94,8 @@ describe("stale statements stay fixed", () => {
 
   // Agents no longer open an Alipay or WeChat Pay payment: the user pays
   // that way on the payment link's page.
-  it("the payments page names Alipay or WeChat Pay", () => {
-    assert.match(pageText("/payments"), /Alipay or WeChat Pay/);
+  it("the payments page names Alipay and WeChat Pay, in the payment link's way to pay", () => {
+    assert.match(pageText("/payments"), /Alipay and WeChat Pay continue to the provider/);
   });
 
   it("the payment errors name the token and the payment page, never a method agents no longer have", () => {

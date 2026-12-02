@@ -1728,8 +1728,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]+$",
-                    "description": "The order the call was for."
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "cancel": {
                     "type": "object",
@@ -1759,7 +1758,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -1785,7 +1784,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
                       },
                       "refund": {
                         "anyOf": [
@@ -1811,7 +1810,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
                       }
                     },
                     "required": [
@@ -1869,8 +1868,7 @@
                 "properties": {
                   "orderId": {
                     "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]+$",
-                    "description": "The order the call was for."
+                    "pattern": "^ord_[0-9A-Za-z]+$"
                   },
                   "status": {
                     "anyOf": [
@@ -1891,8 +1889,7 @@
                       {
                         "type": "string"
                       }
-                    ],
-                    "description": "The order's status."
+                    ]
                   },
                   "cancel": {
                     "type": "object",
@@ -1922,7 +1919,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -1948,7 +1945,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
                       },
                       "refund": {
                         "anyOf": [
@@ -1974,7 +1971,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
                       }
                     },
                     "required": [
@@ -5152,8 +5149,7 @@
                       "offerCount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
-                        "maximum": 9007199254740991,
-                        "description": "How many offers this room type has."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -5521,8 +5517,7 @@
                       "offerCount": {
                         "type": "integer",
                         "minimum": -9007199254740991,
-                        "maximum": 9007199254740991,
-                        "description": "How many offers this room type has."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -5663,7 +5658,7 @@
                 "type": "null"
               }
             ],
-            "description": "The contact's phone number; null when none is on record."
+            "description": "null when none is on record."
           }
         },
         "required": [
@@ -6385,7 +6380,7 @@
                 "type": "null"
               }
             ],
-            "description": "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+            "description": "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
           },
           "expiresAt": {
             "anyOf": [
@@ -6562,7 +6557,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+            "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -6588,7 +6583,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
+            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
           },
           "refund": {
             "anyOf": [
@@ -6614,7 +6609,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
+            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
           }
         },
         "required": [
@@ -6632,8 +6627,7 @@
             "properties": {
               "at": {
                 "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                "description": "When the order was cancelled."
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
               },
               "penalty": {
                 "type": "object",
@@ -6685,7 +6679,7 @@
             "type": "null"
           }
         ],
-        "description": "What a cancellation kept and returned. null unless status is cancelled, and on a cancelled order whose figures are not on record."
+        "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
       },
       "failure": {
         "anyOf": [
@@ -6718,7 +6712,7 @@
             "type": "null"
           }
         ],
-        "description": "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed."
+        "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
       },
       "manageUrl": {
         "anyOf": [
@@ -6823,7 +6817,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The contact's phone number; null when none is on record."
+                  "description": "null when none is on record."
                 }
               },
               "required": [
@@ -7545,7 +7539,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
+                  "description": "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link."
                 },
                 "expiresAt": {
                   "anyOf": [
@@ -7722,7 +7716,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                  "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [
@@ -7748,7 +7742,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set."
+                  "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
                 },
                 "refund": {
                   "anyOf": [
@@ -7774,7 +7768,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set."
+                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
                 }
               },
               "required": [
@@ -7792,8 +7786,7 @@
                   "properties": {
                     "at": {
                       "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                      "description": "When the order was cancelled."
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
                     "penalty": {
                       "type": "object",
@@ -7845,7 +7838,7 @@
                   "type": "null"
                 }
               ],
-              "description": "What a cancellation kept and returned. null unless status is cancelled, and on a cancelled order whose figures are not on record."
+              "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
             },
             "failure": {
               "anyOf": [
@@ -7878,7 +7871,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed."
+              "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
             },
             "manageUrl": {
               "anyOf": [
@@ -9427,7 +9420,7 @@
                     "fromPerRoomStay"
                   ],
                   "additionalProperties": {},
-                  "description": "An estimate from a price floor in the catalogue's price feed, not a price for this party: the floor may be a bed in a shared room, and may be days old. Not bookable, and not what is charged: an offer's total is."
+                  "description": "An estimate, not bookable: what is charged is an offer's total."
                 },
                 {
                   "type": "null"
@@ -9529,7 +9522,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9547,7 +9540,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9565,7 +9558,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9583,7 +9576,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9601,7 +9594,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 },
                 "details": {
                   "type": "object",
@@ -9669,7 +9662,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9687,7 +9680,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9705,7 +9698,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9723,7 +9716,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9741,7 +9734,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9759,7 +9752,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9777,7 +9770,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9795,7 +9788,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 }
               },
               "required": [
@@ -9813,7 +9806,7 @@
                 },
                 "message": {
                   "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
+                  "description": "The note in words, for a reader of the JSON."
                 },
                 "details": {
                   "type": "object",

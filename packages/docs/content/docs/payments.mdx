@@ -64,7 +64,7 @@ On a USD order, Alipay and WeChat Pay show the total in yuan at their own rate. 
 
 ## Pay [#pay]
 
-Pay one way only. Every order awaiting payment has a payment link, `payment.url`. While the order's `payment.tokenRequest` is set, an agent that can request a Link token can pay with one instead.
+Pay one way only.
 
 - `payment.url` is like a payment credential: give it to this user only, exactly as returned.
 - An order `awaiting_payment` with `payment.status` `unpaid` whose `payment.url` is `null` has a payment being processed: read the order again shortly, and don't give an earlier link.
@@ -77,12 +77,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there:
-
-- **A USD order:** a card, entered on the page itself in Stripe's form, or Alipay or WeChat Pay, which continue to the provider.
-- **A CNY order:** the page continues to a cashier in mainland China.
-
-An agent doesn't open or choose any of these: it gives the link, and the user pays. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+An agent doesn't open or choose any of these: it gives the link, and the user pays.
 
 ## After payment [#after-payment]
 
@@ -109,8 +104,8 @@ Every `failed` order has `failure`: a reason that isn't on record is `unknown`. 
 
 Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) cancels any order, paid or not, with one request: the order and `maximumPenalty`, the penalty the user agreed to (`--max-penalty <amount>` on the CLI).
 
-1. Read the order's `cancel`. When its `blockedBy` is `null`, the order can be cancelled now, and `penalty` and `refund` say what that keeps and returns.
-2. Ask the user. For a paid order, show the penalty and the refund, and wait for a clear yes. An unpaid order has nothing to keep or return: cancel it only once the user says they no longer want it.
+1. Read the order's `cancel`.
+2. Ask the user. For a paid order, show the penalty and the refund, and wait for a clear yes. An unpaid order: cancel it only once the user says they no longer want it.
 3. Send `maximumPenalty` set to the order's `cancel.penalty`, exactly as returned.
 
 A paid order is cancelled under its cancellation terms: the hotel booking is cancelled, the penalty is kept and the rest refunded. An unpaid order, wherever it was made, is cancelled for nothing: its `cancel.penalty` is 0, nothing is charged, and the order is `closed` and can no longer be paid. The same request sent again answers the order as it is now, and so does a request for an order that already `expired`. An order that can't be cancelled now answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with its `status` and its `cancel`, and nothing changes.
@@ -119,14 +114,14 @@ A paid order is cancelled under its cancellation terms: the hotel booking is can
 
 Every order says whether it can be cancelled now, in `cancel`: `{ blockedBy, penalty, refund }`.
 
-- **`blockedBy: null`**: the order can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. On an unpaid order both are 0 in the order's currency: nothing was paid, so nothing is kept or returned.
+- **`blockedBy: null`**: the order can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0.
 - **`blockedBy` set**: the order can't be cancelled now, `penalty` and `refund` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
 
 ### Cancel a paid order [#cancel-paid]
 
-Set `maximumPenalty` to the order's `cancel.penalty`, exactly as returned. It is a ceiling: if the penalty has risen above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. The error carries the order's `cancel` as it is now: show the user its `penalty` and `refund`, and ask again.
+`maximumPenalty` is a ceiling: if the penalty has risen above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. The error carries the order's `cancel` as it is now: show the user its `penalty` and `refund`, and ask again.
 
 The order is `cancelling` while the hotel cancels, and `cancelled` once it has. A cancelled order's `cancelled` holds what the cancellation kept and returned: `{ at, penalty, refund }`. The refund goes back to the payment the order was paid with, and `payment.status` says whether it has arrived. If the hotel refuses the cancellation, the order is `confirmed` again, with `cancel.blockedBy` `cancellation_refused`.
 

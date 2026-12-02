@@ -108,10 +108,7 @@ export const offersRoomType = openObject({
   fromTotal: money.describe(
     "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown.",
   ),
-  offerCount: z
-    .number()
-    .int()
-    .describe("How many offers this room type has."),
+  offerCount: z.number().int(),
 });
 
 export type OffersRoomType = z.infer<typeof offersRoomType>;

@@ -157,17 +157,17 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()
     .describe(
-      "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. 0 for an order not paid: nothing was paid, so nothing is kept. cancel_order takes it as maximumPenalty. null when blockedBy is set.",
+      "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty.",
     ),
   refund: money
     .nullable()
     .describe(
-      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total, and for an order not paid, which has nothing to return. null when blockedBy is set.",
+      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total.",
     ),
 })
   .refine((c) => (c.blockedBy === null ? c.penalty !== null && c.refund !== null : c.penalty === null && c.refund === null), {
@@ -238,7 +238,7 @@ export const paymentTokenRequest = openObject({
 
 /** What a cancellation kept and returned. */
 export const orderCancelled = openObject({
-  at: instant.describe("When the order was cancelled."),
+  at: instant,
   penalty: money.describe("What the cancellation kept, in the total's currency."),
   refund: money.describe("What the cancellation returned; payment.status says whether it has been."),
 });
@@ -264,7 +264,7 @@ export const order = openObject({
       .string()
       .nullable()
       .describe("Where the confirmation is sent; null when none is on record."),
-    phone: z.string().nullable().describe("The contact's phone number; null when none is on record."),
+    phone: z.string().nullable().describe("null when none is on record."),
   }).describe("Who the hotel and the confirmation reach, as given when ordering."),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
@@ -278,7 +278,7 @@ export const order = openObject({
       .string()
       .nullable()
       .describe(
-        "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
+        "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
       ),
     expiresAt: instant
       .nullable()
@@ -295,12 +295,12 @@ export const order = openObject({
   cancelled: orderCancelled
     .nullable()
     .describe(
-      "What a cancellation kept and returned. null unless status is cancelled, and on a cancelled order whose figures are not on record.",
+      "null unless status is cancelled, and on a cancelled order whose figures are not on record.",
     ),
   failure: orderFailure
     .nullable()
     .describe(
-      "Why no stay was booked: always set on a failed order, its reason unknown when no more specific one is available. null unless status is failed.",
+      "Why no stay was booked: always set on a failed order. null unless status is failed.",
     ),
   manageUrl: z.string().nullable().describe("The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."),
 }).refine((o) => o.status !== "failed" || o.failure !== null, {

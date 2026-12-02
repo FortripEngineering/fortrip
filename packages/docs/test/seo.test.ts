@@ -193,10 +193,10 @@ describe("Markdown pages", () => {
     includesAll(markdown, PAYMENT_STATUSES.map((status) => PAYMENT_STATUS_DOCS[status]), "payment statuses");
   });
 
-  it("/api.md: every endpoint, the pay inputs and the pre-release policy", () => {
+  it("/api.md: every endpoint and the pre-release policy; /payments.md: the pay inputs", () => {
     const markdown = pageMarkdown("/api");
     includesAll(markdown, ENDPOINTS.map((e) => `\`${e.method} ${e.path}\``), "endpoint table");
-    assert.ok(markdown.includes("takes `sharedPaymentToken`, the token the user approved for the order, and `total`"), "pay inputs");
+    assert.ok(pageMarkdown("/payments").includes("with `sharedPaymentToken` and `total`, the order's `total`."), "pay inputs");
     assert.ok(markdown.includes(`[changelog](${DOCS_ORIGIN}/changelog.md)`));
     assert.ok(markdown.includes("Pre-release: breaking changes ship as a new major version"));
     assert.ok(pageMarkdown("/changelog").includes(PRE_RELEASE_POLICY.split(". ")[0]!));

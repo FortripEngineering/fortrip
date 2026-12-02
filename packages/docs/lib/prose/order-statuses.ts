@@ -25,7 +25,7 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
   confirmed:
     "The hotel confirmed the booking and the payment is charged. `confirmationNumber` is the hotel's number, `null` until the hotel gives one.",
   failed:
-    "No stay was booked. `failure.reason` says why, and `payment.status` what became of the money: `released` when a hold was let go, `refund_pending` then `refunded` when a charge is refunded in full, `unpaid` when the payment never went through.",
+    "No stay was booked. `failure.reason` says why, and `payment.status` what became of the money.",
   cancelling:
     "A cancellation is under way with the hotel. If the hotel refuses it, the order reads as it did before, with `cancel.blockedBy` `cancellation_refused`.",
   cancelled:
@@ -42,8 +42,8 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
 export const PAYMENT_STATUS_DOCS: Record<PaymentStatus, string> = {
   unpaid: "Nothing is charged or held.",
   authorized:
-    "The amount is held, not charged: a shared payment token, or a card on the payment link. It is charged when the hotel confirms, and released if the hotel can't.",
-  paid: "Charged. On the payment page, Alipay, WeChat Pay and any other method that can't be held are charged at once, before the hotel confirms.",
+    "The amount is held, not charged: a shared payment token, or a card on the payment link.",
+  paid: "Charged.",
   released: "A hold was let go; nothing was charged.",
   refund_pending: "A refund is under way and hasn't completed yet.",
   refunded:
@@ -75,5 +75,5 @@ export const FAILURE_REASON_DOCS: Record<FailureReason, string> = {
   rate_unavailable:
     "The rate could no longer be booked when the hotel was asked. Get offers again and let the user choose again.",
   hotel_refused: `The hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause. If the names are as on the passport, don't change them: for help, ${SUPPORT}.`,
-  unknown: `The reason is not on record. No stay was booked, and \`payment.status\` says what became of the money. To book the stay, get offers again and let the user choose again; for help, ${SUPPORT}.`,
+  unknown: `The reason is not on record. To book the stay, get offers again and let the user choose again; for help, ${SUPPORT}.`,
 };

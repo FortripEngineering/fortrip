@@ -40,14 +40,14 @@ export const ERROR_DETAILS = {
   offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
   offer_already_ordered: openObject({ orderId }),
   cancellation_changed: openObject({
-    orderId: orderId.describe("The order the call was for."),
+    orderId,
     cancel: orderCancel.describe(
       "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
     ),
   }),
   order_not_cancellable: openObject({
-    orderId: orderId.describe("The order the call was for."),
-    status: openEnum(ORDER_STATUSES).describe("The order's status."),
+    orderId,
+    status: openEnum(ORDER_STATUSES),
     cancel: orderCancel.describe(
       "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
     ),

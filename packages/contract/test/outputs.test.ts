@@ -974,9 +974,9 @@ describe("field descriptions", () => {
     assert.match(descriptionAt(order, "payment.tokenRequest.usageLimits.expires_at") ?? "", /Unix seconds/);
   });
 
-  it("cancel explains everything that blocks it, and what an order not paid reads; failure, every reason", () => {
-    assert.match(descriptionAt(order, "cancel.penalty") ?? "", /0 for an order not paid: nothing was paid, so nothing is kept\./);
-    assert.match(descriptionAt(order, "cancel.refund") ?? "", /for an order not paid, which has nothing to return\./);
+  it("cancel explains everything that blocks it, and once what an order not paid reads; failure, every reason", () => {
+    assert.match(descriptionAt(order, "cancel") ?? "", /an order not paid is cancelled for nothing, which closes it\.$/);
+    for (const field of ["cancel.penalty", "cancel.refund"]) assert.doesNotMatch(descriptionAt(order, field) ?? "", /not paid|blockedBy/, field);
     const blocked = descriptionAt(order, "cancel.blockedBy") ?? "";
     for (const value of CANCEL_BLOCKERS) assert.ok(blocked.includes(value), value);
     const reason = descriptionAt(order, "failure.reason") ?? "";
@@ -1081,11 +1081,8 @@ describe("field descriptions", () => {
     assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
   });
 
-  it("a search price says it is an estimate from a price floor, and what that leaves out", () => {
-    const text = descriptionAt(searchResult, "data.indicativePrice") ?? "";
-    for (const part of [/estimate/, /price floor/, /not a price for this party/, /bed in a shared room/, /days old/, /Not bookable/]) {
-      assert.match(text, part);
-    }
+  it("a search price says it is an estimate, not bookable, and that an offer's total is what is charged", () => {
+    assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: what is charged is an offer's total.");
   });
 
   it("a null currencyHint says nothing about where the user is", () => {
@@ -1140,7 +1137,7 @@ describe("field descriptions", () => {
     const text = descriptionAt(order, "payment.url") ?? "";
     assert.equal(
       text,
-      "The payment page, on fortrip.ai. A card is entered on the page itself; Alipay, WeChat Pay and a CNY order's cashier continue to the provider. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
+      "The payment page, on fortrip.ai. Give it to this user only, exactly as returned. null while a payment is held (authorized) or when the order isn't awaiting payment, or, while it is and its payment is unpaid, while a payment is being processed: read the order again shortly, and don't give an earlier link.",
     );
     assert.doesNotMatch(text, /sign|anyone holding/i);
   });

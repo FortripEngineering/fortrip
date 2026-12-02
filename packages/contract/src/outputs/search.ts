@@ -73,7 +73,7 @@ export const searchNote = openUnion(
       code: z.literal(code),
       message: z
         .string()
-        .describe("The note in words, for a reader of the JSON; the text of a tool result words a note from its code."),
+        .describe("The note in words, for a reader of the JSON."),
       ...(details ? { details: details.optional() } : {}),
     });
   }),
@@ -84,7 +84,7 @@ export const indicativePrice = openObject({
   fromPerRoomNight: money.describe("fromPerRoomStay divided by the nights."),
   fromPerRoomStay: money.describe("The floor of each night of the stay, added up."),
 }).describe(
-  "An estimate from a price floor in the catalogue's price feed, not a price for this party: the floor may be a bed in a shared room, and may be days old. Not bookable, and not what is charged: an offer's total is.",
+  "An estimate, not bookable: what is charged is an offer's total.",
 );
 
 export type IndicativePrice = z.infer<typeof indicativePrice>;

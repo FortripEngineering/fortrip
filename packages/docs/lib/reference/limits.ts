@@ -19,7 +19,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   nights: (l) => [
     "Nights per stay",
     String(l.nights),
-    "Search, offers and orders answer `stay_unsupported` (`max_nights`) for a longer stay; split it into consecutive stays, each its own order.",
+    "Search, offers and orders answer `stay_unsupported` (`max_nights`) for a longer stay.",
   ],
   offersHotels: (l) => [
     "Hotels per offers call",
@@ -40,7 +40,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   offersPerCallDefault: (l) => [
     "Offers per call",
     `${l.offersPerCallDefault}, up to ${l.offersPerCallMax}`,
-    `Across the hotels of one offers call: ${l.offersPerCallDefault} when \`limitPerHotel\` is left out, up to ${l.offersPerCallMax} when it is given. See [the offers budget](#offers-budget).`,
+    "See [the offers budget](#offers-budget).",
   ],
   offersPerCallMax: null,
   pageSizeDefault: (l) => [
@@ -86,7 +86,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   poolLimit: (l) => [
     "Hotels priced for a price sort or filter",
     n(l.poolLimit),
-    "Over an area or text with more matches, the search answers `search_too_broad` with its localities; over a radius, it prices the nearest ones.",
+    "Over an area or text with more matches, the search answers `search_too_broad`.",
   ],
   candidatesShown: (l) => [
     "Candidates shown",

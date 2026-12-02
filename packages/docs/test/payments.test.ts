@@ -41,10 +41,11 @@ describe("order and payment guide", () => {
 
   it("says the payment page, not the agent, offers Alipay and WeChat Pay", () => {
     const text = pageText("/payments");
-    assert.match(text, /A USD order: a card, entered on the page itself in Stripe's form, or Alipay or WeChat Pay, which continue to the provider\./);
+    // The payment link's way to pay says what the page offers.
+    assert.match(text, /On a USD order, a card is entered on that page, in Stripe's form, and is held until the hotel confirms, then charged; Alipay and WeChat Pay continue to the provider/);
     assert.match(text, /An agent doesn't open or choose any of these: it gives the link, and the user pays\./);
-    assert.match(text, /If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded\./);
-    assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。/);
+    assert.match(text, /If the user pays on the link first, a token hold made meanwhile is released\./);
+    assert.match(pageText("/zh/payments"), /如果用户先通过链接付了款，期间产生的令牌预授权会被释放。/);
   });
 
   it("cancels any order with one request, and describes exactly the contract's cancel blockers and failure reasons", () => {
@@ -71,7 +72,6 @@ describe("order and payment guide", () => {
     assert.match(pageText("/zh/payments"), /未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 cancel\.penalty 为 0，不扣款，订单变为 closed ，之后不能再付款。/);
     assert.doesNotMatch(pageText("/zh/payments"), /通过 API 创建的未付款订单/);
     assert.match(text, /Every order says whether it can be cancelled now, in cancel: \{ blockedBy, penalty, refund \}\./);
-    assert.match(text, /On an unpaid order both are 0 in the order's currency: nothing was paid, so nothing is kept or returned\./);
     assert.match(text, /A cancelled order's cancelled holds what the cancellation kept and returned: \{ at, penalty, refund \}/);
     // A failed order never reads failure: null (the contract refuses it).
     assert.match(text, /Every failed order has failure: a reason that isn't on record is unknown\. On any other order failure is null\./);

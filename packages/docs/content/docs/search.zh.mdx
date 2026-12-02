@@ -70,9 +70,7 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 它只是估算，不是针对这批住客的价格，也不代表有房：它是单个房源的最低价（可能是合住房间里的一张床），而且可能是几天前的数据。它可能高于也可能低于最便宜的实时报价，并且不能预订：实际收取的是报价的 `total`。
 
-没有参考价的酒店仍会列出，`indicativePrice` 为 `null`；按价格排序时排在最后，按价格筛选时会被排除并计入统计。`pricing.covers` 说明为哪些酒店计算了价格：`page` 表示本页的酒店，`pool` 表示所有匹配的酒店（按价格排序或筛选时需要）。查不到价格时，搜索仍会返回，此时 `pricing.status` 为 `"unavailable"`，并带说明 `prices_unavailable`。
-
-每个搜索响应都有 `currencyHint`。当搜索币种不是 CNY，且请求来自中国大陆（`request_location`）或用户最近一次登录 Fortrip 是在中国大陆（`sign_in_location`）时，它为 `{ currency: "CNY", reason }`：表示也可以使用 CNY 价格，通过中国大陆的支付渠道付款。这只是建议；其他情况下为 `null`，并不说明用户身在何处。
+没有参考价的酒店仍会列出，`indicativePrice` 为 `null`；按价格排序时排在最后，按价格筛选时会被排除并计入统计。查不到价格时，搜索仍会返回，此时 `pricing.status` 为 `"unavailable"`，并带说明 `prices_unavailable`。
 
 ## 计数与说明 [#coverage]
 

@@ -89,7 +89,7 @@ const DOCS: Record<
     group: "Orders",
     access: "Cancels an order",
     human:
-      "Cancels a paid order under its cancellation terms, once the user agrees to the penalty and the refund. An unpaid order the user no longer wants is cancelled for nothing, which closes it.",
+      "Cancels a paid order under its cancellation terms, once the user agrees to the penalty and the refund.",
   },
   pay_order: {
     group: "Orders",
