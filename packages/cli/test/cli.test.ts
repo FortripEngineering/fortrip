@@ -174,7 +174,7 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
-    order.cancel = { action: null, blockedBy: "confirming", penalty: null, refund: null };
+    order.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: order }, reply];
     assert.equal((await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"])).code, 0);
     assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
