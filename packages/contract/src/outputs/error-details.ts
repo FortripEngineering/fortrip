@@ -125,9 +125,9 @@ export const ERROR_DETAILS = {
   currency_unavailable: openObject({ currency: z.string() }),
   rate_limited: openObject({
     rateLimit: openEnum([
-      "search",
-      "offers",
-      "hotel",
+      "hotels_search",
+      "hotels_offers",
+      "hotels_read",
       "orders_read",
       "orders_create",
       "orders_cancel",

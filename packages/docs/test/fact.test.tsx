@@ -11,7 +11,7 @@ describe("fact", () => {
   });
 
   it("reads a nested rate limit", () => {
-    assert.equal(fact("RATE_LIMITS.search.limit"), "10");
+    assert.equal(fact("RATE_LIMITS.hotels_search.limit"), "10");
   });
 
   it("formats numbers with thousands separators", () => {
@@ -31,7 +31,7 @@ describe("fact", () => {
   });
 
   it("fails on a path that stops short of a value", () => {
-    assert.throws(() => fact("RATE_LIMITS.search" as FactPath), /Unknown fact/);
+    assert.throws(() => fact("RATE_LIMITS.hotels_search" as FactPath), /Unknown fact/);
     assert.throws(() => fact("MCP_SERVER_URL.length" as FactPath), /Unknown fact/);
   });
 });

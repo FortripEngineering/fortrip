@@ -3628,9 +3628,9 @@
                       {
                         "type": "string",
                         "enum": [
-                          "search",
-                          "offers",
-                          "hotel",
+                          "hotels_search",
+                          "hotels_offers",
+                          "hotels_read",
                           "orders_read",
                           "orders_create",
                           "orders_cancel",

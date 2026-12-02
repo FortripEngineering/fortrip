@@ -317,7 +317,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   stay_in_past: { checkIn: "2026-10-23", timeZone: null },
   offer_unavailable: { offerId: OFF, reason: "sold_out" },
   currency_unavailable: { currency: "CNY" },
-  rate_limited: { rateLimit: "search" },
+  rate_limited: { rateLimit: "hotels_search" },
   ordering_paused: undefined,
   service_unavailable: undefined,
   client_outdated: undefined,

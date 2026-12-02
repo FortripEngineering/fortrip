@@ -40,6 +40,7 @@ A major release, with no compatibility with earlier versions. What breaks, and w
 - `payment_credential_invalid`, `payment_declined`, `payment_action_required` and `payment_method_unavailable` each have `orderId` in `details` (`payment_action_required` had no `details`), and their texts name the order to read.
 - A stay has one ceiling, 15 nights, and one answer over it: `stay_unsupported` with `reason: "max_nights"` and `max: 15`, on a search with a stay as on offers. A stay over 30 nights no longer answers `invalid_request`; the `stay` input only requires `checkOut` to be after `checkIn`.
 - A search whose check-in has passed answers `stay_in_past` (HTTP 422) with `details: { checkIn, timeZone: null }`, where it answered `invalid_request`: a check-in is past for a search once it is before today's date at UTC-12, as before.
+- Three rate limits are renamed, so that each name carries its category as the order limits do: `search` is `hotels_search`, `offers` is `hotels_offers` and `hotel` is `hotels_read`, in `rate_limited`'s `details.rateLimit`. Their limits are unchanged, and so are `orders_read`, `orders_create`, `orders_cancel`, `orders_pay` and `price_match`.
 - Once the service runs 8.0.0, it refuses a 7.x CLI with `client_outdated`.
 
 Formats that Fortrip may change, or doesn't control, are no longer pinned: an order's reference, the length of an id, a place's id and the payment token.
@@ -70,6 +71,7 @@ The text of an order says what to do next in more cases. An `expired` or `closed
 - `CANCEL_BLOCKERS` and the `CancelBlocker` type have the 7 values above. A TypeScript build that names `expired`, `closed`, `failed`, `confirming`, `cancelling`, `already_cancelled` or `needs_attention` as a blocker must change: compare the order's `status` instead.
 - `ERROR_DETAILS.cancellation_changed` and `ERROR_DETAILS.payment_action_required` are schemas, no longer `null`.
 - `LIMITS.nights` (15) replaces `LIMITS.nightsSupplier` and `LIMITS.nightsFortrip`. The `stay` schema no longer refuses a stay for its length.
+- `RATE_LIMITS` and the `RateLimitName` type have the keys `hotels_search`, `hotels_offers` and `hotels_read` in place of `search`, `offers` and `hotel`.
 - `createSearchHotelsInput` is no longer exported: `searchHotelsInput` is a plain schema that holds no clock and no longer refuses a check-in in the past. A build that called `createSearchHotelsInput(now)` uses `searchHotelsInput`.
 
 ## 7.1.0

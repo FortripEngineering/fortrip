@@ -69,7 +69,7 @@ type Leaves<T, P extends string> = T extends string | number
     ? { [K in keyof T & string]: Leaves<T[K], `${P}.${K}`> }[keyof T & string]
     : never;
 
-/** A contract fact, e.g. "LIMITS.rooms", "RATE_LIMITS.search.limit" or "MCP_SERVER_URL". */
+/** A contract fact, e.g. "LIMITS.rooms", "RATE_LIMITS.hotels_search.limit" or "MCP_SERVER_URL". */
 export type FactPath = {
   [K in keyof typeof FACTS]: Leaves<(typeof FACTS)[K], K>;
 }[keyof typeof FACTS];

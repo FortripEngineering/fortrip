@@ -153,9 +153,9 @@ type Scope = RateLimitName extends infer S ? (S extends string ? (string extends
  *  count against it. Keyed by the limit's name, so one the contract gains
  *  fails the typecheck until it is described. */
 const SCOPES: Record<Scope, { operations: ToolName[] }> = {
-  search: { operations: ["search_hotels"] },
-  offers: { operations: ["get_hotel_offers"] },
-  hotel: { operations: ["get_hotel"] },
+  hotels_search: { operations: ["search_hotels"] },
+  hotels_offers: { operations: ["get_hotel_offers"] },
+  hotels_read: { operations: ["get_hotel"] },
   orders_create: { operations: ["create_order"] },
   orders_read: { operations: ["get_order", "list_orders"] },
   orders_cancel: { operations: ["cancel_order"] },

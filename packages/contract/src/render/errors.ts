@@ -115,9 +115,9 @@ const CURSOR_WORDS: Record<string, string> = {
 
 /** What each rate limit counts. */
 const RATE_LIMIT_WORDS: Record<string, string> = {
-  search: "hotel searches",
-  offers: "calls for offers",
-  hotel: "reads of a hotel's details",
+  hotels_search: "hotel searches",
+  hotels_offers: "calls for offers",
+  hotels_read: "reads of a hotel's details",
   orders_read: "reads of orders",
   orders_create: "orders created",
   orders_cancel: "cancellations",

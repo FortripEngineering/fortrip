@@ -1543,7 +1543,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("stay_unsupported", { reason: "mixed_occupancy" }),
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
     sample("currency_unavailable", { currency: "CNY" }),
-    sample("rate_limited", { rateLimit: "search" }),
+    sample("rate_limited", { rateLimit: "hotels_search" }),
     // No details: what to do is said from the code alone.
     sample("unauthenticated"),
     sample("not_found"),
