@@ -43,8 +43,8 @@ describe("order and payment guide", () => {
     const text = pageText("/payments");
     assert.match(text, /A USD order: a card, through Stripe Checkout, or Alipay or WeChat Pay\./);
     assert.match(text, /An agent doesn't open or choose any of these: it gives the link, and the user pays\./);
-    assert.match(text, /If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released\./);
-    assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放。/);
+    assert.match(text, /If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded\./);
+    assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。/);
   });
 
   it("tells cancel from close, and describes exactly the contract's cancel blockers and failure reasons", () => {

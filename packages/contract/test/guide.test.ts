@@ -161,7 +161,7 @@ describe("the settled rules (design §3.4)", () => {
     assert.match(tools, /indicative per-room-night price/);
     assert.match(
       tools,
-      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming; it can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
     );
   });
 
