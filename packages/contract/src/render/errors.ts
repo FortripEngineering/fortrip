@@ -450,7 +450,9 @@ export function renderError(
   const retry = known ? waitLine(body.retryable, body.retryAfterSeconds) : retryLine(body.retryable, body.retryAfterSeconds);
   const lines = [happened === null ? head : ours`${head}: ${happened}`];
   if (retry !== null) lines.push(retry);
-  if (typeof body.pointer === "string") lines.push(ours`Field: ${token("pointer", body.pointer)}`);
+  // An issue that names the error's own pointer says the field already.
+  const listed = known?.code === "invalid_request" && known.details.issues.some((i) => i.pointer === body.pointer);
+  if (typeof body.pointer === "string" && !listed) lines.push(ours`Field: ${token("pointer", body.pointer)}`);
   if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false, options.tool));
   else if (body.details !== undefined) lines.push(ours`Details: ${raw(body.details)}`);
   // The CLI ends every error with its request id. Over MCP only the error

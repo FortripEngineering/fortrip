@@ -793,6 +793,25 @@ describe("other errors", () => {
     assert.doesNotMatch(renderError(envelope({ code: "invalid_request", retryable: false, param: "/stay", details: { issues: [] } }), 400), /^Field:/m);
   });
 
+  it("invalid_request says a field once: no Field line when an issue already names the error's pointer", () => {
+    const text = renderError(
+      envelope({
+        code: "invalid_request",
+        retryable: false,
+        pointer: "/destination/countryCode",
+        details: { issues: [{ pointer: "/destination/countryCode", message: "must be a two-letter country code" }] },
+      }),
+      400,
+    );
+    assert.equal(
+      text,
+      [
+        "Error invalid_request (HTTP 400): the request can't be accepted as sent, and nothing was done. Fix what each line below says, then send it again.",
+        '- Field /destination/countryCode: "must be a two-letter country code"',
+      ].join("\n"),
+    );
+  });
+
   it("currency_unavailable says to tell the user and offer USD", () => {
     const text = renderError(
       envelope({ code: "currency_unavailable", retryable: false, details: { currency: "CNY" } }),
