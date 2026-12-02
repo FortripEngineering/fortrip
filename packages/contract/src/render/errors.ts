@@ -35,7 +35,7 @@ const CREDENTIAL_INVALID_WORDS: Record<string, string> = {
 /** Why `pay_order` takes no token for the order, and what the user does
  *  instead. */
 const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
-  token_not_offered: "This order takes no token now: the user pays by its payment link",
+  token_not_offered: "The user pays by its payment link",
   charge_refused:
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",
 };
@@ -157,7 +157,7 @@ function tooBroad(d: Details<"search_too_broad">, surface: RenderSurface): Ours[
     surface === "cli" ? "--locality <id>" : 'destination { kind: "locality", placeId: "<id>" }';
   const topName = d.localities.items[0] ? theirs(d.localities.items[0].place.name) : ours``;
   const lines = [
-    ours`${plural(d.matched, "hotel")} match; a price sort or a price filter covers at most ${num(d.poolLimit)}.`,
+    ours`${plural(d.matched, "hotel")} match.`,
     ours`Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with ${locality} and the same text, filters, stay and sort.`,
     ...localitiesLines(d.localities, null, surface),
   ];
@@ -295,7 +295,6 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ? [
             ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
             cancelLine(e.details.cancel, e.details.orderId, surface),
-            ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
             own(cancelNextStep(surface)),
           ]
         : [
@@ -315,7 +314,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? ours`run the same \`fortrip orders pay ${token("id", e.details.orderId)}\` command again with \`--total ${token("amount", e.details.total.amount)}\``
           : ours`call pay_order again with it and the same token`;
       return [
-        ours`The total sent is not the order's: order ${token("id", e.details.orderId)} totals ${money(e.details.total)}, and that has not changed. Confirm this total with the user, then ${again}. Nothing was charged.`,
+        ours`The total sent is not the order's: order ${token("id", e.details.orderId)} totals ${money(e.details.total)}, and that has not changed. Confirm this total with the user, then ${again}.`,
       ];
     }
     case "payment_credential_invalid":
@@ -356,7 +355,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         e.details.timeZone
           ? ours`Check-in ${token("date", e.details.checkIn)} is already past in ${token("timeZone", e.details.timeZone)}: ask the user for new dates.`
-          : ours`Check-in ${token("date", e.details.checkIn)} is already past: ask the user for new dates.`,
+          : ours`Ask the user for new dates.`,
       ];
     case "offer_unavailable":
       return [
@@ -364,22 +363,22 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "currency_unavailable":
       return [
-        ours`Prices in ${token("currency", e.details.currency)} aren't available yet. Tell the user, and ask whether to see USD prices.`,
+        ours`Tell the user, and ask whether to see USD prices.`,
       ];
     case "rate_limited":
       return [
         ours`The limit reached counts ${label(RATE_LIMIT_WORDS, e.details.rateLimit, ours`calls of a kind not recognized`)}: wait, then retry once.`,
       ];
     case "ordering_paused":
-      // The wait is on the retry line, when the server gives one.
+      // The wait is on the retry line, when there is one.
       return [
-        typeof e.retryAfterSeconds === "number"
+        waitLine(e.retryable, e.retryAfterSeconds) !== null
           ? ours`Tell the user, and try again later: no sooner than the retry line above says.`
           : ours`Tell the user, and try again later.`,
       ];
     case "service_unavailable":
       return [
-        tokenPay
+        tokenPay && (tool === undefined || tool === "pay_order")
           ? ours`Retry once with the same details (a payment with the same token, never a new one); if it fails again, tell the user. When it was a payment, first read the order with ${getOrder(ours`<orderId>`)}, and say nothing about the money before that: the order shows whether the payment went through.`
           : ours`Retry once with the same details; if it fails again, tell the user.`,
       ];
@@ -392,10 +391,16 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
   }
 }
 
+/** The retry line of an error whose text says what to do next: only the
+ *  wait, when the server gives one. Whether to retry is in the text itself. */
+function waitLine(retryable: unknown, after: unknown): Ours | null {
+  return retryable === true && typeof after === "number" ? ours`Retryable: retry after ${after} s.` : null;
+}
+
+/** The retry line of an error this build has no words for: all there is to
+ *  say whether a retry can help. */
 function retryLine(retryable: unknown, after: unknown): Ours {
-  if (retryable === true) {
-    return typeof after === "number" ? ours`Retryable: retry after ${after} s.` : ours`Retryable.`;
-  }
+  if (retryable === true) return waitLine(retryable, after) ?? ours`Retryable.`;
   return retryable === false ? ours`Not retryable.` : ours`Retryable: unknown.`;
 }
 
@@ -442,10 +447,9 @@ export function renderError(
       : typeof body.message === "string"
         ? theirs(body.message)
         : null;
-  const lines = [
-    happened === null ? head : ours`${head}: ${happened}`,
-    retryLine(body.retryable, body.retryAfterSeconds),
-  ];
+  const retry = known ? waitLine(body.retryable, body.retryAfterSeconds) : retryLine(body.retryable, body.retryAfterSeconds);
+  const lines = [happened === null ? head : ours`${head}: ${happened}`];
+  if (retry !== null) lines.push(retry);
   if (typeof body.pointer === "string") lines.push(ours`Field: ${token("pointer", body.pointer)}`);
   if (known) lines.push(...detailLines(known, surface, options.tokenPay !== false, options.tool));
   else if (body.details !== undefined) lines.push(ours`Details: ${raw(body.details)}`);

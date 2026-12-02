@@ -124,7 +124,6 @@ export const CALLS = {
     cancel: "call cancel_order with maximumPenalty",
     cancelWith:
       "make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else",
-    unpaid: "with the call its Cancel line gives, exactly as shown",
     pay: "call pay_order",
     payWith:
       "make the pay_order call that line gives, exactly as shown, with the token in place of <spt_…>: its total is the order's Total, never a figure from anywhere else",
@@ -134,7 +133,6 @@ export const CALLS = {
     cancel: "run `fortrip orders cancel` with --max-penalty",
     cancelWith:
       "run the command that Cancel line gives, exactly as shown: its --max-penalty is the amount of the penalty on that line, never a figure from anywhere else",
-    unpaid: "with the command its Cancel line gives, exactly as shown",
     pay: "run `fortrip orders pay`",
     payWith:
       "run the command that line gives, exactly as shown, with the token in place of <spt_…>: its --total is the order's total, never a figure from anywhere else",
@@ -149,13 +147,12 @@ export const CALLS = {
  * be cancelled: the last paragraph there, or the one before
  * `ORDER_NEXT_STEP` when the result also holds a payment link. It names no
  * penalty: the figure and the call that passes it are the order's own, on
- * that line. Its last sentence is about an order not paid, which has no
- * penalty and no refund to show: it is cancelled by the call its own Cancel
- * line gives, on the user's word.
+ * that line. An order not paid has no penalty and no refund to show: its
+ * own Cancel line says how it is cancelled, on the user's word.
  */
 export function cancelNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund; an unpaid order costs nothing to cancel, which closes it: cancel it ${c.unpaid}, only once the user says they no longer want it.`;
+  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
 }
 
 /** `cancelNextStep` over MCP. */
@@ -209,7 +206,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "search_hotels",
     title: "Search hotels",
     description:
-      "Use this when the user wants hotels in a place they name, or a hotel by its name or brand. It finds hotels by destination and/or text, with an indicative per-room-night price when a stay is given. destination is the place the user asked for, never a location they did not give: a place_name with its countryCode, a place or locality by placeId from an earlier answer, a point (a landmark or an address the user named, or the coordinates hotel details showed), or a country. text matches hotel names, brands and areas word for word. Indicative prices are estimates and not bookable: get_hotel_offers returns what the user pays. A name several places bear answers destination_ambiguous, and a search too broad to price answers search_too_broad with its localities; each error says what to do next. The answer states what was searched, the counts and notes; a next page is the cursor and, optionally, limit.",
+      "Use this when the user wants hotels in a place they name, or a hotel by its name or brand. destination is the place the user asked for, never a location they did not give.",
     annotations: READ,
     input: searchHotelsInput,
     output: searchResult,
@@ -218,7 +215,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_hotel",
     title: "Hotel details",
     description:
-      'Use this when the user asks about one hotel itself: where it is, its check-in and check-out times, its policies, amenities or room types. It returns the hotel\'s catalogue facts: names, address, coordinates, time zone, check-in and check-out times, the full description, every policy and the amenities, and its room types with include: "roomTypes". "Not listed" is not "no". No prices or availability: get_hotel_offers has those.',
+      'Use this when the user asks about one hotel itself. It returns the hotel\'s catalogue facts: names, address, coordinates, time zone, check-in and check-out times, the full description, every policy and the amenities, and its room types with include: "roomTypes". No prices or availability: get_hotel_offers has those.',
     annotations: READ,
     input: getHotelInput,
     output: hotel,
@@ -226,7 +223,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "get_hotel_offers",
     title: "Live offers",
-    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersHotels} hotels and one stay. Every room in stay.rooms must have the same party: for different parties, call once per party. Each offer has its room type, the meals included, the total in the request's currency for the whole stay and every room (what is charged), fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order. Hotels with nothing to offer are listed as unavailable with the reason. Up to limitPerHotel offers per hotel (default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers), picked to span price, free cancellation, breakfast and rooms, listed cheapest first. Offers not shown still exist: a call for one hotel alone lists every room type that has an offer, with its lowest total, and roomTypeIds returns the offers of the room types you name.`,
+    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersHotels} hotels and one stay. Each offer has its room type, the meals included, the total, fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order. Up to limitPerHotel offers per hotel, picked to span price, free cancellation, breakfast and rooms, listed cheapest first.`,
     annotations: READ,
     input: hotelOffersInput,
     output: hotelOffersResult,
@@ -235,7 +232,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "request_price_match",
     title: "Request price match",
     description:
-      "Use this when the user says they saw this stay cheaper on another site. Give the offer's offerId and the site's name as they said it. Ask the user for the link to the page where they saw it and send it; a comparison site's link that leads to the booking site counts. Send the total they saw if given. It answers at once: with a priceMatchId and a progress link to show the user while Fortrip checks that site (up to ten minutes), or declined with the reason when no check starts. While checking, call get_price_match with that id after the wait the answer states, not sooner; if you cannot wait, ask the user to ask again in a few minutes. Say nothing to the user about a match until the status is matched (or partial: lower, but short of the other site's price). A matched or partial answer carries a new offerId: order it with create_order, with the same consent before paying. The same call again answers the same price match while its check runs or its result stands; a new link or an unfinished check starts a new one.",
+      "Use this when the user says they saw this stay cheaper on another site. It answers at once: with a priceMatchId and a progress link to show the user while Fortrip checks that site, or declined with the reason when no check starts. The same call again answers the same price match while its check runs or its result stands; a new link or an unfinished check starts a new one.",
     // A write that destroys nothing: it starts a check and answers a price match,
     // and orders, pays for and cancels nothing. Not idempotent: the same
     // call answers the same price match while its check runs, while its matched
@@ -256,7 +253,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_price_match",
     title: "Get price match",
     description:
-      "Use this when the user asks how a price-match check is going, or once the wait a check stated has passed. Give the priceMatchId request_price_match answered with. It returns the status: checking (with the latest step and when to look again), matched, partial or declined. While it is checking, look again only after the wait the answer states; if you cannot wait, ask the user to ask again in a few minutes. Only matched or partial carries a new offer, with its offerId, total and saving, and until when that total can be ordered, to order with create_order. Declined says what was seen and why there is no new price.",
+      "Use this when the user asks how a price-match check is going, or once the wait a check stated has passed. It returns the status: checking (with the latest step and when to look again), matched, partial or declined.",
     annotations: READ_OWN,
     input: getPriceMatchInput,
     output: priceMatch,
@@ -264,7 +261,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The answer is the order, awaiting payment: its reference, the total, the stay and its terms, and a payment link, a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. Send the contact and, for each room of the offer, at least one guest. If the price or terms changed since the offer, the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it. Sending the same details again returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer. cancel_order cancels an order; for changes, or a cancellation it can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -282,7 +279,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one. It shows whether a payment went through.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,
@@ -291,7 +288,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it. Expired and closed orders older than 7 days are left out; get_order still returns them. A next page is the cursor the answer gives.",
+      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it. Expired and closed orders older than 7 days are left out; get_order still returns them.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,
@@ -300,7 +297,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. If the penalty rose above maximumPenalty, the answer is cancellation_changed and nothing changed. An order not paid costs nothing to cancel, so its Cancel line gives maximumPenalty 0: it is closed, nothing is charged, and it can no longer be paid. An order that can't be cancelled now answers order_not_cancellable, which says what blocks it. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
@@ -314,7 +311,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line, which gives the business_profile and the usage limits to request the token with. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice. On success the order\'s payment link stops working; a failure leaves the link open, and each error says how to recover.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,

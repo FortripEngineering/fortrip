@@ -35,8 +35,8 @@ function radiusWords(meters: number, source: string | null): Ours {
   return source === "default" ? ours`within ${km(meters)}, the default radius` : ours`within ${km(meters)}`;
 }
 
-/** `Place: "Shanghai" (region) · 31,205 hotels · plc_… · CN · also named "上海"`: the last is its local name. */
-function placeHeader(d: PlaceDestination, matched: number): Ours {
+/** `Place: "Shanghai" (region) · plc_… · CN · also named "上海"`: the last is its local name. */
+function placeHeader(d: PlaceDestination): Ours {
   const p = d.place;
   const kind = code(p.kind, ours`kind not recognized`);
   const scope =
@@ -54,7 +54,6 @@ function placeHeader(d: PlaceDestination, matched: number): Ours {
   return joined(
     [
       ours`Place: ${theirs(p.name)} (${scope})`,
-      plural(matched, "hotel"),
       token("id", p.placeId),
       joined([p.region && ours`${theirs(p.region.name)} ${token("id", p.region.placeId)}`, token("country", p.countryCode)], ", "),
       p.localName === null ? "" : ours`also named ${theirs(p.localName)}`,
@@ -65,17 +64,16 @@ function placeHeader(d: PlaceDestination, matched: number): Ours {
 
 function header(r: SearchResult): Ours {
   const d = r.destination;
-  const hotels = plural(r.coverage.matched, "hotel");
-  if (d === null) return r.text ? ours`Text ${theirs(r.text)} · ${hotels}` : ours`All hotels · ${hotels}`;
+  if (d === null) return r.text ? ours`Text ${theirs(r.text)}` : ours`All hotels`;
   let head: Ours;
   if (d.kind === "place") {
-    head = placeHeader(d as PlaceDestination, r.coverage.matched);
+    head = placeHeader(d as PlaceDestination);
   } else if (d.kind === "point") {
     const p = d as PointDestination;
     const { lat, lng } = p.center.location;
-    head = ours`Point ${lat}, ${lng} (${radiusWords(p.radiusMeters, p.radiusSource)}) · ${hotels}`;
+    head = ours`Point ${lat}, ${lng} (${radiusWords(p.radiusMeters, p.radiusSource)})`;
   } else {
-    head = ours`Destination of kind ${code(d.kind, ours`not recognized`)} · ${hotels}`;
+    head = ours`Destination of kind ${code(d.kind, ours`not recognized`)}`;
   }
   return r.text ? ours`${head} · text ${theirs(r.text)} (exact words)` : head;
 }
@@ -289,8 +287,8 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
         : ours`${plural(c.textAnywhere, "hotel")} in ${p.countryCode} match the text (${num(c.matched)} here): the words may also name places elsewhere.`;
     case "few_hotels_in_scope":
       return c.matched === 0
-        ? ours`no hotel matches here; the Counts line says how many match farther out or elsewhere.`
-        : ours`only ${plural(c.matched, "hotel")} here; the Counts line says how many match farther out or elsewhere.`;
+        ? ours`no hotel matches here.`
+        : ours`only ${plural(c.matched, "hotel")} here.`;
     case "party_split_required":
       return ours`the rooms are for different parties, so the search used only the dates. Offers take one party per call: get offers for each party separately.`;
     case "no_results":

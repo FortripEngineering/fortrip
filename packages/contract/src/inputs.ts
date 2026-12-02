@@ -36,7 +36,7 @@ const locale = oneOf("locale", ["en", "zh"] as const).describe(
 );
 
 const currencyDescription =
-  "The currency of every price: USD (default) or CNY. Each currency is paid through its own channel, with its own payment methods; the order's payment page shows them. CNY is paid through payment channels in mainland China and suits a user who pays that way.";
+  "The currency of every price: USD (default) or CNY. CNY is paid through payment channels in mainland China and suits a user who pays that way.";
 
 /** An opaque cursor from a previous response. */
 const cursor = nonEmpty("cursor");
@@ -75,7 +75,7 @@ export const stay = strictInput({
       error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
     })
     .describe(
-      `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party; offers and orders need every room the same.`,
+      `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party.`,
     ),
 }).superRefine((value, ctx) => {
   if (!isIsoDate(value.checkIn) || !isIsoDate(value.checkOut)) return;
@@ -138,7 +138,7 @@ export const destination = z.discriminatedUnion(
       kind: z
         .literal("point", { error: "kind must be point" })
         .describe(
-          "A point the user asked to stay near: a landmark or an address they named, or the coordinates hotel details showed. Never a position the user did not give.",
+          "A point the user asked to stay near: a landmark or an address they named, or the coordinates hotel details showed.",
         ),
       location: strictInput({
         lat: bounded("lat", -90, 90).describe("Latitude, WGS84."),
@@ -252,7 +252,7 @@ export const searchHotelsInput = strictInput({
   text: textQuery
     .optional()
     .describe(
-      `Hotel name, brand or area to match, 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
+      `Hotel name, brand or area, matched word for word; 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
     ),
   stay: stay
     .optional()
@@ -426,7 +426,7 @@ export const hotelOffersInput = strictInput({
   limitPerHotel: wholeNumber("limitPerHotel", 1, LIMITS.offersPerHotelMax)
     .optional()
     .describe(
-      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Left out: ${LIMITS.offersPerHotelDefault} for each hotel that has offers while that is at most ${LIMITS.offersPerCallDefault} offers in all, otherwise ${LIMITS.offersPerCallDefault} split evenly among those hotels (5 hotels: ${offersPerHotel(undefined, 5)} each; ${LIMITS.offersHotels} hotels: ${offersPerHotel(undefined, LIMITS.offersHotels)} each). Given: that many for each hotel while that is at most ${LIMITS.offersPerCallMax} offers in all, otherwise ${LIMITS.offersPerCallMax} split evenly the same way. The answer says, for each hotel, how many more offers a call for that hotel alone would show.`,
+      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
     ),
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
@@ -524,7 +524,7 @@ export const createOrderInput = strictInput({
               error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
             })
             .describe(
-              "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.",
+              "One entry per room of the offer, in order, not one per adult.",
             ),
           specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
             .optional()
@@ -536,7 +536,7 @@ export const createOrderInput = strictInput({
     .min(1, { error: "items must list exactly one offer" })
     .max(1, { error: "items must list exactly one offer" })
     .describe(
-      "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know. The offerId goes inside the item, not beside items.",
+      "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know.",
     ),
   contact: strictInput({
     name: contactName.describe(
@@ -633,7 +633,7 @@ export const payOrderInput = strictInput({
   // total in another currency is not a field to correct: relabelled or
   // converted it would be a total the user never approved.
   total: requestMoney("total", ["USD"], PAY_OTHER_CURRENCY).describe(
-    "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total). In USD: a token pays a USD order only, and any other order is paid by its payment link.",
+    "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total).",
   ),
 });
 
@@ -679,7 +679,7 @@ export const requestPriceMatchInput = strictInput({
     .refine(isHttpsUrl, { error: linkError })
     .optional()
     .describe(
-      `The link to the page where the user saw the price: on that site, or on a comparison site that leads to it. Ask the user for it; the check starts from that page. An https URL of at most ${LINK_MAX} characters.`,
+      `The link to the page where the user saw the price: on that site, or on a comparison site that leads to it. Ask the user for it. An https URL of at most ${LINK_MAX} characters.`,
     ),
   seenTotal: statedMoney("seenTotal")
     .optional()

@@ -178,11 +178,11 @@ const OMITTED: Record<string, string> = {
   unreadable: "unreadable",
 };
 
-/** How `surface` names the per-hotel limit, the two filters and the room types argument. */
+/** How `surface` names the per-hotel limit and the two filters. */
 function limitWords(surface: RenderSurface) {
   return surface === "cli"
-    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given", roomTypes: "--room-type" } as const)
-    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent", roomTypes: "roomTypeIds" } as const);
+    ? ({ limit: "--limit-per-hotel", filters: "--require-breakfast / --require-free-cancellation", sent: "given" } as const)
+    : ({ limit: "limitPerHotel", filters: "requireBreakfast / requireFreeCancellation", sent: "sent" } as const);
 }
 
 /** Offers left out because the call's hotels share its offers: a call for
@@ -203,38 +203,32 @@ function callLimitText(o: Record<string, unknown>, sent: number | null, roomType
  * by the limit that cut them. `sent` is the limit the call gave, or null:
  * then the default cut them, and no parameter is named as the caller's.
  * A limit already at the most there is leaves only a filter to show more.
- * With the room type list (a call for one hotel) the way to the offers cut
- * is first to ask for their room type, from the list under the line. Where
- * the call priced several hotels (`roomTypes` is null) the line says instead
- * that a call for this hotel alone lists every room type with an offer.
+ * With the room type list (a call for one hotel) the list under the line
+ * says how to get a room type's offers. Where the call priced several
+ * hotels (`roomTypes` is null) the line says instead that a call for this
+ * hotel alone lists every room type with an offer.
  */
 function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
   const listed = roomTypes !== null && roomTypes.length > 0;
-  const { roomTypes: roomTypesArg } = limitWords(surface);
   const cut = ours`${plural(n, "more offer")} not shown`;
   const exist = ours`may show them — don't conclude they don't exist`;
-  const ask = ours`asking for a room type listed below with ${roomTypesArg}`;
-  const text = limitSentence(cut, exist, ask, sent, listed, surface);
+  const text = limitSentence(cut, exist, sent, listed, surface);
   return roomTypes === null ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
 }
 
-function limitSentence(cut: Ours, exist: Ours, ask: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
+function limitSentence(cut: Ours, exist: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
   const { limit, filters, sent: was } = limitWords(surface);
   if (sent === null) {
     return listed
-      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${ask}, a ${limit} up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
+      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; a ${limit} up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
       : ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${limit} up to ${LIMITS.offersPerHotelMax} in a call for this hotel alone, or a filtered request (${filters}), ${exist}`;
   }
   if (sent >= LIMITS.offersPerHotelMax) {
-    return listed
-      ? ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; ${ask} or a filtered request (${filters}) ${exist}`
-      : ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`;
+    return ours`${cut}: over your ${limit} (${sent}), the most a hotel gets; a filtered request (${filters}) ${exist}`;
   }
-  return listed
-    ? ours`${cut}: over your ${limit} (${sent}); ${ask}, a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`
-    : ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`;
+  return ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, or a filtered request (${filters}) ${exist}`;
 }
 
 /** The room types to list for a hotel: none when the answer has no list

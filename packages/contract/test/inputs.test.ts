@@ -665,11 +665,11 @@ describe("hotelOffersInput", () => {
     assert.deepEqual(json.required, ["hotelIds", "stay"]);
   });
 
-  it("describes limitPerHotel by the rule that resolves it", () => {
+  it("describes limitPerHotel by its range and its default", () => {
     const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
     assert.equal(
       json.properties?.limitPerHotel?.description,
-      "Offers per hotel, 1 to 30. Left out: 15 for each hotel that has offers while that is at most 45 offers in all, otherwise 45 split evenly among those hotels (5 hotels: 9 each; 15 hotels: 3 each). Given: that many for each hotel while that is at most 50 offers in all, otherwise 50 split evenly the same way. The answer says, for each hotel, how many more offers a call for that hotel alone would show.",
+      "Offers per hotel, 1 to 30. Default 15, fewer when the call's hotels share its 45 offers.",
     );
   });
 
@@ -819,7 +819,7 @@ describe("createOrderInput", () => {
     ]);
     const shape = z.toJSONSchema(createOrderInput, { io: "input" }) as any;
     const hotelRooms = shape.properties.items.items.properties.hotel.properties.rooms;
-    assert.equal(hotelRooms.description, "One entry per room of the offer, in order: as many entries as the offer has rooms, not one per adult.");
+    assert.equal(hotelRooms.description, "One entry per room of the offer, in order, not one per adult.");
     assert.equal(
       hotelRooms.items.properties.guests.description,
       "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
@@ -1196,6 +1196,8 @@ describe("payOrderInput", () => {
     }
   });
 
+  // That a token pays a USD order only is said by pay_order's description
+  // (specs.test.ts) and by the refusal of another currency, above.
   it("describes the token without naming another way to send it", () => {
     const json = z.toJSONSchema(payOrderInput, { io: "input" }) as Json;
     assert.equal(
@@ -1204,7 +1206,7 @@ describe("payOrderInput", () => {
     );
     assert.equal(
       json.properties?.total?.description,
-      "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total). In USD: a token pays a USD order only, and any other order is paid by its payment link.",
+      "The total the user approved: the order's total, amount and currency, exactly as the order gives it (total).",
     );
     // Paid by token only: no other way to send one, and no method to name.
     assert.doesNotMatch(JSON.stringify(json), /Exactly one of|instrument|method/);

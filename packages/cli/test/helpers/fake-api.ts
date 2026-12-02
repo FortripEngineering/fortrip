@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { renderError, renderToolResult } from "@fortrip/agent-contract";
+import { renderError, renderToolResult, type ToolName } from "@fortrip/agent-contract";
 
 import type { Session } from "../../src/credentials.ts";
 
@@ -45,12 +45,13 @@ export const MCP_CALL_RESULT = {
   _meta: { "ai.fortrip/requestId": "req_fakecall" },
 };
 
-/** The hosted server's answer to a tool call that failed with `envelope`:
- *  one text block, the contract's rendering, and the envelope in `_meta`. */
-export function mcpToolError(envelope: unknown) {
+/** The hosted server's answer to a call of `tool` that failed with
+ *  `envelope`: one text block, the contract's rendering for that tool, and
+ *  the envelope in `_meta`. */
+export function mcpToolError(envelope: unknown, tool?: ToolName) {
   return {
     isError: true,
-    content: [{ type: "text", text: renderError(envelope) }],
+    content: [{ type: "text", text: renderError(envelope, undefined, "mcp", { tool }) }],
     _meta: { "ai.fortrip/error": envelope },
   };
 }

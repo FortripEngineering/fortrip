@@ -668,7 +668,7 @@ describe("search results", () => {
     // A text-only search echoes the text first.
     d.destination = null;
     assertNothingHostileUnquoted(render(fixture));
-    assert.ok(render(fixture).startsWith(`Text "Ritz ${HOSTILE[0]}" · `));
+    assert.ok(render(fixture).startsWith(`Text "Ritz ${HOSTILE[0]}"\n`));
   });
 
   it("the place a limited pool is around stays on its line", () => {
@@ -838,17 +838,17 @@ describe("errors", () => {
     };
     const lines = text("error-payment-total-mismatch", change, "cli").split("\n");
     assert.deepEqual(
-      [lines[0], lines[2], lines.at(-1)],
+      [lines[0], lines[1], lines.at(-1)],
       [
         "Error payment_total_mismatch (HTTP 409): the payment was not made.",
         `Field: "/total ${HOSTILE[1]}"`,
         `Request id: "req_1 ${HOSTILE[2]}"`,
       ],
     );
-    assert.equal(lines.length, 5);
+    assert.equal(lines.length, 4);
     // Over MCP the request id is not in the text: every other line is.
     const overMcp = text("error-payment-total-mismatch", change).split("\n");
-    assert.equal(overMcp.length, 4);
+    assert.equal(overMcp.length, 3);
     assert.ok(!overMcp.join("\n").includes("req_1"));
     assert.ok(!lines.join("\n").includes(HOSTILE[0]!));
     // A code this build does not know has only the message: one line, after our words.
@@ -869,7 +869,7 @@ describe("errors", () => {
         400,
       ).split("\n");
     assert.equal(sample("client_outdated")[0], `Error client_outdated (HTTP 400): "Update the CLI. ${HOSTILE[0]}"`);
-    assert.equal(sample("invalid_request", { issues: [] })[2], `- What was refused: "Update the CLI. ${HOSTILE[0]}"`);
+    assert.equal(sample("invalid_request", { issues: [] })[1], `- What was refused: "Update the CLI. ${HOSTILE[0]}"`);
     assert.ok(!sample("invalid_request", { issues: [{ pointer: "/stay", message: "must be a stay" }] }).join("\n").includes("Update the CLI."));
   });
 
@@ -892,13 +892,13 @@ describe("errors", () => {
       c.region.name = `Jiangsu\n${HOSTILE[0]}`;
       c.countryCode = `CN\n${HOSTILE[2]}`;
     }).split("\n");
-    assert.ok(lines[3]!.startsWith(`Places named "Suzhou ${HOSTILE[0]}" in CN (2). `), lines[3]);
+    assert.ok(lines[2]!.startsWith(`Places named "Suzhou ${HOSTILE[0]}" in CN (2). `), lines[2]);
     assert.ok(
-      lines[4]!.startsWith(`- Place: "Suzhou ${HOSTILE[2]}" ("苏州 ${HOSTILE[1]}") plc_9500001 · district in "Jiangsu ${HOSTILE[0]}" plc_9500100, "CN ${HOSTILE[2]}" · `),
-      lines[4],
+      lines[3]!.startsWith(`- Place: "Suzhou ${HOSTILE[2]}" ("苏州 ${HOSTILE[1]}") plc_9500001 · district in "Jiangsu ${HOSTILE[0]}" plc_9500100, "CN ${HOSTILE[2]}" · `),
+      lines[3],
     );
-    assert.ok(lines[5]!.startsWith('- Place: "Suzhou" ("宿州") plc_9500002 · '), lines[5]);
-    assert.ok(lines[6]!.startsWith(`Also: 57 hotels have "Suzhou ${HOSTILE[0]}" in their name or address`), lines[6]);
+    assert.ok(lines[4]!.startsWith('- Place: "Suzhou" ("宿州") plc_9500002 · '), lines[4]);
+    assert.ok(lines[5]!.startsWith(`Also: 57 hotels have "Suzhou ${HOSTILE[0]}" in their name or address`), lines[5]);
     assert.equal(lines.filter((line) => STARTS_HOSTILE.test(line)).length, 0);
     for (const line of lines) assertNoLabelOutsideQuotes(line);
   });
@@ -909,33 +909,36 @@ describe("errors", () => {
     const ambiguous = text("error-destination-ambiguous-suzhou", (e) => {
       e.details.name = name;
     }).split("\n");
-    assert.ok(ambiguous[3]!.startsWith(`Places named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN (2). Ask the user which one`), ambiguous[3]);
-    assert.ok(ambiguous[6]!.startsWith(`Also: 57 hotels have "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in their name or address`), ambiguous[6]);
+    assert.ok(ambiguous[2]!.startsWith(`Places named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN (2). Ask the user which one`), ambiguous[2]);
+    assert.ok(ambiguous[5]!.startsWith(`Also: 57 hotels have "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in their name or address`), ambiguous[5]);
     const none = renderError(
       { error: { code: "destination_not_found", message: "m", retryable: false, details: { reason: "no_match", name, countryCode: "CN", nameAsText: 3 }, requestId: "req_1" } },
       404,
     ).split("\n");
-    assert.ok(none[2]!.startsWith(`No place named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN. `), none[2]);
+    assert.ok(none[1]!.startsWith(`No place named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN. `), none[1]);
     for (const line of [...ambiguous, ...none]) assertNoLabelOutsideQuotes(line);
   });
 
-  it("an issue's pointer and message, a decline code, a currency and a time zone stay on their lines", () => {
+  it("an issue's pointer and message, a decline code and a time zone stay on their lines, and a currency is not printed", () => {
     const sample = (code: string, details: unknown) =>
       renderError({ error: { code, message: "Something happened.", retryable: false, details, requestId: "req_1" } }, 400).split("\n");
     assert.equal(
-      sample("invalid_request", { issues: [{ pointer: `/stay\n${HOSTILE[0]}`, message: `must be a date\n${HOSTILE[2]}` }] })[2],
+      sample("invalid_request", { issues: [{ pointer: `/stay\n${HOSTILE[0]}`, message: `must be a date\n${HOSTILE[2]}` }] })[1],
       `- Field "/stay ${HOSTILE[0]}": "must be a date ${HOSTILE[2]}"`,
     );
-    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: `card_declined\n${HOSTILE[0]}` })[2]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user picks `));
-    assert.ok(sample("currency_unavailable", { currency: `CNY\n${HOSTILE[1]}` })[2]!.startsWith(`Prices in "CNY ${HOSTILE[1]}" aren't available yet. `));
+    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: `card_declined\n${HOSTILE[0]}` })[1]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user picks `));
+    assert.deepEqual(sample("currency_unavailable", { currency: `CNY\n${HOSTILE[1]}` }), [
+      "Error currency_unavailable (HTTP 400): prices in this currency aren't available.",
+      "Tell the user, and ask whether to see USD prices.",
+    ]);
     assert.equal(
-      sample("stay_in_past", { checkIn: "2026-10-31", timeZone: `Asia/Shanghai\n${HOSTILE[2]}` })[2],
+      sample("stay_in_past", { checkIn: "2026-10-31", timeZone: `Asia/Shanghai\n${HOSTILE[2]}` })[1],
       `Check-in 2026-10-31 is already past in "Asia/Shanghai ${HOSTILE[2]}": ask the user for new dates.`,
     );
-    // As they come, each is bare: a pointer, a decline code, a currency and a time zone are tokens.
-    assert.equal(sample("invalid_request", { issues: [{ pointer: "/stay/checkIn", message: "must be a date" }] })[2], '- Field /stay/checkIn: "must be a date"');
-    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: "card_declined" })[2]!.startsWith("Declined (card_declined): "));
-    assert.equal(sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" })[2], "Check-in 2026-10-31 is already past in Asia/Shanghai: ask the user for new dates.");
+    // As they come, each is bare: a pointer, a decline code and a time zone are tokens.
+    assert.equal(sample("invalid_request", { issues: [{ pointer: "/stay/checkIn", message: "must be a date" }] })[1], '- Field /stay/checkIn: "must be a date"');
+    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: "card_declined" })[1]!.startsWith("Declined (card_declined): "));
+    assert.equal(sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" })[1], "Check-in 2026-10-31 is already past in Asia/Shanghai: ask the user for new dates.");
     for (const details of [{ issues: [] }, { declineCode: null }]) {
       assert.equal(sample("no_such_code", details).length, 3);
     }
@@ -994,7 +997,7 @@ describe("a value of an open enum the package does not know", () => {
     assertEnum(name, "scope", (d, v) => (d.destination.scope = v), ", scope not recognized)");
     assertEnum(name, "place kind", (d, v) => (d.destination.place.kind = v), "(kind not recognized");
     assertEnum(name, "center basis", (d, v) => (d.destination.center.basis = v), "(basis not recognized).");
-    assertEnum(name, "destination kind", (d, v) => (d.destination = { kind: v }), "Destination of kind not recognized · ");
+    assertEnum(name, "destination kind", (d, v) => (d.destination = { kind: v }), "Destination of kind not recognized\n");
     assertEnum(name, "note code", (d, v) => (d.notes = [{ code: v, message: "A note." }]), "- Note of a kind not recognized: \"A note.\"");
   });
 
@@ -1311,7 +1314,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Order /,
     // cancellation_changed
     /^The Cancel line of order /,
-    /^Show the user the penalty and the refund on that line, and ask them again before cancelling\.$/,
     /^Cancel: /,
     CANCEL_RULE,
     // order_not_cancellable
@@ -1321,7 +1323,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     // payment_credential_invalid
     /^The token /,
     // payment_method_unavailable
-    /^This order takes no token now/,
+    /^The user pays by its payment link\. /,
+    /^This order takes no token now \(reason /,
     /^The charge was refused for a reason a new token wouldn't fix: /,
     // payment_declined
     /^Declined(?: \(|: )/,
@@ -1337,7 +1340,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Place plc_\d+ (?:belongs to no locality: |is not a locality\. )/,
     /^Search /,
     // search_too_broad
-    /^[\d,]+ hotels? match; a price sort or a price filter covers at most /,
+    /^[\d,]+ hotels? match\.$/,
     /^Next: show the user these localities /,
     ...LOCALITIES,
     /^Or: /,
@@ -1345,9 +1348,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Every room must have the same party: /,
     /^At most /,
     // stay_in_past
-    /^Check-in \d{4}-\d{2}-\d{2} is already past/,
+    /^Check-in \d{4}-\d{2}-\d{2} is already past in /,
+    /^Ask the user for new dates\.$/,
     // currency_unavailable
-    /^Prices in /,
+    /^Tell the user, and ask whether to see USD prices\.$/,
     // rate_limited
     /^The limit reached counts /,
     // service_unavailable

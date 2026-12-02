@@ -1,5 +1,4 @@
 Error destination_ambiguous (HTTP 422): several places bear this name.
-Not retryable.
 Field: /destination/name
 Places named "Suzhou" in CN (2). Ask the user which one (never pick one yourself), then search with destination { kind: "place", placeId: "<id>" }:
 - Place: "Suzhou" ("苏州") plc_9500001 · district in "Jiangsu" plc_9500100, CN · population 12,748,262 · 9,210 hotels in the area

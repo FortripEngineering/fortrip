@@ -381,9 +381,10 @@ describe("search results", () => {
     assert.match(renderToolResult("search_hotels", broken.data), /^This search_hotels result is not in the expected shape; as JSON: /);
   });
 
-  it("heads a locality search as 'Place: Phuket (locality) · 2,752 hotels'", () => {
+  it("heads a locality search as 'Place: Phuket (locality)', and the Counts line says how many hotels", () => {
     const text = render(load("search-locality-phuket"));
-    assert.ok(text.split("\n")[0]!.startsWith('Place: "Phuket" (locality) · 2,752 hotels'), text);
+    assert.ok(text.split("\n")[0]!.startsWith('Place: "Phuket" (locality) · plc_9200002'), text);
+    assert.match(text, /^Counts: 2,752 matched, /m);
     assert.match(text, /2026-12-20 → 2026-12-27/);
     assert.match(text, /2 rooms, each 2 adults and 1 child \(age 7\)/);
   });
@@ -446,14 +447,14 @@ describe("search results", () => {
   // place is known where it is, and null when that is the same name.
   it("a hotel and a place show the local name after the name, when there is one", () => {
     const shanghai = render(load("search-shanghai-area")).split("\n");
-    assert.equal(shanghai[0], 'Place: "Shanghai" (region) · 31,205 hotels · plc_9100001 · CN · also named "上海"');
+    assert.equal(shanghai[0], 'Place: "Shanghai" (region) · plc_9100001 · CN · also named "上海"');
     assert.ok(shanghai.some((l) => l.startsWith('1. Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · 5★ · ')));
     // A name in Chinese alone is its own local name: shown once.
     assert.ok(shanghai.some((l) => l.startsWith('4. Hotel: "静安小筑" · 2★ · ')));
     // Outside the Chinese-speaking regions the local name is the English one: an answer in English has none.
     const phuket = copy(load("search-locality-phuket")) as ToolFixture;
     const lines = render(phuket).split("\n");
-    assert.equal(lines[0], 'Place: "Phuket" (locality) · 2,752 hotels · plc_9200002 · "Phuket Province" plc_9200001, TH');
+    assert.equal(lines[0], 'Place: "Phuket" (locality) · plc_9200002 · "Phuket Province" plc_9200001, TH');
     assert.ok(lines.some((l) => l.startsWith('3. Hotel: "Kata Beach Resort" · 4★ · ')));
     // The same search answered in Chinese: the name asked for, then the name to recognise it by there.
     const data = phuket.data as Record<string, any>;
@@ -461,7 +462,7 @@ describe("search results", () => {
     Object.assign(data.data[2], { name: "卡塔海滩度假村", localName: "Kata Beach Resort" });
     strictOutput(outputOf(phuket.tool)).parse(data);
     const zh = render(phuket).split("\n");
-    assert.equal(zh[0], 'Place: "普吉" (locality) · 2,752 hotels · plc_9200002 · "Phuket Province" plc_9200001, TH · also named "Phuket"');
+    assert.equal(zh[0], 'Place: "普吉" (locality) · plc_9200002 · "Phuket Province" plc_9200001, TH · also named "Phuket"');
     assert.ok(zh.some((l) => l.startsWith('3. Hotel: "卡塔海滩度假村" ("Kata Beach Resort") · 4★ · ')));
     // An order's hotel, an offers answer's and a hotel's details join the two the same way.
     assert.match(render(load("order-confirmed")), /^Hotel: "Lakeside Garden Resort" \("湖畔花园度假酒店"\) · htl_/m);
@@ -541,7 +542,8 @@ describe("search results", () => {
     const data = fixture.data as Record<string, any>;
     data.destination = { kind: "polygon", scope: "radius", radiusMeters: 5000 };
     const text = render(fixture);
-    assert.match(text.split("\n")[0]!, /^Destination of kind polygon · 8,412 hotels/);
+    assert.equal(text.split("\n")[0], "Destination of kind polygon");
+    assert.match(text, /^Counts: 8,412 matched, /m);
     assert.ok(text.includes("cheapest within 9.0 km of the center"), text);
     assertClean(text);
   });
@@ -798,7 +800,7 @@ describe("other errors", () => {
     );
     assert.match(
       text,
-      /^Prices in CNY aren't available yet\. Tell the user, and ask whether to see USD prices\.$/m,
+      /^Error currency_unavailable \(HTTP 422\): prices in this currency aren't available\.\nTell the user, and ask whether to see USD prices\.$/,
     );
     assertClean(text);
   });
@@ -859,8 +861,10 @@ describe("other errors", () => {
     const text = render(load("error-payment-total-mismatch"));
     assert.match(
       text,
-      /^The total sent is not the order's: order ord_BundTokenPay00000000 totals USD 365\.00, and that has not changed\. Confirm this total with the user, then call pay_order again with it and the same token\. Nothing was charged\.$/m,
+      /^The total sent is not the order's: order ord_BundTokenPay00000000 totals USD 365\.00, and that has not changed\. Confirm this total with the user, then call pay_order again with it and the same token\.$/m,
     );
+    // The first line says that nothing was charged.
+    assert.match(text, /^Error payment_total_mismatch \(HTTP 409\): the payment was not made\.$/m);
     assert.match(text, /^Field: \/total$/m);
     assert.doesNotMatch(text, /method|Alipay|WeChat/);
   });
@@ -885,7 +889,7 @@ describe("other errors", () => {
     for (const surface of ["mcp", "cli"] as const) {
       assert.equal(
         renderError({ error: { code: "client_outdated", message, retryable: false, requestId: "req_1" } }, 426, surface),
-        `Error client_outdated (HTTP 426): "${message}"\nNot retryable.${surface === "cli" ? "\nRequest id: req_1" : ""}`,
+        `Error client_outdated (HTTP 426): "${message}"${surface === "cli" ? "\nRequest id: req_1" : ""}`,
       );
     }
   });
@@ -901,8 +905,8 @@ describe("other errors", () => {
     assert.match(refusal("token_not_offered"), /Read order ord_BundAwaiting00000000 with get_order\./);
     const lines = new Set<string>();
     for (const reason of PAYMENT_METHOD_UNAVAILABLE_REASONS) {
-      // The line after the head (the code and message) and the retry line.
-      const line = refusal(reason).split("\n")[2]!;
+      // The line after the head (the code and message).
+      const line = refusal(reason).split("\n")[1]!;
       assert.doesNotMatch(line, new RegExp(reason), `${reason} is worded`);
       assert.doesNotMatch(line, /Alipay|WeChat|wallet|method/i, reason);
       assert.match(line, /This call charged nothing\.$/, reason);
@@ -1053,18 +1057,23 @@ describe("offers", () => {
       assert.match(line, /window · room type rmt_BundDeluxeKing000000 · USD 340\.00 total/);
     });
 
-    it("the limit sentence of a call for one hotel points at the list before a higher limit", () => {
+    it("the limit sentence of a call for one hotel leaves asking for a room type to the Room types line below it", () => {
       const fixture = copy(load("offers-one-hotel-room-types")) as ToolFixture;
       const limit = (surface: "mcp" | "cli") => text(fixture.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
       assert.equal(
         limit("mcp"),
-        "Limit: 2 more offers not shown: over your limitPerHotel (3); asking for a room type listed below with roomTypeIds, a higher limitPerHotel, up to 30, or a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist.",
+        "Limit: 2 more offers not shown: over your limitPerHotel (3); a higher limitPerHotel, up to 30, or a filtered request (requireBreakfast / requireFreeCancellation) may show them — don't conclude they don't exist.",
       );
-      assert.match(limit("cli")!, /asking for a room type listed below with --room-type, a higher --limit-per-hotel/);
+      assert.match(limit("cli")!, /over your --limit-per-hotel \(3\); a higher --limit-per-hotel/);
+      for (const surface of ["mcp", "cli"] as const) {
+        const all = text(fixture.data, surface);
+        assert.doesNotMatch(all, /asking for a room type listed below/, surface);
+        assert.match(all, surface === "mcp" ? /^Room types with an offer .*roomTypeIds/m : /^Room types with an offer .*--room-type/m, surface);
+      }
       (fixture.data as Record<string, any>).limitPerHotel = null;
-      assert.match(limit("mcp")!, /no limitPerHotel was sent, so a hotel gets at most 15; asking for a room type listed below with roomTypeIds, a limitPerHotel up to 30, /);
+      assert.match(limit("mcp")!, /no limitPerHotel was sent, so a hotel gets at most 15; a limitPerHotel up to 30, /);
       (fixture.data as Record<string, any>).limitPerHotel = 30;
-      assert.match(limit("mcp")!, /over your limitPerHotel \(30\), the most a hotel gets; asking for a room type listed below with roomTypeIds or a filtered request/);
+      assert.match(limit("mcp")!, /over your limitPerHotel \(30\), the most a hotel gets; a filtered request/);
     });
 
     it("several hotels: no list, and the call-limit sentence says where one is", () => {
@@ -2364,7 +2373,7 @@ describe("the CLI surface", () => {
     assert.match(error("payment_declined", { orderId: order, declineCode: null }), new RegExp(`the user picks another card in their Link wallet for a new token, or pays by link: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
     assert.match(
       error("payment_total_mismatch", { orderId: order, total: { amount: "365.00", currency: "USD" } }),
-      new RegExp(`Confirm this total with the user, then run the same \`fortrip orders pay ${order}\` command again with \`--total 365\\.00\`\\. Nothing was charged\\.`),
+      new RegExp(`Confirm this total with the user, then run the same \`fortrip orders pay ${order}\` command again with \`--total 365\\.00\`\\.$`, "m"),
     );
     assert.match(error("payment_method_unavailable", { orderId: order, reason: "token_not_offered" }), new RegExp(`Read the order with \`fortrip orders get ${order}\`\\. This call charged nothing\\.`));
     assert.match(error("payment_action_required", { orderId: order }), new RegExp(`The user pays by link instead: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
@@ -2665,11 +2674,9 @@ describe("ordering_paused", () => {
     assert.equal(lines[2], "Tell the user, and try again later: no sooner than the retry line above says.");
   });
 
-  it("names no retry line when none gives a wait", () => {
+  it("has no retry line, and names none, when none gives a wait", () => {
     const lines = paused();
-    assert.equal(lines[1], "Retryable.");
-    assert.equal(lines[2], "Tell the user, and try again later.");
-    assert.doesNotMatch(lines.join("\n"), /retry line/);
+    assert.deepEqual(lines.slice(1), ["Tell the user, and try again later."]);
   });
 });
 
@@ -2767,7 +2774,7 @@ describe("price match", () => {
 
   it("a match says how to order the new offer, on each surface, and leaves consent to the order", () => {
     const matched = data("price-match-matched");
-    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, as for any offer, by 2026-11-19 10:30 UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/m);
+    assert.match(renderToolResult("get_price_match", matched, "cli"), /^To book at this price: run `fortrip orders create --offer off_BundRiverMatched0000` with the guests and the contact, by 2026-11-19 10:30 UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/m);
     assert.ok(!renderToolResult("get_price_match", matched).includes(ORDER_NEXT_STEP));
   });
 
@@ -2883,15 +2890,14 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     };
     for (const surface of ["mcp", "cli"] as const) {
       const lines = renderError(moved, 409, surface, { tool: "request_price_match" }).split("\n");
-      assert.deepEqual(lines.slice(0, 5), [
+      assert.deepEqual(lines.slice(0, 4), [
         "Error offer_changed (HTTP 409): the price or terms changed since the offer, and no price check was started.",
-        "Not retryable.",
         "Changes:",
         `- total: ${was.total.currency} ${was.total.amount} → ${now.total.currency} ${now.total.amount} (worse)`,
         "New offer:",
       ], surface);
-      assert.ok(lines[5]!.startsWith(`Offer ${now.offerId} · `), surface);
-      assert.deepEqual(lines.slice(6), [last[surface], ...(surface === "cli" ? ["Request id: req_1"] : [])], surface);
+      assert.ok(lines[4]!.startsWith(`Offer ${now.offerId} · `), surface);
+      assert.deepEqual(lines.slice(5), [last[surface], ...(surface === "cli" ? ["Request id: req_1"] : [])], surface);
       assert.doesNotMatch(lines.join("\n"), /order the new offer|nothing was ordered/, surface);
       // An order keeps its words.
       const ordered = renderError(moved, 409, surface, { tool: "create_order" }).split("\n");
@@ -2905,13 +2911,11 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     const line = "Offer off_00000000000000000001: sold out. Other offers for the same room may be gone too: get offers again.";
     assert.deepEqual(renderError(gone, 422, "mcp", { tool: "request_price_match" }).split("\n"), [
       "Error offer_unavailable (HTTP 422): no price check was started.",
-      "Not retryable.",
       line,
     ]);
     for (const tool of ["create_order", undefined] as const) {
       assert.deepEqual(renderError(gone, 422, "mcp", { tool }).split("\n"), [
         "Error offer_unavailable (HTTP 422): the offer can no longer be ordered, and nothing was ordered.",
-        "Not retryable.",
         line,
       ]);
     }
@@ -2924,7 +2928,6 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       for (const surface of ["mcp", "cli"] as const) {
         assert.deepEqual(renderError(missing, 422, surface, { tool }).split("\n"), [
           "Error not_found (HTTP 422): no such offer.",
-          "Not retryable.",
           "Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.",
           ...(surface === "cli" ? ["Request id: req_1"] : []),
         ], `${tool} (${surface})`);
@@ -2946,7 +2949,6 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.",
-        "Not retryable.",
         "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
@@ -2962,18 +2964,18 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.",
-        "Not retryable.",
         "What blocks it: a payment is under way; read the order again shortly.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
     }
   });
 
-  it("a matched price says until when, and what ordering it later costs", () => {
+  it("a matched price says until when once, on the line that says how to book it, and what ordering it later costs", () => {
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const text = renderToolResult("get_price_match", data(name));
-      assert.match(text, / · this total can be ordered until 20\d\d-\d\d-\d\d \d\d:\d\d UTC$/m, name);
-      assert.match(text, /, as for any offer, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/, name);
+      assert.match(text, /^New offer: off_\w+ · total USD [\d.]+ · saves USD [\d.]+$/m, name);
+      assert.equal(text.match(/20\d\d-\d\d-\d\d \d\d:\d\d UTC/g)?.length, 1, name);
+      assert.match(text, /\nTo book at this price: [^\n]*, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/, name);
       assert.doesNotMatch(text, /expire/, name);
     }
   });

@@ -16,6 +16,5 @@ Give the user, for each offer, what its line shows:
 {{#if mcp}}
 - "Not listed" or "unknown" is not "no".
 - A name in parentheses after a hotel's or a place's name is its local name: the one signs and taxi drivers there use.
-- `{{tool:orders create}}` can take about two minutes. If it times out, call it again with the same details: it returns the same order.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link{{#if token-pay}} or, by token, through `{{tool:orders pay}}`{{/if}}.
 {{/if}}

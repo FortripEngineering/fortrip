@@ -273,20 +273,16 @@ describe("no model-facing text names a JSON path of an answer", () => {
  * Paired evals pinned three behaviour rules in tool descriptions. Each is
  * also in the result text it governs. The consent rules of cancelling and
  * paying are now in that text alone: an eval measures whether they hold
- * without the description's sentence. Asking again after an offer changed
- * stays in create_order's description too.
+ * without the description's sentence. So is asking again after an offer
+ * changed: create_order's description no longer says it.
  */
 describe("the three pinned rules are in the result they govern", () => {
   const description = (name: ToolName) => TOOLS.find((spec) => spec.name === name)!.description;
   const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8"));
   const offer = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers[0];
 
-  it("ask again after an offer changed: create_order's description, and the offer_changed error", () => {
-    assert.ok(
-      description("create_order").includes(
-        "If the price or terms changed since the offer, the answer is offer_changed with every change and a new offer: show the changes and ask the user again before ordering it.",
-      ),
-    );
+  it("ask again after an offer changed: the offer_changed error's text, and no longer create_order's description", () => {
+    assert.doesNotMatch(description("create_order"), /offer_changed/);
     const error = {
       code: "offer_changed",
       message: SERVER_MESSAGE,
@@ -424,9 +420,10 @@ describe("every known error is worded without the server's message", () => {
     for (const { where, text } of texts) {
       const outdated = where.startsWith("renderError client_outdated ");
       assert.equal(text.includes(SERVER_MESSAGE), outdated, where);
-      const [head, retry, ...rest] = text.split("\n");
+      const [head, ...rest] = text.split("\n");
       assert.match(head!, /^Error [a-z_]+ \(HTTP \d+\): \S/, where);
-      assert.match(retry!, /^(Retryable|Not retryable)/, where);
+      // No retry line without a wait to give: the words say what to do next.
+      assert.doesNotMatch(text, /^(?:Retryable|Not retryable)/m, where);
       // Beyond what happened: what to do next. The request id ends every
       // error of the CLI's; over MCP only the one whose words ask for it.
       const withId = where.endsWith("(cli)") || where.startsWith("renderError internal ");
@@ -474,7 +471,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
     }
   });
 
-  it("cancellation_changed: the order's Cancel line as it is now, then show the figures and ask again", () => {
+  it("cancellation_changed: the order's Cancel line as it is now, then the cancel rule, which says to show the figures and ask again", () => {
     const TOKEN_PAY = "ord_BundTokenPay00000000";
     const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
@@ -488,9 +485,14 @@ describe("the rules that moved out of descriptions are in the text that governs 
           ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00`\)$/
           : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
       );
-      assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
-      // The cancel rule ends it, as it ends the order's own text: the yes is asked for here too.
-      assert.equal(lines[at + 3], cancelNextStep(surface));
+      // The cancel rule ends it, as it ends the order's own text: it says to
+      // show the figures on that line and to ask, so no line before it does.
+      assert.equal(lines[at + 2], cancelNextStep(surface));
+      assert.equal(lines.length, at + 3 + (surface === "cli" ? 1 : 0));
+      assert.match(
+        cancelNextStep(surface),
+        /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+      );
       assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
       // An order blocked meanwhile has no figures to show, and its text points at none: what blocks it, in words.
       for (const [blockedBy, why] of [
@@ -521,8 +523,16 @@ describe("the rules that moved out of descriptions are in the text that governs 
         /^Retry once with the same details \(a payment with the same token, never a new one\); if it fails again, tell the user\. When it was a payment, first read the order with (?:get_order|`fortrip orders get <orderId>`), and say nothing about the money before that: the order shows whether the payment went through\.$/,
       );
     }
+    // The clause about a payment is for the pay call, or a call not named.
+    for (const [tool, payment] of [["pay_order", true], ["create_order", false], ["cancel_order", false]] as const) {
+      const text = renderError({ error: { code: "service_unavailable", message: SERVER_MESSAGE, retryable: true, requestId: "req_1" } }, 503, "mcp", { tool });
+      assert.equal(text.includes("never a new one"), payment, tool);
+      if (!payment) assert.ok(text.endsWith("\nRetry once with the same details; if it fails again, tell the user."), tool);
+    }
+    // That nothing was charged is the error's first line.
     const mismatch = error("payment_total_mismatch", { orderId: ORDER, total: { amount: "365.00", currency: "USD" } }, "mcp");
-    assert.ok(lineWith(mismatch, "the same token").includes("Confirm this total with the user, then call pay_order again with it and the same token. Nothing was charged."));
+    assert.equal(mismatch.split("\n")[0], "Error payment_total_mismatch (HTTP 409): the payment was not made.");
+    assert.ok(lineWith(mismatch, "the same token").endsWith("Confirm this total with the user, then call pay_order again with it and the same token."));
     // A token the order refused is the one case for a new one, and it says so.
     const invalid = error("payment_credential_invalid", { orderId: ORDER, reason: "expired" }, "mcp");
     assert.ok(lineWith(invalid, "request a new one").endsWith('request a new one with the usage limits on the order\'s "Pay without the link" line. Nothing was charged.'));

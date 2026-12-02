@@ -5,12 +5,11 @@ description: Finds, compares, prices, orders and cancels hotel stays with Fortri
 
 Fortrip: hotel search, live offers and orders with a payment link.
 
-Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`; `list_orders` lists, `cancel_order` cancels an order, paid or not. Every result is text: follow the rules that end it.
+Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`. Follow the rules that end each result.
 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.
 
 - "Not listed" or "unknown" is not "no".
 - A name in parentheses after a hotel's or a place's name is its local name: the one signs and taxi drivers there use.
-- `create_order` can take about two minutes. If it times out, call it again with the same details: it returns the same order.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link.
