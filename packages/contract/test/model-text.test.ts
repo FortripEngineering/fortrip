@@ -489,16 +489,18 @@ describe("the rules that moved out of descriptions are in the text that governs 
           : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
       );
       assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      // The cancel rule ends it, as it ends the order's own text: the yes is asked for here too.
+      assert.equal(lines[at + 3], cancelNextStep(surface));
       assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
-      // An order blocked meanwhile has no figures to show: it is read again, by its id.
-      const blocked = { blockedBy: "order_status", penalty: null, refund: null };
-      const line = lineWith(error("cancellation_changed", { orderId: TOKEN_PAY, cancel: blocked }, surface), "ask them again before cancelling");
-      assert.equal(
-        line,
-        surface === "cli"
-          ? `Read the order with \`fortrip orders get ${TOKEN_PAY}\` again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`
-          : `Read order ${TOKEN_PAY} with get_order again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
-      );
+      // An order blocked meanwhile has no figures to show, and its text points at none: what blocks it, in words.
+      for (const [blockedBy, why] of [
+        ["order_status", "the order's status does not allow it"],
+        ["cancellation_refused", "the hotel refused the cancellation; the booking stands"],
+      ] as const) {
+        const text = error("cancellation_changed", { orderId: TOKEN_PAY, cancel: { blockedBy, penalty: null, refund: null } }, surface);
+        assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
+        assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
+      }
     }
   });
 

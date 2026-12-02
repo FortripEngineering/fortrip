@@ -241,11 +241,17 @@ function tokenLine(
   return ours`Pay without the link: ${pay} with a shared payment token via ${token("handlerType", h.type)} (handler ${token("id", h.id)}, business_profile ${token("id", h.config.business_profile)}); usage limits for the token request: ${until}.`;
 }
 
+/** A cancel that nothing blocks: it has both figures (`orderCancel` refuses
+ *  one without them, and only parsed orders are rendered). */
+type OpenCancel = OrderCancel & {
+  penalty: NonNullable<OrderCancel["penalty"]>;
+  refund: NonNullable<OrderCancel["refund"]>;
+};
+
 /** "penalty USD 120.00, refund USD 246.00": what cancelling now keeps and
  *  returns. Figures are only ever the order's own. */
-function cancelFigures(c: OrderCancel): Ours {
-  const figure = (m: OrderCancel["penalty"]) => (m ? money(m) : ours`not stated`);
-  return ours`penalty ${figure(c.penalty)}, refund ${figure(c.refund)}`;
+function cancelFigures(c: OpenCancel): Ours {
+  return ours`penalty ${money(c.penalty)}, refund ${money(c.refund)}`;
 }
 
 /** The call that cancels an order for `penalty`, as `surface` makes it,
@@ -270,11 +276,12 @@ function cancelCall(orderId: string, penalty: NonNullable<OrderCancel["penalty"]
  */
 export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string): Ours {
   if (c.blockedBy !== null) return ours`Cancel: not available: ${blockerText(c, status)}`;
-  const now =
-    status === "awaiting_payment"
-      ? ours`Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order`
-      : ours`Cancel: can cancel now: ${cancelFigures(c)}`;
-  return c.penalty ? ours`${now} (only after the user's yes: ${cancelCall(orderId, c.penalty, surface)})` : now;
+  const open = c as OpenCancel;
+  // An unpaid order's yes is the one its payment link waits for, so its
+  // Cancel line asks for other words than a paid order's.
+  return status === "awaiting_payment"
+    ? ours`Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${cancelCall(orderId, open.penalty, surface)})`
+    : ours`Cancel: can cancel now: ${cancelFigures(open)} (only after the user's yes: ${cancelCall(orderId, open.penalty, surface)})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the

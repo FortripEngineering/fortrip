@@ -9,7 +9,7 @@ import {
   type KnownErrorBody,
 } from "../outputs/error-details.ts";
 import type { OfferChange } from "../outputs/order.ts";
-import type { RenderSurface, ToolName } from "../tools.ts";
+import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
 import { km, label, money, named, num, plural, raw } from "./format.ts";
 import {
   cancellationText,
@@ -288,16 +288,18 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
       ];
     case "cancellation_changed":
-      // The figures are the order's own, as the error carries them: a
-      // blocked order has none, so the order is read again.
+      // The figures are the order's own, as the error carries them, and the
+      // cancel rule follows them as it follows an order's text. A blocked
+      // order has no figures: what blocks it is said instead.
       return e.details.cancel.blockedBy === null
         ? [
             ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
             cancelLine(e.details.cancel, e.details.orderId, surface),
             ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+            own(cancelNextStep(surface)),
           ]
         : [
-            ours`Read ${orderWith(e.details.orderId)} again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
+            ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel)}.`,
           ];
     case "order_not_cancellable":
       return [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];

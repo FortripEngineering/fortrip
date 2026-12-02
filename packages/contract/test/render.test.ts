@@ -1748,7 +1748,7 @@ describe("orders and the consent rule", () => {
         surface === "mcp"
           ? `call cancel_order { orderId: "${data.orderId}", maximumPenalty: { amount: "0.00", currency: "USD" } }`
           : `run \`fortrip orders cancel ${data.orderId} --max-penalty 0.00\``;
-      const line = `Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user's yes: ${call})`;
+      const line = `Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`;
       for (const tool of ["get_order", "list_orders"] as const) {
         const text = renderToolResult(tool, tool === "list_orders" ? { data: [data], nextCursor: null } : data, surface);
         assert.ok(text.split("\n").includes(line), `${surface} ${tool}`);
@@ -2617,7 +2617,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
     const line = (name: Golden) => renderToolResult("get_order", (load(name) as ToolFixture).data, "cli").split("\n").find((l) => l.startsWith("Cancel: "));
     assert.equal(
       line("order-awaiting-payment"),
-      "Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user's yes: run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00`)",
+      "Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00`)",
     );
     assert.equal(
       line("order-confirmed"),

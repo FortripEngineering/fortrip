@@ -90,9 +90,11 @@ export function statedMoney(name: string): z.ZodType<Money, Money> {
 /**
  * A Money a caller sends back exactly as it was returned: checked as a
  * response Money, so in any currency. `name` is the field it is the value
- * of, which the refusal names.
+ * of, which the refusal names, and `from` is where its value comes from,
+ * which the refusal says in place of a sample: a caller told to fix and
+ * resend could send a sample amount as it is.
  */
-export function echoedMoney(name: string): z.ZodType<Money, Money> {
+export function echoedMoney(name: string, from: string): z.ZodType<Money, Money> {
   return z.looseObject(
     {
       amount: z
@@ -104,6 +106,11 @@ export function echoedMoney(name: string): z.ZodType<Money, Money> {
         .regex(/^[A-Z]{3}$/, { error: currencyError })
         .describe("3-letter uppercase ISO 4217 code, as returned."),
     },
-    { error: `${name} must be Money as returned: { amount: "132.40", currency: "USD" }` },
+    {
+      error: (issue) =>
+        issue.input === undefined
+          ? `${name} is required: ${from}.`
+          : `${name} must be Money, { amount, currency }: ${from}.`,
+    },
   );
 }

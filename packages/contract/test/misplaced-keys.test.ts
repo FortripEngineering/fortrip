@@ -238,7 +238,7 @@ describe("misplacedKeys: a key this release renamed", () => {
 
   it("cancel_order's close is told what cancels an unpaid order now", () => {
     assert.deepEqual(said(cancelOrderInput, { orderId, close: true }), {
-      "/close": "an unpaid order is cancelled with maximumPenalty 0 in the order's currency: send it as /maximumPenalty",
+      "/close": "an unpaid order is cancelled with /maximumPenalty instead: 0 in the order's currency, as Money { amount, currency }",
     });
     // Only where maximumPenalty is: another input's close is an unknown field and no more.
     assert.deepEqual(said(payOrderInput, { orderId, close: true }), {});

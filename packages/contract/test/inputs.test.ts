@@ -1054,7 +1054,10 @@ describe("getOrderInput and listOrdersInput", () => {
 describe("cancelOrderInput", () => {
   const orderId = "ord_aaaaaaaaaaaaaaaaaaaa";
   const penalty = { amount: "12.50", currency: "CNY" };
-  const notMoney = 'maximumPenalty must be Money as returned: { amount: "132.40", currency: "USD" }';
+  // Neither refusal gives a sample amount: sent back as it is, it would be the user's ceiling.
+  const FROM = "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency.";
+  const notMoney = `maximumPenalty must be Money, { amount, currency }: ${FROM}`;
+  const missing = `maximumPenalty is required: ${FROM}`;
 
   it("cancels an order with the penalty the user agreed to, as Money", () => {
     assertAccepted(cancelOrderInput, { orderId, maximumPenalty: penalty });
@@ -1071,11 +1074,12 @@ describe("cancelOrderInput", () => {
 
   it("has one mode: the penalty is required, and close is no key of it", () => {
     // The order alone cancels nothing.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "maximumPenalty", message: notMoney }]);
+    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "maximumPenalty", message: missing }]);
     assert.deepEqual(
       refusalOf(cancelOrderInput, { orderId, close: true }).map((issue) => issue.message),
-      [notMoney, "Unknown field: close"],
+      [missing, "Unknown field: close"],
     );
+    for (const message of [missing, notMoney]) assert.doesNotMatch(message, /\d\.\d/);
     assert.equal(
       refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty })[0]?.message,
       "Unknown field: close",

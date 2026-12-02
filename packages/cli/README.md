@@ -120,8 +120,9 @@ now and, if so, the penalty under its terms and the refund.
 `orders cancel <orderId> --max-penalty <amount>` cancels it, with the penalty
 the person agreed to exactly as shown; if the penalty has gone up since,
 nothing changes and the command exits 1 with `cancellation_changed`, which
-shows the penalty and the refund now. An unpaid order costs nothing to cancel, once the person says they no longer want it:
-`orders cancel <orderId> --max-penalty 0` closes it, nothing is charged, and it
+shows the penalty and the refund now. An unpaid order costs nothing to cancel.
+Only once the person says they no longer want it,
+`orders cancel <orderId> --max-penalty 0` closes it: nothing is charged, and it
 becomes `closed`. Without `--max-penalty` the command is
 refused with exit 2 and nothing is sent: `orders get` shows the order's Cancel
 line, with the command to run. An order that can't be cancelled now answers

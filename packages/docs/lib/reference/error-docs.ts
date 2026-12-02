@@ -37,7 +37,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   offer_already_ordered:
     "The offer was ordered with different details. An offer is ordered once, even when its order failed, expired or was closed: read the order in `orderId`, or get a new offer.",
   cancellation_changed:
-    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. `cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the user both, and ask again before sending the new penalty. No second read is needed.",
+    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. `cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the user both, and ask again before sending the new penalty. No second read is needed. If something came to block the cancellation meanwhile, `cancel.blockedBy` says what, `penalty` and `refund` are `null`, and there is nothing to send.",
   order_not_cancellable:
     "The order can't be cancelled now, and nothing changed. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks the cancellation. `status` is the order's status, which is the reason when `blockedBy` is `order_status`. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `stay_over`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
   order_not_payable:

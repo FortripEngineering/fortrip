@@ -364,8 +364,8 @@ describe("the helpers", () => {
         .filter(([, count]) => count > 0),
     );
     assert.deepEqual(uses, {
-      // What happened, by code.
-      "errors.ts": 1,
+      // What happened, by code; the cancel rule.
+      "errors.ts": 2,
       // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text.
       "format.ts": 7,
       // The tool's or the command's name.
@@ -1269,7 +1269,7 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel: can cancel now: (?:penalty .+, refund .+|nothing was paid, so cancelling costs nothing and closes the order) \(only after the user's yes: (?:call cancel_order \{ orderId: ".+", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+`)\)$/,
+    /^Cancel: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+`)\)$/,
     /^Cancel: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
@@ -1312,8 +1312,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     // cancellation_changed
     /^The Cancel line of order /,
     /^Show the user the penalty and the refund on that line, and ask them again before cancelling\.$/,
-    /^Read (?:order |the order with )/,
     /^Cancel: /,
+    CANCEL_RULE,
     // order_not_cancellable
     /^What blocks it: /,
     // payment_total_mismatch
