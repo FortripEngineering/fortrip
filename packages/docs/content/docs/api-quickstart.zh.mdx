@@ -47,7 +47,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 下单 [#order]
 
-超时后[可以安全地重发](/api#retries)。
+下单不会扣款；在任何人付款之前，先[和用户确认订单](/payments#confirm)。这个调用可能需要几分钟，超时后[可以安全地重发](/api#retries)。
 
 <Example name="order" />
 

@@ -69,7 +69,6 @@ Pay one way only.
 - `payment.url` is like a payment credential: give it to this user only, exactly as returned.
 - An order `awaiting_payment` with `payment.status` `unpaid` whose `payment.url` is `null` has a payment being processed: read the order again shortly, and don't give an earlier link.
 - The link closes at `payment.expiresAt`, when the order is [closed](#close), or once a token payment succeeds. A token payment that fails leaves it open.
-- If the user pays on the link first, a token hold made meanwhile is released.
 
 <PayWays variant="full" />
 
@@ -77,7 +76,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-An agent doesn't open or choose any of these: it gives the link, and the user pays.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 

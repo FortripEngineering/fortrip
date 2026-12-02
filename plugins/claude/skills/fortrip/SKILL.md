@@ -52,7 +52,6 @@ If a tool says the user isn't signed in, ask them to reconnect.
 ### Results
 
 - The Notes explain the answer (a limited pool, a circle around an island, more hotels just outside it): pass on what matters to the user.
-- A next page is `cursor`, set to the cursor the answer's last lines give.
 
 ## Rooms and guests
 
@@ -79,11 +78,10 @@ Give the user, for each offer, what its line shows:
 ## Ordering
 
 - Call `fortrip:create_order` only for the offer the user picked; never invent guests.
-- `fortrip:create_order` can take about two minutes. If it times out, call it again with the same details: it returns the same order.
 
 ## Before giving the payment link
 
-1. Show the order's total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
+1. Show the user the order's total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it).
 

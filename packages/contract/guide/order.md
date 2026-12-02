@@ -56,5 +56,4 @@
 ### Results
 
 - The Notes explain the answer (a limited pool, a circle around an island, more hotels just outside it): pass on what matters to the user.
-- A next page is {{#if mcp claude-skill}}`cursor`, set to the cursor the answer's last lines give{{/if}}{{#if cli}}`--cursor` with the cursor the answer's last lines give{{/if}}.
 {{/if}}

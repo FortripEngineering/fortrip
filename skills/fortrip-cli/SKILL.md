@@ -91,7 +91,6 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 ### Results
 
 - The Notes explain the answer (a limited pool, a circle around an island, more hotels just outside it): pass on what matters to the user.
-- A next page is `--cursor` with the cursor the answer's last lines give.
 
 ## Rooms and guests
 
@@ -128,7 +127,7 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
 
 ## Before giving the payment link
 
-1. Show the order's total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
+1. Show the user the order's total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then pay one way only: give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it), or pay without the link as below.
 

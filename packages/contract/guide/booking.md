@@ -10,5 +10,7 @@
 
 {{/if}}
 - Call `{{tool:orders create}}` only for the offer the user picked; never invent guests.
-- `{{tool:orders create}}` can take about two minutes{{#if cli}}: allow the command at least 3 minutes{{/if}}. If it times out, {{#if cli}}run it again with identical flags{{/if}}{{#if claude-skill}}call it again with the same details{{/if}}: it returns the same order.
+{{#if cli}}
+- `{{tool:orders create}}` can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with identical flags: it returns the same order.
+{{/if}}
 {{/if}}

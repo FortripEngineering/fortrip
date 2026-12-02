@@ -203,10 +203,14 @@ describe("the settled rules (design §3.4)", () => {
   // The skills leave these four to the same texts: a model with a skill
   // reads them at the moment it acts.
   const NOT_IN_THE_SKILLS = new Set(["guest name", "search too broad", "offer changed", "price units"]);
+  // The Claude skill leaves how long an order takes to create_order's
+  // description; the CLI skill says it, with the time to allow the command.
+  const inTheDescription = (surface: GuideSurface, rule: string) => surface === "claude-skill" && rule === "order duration";
 
   for (const surface of SURFACES) {
     for (const [rule, pattern] of Object.entries(SETTLED)) {
-      const times = WITH_THE_TOOLS.has(rule) && (surface === "mcp" || NOT_IN_THE_SKILLS.has(rule)) ? 0 : 1;
+      const times =
+        WITH_THE_TOOLS.has(rule) && (surface === "mcp" || NOT_IN_THE_SKILLS.has(rule) || inTheDescription(surface, rule)) ? 0 : 1;
       it(`${surface} main states "${rule}" ${times === 1 ? "exactly once" : "nowhere"}`, () => {
         assert.equal(count(renderGuide(surface, "main"), pattern), times);
       });
@@ -640,7 +644,7 @@ describe("the Claude skill", () => {
       assert.match(cli, new RegExp(`^\\| \`${command}\` \\|`, "m"), name);
     }
     assert.match(main, /^## Before giving the payment link$/m);
-    assert.match(main, /^1\. Show the order's total/m);
+    assert.match(main, /^1\. Show the user the order's total/m);
     assert.match(main, /^2\. End that reply by asking the user to confirm/m);
     assert.match(main, /^3\. Then pay one way only: give the payment link exactly as shown/m);
   });

@@ -43,9 +43,9 @@ describe("order and payment guide", () => {
     const text = pageText("/payments");
     // The payment link's way to pay says what the page offers.
     assert.match(text, /On a USD order, a card is entered on that page, in Stripe's form, and is held until the hotel confirms, then charged; Alipay and WeChat Pay continue to the provider/);
-    assert.match(text, /An agent doesn't open or choose any of these: it gives the link, and the user pays\./);
-    assert.match(text, /If the user pays on the link first, a token hold made meanwhile is released\./);
-    assert.match(pageText("/zh/payments"), /如果用户先通过链接付了款，期间产生的令牌预授权会被释放。/);
+    assert.match(text, /The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link\./);
+    assert.match(text, /If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded\./);
+    assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。/);
   });
 
   it("cancels any order with one request, and describes exactly the contract's cancel blockers and failure reasons", () => {
