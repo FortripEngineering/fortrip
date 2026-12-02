@@ -117,7 +117,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   payCutoffMinutes: (l) => [
     "Time left to pay",
     `${l.payCutoffMinutes} minutes`,
-    "Once less is left before the order's `payment.expiresAt`, `pay_order` answers `order_not_payable`.",
+    "Once less is left before the order's `payment.expiresAt`, `pay_order` answers `payment_method_unavailable` (`token_not_offered`): the user pays by the link.",
   ],
   tokensPerOrder: (l) => [
     "Tokens per order",

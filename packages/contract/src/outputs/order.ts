@@ -98,7 +98,8 @@ export const CREDENTIAL_INVALID_REASONS = [
 export type CredentialInvalidReason = (typeof CREDENTIAL_INVALID_REASONS)[number];
 
 /** Why `pay_order` takes no token for an order, whatever the token.
- *  `token_not_offered`: the order's `payment.tokenRequest` is null.
+ *  `token_not_offered`: the order's `payment.tokenRequest` is null, or its
+ *  time to pay ends within `LIMITS.payCutoffMinutes`.
  *  `charge_refused`: the charge was refused for a reason a new token
  *  wouldn't fix. */
 export const PAYMENT_METHOD_UNAVAILABLE_REASONS = [

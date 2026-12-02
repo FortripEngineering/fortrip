@@ -88,10 +88,14 @@ test("the meanings say what the contract and its guide say", () => {
 test("the pay cutoff comes from the contract", () => {
   const meaning = (code: keyof typeof ERROR_CODES) =>
     ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
+  // An order still awaiting payment, too close to its window's end, takes no
+  // token: payment_method_unavailable, never order_not_payable.
   assert.ok(
-    meaning("order_not_payable").includes(`whose payment window closes within ${LIMITS.payCutoffMinutes} minutes`),
-    meaning("order_not_payable"),
+    meaning("payment_method_unavailable").includes(`or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or`),
+    meaning("payment_method_unavailable"),
   );
+  assert.match(meaning("order_not_payable"), /`status` is the order's, never `awaiting_payment`\./);
+  assert.doesNotMatch(meaning("order_not_payable"), /window/);
 });
 
 test("the retry advice places exactly the codes a retry can help, each once", () => {

@@ -40,7 +40,8 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. Read the order, show the user its `cancel.penalty` and `cancel.refund`, and ask again.",
   order_not_cancellable:
     "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `stay_over`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
-  order_not_payable: `\`pay_order\` on an order that isn't awaiting payment, or whose payment window closes within ${LIMITS.payCutoffMinutes} minutes. \`status\` is the order's. This call charged nothing.`,
+  order_not_payable:
+    "`pay_order` on an order that isn't awaiting payment. `status` is the order's, never `awaiting_payment`. This call charged nothing.",
   payment_in_progress:
     "Another payment of the order is under way. Read the order after `retryAfterSeconds`.",
   payment_total_mismatch:
@@ -51,8 +52,7 @@ const MEANINGS: Record<ErrorCode, string> = {
     "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by `payment.url`, which stays open.",
   payment_action_required:
     "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by `payment.url`, which stays open.",
-  payment_method_unavailable:
-    "No token can pay the order, whatever the token. `reason`: `token_not_offered` (the order's `payment.tokenRequest` is `null`) or `charge_refused` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by `payment.url`. This call charged nothing.",
+  payment_method_unavailable: `No token can pay the order, whatever the token. \`reason\`: \`token_not_offered\` (the order's \`payment.tokenRequest\` is \`null\`, or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or \`charge_refused\` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by \`payment.url\`. This call charged nothing.`,
   destination_ambiguous:
     `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. Ask the user which one is meant, then search it by \`placeId\`.`,
   destination_not_found:
