@@ -217,7 +217,7 @@ async function cancelOrder(
 /**
  * The refusal of the other mode's order, as just read: what the
  * service answers such a call, `order_not_cancellable` with the order's
- * cancel state, made here so that nothing is sent. So it reads as the
+ * status and cancel state, made here so that nothing is sent. So it reads as the
  * service's does, as text (the order's Cancel line, with the command for
  * the mode that applies) and with `--json` (the envelope), and exits as it
  * does. An order that does not say what can be done to it is not sent
@@ -239,7 +239,7 @@ function modeRefused(orderId: string, order: unknown): CliError {
       message,
       retryable: false,
       requestId: localRequestId(),
-      details: { orderId, cancel: cancel.data },
+      details: { orderId, status: (order as { status?: unknown }).status, cancel: cancel.data },
     },
   });
 }

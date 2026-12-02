@@ -131,7 +131,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 取消已付款的订单 [#cancel-paid]
 
-把 `maximumPenalty` 设为订单的 `cancel.penalty`，与返回的完全一致。它是上限：如果罚金已经超过这个值，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。重新读取订单，再问一次用户。
+把 `maximumPenalty` 设为订单的 `cancel.penalty`，与返回的完全一致。它是上限：如果罚金已经超过这个值，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。错误中带有订单当前的 `cancel`：向用户展示其中的 `penalty` 和 `refund`，再问一次。
 
 酒店处理取消期间，订单为 `cancelling`；完成后为 `cancelled`。已取消订单的 `cancelled` 记录了取消扣除和退回的金额：`{ at, penalty, refund }`。退款会原路退回到付款方式，`payment.status` 说明是否已到账。如果酒店拒绝取消，订单会重新变为 `confirmed`，`cancel.blockedBy` 为 `cancellation_refused`。
 

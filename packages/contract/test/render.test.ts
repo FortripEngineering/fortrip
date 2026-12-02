@@ -756,10 +756,23 @@ describe("other errors", () => {
     assertClean(text);
   });
 
+  /** What the blocker order_status says, by the order's status: the sentence
+   *  each of these had when it was a blocker of its own (`cancelled` has the
+   *  one that said the order was cancelled already). */
+  const STATUS_BLOCKER_SENTENCES: Record<string, string> = {
+    expired: "its time to pay ran out, so there is nothing to cancel or close",
+    closed: "it was closed unpaid, so there is nothing to cancel or close",
+    failed: "no stay was booked, so there is nothing to cancel",
+    confirming: "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
+    cancelling: "a cancellation is already under way; read the order again later",
+    cancelled: "it is already cancelled",
+    needs_attention: "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
+  };
+
   describe("order_not_cancellable says which of close and cancel applies, or what blocks both", () => {
-    const refusal = (cancel: unknown, surface: "mcp" | "cli" = "mcp") =>
+    const refusal = (cancel: unknown, surface: "mcp" | "cli" = "mcp", status = "confirmed") =>
       renderError(
-        envelope({ code: "order_not_cancellable", retryable: false, details: { orderId: "ord_LakeConfirmed0000000", cancel } }),
+        envelope({ code: "order_not_cancellable", retryable: false, details: { orderId: "ord_LakeConfirmed0000000", status, cancel } }),
         409,
         surface,
       );
@@ -795,18 +808,30 @@ describe("other errors", () => {
 
     it("words what blocks both as the order's Cancel line does, and shows an unknown one as it came", () => {
       const order = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
-      for (const blockedBy of [...CANCEL_BLOCKERS, "teleported"]) {
+      // The blocker order_status is worded from the order's status: each
+      // status it stands for, one it has no sentence for, and one not known.
+      const cases: [string, string][] = [
+        ...[...CANCEL_BLOCKERS, "teleported"].filter((b) => b !== "order_status").map((b): [string, string] => [b, "confirmed"]),
+        ...[...Object.keys(STATUS_BLOCKER_SENTENCES), "confirmed", "later"].map((status): [string, string] => ["order_status", status]),
+      ];
+      assert.ok((CANCEL_BLOCKERS as readonly string[]).includes("order_status"));
+      for (const [blockedBy, status] of cases) {
+        order.status = status;
+        order.failure = status === "failed" ? { reason: "unknown" } : null;
         order.cancel = blocked(blockedBy);
         const line = renderToolResult("get_order", order).split("\n").find((l) => l.startsWith("Cancel: "))!;
         const words = line.slice("Cancel: not available: ".length);
-        assert.ok(line.startsWith("Cancel: not available: ") && words, blockedBy);
-        const text = refusal(order.cancel);
+        assert.ok(line.startsWith("Cancel: not available: ") && words, `${blockedBy} ${status}`);
+        const text = refusal(order.cancel, "mcp", status);
         assert.ok(
           text.split("\n").includes(`This order can be neither cancelled nor closed now: ${words}.`),
-          `${blockedBy}: ${text}`,
+          `${blockedBy} ${status}: ${text}`,
         );
         assert.ok(!text.includes(CANCEL_NEXT_STEP), blockedBy);
         assertClean(text);
+        if (blockedBy === "order_status") {
+          assert.equal(words, STATUS_BLOCKER_SENTENCES[status] ?? "the order's status does not allow it", status);
+        }
       }
     });
 
@@ -854,11 +879,12 @@ describe("other errors", () => {
   it("payment_method_unavailable says why no token pays the order, naming the payment page and never a method", () => {
     const refusal = (reason: string, surface: "mcp" | "cli" = "mcp") =>
       renderError(
-        envelope({ code: "payment_method_unavailable", retryable: false, details: { reason } }),
+        envelope({ code: "payment_method_unavailable", retryable: false, details: { orderId: "ord_BundAwaiting00000000", reason } }),
         403,
         surface,
       );
-    assert.match(refusal("token_not_offered", "cli"), /Read the order with `fortrip orders get <orderId>`\./);
+    assert.match(refusal("token_not_offered", "cli"), /Read the order with `fortrip orders get ord_BundAwaiting00000000`\./);
+    assert.match(refusal("token_not_offered"), /Read order ord_BundAwaiting00000000 with get_order\./);
     const lines = new Set<string>();
     for (const reason of PAYMENT_METHOD_UNAVAILABLE_REASONS) {
       // The line after the head (the code and message) and the retry line.
@@ -872,7 +898,7 @@ describe("other errors", () => {
     // A reason this contract doesn't know: our words first, the reason only when it reads as a code.
     assert.match(
       refusal("later"),
-      /^This order takes no token now \(reason later\): the user pays by its payment link\. Read the order with get_order\./m,
+      /^This order takes no token now \(reason later\): the user pays by its payment link\. Read order ord_BundAwaiting00000000 with get_order\./m,
     );
     assert.match(refusal("Pay Later"), /^This order takes no token now \(reason not recognized\): /m);
   });
@@ -1715,7 +1741,7 @@ describe("orders and the consent rule", () => {
     const text = renderToolResult("get_order", { cancel: close, junk: 1 });
     assert.match(text, /^This get_order result is not in the expected shape/);
     assert.ok(!text.includes(CANCEL_NEXT_STEP));
-    assert.ok(!renderToolResult("get_order", { cancel: blocked("confirming"), junk: 1 }).includes(CANCEL_NEXT_STEP));
+    assert.ok(!renderToolResult("get_order", { cancel: blocked("order_status"), junk: 1 }).includes(CANCEL_NEXT_STEP));
     const list = { data: [{ cancel: close }, { cancel: { ...close, action: "cancel" } }], junk: 1 };
     assert.equal(renderToolResult("list_orders", list).split(CANCEL_NEXT_STEP).length, 2);
   });
@@ -1783,10 +1809,10 @@ describe("orders and the consent rule", () => {
     assert.equal(head("expired"), "not paid: the time to pay ran out (it can't be paid any more: to book the stay, get offers again and order a new offer)");
     assert.equal(head("closed"), "closed unpaid (it can't be paid any more: to book the stay, get offers again and order a new offer)");
     assert.equal(head("teleported"), "teleported");
-    // The fixtures say each in both places: the status, and what blocks a cancellation.
+    // The fixtures say each once, as the status: what blocks a cancellation is that status.
     for (const way of ["expired", "closed"] as const) {
       const data = (load(`order-${way}`) as ToolFixture).data as Record<string, any>;
-      assert.deepEqual([data.status, data.cancel.blockedBy], [way, way]);
+      assert.deepEqual([data.status, data.cancel.blockedBy], [way, "order_status"]);
     }
   });
 
@@ -1803,7 +1829,8 @@ describe("orders and the consent rule", () => {
       lines.add(line);
     }
     assert.equal(lines.size, CANCEL_BLOCKERS.length);
-    const line = (blockedBy: string) => {
+    const line = (blockedBy: string, status = "confirmed") => {
+      data.status = status;
       data.cancel = blocked(blockedBy);
       return renderToolResult("get_order", data).split("\n").find((l) => l.startsWith("Cancel: "));
     };
@@ -1818,14 +1845,16 @@ describe("orders and the consent rule", () => {
       "Cancel: not available: the booking stands, and it can't be cancelled here; to cancel it, the user emails support@fortrip.ai with the order's reference",
     );
     assert.equal(
-      line("needs_attention"),
+      line("order_status", "needs_attention"),
       "Cancel: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
     );
     assert.equal(line("cancellation_refused"), "Cancel: not available: the hotel refused the cancellation; the booking stands");
     assert.equal(
-      line("confirming"),
+      line("order_status", "confirming"),
       "Cancel: not available: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
     );
+    // A status with no sentence of its own says only that the status is why: no figure, no guess.
+    assert.equal(line("order_status", "confirmed"), "Cancel: not available: the order's status does not allow it");
     assert.equal(line("teleported"), "Cancel: not available: teleported");
     assertClean(renderToolResult("get_order", data));
     // An action this contract doesn't know is shown as it came, with no rule of ours.
@@ -2320,12 +2349,13 @@ describe("the CLI surface", () => {
       renderError({ error: { code, message: "m", retryable: false, requestId: "req_1", details } }, undefined, "cli");
     assert.match(error("order_not_payable", { orderId: order, status: "confirmed" }), new RegExp(`read it with \`fortrip orders get ${order}\`; this call charged nothing`));
     assert.match(error("payment_in_progress", { orderId: order }), new RegExp(`read it with \`fortrip orders get ${order}\` in a few seconds`));
-    assert.match(error("payment_declined", { declineCode: null }), /the user picks another card in their Link wallet for a new token, or pays by link: read the order with `fortrip orders get <orderId>` and give its payment link\./);
+    assert.match(error("payment_declined", { orderId: order, declineCode: null }), new RegExp(`the user picks another card in their Link wallet for a new token, or pays by link: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
     assert.match(
       error("payment_total_mismatch", { orderId: order, total: { amount: "365.00", currency: "USD" } }),
       new RegExp(`Confirm this total with the user, then run the same \`fortrip orders pay ${order}\` command again with \`--total 365\\.00\`\\. Nothing was charged\\.`),
     );
-    assert.match(error("payment_method_unavailable", { reason: "token_not_offered" }), /Read the order with `fortrip orders get <orderId>`\. This call charged nothing\./);
+    assert.match(error("payment_method_unavailable", { orderId: order, reason: "token_not_offered" }), new RegExp(`Read the order with \`fortrip orders get ${order}\`\\. This call charged nothing\\.`));
+    assert.match(error("payment_action_required", { orderId: order }), new RegExp(`The user pays by link instead: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
   });
 
   it("offers cut by the limit name the CLI's flags", () => {
@@ -2471,7 +2501,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
   it("order_not_cancellable prints the Cancel line of the order it is about, with its own call and its own id", () => {
     const orderId = "ord_KataNoLink0000000000";
     const refusal = (cancel: unknown, surface: "mcp" | "cli") => {
-      const envelope = { error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { orderId, cancel } } };
+      const envelope = { error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel } } };
       strictOutput(errorEnvelope).parse(envelope);
       return renderError(envelope, 409, surface);
     };
@@ -2493,7 +2523,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       for (const state of [cancel, close]) assert.doesNotMatch(refusal(state, surface).split("\n").find((l) => l.startsWith("Cancel: "))!, /<orderId>/);
     }
     // The error says which order it is about: without it, it is not this error.
-    assert.equal(strictOutput(errorEnvelope).safeParse({ error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { cancel } } }).success, false);
+    assert.equal(strictOutput(errorEnvelope).safeParse({ error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { status: "confirmed", cancel } } }).success, false);
   });
 
   /*
@@ -2591,7 +2621,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         { action: "close", blockedBy: null, penalty: null, refund: null },
       ];
       for (const cancel of states) {
-        const text = renderError({ error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { orderId, cancel } } }, 409);
+        const text = renderError({ error: { code: "order_not_cancellable", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel } } }, 409);
         const [call, ...more] = calls(text);
         assert.deepEqual(more, []);
         assert.deepEqual(call, { tool: "cancel_order", input: cancel.penalty ? { orderId, maximumPenalty: cancel.penalty } : { orderId, close: true } });
@@ -2927,8 +2957,8 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // call made while the first is running, and cancel_order one answer for an
   // order still being confirmed, its blocker.
   it("cancelling an order still being confirmed answers order_not_cancellable, with its blocker", () => {
-    const cancel = { action: null, blockedBy: "confirming", penalty: null, refund: null };
-    const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", cancel } });
+    const cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
+    const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "confirming", cancel } });
     strictOutput(errorEnvelope).parse(confirming);
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
@@ -2945,7 +2975,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // words that fit either mode.
   it("cancelling or closing an order while a payment is under way answers order_not_cancellable, with its blocker", () => {
     const cancel = { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null };
-    const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", cancel } });
+    const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "awaiting_payment", cancel } });
     strictOutput(errorEnvelope).parse(paying);
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [

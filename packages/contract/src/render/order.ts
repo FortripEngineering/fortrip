@@ -55,22 +55,29 @@ const PAYMENT_WORDS: Record<string, string> = {
 const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's reference`;
 
 /** What keeps an order from being cancelled or closed now, in words;
- *  `blockerText` says it, for an order and for `order_not_cancellable`. */
+ *  `blockerText` says it, for an order and for `order_not_cancellable`. The
+ *  blocker `order_status` is worded from the order's status
+ *  (`STATUS_BLOCKER_WORDS`). */
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   payment_in_progress: "a payment is under way; read the order again shortly",
-  expired: "its time to pay ran out, so there is nothing to cancel or close",
-  closed: "it was closed unpaid, so there is nothing to cancel or close",
-  failed: "no stay was booked, so there is nothing to cancel",
-  confirming:
-    "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
-  cancelling: "a cancellation is already under way; read the order again later",
-  already_cancelled: "it is already cancelled",
   stay_over: `the stay is over; ${SUPPORT}`,
   cancellation_not_allowed:
     "the hotel takes no cancellation for this order, even one that keeps the whole total; the booking stands",
   cancellation_refused: "the hotel refused the cancellation; the booking stands",
   terms_unknown: `its cancellation terms are not on record; ${SUPPORT}`,
   support_only: `the booking stands, and it can't be cancelled here; to cancel it, the user emails ${SUPPORT_EMAIL} with the order's reference`,
+};
+
+/** Why an order's status keeps it from being cancelled or closed, by the
+ *  status: what the blocker `order_status` says. */
+const STATUS_BLOCKER_WORDS: Record<string, string> = {
+  expired: "its time to pay ran out, so there is nothing to cancel or close",
+  closed: "it was closed unpaid, so there is nothing to cancel or close",
+  failed: "no stay was booked, so there is nothing to cancel",
+  confirming:
+    "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
+  cancelling: "a cancellation is already under way; read the order again later",
+  cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
 };
 
@@ -204,7 +211,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     lines.push(ours`Payment link: none while a payment is being processed; read this order again shortly.`);
   }
   if (p.tokenRequest) lines.push(tokenLine(o, p.tokenRequest, surface));
-  lines.push(cancelLine(o.cancel, o.orderId, surface));
+  lines.push(cancelLine(o.cancel, o.orderId, surface, o.status));
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
 }
@@ -265,9 +272,10 @@ function closeCall(orderId: string, surface: RenderSurface): Ours {
  * the user's word, with its call; or what blocks both. It is an order's
  * line, and the line `order_not_cancellable` shows of the order it is about
  * (`orderId`): the cancel rule (`cancelNextStep`) points at it for the
- * figure and the call.
+ * figure and the call. `status` is the order's, which words the blocker
+ * `order_status`: a caller that shows the line of an action needs none.
  */
-export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface): Ours {
+export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string): Ours {
   if (c.action === "close") {
     return ours`Cancel: can be closed now, nothing is charged; close it only if the user says they no longer want it (${closeCall(orderId, surface)})`;
   }
@@ -276,12 +284,19 @@ export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurfa
     return c.penalty ? ours`${now} (only after the user's yes: ${cancelCall(orderId, c.penalty, surface)})` : now;
   }
   if (c.action !== null) return ours`Cancel: ${code(c.action, ours`an action not recognized`)}`;
-  return ours`Cancel: not available: ${blockerText(c)}`;
+  return ours`Cancel: not available: ${blockerText(c, status)}`;
 }
 
 /** What blocks both cancelling and closing, in words. An order with no
- *  action always names it. */
-export function blockerText(c: OrderCancel): Ours {
+ *  action always names it. `status` is the order's: the blocker
+ *  `order_status` is worded from it, and a status with no sentence of its
+ *  own says only that the status is why. */
+export function blockerText(c: OrderCancel, status?: string): Ours {
+  if (c.blockedBy === "order_status") {
+    return status !== undefined && Object.hasOwn(STATUS_BLOCKER_WORDS, status)
+      ? label(STATUS_BLOCKER_WORDS, status)
+      : ours`the order's status does not allow it`;
+  }
   return label(CANCEL_BLOCKER_WORDS, c.blockedBy ?? "", ours`reason not recognized`);
 }
 

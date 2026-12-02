@@ -37,9 +37,9 @@ const MEANINGS: Record<ErrorCode, string> = {
   offer_already_ordered:
     "The offer was ordered with different details. An offer is ordered once, even when its order failed, expired or was closed: read the order in `orderId`, or get a new offer.",
   cancellation_changed:
-    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. Read the order, show the user its `cancel.penalty` and `cancel.refund`, and ask again.",
+    "The penalty is now higher than the `maximumPenalty` sent, usually because a penalty step has passed. Nothing was cancelled. `cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the user both, and ask again before sending the new penalty. No second read is needed.",
   order_not_cancellable:
-    "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `stay_over`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
+    "The mode sent doesn't fit the order: a cancel of an order that can only be closed, a close of one that can only be cancelled, or either on an order that allows neither. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `action` is the mode that applies, or its `blockedBy` says what blocks both. `status` is the order's status, which is the reason when `blockedBy` is `order_status`. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `stay_over`, `cancellation_not_allowed`, `cancellation_refused` and `support_only` won't change: the user emails support.",
   order_not_payable:
     "`pay_order` on an order that isn't awaiting payment. `status` is the order's, never `awaiting_payment`. This call charged nothing.",
   payment_in_progress:
@@ -47,12 +47,12 @@ const MEANINGS: Record<ErrorCode, string> = {
   payment_total_mismatch:
     "The `total` sent isn't the order's; `details.total` is, and it hasn't changed. Confirm that total with the user, then call again with it and the same token. This call charged nothing.",
   payment_credential_invalid:
-    "The shared payment token can't pay this order: request a new one. `currency` and `amount` mean its limits don't fit the order's `payment.tokenRequest.usageLimits`; `used` means it paid or tried an order before, and a token pays one order only.",
+    "The shared payment token can't pay the order (`orderId`): request a new one. `currency` and `amount` mean its limits don't fit the order's `payment.tokenRequest.usageLimits`; `used` means it paid or tried an order before, and a token pays one order only.",
   payment_declined:
-    "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by `payment.url`, which stays open.",
+    "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by the `payment.url` of the order (`orderId`), which stays open.",
   payment_action_required:
-    "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by `payment.url`, which stays open.",
-  payment_method_unavailable: `No token can pay the order, whatever the token. \`reason\`: \`token_not_offered\` (the order's \`payment.tokenRequest\` is \`null\`, or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or \`charge_refused\` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by \`payment.url\`. This call charged nothing.`,
+    "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by the `payment.url` of the order (`orderId`), which stays open.",
+  payment_method_unavailable: `No token can pay the order (\`orderId\`), whatever the token. \`reason\`: \`token_not_offered\` (the order's \`payment.tokenRequest\` is \`null\`, or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or \`charge_refused\` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by \`payment.url\`. This call charged nothing.`,
   destination_ambiguous:
     `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. Ask the user which one is meant, then search it by \`placeId\`.`,
   destination_not_found:

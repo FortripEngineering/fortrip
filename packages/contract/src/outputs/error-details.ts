@@ -39,9 +39,15 @@ export const ERROR_DETAILS = {
   not_found: null,
   offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
   offer_already_ordered: openObject({ orderId }),
-  cancellation_changed: null,
+  cancellation_changed: openObject({
+    orderId: orderId.describe("The order the call was for."),
+    cancel: orderCancel.describe(
+      "The order's cancel as it is now: action cancel, with the penalty a cancellation now keeps and the refund it returns.",
+    ),
+  }),
   order_not_cancellable: openObject({
     orderId: orderId.describe("The order the call was for."),
+    status: openEnum(ORDER_STATUSES).describe("The order's status."),
     cancel: orderCancel.describe(
       "The order's cancel as it is now: the action that applies instead of the one asked for, or what blocks both.",
     ),
@@ -53,11 +59,13 @@ export const ERROR_DETAILS = {
     total: money.describe("The order's total, which the total sent did not equal; it has not changed."),
   }),
   payment_credential_invalid: openObject({
+    orderId,
     reason: openEnum(CREDENTIAL_INVALID_REASONS),
   }),
-  payment_declined: openObject({ declineCode: z.string().nullable() }),
-  payment_action_required: null,
+  payment_declined: openObject({ orderId, declineCode: z.string().nullable() }),
+  payment_action_required: openObject({ orderId }),
   payment_method_unavailable: openObject({
+    orderId,
     reason: openEnum(PAYMENT_METHOD_UNAVAILABLE_REASONS),
   }),
   destination_ambiguous: openObject({

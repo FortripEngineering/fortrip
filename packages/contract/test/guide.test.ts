@@ -347,7 +347,7 @@ describe("consent before cancelling an order", () => {
         ),
       );
       assert.match(text, /Never state a refund the order's text doesn't show, and never choose or work out an amount yourself/);
-      assert.match(text, /`cancellation_changed`[^.]*read the order again and ask the user again/);
+      assert.match(text, /`cancellation_changed` means the penalty is now higher than the one the user agreed to, and nothing was cancelled: the error shows the order's Cancel line as it is now, so show the user the penalty and the refund on it and ask again\./);
       // The input picks the mode, and neither does the other's work.
       assert.match(text, /`order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one\./);
     });
@@ -836,14 +836,14 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     }
   });
 
-  // What blocks both says whether waiting helps: the two blockers that pass are
+  // What blocks both says whether waiting helps: the three that pass are
   // named by their words, as the order's Cancel line gives them.
   it("the errors table says which of order_not_cancellable's blockers pass by waiting", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       const get = surface === "cli" ? "fortrip orders get" : "fortrip:get_order";
       assert.ok(
         renderGuide(surface, "main").split("\n").includes(
-          `| \`order_not_cancellable\` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel or a payment of it is under way: read it again later with \`${get}\`. Anything else that blocks both doesn't pass by waiting |`,
+          `| \`order_not_cancellable\` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with \`${get}\`. Anything else that blocks both doesn't pass by waiting |`,
         ),
         surface,
       );

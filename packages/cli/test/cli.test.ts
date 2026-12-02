@@ -234,13 +234,13 @@ describe("requests", () => {
   });
 
   /** What the service answers a mode that does not fit the order, made from the order read. */
-  const notCancellable = (cancel: unknown) => ({
+  const notCancellable = (status: unknown, cancel: unknown) => ({
     error: {
       code: "order_not_cancellable",
       message: "The order can't be cancelled or closed the way that was asked, and nothing was sent.",
       retryable: false,
       requestId: "local_0",
-      details: { orderId: ORDER, cancel },
+      details: { orderId: ORDER, status, cancel },
     },
   });
 
@@ -259,7 +259,8 @@ describe("requests", () => {
       requests = [];
       const { data } = await fixture(name);
       reply = { status: 200, body: data };
-      const envelope = notCancellable((data as { cancel: unknown }).cancel);
+      const { status, cancel } = data as { status: unknown; cancel: unknown };
+      const envelope = notCancellable(status, cancel);
       strictOutput(errorEnvelope).parse(envelope);
       const text = await cli(["orders", "cancel", ORDER, ...mode]);
       assert.equal(text.code, 1, name);
@@ -291,7 +292,7 @@ describe("requests", () => {
     closed.status = "closed";
     closed.payment.url = null;
     closed.payment.expiresAt = null;
-    closed.cancel = { action: null, blockedBy: "closed", penalty: null, refund: null };
+    closed.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: data }, { status: 200, body: closed }];
     const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
     assert.equal(code, 0, stderr);
@@ -310,7 +311,7 @@ describe("requests", () => {
         message: "This order can be neither cancelled nor closed now.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, cancel: { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null } },
+        details: { orderId: ORDER, status: "awaiting_payment", cancel: { action: null, blockedBy: "payment_in_progress", penalty: null, refund: null } },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);
@@ -330,7 +331,7 @@ describe("requests", () => {
       order.status = ended;
       order.payment.url = null;
       order.payment.expiresAt = null;
-      order.cancel = { action: null, blockedBy: ended, penalty: null, refund: null };
+      order.cancel = { action: null, blockedBy: "order_status", penalty: null, refund: null };
       strictOutput(orderSchema).parse(order);
       reply = { status: 200, body: order };
       const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--close"]);
@@ -357,7 +358,7 @@ describe("requests", () => {
           message: "This order can be neither cancelled nor closed now.",
           retryable: false,
           requestId: "req_1",
-          details: { orderId: ORDER, cancel: { action: null, blockedBy: blockedBy ?? "needs_attention", penalty: null, refund: null } },
+          details: { orderId: ORDER, status: "awaiting_payment", cancel: { action: null, blockedBy: blockedBy ?? "support_only", penalty: null, refund: null } },
         },
       };
       strictOutput(errorEnvelope).parse(envelope);
@@ -384,7 +385,7 @@ describe("requests", () => {
         message: "This order is paid: cancel it under its terms with maximumPenalty.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, cancel },
+        details: { orderId: ORDER, status: "confirmed", cancel },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);

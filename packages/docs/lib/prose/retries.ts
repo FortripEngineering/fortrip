@@ -49,7 +49,7 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["cancel_order"],
-    again: "Safe with the same mode. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`. A repeated close answers the order, `closed`. The other mode is never applied: `close` on an order paid meanwhile answers `order_not_cancellable`. Its `cancel.blockedBy` says whether waiting helps: `confirming` and `payment_in_progress` pass, so read the order again later; the other blockers don't.",
+    again: "Safe with the same mode. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`. A repeated close answers the order, `closed`. The other mode is never applied: `close` on an order paid meanwhile answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks both passes by waiting.",
   },
   {
     tools: ["search_hotels", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],

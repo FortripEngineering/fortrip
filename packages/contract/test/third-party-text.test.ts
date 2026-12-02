@@ -927,7 +927,7 @@ describe("errors", () => {
       sample("invalid_request", { issues: [{ pointer: `/stay\n${HOSTILE[0]}`, message: `must be a date\n${HOSTILE[2]}` }] })[2],
       `- Field "/stay ${HOSTILE[0]}": "must be a date ${HOSTILE[2]}"`,
     );
-    assert.ok(sample("payment_declined", { declineCode: `card_declined\n${HOSTILE[0]}` })[2]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user picks `));
+    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: `card_declined\n${HOSTILE[0]}` })[2]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user picks `));
     assert.ok(sample("currency_unavailable", { currency: `CNY\n${HOSTILE[1]}` })[2]!.startsWith(`Prices in "CNY ${HOSTILE[1]}" aren't available yet. `));
     assert.equal(
       sample("stay_in_past", { checkIn: "2026-10-31", timeZone: `Asia/Shanghai\n${HOSTILE[2]}` })[2],
@@ -935,7 +935,7 @@ describe("errors", () => {
     );
     // As they come, each is bare: a pointer, a decline code, a currency and a time zone are tokens.
     assert.equal(sample("invalid_request", { issues: [{ pointer: "/stay/checkIn", message: "must be a date" }] })[2], '- Field /stay/checkIn: "must be a date"');
-    assert.ok(sample("payment_declined", { declineCode: "card_declined" })[2]!.startsWith("Declined (card_declined): "));
+    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: "card_declined" })[2]!.startsWith("Declined (card_declined): "));
     assert.equal(sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" })[2], "Check-in 2026-10-31 is already past in Asia/Shanghai: ask the user for new dates.");
     for (const details of [{ issues: [] }, { declineCode: null }]) {
       assert.equal(sample("no_such_code", details).length, 3);
@@ -1037,12 +1037,12 @@ describe("a value of an open enum the package does not know", () => {
       ["code", (v) => sample(v), 'Error unknown (HTTP 400): "Something happened."'],
       ["cursor reason", (v) => sample("cursor_invalid", { reason: v }), "\nThe cursor can't be used: "],
       ["order status", (v) => sample("order_not_payable", { orderId: "ord_BundTokenPay00000000", status: v }), ", status not recognized: read it with "],
-      ["token reason", (v) => sample("payment_credential_invalid", { reason: v }), "\nThe token was refused for a reason not recognized: "],
-      ["no-token reason", (v) => sample("payment_method_unavailable", { reason: v }), "\nThis order takes no token now (reason not recognized): "],
+      ["token reason", (v) => sample("payment_credential_invalid", { orderId: "ord_BundTokenPay00000000", reason: v }), "\nThe token was refused for a reason not recognized: "],
+      ["no-token reason", (v) => sample("payment_method_unavailable", { orderId: "ord_BundTokenPay00000000", reason: v }), "\nThis order takes no token now (reason not recognized): "],
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
-      ["cancel action", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", cancel: { action: v, blockedBy: null, penalty: null, refund: null } }), "\nWhat applies to this order now: an action not recognized.\n"],
-      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", cancel: { action: null, blockedBy: v, penalty: null, refund: null } }), " now: reason not recognized.\n"],
+      ["cancel action", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { action: v, blockedBy: null, penalty: null, refund: null } }), "\nWhat applies to this order now: an action not recognized.\n"],
+      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { action: null, blockedBy: v, penalty: null, refund: null } }), " now: reason not recognized.\n"],
       ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0] }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
     ];
     for (const [what, render, unknown] of cases) {
@@ -1316,7 +1316,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     // offer_already_ordered, order_not_payable, payment_in_progress
     /^Order /,
     // cancellation_changed
-    /^Read the order again with /,
+    /^The Cancel line of order /,
+    /^Show the user the penalty and the refund on that line, and ask them again before cancelling\.$/,
+    /^Read (?:order |the order with )/,
     // order_not_cancellable
     /^This order isn't paid, so it is closed, not cancelled\. Its Cancel line now:$/,
     /^This order is paid, so it is cancelled under its terms, not closed\. Its Cancel line now:$/,
@@ -1524,14 +1526,17 @@ describe("every string of a result, replaced by a hostile one", () => {
       offer: otherOffer,
     }),
     sample("offer_already_ordered", { orderId: ORDER_ID }),
-    sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: null, blockedBy: "stay_over", penalty: null, refund: null } }, "blocked"),
-    sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "cancel", blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }, "cancel applies"),
-    sample("order_not_cancellable", { orderId: ORDER_ID, cancel: { action: "close", blockedBy: null, penalty: null, refund: null } }, "close applies"),
+    sample("cancellation_changed", { orderId: ORDER_ID, cancel: { action: "cancel", blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { action: null, blockedBy: "stay_over", penalty: null, refund: null } }, "blocked"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { action: null, blockedBy: "order_status", penalty: null, refund: null } }, "blocked by its status"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { action: "cancel", blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }, "cancel applies"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "awaiting_payment", cancel: { action: "close", blockedBy: null, penalty: null, refund: null } }, "close applies"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),
     sample("payment_in_progress", { orderId: ORDER_ID }),
-    sample("payment_credential_invalid", { reason: "expired" }),
-    sample("payment_declined", { declineCode: "insufficient_funds" }),
-    sample("payment_method_unavailable", { reason: "token_not_offered" }),
+    sample("payment_credential_invalid", { orderId: ORDER_ID, reason: "expired" }),
+    sample("payment_declined", { orderId: ORDER_ID, declineCode: "insufficient_funds" }),
+    sample("payment_action_required", { orderId: ORDER_ID }),
+    sample("payment_method_unavailable", { orderId: ORDER_ID, reason: "token_not_offered" }),
     sample("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }),
     sample("destination_not_found", { reason: "unknown_id", placeId: "plc_9200010" }),
     sample("stay_unsupported", { reason: "max_nights", max: 30 }),
@@ -1542,8 +1547,6 @@ describe("every string of a result, replaced by a hostile one", () => {
     // No details: what to do is said from the code alone.
     sample("unauthenticated"),
     sample("not_found"),
-    sample("cancellation_changed"),
-    sample("payment_action_required"),
     sample("ordering_paused"),
     sample("service_unavailable"),
     sample("internal"),

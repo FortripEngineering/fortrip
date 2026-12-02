@@ -75,8 +75,14 @@ describe("order and payment guide", () => {
     // A non-refundable rate may read either: the order's cancel says which.
     assert.match(text, /A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action: "cancel" with a penalty equal to the total: the order's cancel says which\./);
     assert.doesNotMatch(text, /is not this: it reads/);
-    assert.match(CANCEL_BLOCKER_DOCS.expired, /its time to pay ran out/);
-    assert.match(CANCEL_BLOCKER_DOCS.closed, /closed at the caller's request/);
+    // A blocker that only repeated the order's status is order_status: its row says each status's reason.
+    for (const status of ["expired", "closed", "failed", "confirming", "cancelling", "cancelled", "needs_attention"]) {
+      assert.ok(CANCEL_BLOCKER_DOCS.order_status.includes(`\`${status}\``), status);
+    }
+    assert.match(CANCEL_BLOCKER_DOCS.order_status, /^The order's `status` is why\./);
+    // A higher penalty comes with the order's cancel as it is now: no second read.
+    assert.match(text, /the answer is cancellation_changed and nothing is cancelled\. The error carries the order's cancel as it is now: show the user its penalty and refund, and ask again\./);
+    assert.match(pageText("/zh/payments"), /会返回 cancellation_changed ，不会取消任何东西。错误中带有订单当前的 cancel ：向用户展示其中的 penalty 和 refund ，再问一次。/);
   });
 
   it("shows the offer_changed details and says to order the new offer, and what happens to the data sent", () => {

@@ -83,6 +83,10 @@ const STALE: readonly RegExp[] = [
   // nothing answered is gone.
   /supplier_unavailable/,
   /\bforbidden\b/,
+  // Contract 8: what blocks a cancellation is never a copy of the order's
+  // status.
+  /already_cancelled/,
+  /blockedBy: "?(?:expired|closed|failed|confirming|cancelling|needs_attention)/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

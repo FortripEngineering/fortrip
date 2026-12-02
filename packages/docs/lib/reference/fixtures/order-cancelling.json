@@ -115,7 +115,7 @@
   },
   "cancel": {
     "action": null,
-    "blockedBy": "cancelling",
+    "blockedBy": "order_status",
     "penalty": null,
     "refund": null
   },

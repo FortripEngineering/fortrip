@@ -239,7 +239,8 @@ function notFound(d: Details<"destination_not_found">, surface: RenderSurface): 
 }
 
 /** Which of cancel and close applies to the order instead of the one asked
- *  for, or what blocks both. The mode that applies is shown as the order's
+ *  for, or what blocks both (a blocker that is the order's status is worded
+ *  from `status`). The mode that applies is shown as the order's
  *  own Cancel line, with the call it takes, the order's id in it: the
  *  caller may have the order's penalty from this error alone, and the cancel
  *  rule after it points at that line. */
@@ -262,7 +263,7 @@ function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurf
     return [ours`What applies to this order now: ${code(c.action, ours`an action not recognized`)}.`];
   }
   return [
-    ours`This order can be neither cancelled nor closed now: ${blockerText(c)}.`,
+    ours`This order can be neither cancelled nor closed now: ${blockerText(c, d.status)}.`,
   ];
 }
 
@@ -270,6 +271,12 @@ function notCancellable(d: Details<"order_not_cancellable">, surface: RenderSurf
 function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolean, tool?: ToolName): Ours[] {
   // `id` is an order's id, or the placeholder for one.
   const getOrder = (id: Ours) => (surface === "cli" ? ours`\`fortrip orders get ${id}\`` : ours`get_order`);
+  // The order to read and the call that reads it, the order named on both
+  // surfaces: after "read" or "Read".
+  const orderWith = (id: string) =>
+    surface === "cli"
+      ? ours`the order with \`fortrip orders get ${token("id", id)}\``
+      : ours`order ${token("id", id)} with get_order`;
   switch (e.code) {
     case "invalid_request": {
       const issues = e.details.issues.map((i) => ours`- Field ${token("pointer", i.pointer)}: ${theirs(i.message)}`);
@@ -310,9 +317,17 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
       ];
     case "cancellation_changed":
-      return [
-        ours`Read the order again with ${getOrder(ours`<orderId>`)}, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
-      ];
+      // The figures are the order's own, as the error carries them: an
+      // action other than cancel has none, so the order is read again.
+      return e.details.cancel.action === "cancel"
+        ? [
+            ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
+            cancelLine(e.details.cancel, e.details.orderId, surface),
+            ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+          ]
+        : [
+            ours`Read ${orderWith(e.details.orderId)} again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
+          ];
     case "order_not_cancellable":
       return notCancellable(e.details, surface);
     case "order_not_payable":
@@ -338,17 +353,17 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       const why = Object.hasOwn(PAYMENT_METHOD_UNAVAILABLE_WORDS, e.details.reason)
         ? label(PAYMENT_METHOD_UNAVAILABLE_WORDS, e.details.reason)
         : ours`This order takes no token now (reason ${code(e.details.reason, ours`not recognized`)}): the user pays by its payment link`;
-      return [ours`${why}. Read the order with ${getOrder(ours`<orderId>`)}. This call charged nothing.`];
+      return [ours`${why}. Read ${orderWith(e.details.orderId)}. This call charged nothing.`];
     }
     case "payment_declined": {
       const declined = e.details.declineCode ? ours`Declined (${token("id", e.details.declineCode)})` : ours`Declined`;
       return [
-        ours`${declined}: the user picks another card in their Link wallet for a new token, or pays by link: read the order with ${getOrder(ours`<orderId>`)} and give its payment link.`,
+        ours`${declined}: the user picks another card in their Link wallet for a new token, or pays by link: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
     }
     case "payment_action_required":
       return [
-        ours`The user pays by link instead: read the order with ${getOrder(ours`<orderId>`)} and give its payment link.`,
+        ours`The user pays by link instead: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
     case "destination_ambiguous":
       return ambiguous(e.details, surface);

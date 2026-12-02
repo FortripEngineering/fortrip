@@ -1810,40 +1810,6 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "requestId": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "message",
-              "retryable",
-              "requestId"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "const": "order_not_cancellable"
-              },
-              "message": {
-                "type": "string"
-              },
-              "pointer": {
-                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
-                "type": "string"
-              },
-              "retryable": {
-                "type": "boolean"
-              },
-              "retryAfterSeconds": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
               "details": {
                 "type": "object",
                 "properties": {
@@ -1885,18 +1851,12 @@
                                 "type": "string",
                                 "enum": [
                                   "payment_in_progress",
-                                  "expired",
-                                  "closed",
-                                  "failed",
-                                  "confirming",
-                                  "cancelling",
-                                  "already_cancelled",
+                                  "order_status",
                                   "stay_over",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
                                   "terms_unknown",
-                                  "support_only",
-                                  "needs_attention"
+                                  "support_only"
                                 ]
                               },
                               {
@@ -1908,7 +1868,193 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                      },
+                      "penalty": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. null unless action is cancel."
+                      },
+                      "refund": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. null unless action is cancel."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "blockedBy",
+                      "penalty",
+                      "refund"
+                    ],
+                    "additionalProperties": {},
+                    "description": "The order's cancel as it is now: action cancel, with the penalty a cancellation now keeps and the refund it returns."
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "cancel"
+                ],
+                "additionalProperties": {}
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable",
+              "details",
+              "requestId"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "order_not_cancellable"
+              },
+              "message": {
+                "type": "string"
+              },
+              "pointer": {
+                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$",
+                    "description": "The order the call was for."
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "awaiting_payment",
+                          "expired",
+                          "closed",
+                          "confirming",
+                          "confirmed",
+                          "failed",
+                          "cancelling",
+                          "cancelled",
+                          "needs_attention"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "The order's status."
+                  },
+                  "cancel": {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancel",
+                                  "close"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "cancel: a paid order that can be cancelled now under its terms, keeping penalty and returning refund; cancel_order takes maximumPenalty. close: an unpaid order that can be closed, with nothing charged; cancel_order takes close: true. null: neither applies, and blockedBy says why."
+                      },
+                      "blockedBy": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "payment_in_progress",
+                                  "order_status",
+                                  "stay_over",
+                                  "cancellation_not_allowed",
+                                  "cancellation_refused",
+                                  "terms_unknown",
+                                  "support_only"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -1975,6 +2121,7 @@
                 },
                 "required": [
                   "orderId",
+                  "status",
                   "cancel"
                 ],
                 "additionalProperties": {}
@@ -2203,6 +2350,10 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "reason": {
                     "anyOf": [
                       {
@@ -2224,6 +2375,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "reason"
                 ],
                 "additionalProperties": {}
@@ -2266,6 +2418,10 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "declineCode": {
                     "anyOf": [
                       {
@@ -2278,6 +2434,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "declineCode"
                 ],
                 "additionalProperties": {}
@@ -2317,6 +2474,19 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  }
+                },
+                "required": [
+                  "orderId"
+                ],
+                "additionalProperties": {}
+              },
               "requestId": {
                 "type": "string"
               }
@@ -2325,6 +2495,7 @@
               "code",
               "message",
               "retryable",
+              "details",
               "requestId"
             ],
             "additionalProperties": {}
@@ -2354,6 +2525,10 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^ord_[0-9A-Za-z]+$"
+                  },
                   "reason": {
                     "anyOf": [
                       {
@@ -2370,6 +2545,7 @@
                   }
                 },
                 "required": [
+                  "orderId",
                   "reason"
                 ],
                 "additionalProperties": {}
@@ -6787,18 +6963,12 @@
                     "type": "string",
                     "enum": [
                       "payment_in_progress",
-                      "expired",
-                      "closed",
-                      "failed",
-                      "confirming",
-                      "cancelling",
-                      "already_cancelled",
+                      "order_status",
                       "stay_over",
                       "cancellation_not_allowed",
                       "cancellation_refused",
                       "terms_unknown",
-                      "support_only",
-                      "needs_attention"
+                      "support_only"
                     ]
                   },
                   {
@@ -6810,7 +6980,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+            "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -8038,18 +8208,12 @@
                           "type": "string",
                           "enum": [
                             "payment_in_progress",
-                            "expired",
-                            "closed",
-                            "failed",
-                            "confirming",
-                            "cancelling",
-                            "already_cancelled",
+                            "order_status",
                             "stay_over",
                             "cancellation_not_allowed",
                             "cancellation_refused",
                             "terms_unknown",
-                            "support_only",
-                            "needs_attention"
+                            "support_only"
                           ]
                         },
                         {
@@ -8061,7 +8225,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. expired: unpaid, its time to pay ran out. closed: unpaid, closed before its time to pay ran out. failed: no stay was booked. confirming: the booking is still with the hotel. cancelling: a cancellation is under way. already_cancelled. stay_over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can. needs_attention: the order's status is needs_attention, and a person at Fortrip has to resolve it."
+                  "description": "Why the order can be neither cancelled nor closed now; null when action is set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why: expired or closed (unpaid, so there is nothing to cancel or close), failed (no stay was booked), confirming (the booking is still with the hotel), cancelling (a cancellation is under way), cancelled, or needs_attention (a person at Fortrip has to resolve it). stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or action cancel with the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [

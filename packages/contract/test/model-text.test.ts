@@ -316,7 +316,7 @@ describe("the three pinned rules are in the result they govern", () => {
       assert.ok(renderToolResult("list_orders", { data: [confirmed], nextCursor: null }, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
       // And of the refusal that tells a caller the order is cancelled, not closed.
       const refusal = renderError(
-        { error: { code: "order_not_cancellable", message: SERVER_MESSAGE, retryable: false, requestId: "req_1", details: { orderId: confirmed.orderId, cancel: confirmed.cancel } } },
+        { error: { code: "order_not_cancellable", message: SERVER_MESSAGE, retryable: false, requestId: "req_1", details: { orderId: confirmed.orderId, status: confirmed.status, cancel: confirmed.cancel } } },
         409,
         surface,
       );
@@ -461,10 +461,41 @@ describe("the rules that moved out of descriptions are in the text that governs 
     }
   });
 
-  it("cancellation_changed: read the order, show the figures now on its Cancel line, ask again", () => {
+  it("cancellation_changed: the order's Cancel line as it is now, then show the figures and ask again", () => {
+    const TOKEN_PAY = "ord_BundTokenPay00000000";
+    const cancel = { action: "cancel", blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
-      const line = lineWith(error("cancellation_changed", undefined, surface), "ask them again before cancelling");
-      assert.match(line, /^Read the order again with (?:get_order|`fortrip orders get <orderId>`), show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling\.$/);
+      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, cancel }, surface).split("\n");
+      const at = lines.indexOf(`The Cancel line of order ${TOKEN_PAY} now:`);
+      assert.ok(at > 0, lines.join("\n"));
+      // The penalty and the refund now, and the call that passes that penalty: no second read.
+      assert.match(
+        lines[at + 1]!,
+        surface === "cli"
+          ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00`\)$/
+          : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
+      );
+      assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
+      // An order that reads otherwise has no figures to show: it is read again, by its id.
+      const close = { action: "close", blockedBy: null, penalty: null, refund: null };
+      const line = lineWith(error("cancellation_changed", { orderId: TOKEN_PAY, cancel: close }, surface), "ask them again before cancelling");
+      assert.equal(
+        line,
+        surface === "cli"
+          ? `Read the order with \`fortrip orders get ${TOKEN_PAY}\` again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`
+          : `Read order ${TOKEN_PAY} with get_order again, show the user the penalty and the refund now on its Cancel line, and ask them again before cancelling.`,
+      );
+    }
+  });
+
+  it("an error of a payment names its order in the read it leads to", () => {
+    const TOKEN_PAY = "ord_BundTokenPay00000000";
+    for (const surface of RENDER_SURFACES) {
+      const read = surface === "cli" ? `the order with \`fortrip orders get ${TOKEN_PAY}\`` : `order ${TOKEN_PAY} with get_order`;
+      assert.ok(error("payment_method_unavailable", { orderId: TOKEN_PAY, reason: "token_not_offered" }, surface).includes(`Read ${read}. This call charged nothing.`), surface);
+      assert.ok(error("payment_declined", { orderId: TOKEN_PAY, declineCode: null }, surface).includes(`or pays by link: read ${read} and give its payment link.`), surface);
+      assert.ok(error("payment_action_required", { orderId: TOKEN_PAY }, surface).includes(`The user pays by link instead: read ${read} and give its payment link.`), surface);
     }
   });
 
@@ -478,7 +509,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
     const mismatch = error("payment_total_mismatch", { orderId: ORDER, total: { amount: "365.00", currency: "USD" } }, "mcp");
     assert.ok(lineWith(mismatch, "the same token").includes("Confirm this total with the user, then call pay_order again with it and the same token. Nothing was charged."));
     // A token the order refused is the one case for a new one, and it says so.
-    const invalid = error("payment_credential_invalid", { reason: "expired" }, "mcp");
+    const invalid = error("payment_credential_invalid", { orderId: ORDER, reason: "expired" }, "mcp");
     assert.ok(lineWith(invalid, "request a new one").endsWith('request a new one with the usage limits on the order\'s "Pay without the link" line. Nothing was charged.'));
   });
 

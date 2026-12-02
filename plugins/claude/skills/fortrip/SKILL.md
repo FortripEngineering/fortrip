@@ -154,7 +154,7 @@ A tool error starts with "Error" and its code, then says what happened, whether 
 | `currency_unavailable` | Prices in that currency aren't available yet: tell the user, and ask whether to see USD prices |
 | `stay_in_past` | Check-in has passed in the hotel's time zone: ask for new dates |
 | `ordering_paused` | Ordering is paused on Fortrip's side: tell the user, and try again only after the wait the error gives |
-| `order_not_cancellable` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel or a payment of it is under way: read it again later with `fortrip:get_order`. Anything else that blocks both doesn't pass by waiting |
+| `order_not_cancellable` | Nothing was cancelled or closed: the error shows the mode that applies now, or what blocks both. Waiting helps only while the order is still being confirmed with the hotel, a cancellation of it is under way, or a payment of it is under way: read it again later with `fortrip:get_order`. Anything else that blocks both doesn't pass by waiting |
 
 Any code:
 
@@ -173,7 +173,7 @@ Any code:
 2. End that reply by asking the user to confirm the cancellation, and wait for a clear yes.
 3. Then make the call the Cancel line gives, exactly as shown: `fortrip:cancel_order` with `maximumPenalty` set to the penalty on that line. Never state a refund the order's text doesn't show, and never choose or work out an amount yourself.
 
-The order is then cancelling, and cancelled once the hotel has cancelled: check it with `fortrip:get_order`, which then says what the cancellation kept and returned, and whether the refund has been sent yet. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to: read the order again and ask the user again. `order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one.
+The order is then cancelling, and cancelled once the hotel has cancelled: check it with `fortrip:get_order`, which then says what the cancellation kept and returned, and whether the refund has been sent yet. If the hotel refuses, the order is confirmed again and its Cancel line says so. `cancellation_changed` means the penalty is now higher than the one the user agreed to, and nothing was cancelled: the error shows the order's Cancel line as it is now, so show the user the penalty and the refund on it and ask again. `order_not_cancellable` says which of cancelling and closing applies to the order now, or what blocks both; nothing is ever cancelled or closed by the other one.
 
 Close an unpaid order only once the user says they no longer want it: call `fortrip:cancel_order` with `close: true`. It then reads as not paid, and nothing is charged.
 

@@ -285,15 +285,15 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   not_found: undefined,
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
-  cancellation_changed: undefined,
-  order_not_cancellable: { orderId: ORD, cancel: cancelNow },
+  cancellation_changed: { orderId: ORD, cancel: cancelNow },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: cancelNow },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
-  payment_credential_invalid: { reason: "amount" },
-  payment_declined: { declineCode: "insufficient_funds" },
-  payment_action_required: undefined,
-  payment_method_unavailable: { reason: "charge_refused" },
+  payment_credential_invalid: { orderId: ORD, reason: "amount" },
+  payment_declined: { orderId: ORD, declineCode: "insufficient_funds" },
+  payment_action_required: { orderId: ORD },
+  payment_method_unavailable: { orderId: ORD, reason: "charge_refused" },
   destination_ambiguous: {
     name: "Suzhou",
     countryCode: "CN",
@@ -570,23 +570,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.ok(orderCancel.safeParse(blockedBy("later")).success);
     assert.equal(strictOutput(orderCancel).safeParse(blockedBy("later")).success, false);
     assert.ok(orderCancel.safeParse({ action: "amend", blockedBy: null, penalty: null, refund: null }).success);
-    // One situation each: an unpaid order whose time ran out is not one that was closed, and an
-    // order a person at Fortrip is resolving is not a sound one only support can cancel.
-    assert.deepEqual([...CANCEL_BLOCKERS], [
-      "payment_in_progress",
-      "expired",
-      "closed",
-      "failed",
-      "confirming",
-      "cancelling",
-      "already_cancelled",
-      "stay_over",
-      "cancellation_not_allowed",
-      "cancellation_refused",
-      "terms_unknown",
-      "support_only",
-      "needs_attention",
-    ]);
     // An order always says it.
     const { cancel: _cancel, ...withoutCancel } = orderFixture;
     assert.equal(order.safeParse(withoutCancel).success, false);
@@ -600,6 +583,25 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(strictOutput(orderCancel).safeParse(blockedBy(gone)).success, false, gone);
     }
     assert.equal(strictOutput(order).safeParse({ ...orderFixture, cancel: { available: true, reason: "unpaid", penalty: null, refund: null } }).success, false);
+  });
+
+  // Contract 8: a blocker that only repeated the order's status is `order_status`.
+  it("a blocker is never one of the order's statuses: order_status says the status is why", () => {
+    assert.deepEqual([...CANCEL_BLOCKERS], [
+      "payment_in_progress",
+      "order_status",
+      "stay_over",
+      "cancellation_not_allowed",
+      "cancellation_refused",
+      "terms_unknown",
+      "support_only",
+    ]);
+    for (const gone of ["expired", "closed", "failed", "confirming", "cancelling", "already_cancelled", "needs_attention"]) {
+      assert.equal(strictOutput(orderCancel).safeParse(blockedBy(gone)).success, false, gone);
+    }
+    for (const status of ["expired", "closed", "confirming", "cancelling", "cancelled", "needs_attention"]) {
+      parsesBoth(order, { ...orderFixture, status, cancel: blockedBy("order_status") });
+    }
   });
 
   it("an order's cancel holds exactly one of action and blockedBy, and figures only with action cancel", () => {
@@ -619,7 +621,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
       assert.equal(order.safeParse({ ...orderFixture, cancel }).success, false, JSON.stringify(cancel));
       assert.equal(
-        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success,
+        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success,
         false,
         JSON.stringify(cancel),
       );
@@ -639,7 +641,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.ok(orderCancel.safeParse(cancel).success, JSON.stringify(cancel));
       assert.ok(order.safeParse({ ...orderFixture, status: "confirmed", cancel }).success, JSON.stringify(cancel));
       assert.ok(orderList.safeParse({ data: [orderFixture, { ...orderFixture, cancel }], nextCursor: null }).success);
-      assert.ok(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, JSON.stringify(cancel));
+      assert.ok(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success, JSON.stringify(cancel));
       // The strict copy knows only this build's actions.
       assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
     }
@@ -647,24 +649,24 @@ describe("v1 response fixtures parse, open and strict", () => {
 
   it("a cancelled order's figures, and a failed order's reason", () => {
     const cancelled = { at: "2026-10-26T09:41:00Z", penalty: usd("66.20"), refund: usd("66.20") };
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("already_cancelled"), cancelled });
+    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled });
     // Not on record: null, never figures of zero.
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("already_cancelled"), cancelled: null });
+    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled: null });
     for (const field of ["at", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelled;
       assert.equal(order.safeParse({ ...orderFixture, cancelled: without }).success, false, field);
     }
     for (const reason of FAILURE_REASONS) {
-      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("failed"), failure: { reason } });
+      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason } });
     }
     // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
     assert.deepEqual([...FAILURE_REASONS], ["rate_unavailable", "hotel_refused", "unknown"]);
-    const later = { ...orderFixture, status: "failed", cancel: blockedBy("failed"), failure: { reason: "later" } };
+    const later = { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } };
     assert.ok(order.safeParse(later).success);
     assert.equal(strictOutput(order).safeParse(later).success, false);
     assert.equal(order.safeParse({ ...orderFixture, failure: {} }).success, false);
     // A failed order always says why: a reason not on record is `unknown`, never a null failure.
-    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("failed") };
+    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("order_status") };
     assert.equal(order.safeParse({ ...failed, failure: null }).success, false);
     assert.equal(strictOutput(order).safeParse({ ...failed, failure: null }).success, false);
     assert.equal(orderList.safeParse({ data: [{ ...failed, failure: null }], nextCursor: null }).success, false);
@@ -682,11 +684,31 @@ describe("v1 response fixtures parse, open and strict", () => {
   it("order_not_cancellable carries the order's cancel, the same object", () => {
     assert.equal(ERROR_DETAILS.order_not_cancellable.shape.cancel._zod.def, orderCancel._zod.def);
     for (const cancel of [cancelNow, { action: "close", blockedBy: null, penalty: null, refund: null }, blockedBy("stay_over")]) {
-      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, cancel }));
+      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
       // It names its order: the call it leads to is that order's.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { cancel })).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
+      // And says the order's status, which words the blocker order_status.
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, false);
     }
+    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status") }));
     assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_over" })).success, false);
+  });
+
+  it("cancellation_changed carries the order's id and its cancel as it is now", () => {
+    assert.equal(ERROR_DETAILS.cancellation_changed.shape.cancel._zod.def, orderCancel._zod.def);
+    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "cancel"]);
+    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, cancel: cancelNow }));
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { cancel: cancelNow })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { orderId: ORD })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", undefined)).success, false);
+  });
+
+  it("every error of a payment names its order", () => {
+    for (const code of ["payment_credential_invalid", "payment_declined", "payment_action_required", "payment_method_unavailable"] as const) {
+      assert.ok(Object.keys(ERROR_DETAILS[code].shape).includes("orderId"), code);
+      const { orderId: _gone, ...without } = ERROR_FIXTURES[code] as { orderId: string };
+      assert.equal(errorEnvelope.safeParse(envelope(code, without)).success, false, code);
+    }
   });
 
   it("an error's locator is pointer, on the error and on each issue", () => {

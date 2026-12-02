@@ -131,7 +131,7 @@ Every order says what can be done to it now, in `cancel`: `{ action, blockedBy, 
 
 ### Cancel a paid order [#cancel-paid]
 
-Set `maximumPenalty` to the order's `cancel.penalty`, exactly as returned. It is a ceiling: if the penalty has risen above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Read the order and ask the user again.
+Set `maximumPenalty` to the order's `cancel.penalty`, exactly as returned. It is a ceiling: if the penalty has risen above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. The error carries the order's `cancel` as it is now: show the user its `penalty` and `refund`, and ask again.
 
 The order is `cancelling` while the hotel cancels, and `cancelled` once it has. A cancelled order's `cancelled` holds what the cancellation kept and returned: `{ at, penalty, refund }`. The refund goes back to the payment the order was paid with, and `payment.status` says whether it has arrived. If the hotel refuses the cancellation, the order is `confirmed` again, with `cancel.blockedBy` `cancellation_refused`.
 
