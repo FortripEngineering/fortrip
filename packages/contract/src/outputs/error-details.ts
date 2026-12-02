@@ -51,6 +51,8 @@ export const ERROR_DETAILS = {
     cancel: orderCancel.describe(
       "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
     ),
+  }).refine((d) => d.cancel.blockedBy !== null, {
+    error: "order_not_cancellable comes with a blocker: cancel.blockedBy is never null",
   }),
   order_not_payable: openObject({ orderId, status: openEnum(ORDER_STATUSES) }),
   payment_in_progress: openObject({ orderId }),

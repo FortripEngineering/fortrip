@@ -285,7 +285,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
   cancellation_changed: { orderId: ORD, cancel: cancelNow },
-  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: cancelNow },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("stay_over") },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
@@ -667,9 +667,19 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
 
-  it("order_not_cancellable carries the order's cancel, the same object", () => {
+  it("order_not_cancellable carries the order's cancel, the same object, and only a blocked one", () => {
     assert.equal(ERROR_DETAILS.order_not_cancellable.shape.cancel._zod.def, orderCancel._zod.def);
-    for (const cancel of [cancelNow, cancelUnpaid, blockedBy("stay_over")]) {
+    // Something always blocks it: the service never answers this error for
+    // an order that can be cancelled, paid or not.
+    for (const cancel of [cancelNow, cancelUnpaid]) {
+      const details = { orderId: ORD, status: "confirmed", cancel };
+      assert.equal(ERROR_DETAILS.order_not_cancellable.safeParse(details).success, false);
+      assert.equal(strictOutput(ERROR_DETAILS.order_not_cancellable).safeParse(details).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", details)).success, false);
+    }
+    // A blocker this build does not know is still a blocker.
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later") }).success);
+    for (const cancel of [blockedBy("stay_over"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
       parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
       // It names its order: the call it leads to is that order's.
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
