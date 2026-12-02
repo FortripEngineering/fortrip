@@ -40,6 +40,10 @@ A non-refundable rate may read `cancel.blockedBy: "cancellation_not_allowed"`, w
 
 `list_orders` leaves out `expired` and `closed` orders older than 7 days; `get_order` still returns them. After `order_not_cancellable`, the order's `cancel.blockedBy` says whether waiting helps: `confirming` and `payment_in_progress` pass, the others don't.
 
+On the payment page, a card is entered on the page itself, in Stripe's form; Alipay, WeChat Pay and a CNY order's cashier continue to the provider, as before. Earlier versions said the page continues to the payment provider for a card too.
+
+The text of an order says what to do next in more cases. An `expired` or `closed` order says it can't be paid any more, and that booking the stay takes new offers and a new order. A `confirming` order says when to expect the hotel's answer, and to read it again when the user next asks. A failed order whose reason is `unknown` says no stay was booked and to get offers again. After `service_unavailable` on a payment and on its retry, the text says to read the order before saying anything about the money.
+
 ### Package
 
 - `ERROR_CODES`, `ERROR_DETAILS` and the `ErrorCode` type have no `offer_expired` and no `order_in_progress`.
