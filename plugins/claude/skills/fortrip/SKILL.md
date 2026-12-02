@@ -47,7 +47,7 @@ If a tool says the user isn't signed in, ask them to reconnect.
 ### Filters
 
 - "4 stars" as `{ min: 4, max: 4 }` leaves out 4.5: unless the user means exactly 4, use `{ min: 4 }` or ask.
-- A hotel matches only when it lists the amenity, and about half the hotels list no amenities at all (the Counts line says how many were left out for it): "not listed" is not "absent".
+- A hotel matches an amenity filter only when it lists that amenity, and about half the hotels list no amenities at all (the Counts line says how many were left out for it): "not listed" is not "absent".
 
 ### Results
 
@@ -55,7 +55,7 @@ If a tool says the user isn't signed in, ask them to reconnect.
 
 ## Rooms and guests
 
-- `stay.rooms` lists each room's party as `{ adults, childrenAges }`: two rooms of 2 adults, one with a child of 6, is `[{ adults: 2, childrenAges: [6] }, { adults: 2, childrenAges: [] }]`.
+- `stay.rooms` lists each room's party as `{ adults, childrenAges }`: two rooms, each of 2 adults and a child of 6, is `[{ adults: 2, childrenAges: [6] }, { adults: 2, childrenAges: [6] }]`.
 - Ask each child's age; offers need it.
 - If the party doesn't split evenly across the rooms (3 adults in 2 rooms), ask the user how it splits.
 - Offers and orders take one party per call, every room the same: for different parties, order once per party.
@@ -92,7 +92,7 @@ Give the user, for each offer, what its line shows:
 
 ## Errors
 
-Read what the error says. If it is retryable, wait as long as it says and retry once; otherwise tell the user instead of guessing.
+Do what the error's text says. When it gives a wait, wait that long and retry once; when it gives no next step, tell the user instead of guessing.
 
 ## Cancelling an order
 

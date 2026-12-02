@@ -86,7 +86,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 ### Filters
 
 - Stars run from 1 to 5 in half steps. "4 stars" as `--stars-min 4 --stars-max 4` leaves out 4.5: unless the user means exactly 4, use `--stars-min 4` or ask. Unrated hotels are left out whenever stars are filtered.
-- `--amenity` takes only the amenities that can filter (such as pool, parking, wifi); others, such as gym or spa, show in `fortrip hotels get` but can't filter. A hotel matches only when it lists the amenity, and about half the hotels list no amenities at all (the Counts line says how many were left out for it): "not listed" is not "absent".
+- `--amenity` takes only the amenities that can filter (such as pool, parking, wifi); others, such as gym or spa, show in `fortrip hotels get` but can't filter. A hotel matches an amenity filter only when it lists that amenity, and about half the hotels list no amenities at all (the Counts line says how many were left out for it): "not listed" is not "absent".
 
 ### Results
 
@@ -94,7 +94,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 
 ## Rooms and guests
 
-- `--room <adults[:age,…]>`, once per room, gives each room's party: two rooms of 2 adults, one with a child of 6, is `--room 2:6 --room 2`.
+- `--room <adults[:age,…]>`, once per room, gives each room's party: two rooms, each of 2 adults and a child of 6, is `--room 2:6 --room 2:6`.
 - Ask each child's age; offers need it.
 - If the party doesn't split evenly across the rooms (3 adults in 2 rooms), ask the user how it splits.
 - Offers and orders take one party per call, every room the same: for different parties, order once per party.
@@ -110,6 +110,7 @@ Give the user, for each offer, what its line shows:
 
 - the meals: breakfast, lunch, dinner or all inclusive, and how many guests per room they cover. Fewer than the guests in the room means not everyone gets the meals (breakfast for 1 with 2 adults in the room): say who is covered. "More main meals (not named)" counts main meals the hotel didn't name;
 - cancellation: free until a time, a partial penalty now, non-refundable or unknown, with each penalty and when it starts. Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;
+- confirmation: instant, or on request (within the minutes shown);
 - fees payable at the property ("fees not in the total"), in the property's currency.
 
 "Not listed" is not "no": "not listed", "not stated" and "unknown" mean the source didn't say. Tell the user it's unknown instead of turning it into "no".
@@ -122,7 +123,7 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
   --phone "+8613800000000"
 ```
 
-- Call `fortrip orders create` only for the offer the user picked; never invent guests.
+- Call `fortrip orders create` only for the offer the user picked; never invent guests. A guest is `--guest 1:John:Smith`: room 1, first name, last name.
 - `fortrip orders create` can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with identical flags: it returns the same order.
 
 ## Before giving the payment link
@@ -130,6 +131,7 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
 1. Show the user the order's total and currency, the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then pay one way only: give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it), or pay without the link as below.
+4. After the user pays, check the order with `fortrip orders get`.
 
 - The payment link works like a payment credential: anyone holding it can pay. Give it to this user only, never in shared channels, documents, logs or tickets.
 - Another order of the stay (another party, or a corrected guest name or contact) needs a new offer: get offers again. When it replaces an unpaid order, tell the user to pay only the new link; the earlier one expires unpaid, or can be closed now with `fortrip orders cancel`, as its Cancel line shows, once the user says they no longer want it.
@@ -138,11 +140,11 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
 
 ## Paying without the link
 
-`fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with the same token: it is never charged twice. A token pays one order only.
+Only for an order whose text has a "Pay without the link" line; that text ends with the steps. `fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with the same token: it is never charged twice. A token pays one order only.
 
 ## Errors
 
-Read what the error says. If it is retryable, wait as long as it says and retry once; otherwise tell the user instead of guessing.
+Do what the error's text says. When it gives a wait, wait that long and retry once; when it gives no next step, tell the user instead of guessing.
 
 ## Cancelling an order
 

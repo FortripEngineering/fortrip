@@ -1,5 +1,5 @@
 {{#if claude-skill cli}}
 ## Errors
 
-Read what the error says. If it is retryable, wait as long as it says and retry once; otherwise tell the user instead of guessing.
+Do what the error's text says. When it gives a wait, wait that long and retry once; when it gives no next step, tell the user instead of guessing.
 {{/if}}

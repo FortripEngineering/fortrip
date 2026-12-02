@@ -669,7 +669,7 @@ describe("the CLI guide", () => {
 
   it("states the booking contract", () => {
     for (const phrase of [
-      "If it is retryable, wait as long as it says and retry once; otherwise tell the user instead of guessing.",
+      "When it gives a wait, wait that long and retry once; when it gives no next step, tell the user instead of guessing.",
       // Consent.
       "give the payment link exactly as shown",
       "Never ask for, accept or pass on payment card details",

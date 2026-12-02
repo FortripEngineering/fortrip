@@ -5,6 +5,9 @@ Give the user, for each offer, what its line shows:
 
 - the meals: breakfast, lunch, dinner or all inclusive, and how many guests per room they cover. Fewer than the guests in the room means not everyone gets the meals (breakfast for 1 with 2 adults in the room): say who is covered. "More main meals (not named)" counts main meals the hotel didn't name;
 - cancellation: free until a time, a partial penalty now, non-refundable or unknown, with each penalty and when it starts. Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;
+{{#if cli}}
+- confirmation: instant, or on request (within the minutes shown);
+{{/if}}
 - fees payable at the property ("fees not in the total"), in the property's currency.
 
 "Not listed" is not "no": "not listed", "not stated" and "unknown" mean the source didn't say. Tell the user it's unknown instead of turning it into "no".
