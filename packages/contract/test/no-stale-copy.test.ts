@@ -129,11 +129,7 @@ describe("no stale copy in what agents read", () => {
     }
     assert.ok(texts.length > 300, String(texts.length));
     // The exemptions are not vacuous: each holds a statement in USD.
-    for (const where of [
-      "PAY_NEXT_STEP",
-      "renderGuide cli main (Paying without the link)",
-      "skills/fortrip-cli/SKILL.md (Paying without the link)",
-    ]) {
+    for (const where of ["PAY_NEXT_STEP", "payNextStep(mcp)", "payNextStep(cli)"]) {
       assert.match(texts.find((t) => t.where === where)?.text ?? "", IN_USD, where);
     }
   });

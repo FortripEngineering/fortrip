@@ -928,7 +928,13 @@ describe("help", () => {
       stdout,
       /^  FORTRIP_MCP_URL +MCP server URL for fortrip mcp \(default https:\/\/mcp\.fortrip\.ai\/\)$/m,
     );
-    assert.match(flat(stdout), /Output is compact text on stdout; --json prints it as one line of JSON\./);
+    // What --json does is its own line under Options.
+    assert.match(flat(stdout), /Output is compact text on stdout; errors go to stderr\. Exit codes: /);
+    assert.match(
+      flat(stdout),
+      /--json +Print the answer as its JSON on one line instead of text; an error prints its JSON envelope, on stderr\./,
+    );
+    assert.equal(flat(stdout).split("--json").length - 1, 1);
   });
 
   it("--help lists every exit code", async () => {

@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
+import { renderGuide } from "../src/guide.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
@@ -613,26 +614,26 @@ describe("a rule that tells the model to copy what the text shows says what the 
     assert.deepEqual(found, []);
   });
 
-  it("the guides say the same of a hotel's name, and of the names and contact of an order", () => {
+  it("each skill says the quotes rule once, for every value; a plan's hotels are the MCP planning guide's", () => {
     for (const { where, text } of [...(sources.guide as Text[]), ...(sources.skills as Text[])]) {
       assert.doesNotMatch(text, /hotel names as/i, where);
     }
-    // Each skill says it once for every value, and again where an order is shown before paying.
     const QUOTES =
       'In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.';
+    const HOTEL_NAME = "Give a hotel's name without the double quotes the text shows it in, exactly as written inside them, and dates in the user's notation.";
     for (const file of ["skills/fortrip-cli/SKILL.md", "plugins/claude/skills/fortrip/SKILL.md"]) {
       const skill = (sources.skills as Text[]).concat(sources.plugins as Text[]).filter(({ where }) => where.startsWith(file)).map(({ text }) => text).join("\n");
-      assert.ok(skill.includes(QUOTES), file);
-      assert.ok(
-        skill.includes("The order's text shows names, the contact and special requests in double quotes: show the user what is inside the quotes, exactly as written, so they can catch a wrong one before paying"),
-        file,
-      );
+      assert.equal(skill.split(QUOTES).length - 1, 1, file);
+      assert.equal(skill.split("double quotes").length - 1, 1, file);
+      assert.ok(skill.includes("unknowns included, so they can catch a wrong name, contact or request before paying"), file);
       assert.ok(skill.includes("give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it)"), file);
     }
-    // The Claude skill has the presentation paragraph; both planning references say it of a plan's hotels.
-    const all = [...(sources.skills as Text[]), ...(sources.plugins as Text[])].map(({ text }) => text).join("\n");
-    assert.ok(all.includes('A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them.'));
-    assert.equal(all.split("Give a hotel's name without the double quotes the text shows it in, exactly as written inside them, and dates in the user's notation.").length - 1, 2);
+    // A model with a skill has the rule above; one without reads it of a plan's hotels.
+    assert.ok(renderGuide("mcp", "planning").includes(HOTEL_NAME));
+    for (const surface of ["claude-skill", "cli"] as const) {
+      assert.ok(!renderGuide(surface, "planning").includes("double quotes"), surface);
+      assert.ok(renderGuide(surface, "planning").includes(" Give dates in the user's notation."), surface);
+    }
   });
 
   it("what a rule says to copy exactly is bare in the text: a payment link, a penalty, a total, an id", () => {

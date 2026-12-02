@@ -173,7 +173,7 @@ export function payNextStep(surface: RenderSurface): string {
 export const PAY_NEXT_STEP = payNextStep("mcp");
 
 /**
- * How to present hotels (the `presentation` guide, in one line). It is the
+ * How to present hotels. It is the
  * last paragraph of an MCP `search_hotels`, `get_hotel` or
  * `get_hotel_offers` result that shows a hotel: a rule next to the data is
  * followed far more reliably than one in the server instructions.

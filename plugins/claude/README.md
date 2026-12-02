@@ -11,8 +11,7 @@ cancellation terms, book with a payment link, and cancel bookings on
   details, get live offers for up to 15 hotels at a time, create an order
   with a payment link, check an order's status or list your orders, cancel
   an order under its cancellation terms, and close an unpaid order you no
-  longer want. No tool takes a payment: you pay on the Fortrip page the
-  payment link opens. Each tool answers Claude in text.
+  longer want.
 - **The `fortrip` skill**, which tells Claude the order to use the tools in,
   how to read prices, meal plans and cancellation terms, how to plan trips
   with flexible dates, budgets or several stops, and to show you the price,
@@ -59,9 +58,7 @@ token into the chat.
 
 Stays are 1 to 15 nights, with 1 to 8 rooms per order and the same number of
 adults and children in each room. After you pay, Claude can check the order's
-status, including whether the hotel has confirmed it. If a booking fails,
-no stay is booked, your payment is released or refunded in full, and Claude
-tells you why.
+status, including whether the hotel has confirmed it.
 
 ## Cancelling an order
 
@@ -71,7 +68,7 @@ you paid less the penalty), and waits for you to confirm. You're charged no
 more than the penalty you agreed to: if it has gone up since, nothing is
 cancelled and Claude asks you again. The order shows as cancelling until the
 hotel has cancelled it; the refund follows. Once the stay is over,
-or when the terms don't allow a cancellation here, email support@fortrip.ai with
+or when the terms don't allow a cancellation here, email support with
 the order's reference. A cancelled order shows what the cancellation kept
 and what it refunded.
 
@@ -128,12 +125,11 @@ bookings are subject to its [terms](https://fortrip.ai/terms).
   released or refunded in full. Claude tells you whether the rate was no
   longer available or the hotel's booking system refused the order. A hotel's
   system can refuse some guest names: if the names are as on the passports,
-  don't change them, and email support@fortrip.ai with the order's reference.
+  don't change them, and email support with the order's reference.
 - **Service unavailable:** Fortrip or the hotel's side couldn't answer this
-  time. Claude retries once; if it still fails, try again in a few minutes.
-- **Too many requests:** Claude waits the time Fortrip asks for, then retries.
+  time. Try again in a few minutes.
 - **Changing an order, or a cancellation Claude can't make:** email
-  support@fortrip.ai with the order's reference.
+  support with the order's reference.
 
 ## Support
 

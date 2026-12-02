@@ -42,19 +42,6 @@ export const RENDER_SURFACES = Object.keys({ mcp: true, cli: true } satisfies Re
 
 export type Text = { where: string; text: string; usdAllowed?: boolean };
 
-/** The guide's section on paying by token, which may say "in USD". */
-const TOKEN_SECTION = /^## Paying without the link$[\s\S]*?(?=^## )/m;
-
-/** A Markdown guide or skill, its token section allowed "in USD". */
-function guideTexts(where: string, markdown: string): Text[] {
-  const section = markdown.match(TOKEN_SECTION)?.[0];
-  if (section === undefined) return [{ where, text: markdown }];
-  return [
-    { where, text: markdown.replace(TOKEN_SECTION, "") },
-    { where: `${where} (Paying without the link)`, text: section, usdAllowed: true },
-  ];
-}
-
 /** Every description in a JSON schema. */
 function schemaTexts(where: string, node: unknown): Text[] {
   if (Array.isArray(node)) return node.flatMap((item, n) => schemaTexts(`${where}[${n}]`, item));
@@ -234,12 +221,12 @@ export function agentSources(): Record<string, Text[]> {
       ]),
     ],
     guide: SURFACES.flatMap((surface) =>
-      TOPICS.flatMap((topic) => guideTexts(`renderGuide ${surface} ${topic}`, renderGuide(surface, topic))),
+      TOPICS.map((topic) => ({ where: `renderGuide ${surface} ${topic}`, text: renderGuide(surface, topic) })),
     ),
     errors: errorTexts(),
     results: resultTexts(),
-    skills: skillFiles.flatMap((file) => guideTexts(file, readFileSync(join(ROOT, file), "utf8"))),
-    plugins: pluginFiles.flatMap((file) => guideTexts(file, pluginText(file))),
+    skills: skillFiles.map((file) => ({ where: file, text: readFileSync(join(ROOT, file), "utf8") })),
+    plugins: pluginFiles.map((file) => ({ where: file, text: pluginText(file) })),
   };
 }
 
