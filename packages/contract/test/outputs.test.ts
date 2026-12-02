@@ -831,7 +831,9 @@ describe("shape rules", () => {
     assert.equal(POLICY_TOPICS.length, 15);
     assert.equal(POLICY_TOPICS.at(-1), "other");
     assert.ok(SEARCH_NOTE_CODES.includes("locality_available"));
-    assert.equal(SEARCH_NOTE_CODES.length, 15);
+    assert.equal(SEARCH_NOTE_CODES.length, 14);
+    // The Stay line says the prices are estimates: no note repeats it.
+    assert.ok(!(SEARCH_NOTE_CODES as readonly string[]).includes("indicative_prices"));
   });
 
   it("details are declared for exactly the codes that carry them", () => {

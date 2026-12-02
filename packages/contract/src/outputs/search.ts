@@ -10,7 +10,6 @@ import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
 /* `POST /v1/hotels/search` (spec §7.8). */
 
 export const SEARCH_NOTE_CODES = [
-  "indicative_prices",
   "prices_unavailable",
   "pool_limited",
   "amenities_listed_only",

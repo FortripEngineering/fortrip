@@ -165,10 +165,6 @@
     "nextCursor": "c_shanghai_pool_page_2",
     "notes": [
       {
-        "code": "indicative_prices",
-        "message": "Prices are indicative: the lowest nightly reference price for one unit, converted to USD. They are not bookable; live offers give what the user pays."
-      },
-      {
         "code": "pool_limited",
         "message": "8,412 hotels match; the 3,000 nearest were priced, up to 9.0 km from Shanghai. Cheaper hotels farther out are not compared."
       },

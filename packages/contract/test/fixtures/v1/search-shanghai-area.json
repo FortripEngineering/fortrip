@@ -346,10 +346,6 @@
     "nextCursor": "c_shanghai_area_page_2",
     "notes": [
       {
-        "code": "indicative_prices",
-        "message": "Prices are indicative: the lowest nightly reference price for one unit, converted to USD. They are not bookable; live offers give what the user pays."
-      },
-      {
         "code": "area_absorbed",
         "message": "Shanghai: the whole municipality, starting from the city center.",
         "details": {

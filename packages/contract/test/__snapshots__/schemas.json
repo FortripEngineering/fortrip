@@ -9991,24 +9991,6 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "const": "indicative_prices"
-                },
-                "message": {
-                  "type": "string",
-                  "description": "The note in words, for a reader of the JSON; the text of a tool result words a note from its code."
-                }
-              },
-              "required": [
-                "code",
-                "message"
-              ],
-              "additionalProperties": {}
-            },
-            {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string",
                   "const": "prices_unavailable"
                 },
                 "message": {

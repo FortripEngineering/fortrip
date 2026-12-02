@@ -100,6 +100,9 @@ const STALE: readonly RegExp[] = [
   /\bnor closed\b/,
   /\b(?:which|other|either) mode\b/,
   /\baction (?:is|cancel|close)\b/,
+  // Contract 8: a search has no note that its prices are estimates: its
+  // Stay line says so.
+  /indicative_prices/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */

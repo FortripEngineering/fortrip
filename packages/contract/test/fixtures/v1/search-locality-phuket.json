@@ -212,11 +212,6 @@
       }
     ],
     "nextCursor": null,
-    "notes": [
-      {
-        "code": "indicative_prices",
-        "message": "Prices are indicative: the lowest nightly reference price for one unit, converted to USD. They are not bookable; live offers give what the user pays."
-      }
-    ]
+    "notes": []
   }
 }

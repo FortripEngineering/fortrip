@@ -8,7 +8,6 @@ Only the nearest 3,000 matches were priced: "cheapest" here means cheapest withi
 2. Hotel: "Jing'an Court Hotel" ("静安阁酒店") · 4.5★ · 0.9 km · estimate from USD 96.10/room-night (USD 192.20 per room for the stay) · "1200 Nanjing West Road, Jing'an" · "Shanghai", CN · htl_JinganCourt000000000
 
 Notes:
-- Note indicative_prices: the prices are estimates, in the currency asked for, and not bookable: offers give what the user pays.
 - Note pool_limited: more than 3,000 hotels match, so only the nearest were priced: the price order and the price filter cover those alone, and cheaper hotels farther out are not compared.
 - Note locality_available: "Shanghai" is also a locality, with 6,953 matching hotels: search { kind: "locality", placeId: "plc_9100002" } for exactly its hotels instead of this circle.
 

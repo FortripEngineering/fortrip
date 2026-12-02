@@ -17,7 +17,6 @@ More: 112 more localities; name one with place_name.
 4. Hotel: "静安小筑" · 2★ · 2.4 km · estimate from USD 41.00/room-night (USD 82.00 per room for the stay) · "上海市静安区愚园路 168 号" · "Shanghai", CN · htl_ZhOnlyName0000000000
 
 Notes:
-- Note indicative_prices: the prices are estimates, in the currency asked for, and not bookable: offers give what the user pays.
 - Note area_absorbed: "Shanghai" is searched as the whole region, which includes 1 smaller place of the same name: "Shanghai" plc_9100002 (settlement).
 
 Next page: call again with only the cursor and, optionally, limit: { cursor: "c_shanghai_area_page_2" }.

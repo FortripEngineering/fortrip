@@ -142,10 +142,6 @@
   "nextCursor": "c_kXy7Qp2LmN4",
   "notes": [
     {
-      "code": "indicative_prices",
-      "message": "Prices are indicative: the supplier's lowest nightly reference price for one unit (a room, or at hostels possibly a bed), in USD. They are estimates and not bookable; offers give what the user pays."
-    },
-    {
       "code": "amenities_listed_only",
       "message": "Amenity filters match hotels that list the amenity; not listed is not absent. 96 hotels here list no facilities at all and were left out."
     }

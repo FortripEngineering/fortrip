@@ -253,8 +253,6 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
   const p = placeOf(r);
   const d = r.destination?.kind === "place" ? (r.destination as PlaceDestination) : null;
   switch (note.code as SearchNoteCode) {
-    case "indicative_prices":
-      return ours`the prices are estimates, in the currency asked for, and not bookable: offers give what the user pays.`;
     case "prices_unavailable":
       return ours`indicative prices are unavailable right now, so no hotel shows one. Try again shortly, or get offers for the hotels.`;
     case "pool_limited":

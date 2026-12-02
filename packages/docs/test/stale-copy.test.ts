@@ -160,7 +160,7 @@ describe("stale statements stay fixed", () => {
       .map((f) => ({ file: f, text: readFileSync(join(docs, f), "utf8") }));
     const fixtureTexts = readdirSync(fixtures)
       .filter((f) => f.endsWith(".json"))
-      .map((f) => ({ file: f, text: fixtureText(f, readFileSync(join(fixtures, f), "utf8")) }));
+      .map((f) => ({ file: f, text: readFileSync(join(fixtures, f), "utf8") }));
     const libTexts = readdirSync(lib, { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".ts"))
       .map((f) => ({ file: `lib/${f}`, text: readFileSync(join(lib, f), "utf8") }));
@@ -234,14 +234,3 @@ const STALE: readonly RegExp[] = [
   // offer_changed, as create_order does. price_changed was never released.
   /price_changed/,
 ];
-
-/** A fixture as text, less the server-sent notice it mirrors, which is the
- *  server's words for a USD search: exempt by name. */
-function fixtureText(file: string, source: string): string {
-  if (file !== "search-hotels.json") return source;
-  const data = JSON.parse(source);
-  const note = data.notes.find((n: { code: string }) => n.code === "indicative_prices");
-  assert.ok(note, "search-hotels.json: the indicative_prices note");
-  delete note.message;
-  return JSON.stringify(data, null, 2);
-}

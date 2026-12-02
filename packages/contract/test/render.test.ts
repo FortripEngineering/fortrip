@@ -252,16 +252,20 @@ describe("search results", () => {
   // A note's message is written for HTTP readers and names JSON
   // paths, so a note is worded from its code and the search it is on.
   it("words every note from its code, never with the server's message", () => {
+    let worded = 0;
     for (const name of GOLDENS.filter((n) => n.startsWith("search-"))) {
       const fixture = load(name) as ToolFixture;
       const text = render(fixture);
       const notes = fixture.data.notes as { code: string; message: string }[];
-      assert.ok(notes.length > 0, name);
+      // A search with nothing to note has no Notes block at all.
+      if (notes.length === 0) assert.doesNotMatch(text, /^Notes:$/m, name);
       for (const note of notes) {
         assert.ok(!text.includes(note.message), `${name}: ${note.code}`);
         assert.match(text, new RegExp(`^- Note ${note.code}: \\S`, "m"), `${name}: ${note.code}`);
+        worded += 1;
       }
     }
+    assert.ok(worded >= 5, String(worded));
   });
 
   it("has words of its own for every note code there is, on both surfaces, whatever the search holds", () => {
