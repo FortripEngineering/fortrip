@@ -569,12 +569,18 @@ describe("fortrip mcp bridge", () => {
 
   it("every request carries the CLI's user agent: to the hosted server, and the sign-in's to the API", async () => {
     assert.equal(USER_AGENT, `fortrip-cli/${VERSION}`);
-    const { bridge } = await bridgeWithRevokedToken();
+    const { bridge, revoked } = await bridgeWithRevokedToken();
     bridge.send(initialized);
 
     // A 401, the refresh it leads to and the replay; then a tool call.
     assert.deepEqual((await bridge.request(listTools(2))).result, { tools: MCP_TOOLS });
     assert.deepEqual((await bridge.request(callTool(3))).result, MCP_CALL_RESULT);
+    // The notification has no reply to wait for, and its own 401 may wait a
+    // quarter second for the refresh another message holds: its replay is
+    // seen before the test ends, or that wait ends inside a later test.
+    await until(() =>
+      api.mcpRequests.find((request) => request.message.method === initialized.method && request.token !== revoked),
+    );
 
     const paths = new Set(api.requests.map((request) => request.path));
     for (const path of [new URL(mcpUrl).pathname, "/v1/auth/config", "/oauth/token"]) {
