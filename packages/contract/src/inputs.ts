@@ -591,6 +591,9 @@ export type ListOrdersInput = z.input<typeof listOrdersInput>;
  *  An order not paid is cancelled the same way, its penalty 0: it is closed. */
 export const cancelOrderInput = strictInput({
   orderId: orderId.describe("The orderId of the order to cancel."),
+  expectedStatus: z.enum(["awaiting_payment", "confirmed"], {
+    error: "Read the order and use the status shown to the user when they agreed to cancel. Refresh the tool or upgrade the CLI if this field is missing.",
+  }).describe("The order status shown when the user agreed to cancel. Send the same status on retries."),
   maximumPenalty: echoedMoney(
     "maximumPenalty",
     "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency",

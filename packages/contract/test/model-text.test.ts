@@ -303,7 +303,7 @@ describe("the three pinned rules are in the result they govern", () => {
   // eval rerun on 6.0.0-rc.1 measures whether it holds there alone.
   it("consent before cancelling: the cancel paragraph of the order's text, and not cancel_order's description", () => {
     assert.doesNotMatch(description("cancel_order"), /clear yes|only after the user/);
-    assert.ok(description("cancel_order").includes("It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown."));
+    assert.ok(description("cancel_order").includes("Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved."));
     const RULE = "show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
     const confirmed = fixture("order-confirmed").data;
     for (const surface of RENDER_SURFACES) {
@@ -476,15 +476,15 @@ describe("the rules that moved out of descriptions are in the text that governs 
     const TOKEN_PAY = "ord_BundTokenPay00000000";
     const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
-      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, cancel }, surface).split("\n");
-      const at = lines.indexOf(`The Cancel line of order ${TOKEN_PAY} now:`);
+      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel }, surface).split("\n");
+      const at = lines.indexOf(`Order ${TOKEN_PAY} now reads confirmed. Its Cancel line:`);
       assert.ok(at > 0, lines.join("\n"));
       // The penalty and the refund now, and the call that passes that penalty: no second read.
       assert.match(
         lines[at + 1]!,
         surface === "cli"
-          ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00`\)$/
-          : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
+          ? /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: run `fortrip orders cancel ord_BundTokenPay00000000 --max-penalty 120\.00 --expected-status confirmed`\)$/
+          : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
       );
       // The yes the user gave was for the lower penalty: only this line says
       // it no longer counts, so it stands although the rule after it also
@@ -504,7 +504,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
         ["order_status", "the order's status does not allow it"],
         ["cancellation_refused", "the hotel refused the cancellation; the booking stands"],
       ] as const) {
-        const text = error("cancellation_changed", { orderId: TOKEN_PAY, cancel: { blockedBy, penalty: null, refund: null } }, surface);
+        const text = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel: { blockedBy, penalty: null, refund: null } }, surface);
         assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
         assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
       }

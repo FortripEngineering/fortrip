@@ -61,7 +61,7 @@ const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, Readonly<Re
   },
   "8.0": {
     "fortrip orders cancel": {
-      "--close": "an unpaid order is cancelled with --max-penalty 0, which closes it",
+      "--close": "close an unpaid order with --expected-status awaiting_payment and --max-penalty 0",
     },
   },
 };

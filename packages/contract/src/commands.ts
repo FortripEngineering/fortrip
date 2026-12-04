@@ -456,6 +456,14 @@ const ordersListFlags = flagsOf(listOrdersInput, [
 
 const cancelFlags = flagsOf(cancelOrderInput, [
   {
+    flag: "expected-status",
+    field: "expectedStatus",
+    type: "string",
+    placeholder: "awaiting_payment|confirmed",
+    required: "always",
+    description: "Order status shown when the user agreed: awaiting_payment or confirmed. Keep it on retries.",
+  },
+  {
     flag: "max-penalty",
     field: "maximumPenalty",
     type: "string",

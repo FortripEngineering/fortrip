@@ -1060,28 +1060,34 @@ describe("cancelOrderInput", () => {
   const missing = `maximumPenalty is required: ${FROM}`;
 
   it("cancels an order with the penalty the user agreed to, as Money", () => {
-    assertAccepted(cancelOrderInput, { orderId, maximumPenalty: penalty });
+    assertAccepted(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: penalty });
     // An order not paid: its penalty is 0.
-    assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "0.00", currency: "USD" } });
+    assertAccepted(cancelOrderInput, { orderId, expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } });
     // The order's cancel.penalty as returned: a website order's may be in any currency.
-    assertAccepted(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "EUR" } });
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, maximumPenalty: 12.5 }), [
+    assertAccepted(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "EUR" } });
+    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: 12.5 }), [
       { path: "maximumPenalty", message: notMoney },
     ]);
-    assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "-1", currency: "USD" } }, "maximumPenalty.amount");
-    assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: { amount: "12.50", currency: "eur" } }, "maximumPenalty.currency");
+    assertRefusedAt(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "-1", currency: "USD" } }, "maximumPenalty.amount");
+    assertRefusedAt(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "eur" } }, "maximumPenalty.currency");
+  });
+
+  it("requires the status the user saw and refuses non-cancellable statuses", () => {
+    for (const expectedStatus of [undefined, "confirming", "closed"]) {
+      assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: penalty, expectedStatus }, "expectedStatus");
+    }
   });
 
   it("has one mode: the penalty is required, and close is no key of it", () => {
     // The order alone cancels nothing.
-    assert.deepEqual(refusalOf(cancelOrderInput, { orderId }), [{ path: "maximumPenalty", message: missing }]);
+    assert.deepEqual(refusalOf(cancelOrderInput, { orderId, expectedStatus: "confirmed" }), [{ path: "maximumPenalty", message: missing }]);
     assert.deepEqual(
-      refusalOf(cancelOrderInput, { orderId, close: true }).map((issue) => issue.message),
+      refusalOf(cancelOrderInput, { orderId, expectedStatus: "confirmed", close: true }).map((issue) => issue.message),
       [missing, "Unknown field: close"],
     );
     for (const message of [missing, notMoney]) assert.doesNotMatch(message, /\d\.\d/);
     assert.equal(
-      refusalOf(cancelOrderInput, { orderId, close: true, maximumPenalty: penalty })[0]?.message,
+      refusalOf(cancelOrderInput, { orderId, expectedStatus: "confirmed", close: true, maximumPenalty: penalty })[0]?.message,
       "Unknown field: close",
     );
   });
@@ -1090,21 +1096,21 @@ describe("cancelOrderInput", () => {
     assertRefusedAt(cancelOrderInput, { orderId: hotel, maximumPenalty: penalty }, "orderId");
     assertRefusedAt(cancelOrderInput, { maximumPenalty: penalty }, "orderId");
     assert.equal(
-      refusalOf(cancelOrderInput, { orderId, maximumPenalty: penalty, refund: 1 })[0]?.message,
+      refusalOf(cancelOrderInput, { orderId, expectedStatus: "confirmed", maximumPenalty: penalty, refund: 1 })[0]?.message,
       "Unknown field: refund",
     );
   });
 
   it("describes the penalty by where the order gives it", () => {
     const json = z.toJSONSchema(cancelOrderInput, { io: "input" }) as Json;
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "maximumPenalty"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "expectedStatus", "maximumPenalty"]);
     assert.equal(
       json.properties?.maximumPenalty?.description,
       // The concept first, for a model that reads the order as text; the
       // path in parentheses, for a reader of the JSON.
       "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
     );
-    assert.deepEqual(json.required, ["orderId", "maximumPenalty"]);
+    assert.deepEqual(json.required, ["orderId", "expectedStatus", "maximumPenalty"]);
   });
 });
 

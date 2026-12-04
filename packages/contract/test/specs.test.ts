@@ -667,16 +667,17 @@ describe("TOOLS", () => {
     const { description } = tool("cancel_order");
     // It names the order's Cancel line, which the model reads, not a field
     // of the JSON it doesn't.
-    assert.match(description, /It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown\./);
+    assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved\./);
     assert.doesNotMatch(description, /clear yes|only after the user/);
     assert.match(description, /A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
     assert.match(description, /The same call again answers the order as it is\.$/);
     assert.match(
       errorText("cancellation_changed", 409, {
         orderId: "ord_LakeConfirmed0000000",
+        status: "confirmed",
         cancel: { blockedBy: null, penalty: { amount: "150.00", currency: "USD" }, refund: { amount: "216.00", currency: "USD" } },
       }),
-      /^Error cancellation_changed \(HTTP 409\): the penalty for cancelling is now higher than the one sent, and nothing was cancelled\.$/m,
+      /^Error cancellation_changed \(HTTP 409\): the status or cancellation terms changed since consent; nothing was cancelled\.$/m,
     );
   });
 
@@ -685,7 +686,7 @@ describe("TOOLS", () => {
     assert.match(description, /^Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet\. /);
     assert.match(
       textOf("order-awaiting-payment"),
-      /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
+      /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", expectedStatus: "awaiting_payment", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
     );
     assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an order not paid\.$/);
     assert.match(textOf("order-closed"), /can't be paid any more/);
@@ -822,7 +823,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
     assert.deepEqual(required, {
       // --body can give each of these instead.
       "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
-      "orders cancel": { "max-penalty": "always" },
+      "orders cancel": { "expected-status": "always", "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
     });
@@ -997,7 +998,7 @@ describe("COMMANDS", () => {
       limit: "limit",
       locale: "locale",
     });
-    assert.deepEqual(fields("orders cancel"), { "max-penalty": "maximumPenalty" });
+    assert.deepEqual(fields("orders cancel"), { "expected-status": "expectedStatus", "max-penalty": "maximumPenalty" });
     assert.deepEqual(fields("orders pay"), { token: "sharedPaymentToken", total: "total" });
     for (const name of ["login", "logout", "whoami", "mcp"]) {
       assert.deepEqual(command(name).flags, [], name);
@@ -1219,6 +1220,7 @@ describe("COMMANDS", () => {
       "hotels price-match --locale",
       "orders get --locale",
       "orders list --locale",
+      "orders cancel --expected-status",
     ]);
   });
 

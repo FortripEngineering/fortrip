@@ -105,13 +105,13 @@ are paid in the currency of the offers they come from (`--currency`).
 
 `orders get` and `orders list` say of each order whether it can be cancelled
 now and, if so, the penalty under its terms and the refund.
-`orders cancel <orderId> --max-penalty <amount>` cancels it, with the penalty
-the person agreed to exactly as shown; if the penalty has gone up since,
+`orders cancel <orderId> --max-penalty <amount> --expected-status confirmed` cancels it, with the penalty
+the person agreed to exactly as shown; if the order status changed or the penalty went up,
 nothing changes and the command exits 1 with `cancellation_changed`, which
 shows the penalty and the refund now. An unpaid order costs nothing to cancel.
 Only once the person says they no longer want it,
-`orders cancel <orderId> --max-penalty 0` closes it: nothing is charged, and it
-becomes `closed`. Without `--max-penalty` the command is
+`orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment` closes it: nothing is charged, and it
+becomes `closed`. Keep the approved status and ceiling on a retry. Without either required flag the command is
 refused with exit 2 and nothing is sent: `orders get` shows the order's Cancel
 line, with the command to run. An order that can't be cancelled now answers
 `order_not_cancellable`, which says what blocks it, and the command exits 1.
