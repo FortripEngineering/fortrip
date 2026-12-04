@@ -58,6 +58,6 @@ test("the invalid-arguments row says how a local refusal names an issue, and tha
   assert.match(row, /`orders cancel` without `--max-penalty` is one of these\./);
   // The operation's page says what happens instead, and what the service answers for the order.
   const cancel = pageText("/reference/cancel_order");
-  assert.match(cancel, /--max-penalty is required\. Without it, the command is refused with exit 2: nothing is read and nothing is sent\./);
+  assert.match(cancel, /--expected-status and --max-penalty are required\. If either is missing, the command is refused with exit 2: nothing is read and nothing is sent\./);
   assert.match(cancel, /the service answers for the order: one that can't be cancelled now answers order_not_cancellable and the command exits 1; one already cancelled, closed or expired is printed as it is, and the command exits 0\./);
 });
