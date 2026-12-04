@@ -9,7 +9,7 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 ## 8.0.0
 
-Not released yet.
+Released 2026-12-04.
 
 - `cancel_order` requires `expectedStatus` (`awaiting_payment` or `confirmed`) from the order shown to the user. The CLI takes `--expected-status`. If payment completes first, closing an unpaid order preserves the booking. `cancellation_changed` includes the current `status` and `cancel`; obtain fresh consent before sending a changed request.
 - Retrying `create_order` with the same account, offer and booking details returns the existing order even after the original offer has been removed. Changed guest or contact details return `offer_already_ordered`.
