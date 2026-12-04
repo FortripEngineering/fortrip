@@ -297,7 +297,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. It takes the orderId and maximumPenalty: the penalty on the order's Cancel line, exactly as shown. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved. Keep those values on a retry. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,

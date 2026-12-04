@@ -150,7 +150,7 @@ Do what the error's text says. When it says it is retryable, retry once, waiting
 
 1. Show the user the stay (hotel, dates) and the penalty and the refund on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
 2. End that reply by asking the user to confirm the cancellation, and wait for a clear yes.
-3. Then run the command the Cancel line gives, exactly as shown: `fortrip orders cancel` with `--max-penalty` set to the penalty on that line, its amount (the CLI takes the currency from the order). Never state a refund the order's text doesn't show, and never choose or work out an amount yourself.
+3. Keep the status and penalty the user saw on every retry. If the status or cancellation terms change, show the new order status, penalty and refund and ask again. Then run the command the Cancel line gives, exactly as shown: `fortrip orders cancel` with `--max-penalty` set to the penalty on that line, its amount (the CLI takes the currency from the order). Never state a refund the order's text doesn't show, and never choose or work out an amount yourself.
 
 ## Changes and support
 

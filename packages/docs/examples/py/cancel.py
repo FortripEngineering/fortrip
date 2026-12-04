@@ -8,6 +8,7 @@ import httpx
 token = os.environ["FORTRIP_TOKEN"]
 
 body = {
+  "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",
     "currency": "USD"

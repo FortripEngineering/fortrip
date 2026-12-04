@@ -101,11 +101,11 @@ Every `failed` order has `failure`: a reason that isn't on record is `unknown`. 
 
 ## Cancel an order [#cancel]
 
-Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) cancels any order, paid or not, with one request: the order and `maximumPenalty`, the penalty the user agreed to (`--max-penalty <amount>` on the CLI).
+Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) cancels any order, paid or not, with one request: the order, `expectedStatus` as shown to the user (`--expected-status` on the CLI), and `maximumPenalty`, the penalty the user agreed to (`--max-penalty <amount>` on the CLI).
 
 1. Read the order's `cancel`.
 2. Ask the user. For a paid order, show the penalty and the refund, and wait for a clear yes. An unpaid order: cancel it only once the user says they no longer want it.
-3. Send `maximumPenalty` set to the order's `cancel.penalty`, exactly as returned.
+3. Send the status the user saw as `expectedStatus` and preserve it on retries. If payment completes first, the booking stands. Show the new status and refund and ask again. Send `maximumPenalty` set to the order's `cancel.penalty`, exactly as returned.
 
 A paid order is cancelled under its cancellation terms: the hotel booking is cancelled, the penalty is kept and the rest refunded. An unpaid order, wherever it was made, is cancelled for nothing: its `cancel.penalty` is 0, nothing is charged, and the order is `closed` and can no longer be paid. The same request sent again answers the order as it is now, and so does a request for an order that already `expired`. An order that can't be cancelled now answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with its `status` and its `cancel`, and nothing changes.
 
@@ -120,13 +120,13 @@ Every order says whether it can be cancelled now, in `cancel`: `{ blockedBy, pen
 
 ### Cancel a paid order [#cancel-paid]
 
-`maximumPenalty` is a ceiling: if the penalty has risen above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. The error carries the order's `cancel` as it is now: show the user its `penalty` and `refund`, and ask again.
+`maximumPenalty` is a ceiling: if the order became confirmed after the user agreed to close it, or the penalty has risen above the ceiling, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the user the returned `status`, `cancel.penalty` and `cancel.refund` and ask again. A retry of the original request must keep its original `expectedStatus` and `maximumPenalty`.
 
 The order is `cancelling` while the hotel cancels, and `cancelled` once it has. A cancelled order's `cancelled` holds what the cancellation kept and returned: `{ at, penalty, refund }`. The refund goes back to the payment the order was paid with, and `payment.status` says whether it has arrived. If the hotel refuses the cancellation, the order is `confirmed` again, with `cancel.blockedBy` `cancellation_refused`.
 
 ### Cancel an unpaid order [#close]
 
-An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0`). The order is then `closed`.
+An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
 
 - While a payment of the order is under way, its `cancel` reads `blockedBy: "payment_in_progress"`, and cancelling answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with it: read the order again shortly.
 

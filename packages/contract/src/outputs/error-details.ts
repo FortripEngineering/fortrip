@@ -41,6 +41,7 @@ export const ERROR_DETAILS = {
   offer_already_ordered: openObject({ orderId }),
   cancellation_changed: openObject({
     orderId,
+    status: openEnum(ORDER_STATUSES),
     cancel: orderCancel.describe(
       "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
     ),

@@ -1658,7 +1658,7 @@ describe("orders and the consent rule", () => {
     assert.equal(text.split(CANCEL_NEXT_STEP).length, 2);
     assert.match(
       text,
-      /^Cancel: can cancel now: penalty USD 120\.00, refund USD 246\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_LakeConfirmed0000000", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/m,
+      /^Cancel: can cancel now: penalty USD 120\.00, refund USD 246\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/m,
     );
   });
 
@@ -1668,13 +1668,13 @@ describe("orders and the consent rule", () => {
     const confirmed = (load("order-confirmed") as ToolFixture).data as Record<string, any>;
     assert.match(
       renderToolResult("get_order", confirmed, "cli"),
-      /^Cancel: can cancel now: penalty USD 120\.00, refund USD 246\.00 \(only after the user's yes: run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 120\.00`\)$/m,
+      /^Cancel: can cancel now: penalty USD 120\.00, refund USD 246\.00 \(only after the user's yes: run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 120\.00 --expected-status confirmed`\)$/m,
     );
     // Each order of a list has its own.
     const list = renderToolResult("list_orders", (load("list-orders") as ToolFixture).data);
-    assert.equal(list.split('call cancel_order { orderId: "ord_LakeConfirmed0000000", maximumPenalty: { amount:').length - 1, 1);
-    assert.equal(list.split('call cancel_order { orderId: "ord_BundAwaiting00000000", maximumPenalty: { amount: "0.00", currency: "USD" } })').length - 1, 1);
-    assert.equal(list.split('call cancel_order { orderId: "ord_OtherStore0000000000", maximumPenalty: { amount: "0.00", currency: "EUR" } })').length - 1, 1);
+    assert.equal(list.split('call cancel_order { orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: { amount:').length - 1, 1);
+    assert.equal(list.split('call cancel_order { orderId: "ord_BundAwaiting00000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })').length - 1, 1);
+    assert.equal(list.split('call cancel_order { orderId: "ord_OtherStore0000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "EUR" } })').length - 1, 1);
     assert.equal(list.split("call cancel_order {").length - 1, 3);
   });
 
@@ -1684,7 +1684,7 @@ describe("orders and the consent rule", () => {
     assert.deepEqual(data.cancel, { blockedBy: null, penalty: data.total, refund: { amount: "0.00", currency: "EUR" } });
     const text = render(fixture);
     assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
-    assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
+    assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     // A rate that keeps the whole total from booking, when the hotel takes its cancellation, reads the
     // same way: it is cancelled, not blocked. (One the hotel takes no cancellation of reads
@@ -1699,7 +1699,7 @@ describe("orders and the consent rule", () => {
 
   it("an order free to cancel says so: no penalty, the whole total returned", () => {
     const text = render(load("order-free-to-cancel"));
-    assert.match(text, /^Cancel: can cancel now: penalty USD 0\.00, refund USD 365\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundFreeCancel000000", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m);
+    assert.match(text, /^Cancel: can cancel now: penalty USD 0\.00, refund USD 365\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundFreeCancel000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
   });
 
@@ -1789,8 +1789,8 @@ describe("orders and the consent rule", () => {
     for (const surface of ["mcp", "cli"] as const) {
       const call =
         surface === "mcp"
-          ? `call cancel_order { orderId: "${data.orderId}", maximumPenalty: { amount: "0.00", currency: "USD" } }`
-          : `run \`fortrip orders cancel ${data.orderId} --max-penalty 0.00\``;
+          ? `call cancel_order { orderId: "${data.orderId}", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } }`
+          : `run \`fortrip orders cancel ${data.orderId} --max-penalty 0.00 --expected-status awaiting_payment\``;
       const line = `Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`;
       for (const tool of ["get_order", "list_orders"] as const) {
         const text = renderToolResult(tool, tool === "list_orders" ? { data: [data], nextCursor: null } : data, surface);
@@ -2529,7 +2529,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const result = renderToolResult(fixture.tool, fixture.data, surface);
         if (!result.includes(cancelNextStep(surface))) continue;
         withRule++;
-        const call = surface === "mcp" ? /^Cancel: can cancel now: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+`\)$/m;
+        const call = surface === "mcp" ? /^Cancel: can cancel now: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "confirmed", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status confirmed`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
         // Every amount in the text is one the data holds.
         const held = new Set(stringsAt(fixture.data, "amount"));
@@ -2549,8 +2549,8 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       assert.ok(!result.includes("120.00"), surface);
       assert.match(result, /^Cancel: can cancel now: penalty USD 91\.50, refund USD 274\.50 \(only after the user's yes: /m, surface);
     }
-    assert.ok(render(page).includes('call cancel_order { orderId: "ord_LakeConfirmed0000000", maximumPenalty: { amount: "91.50", currency: "USD" } })'));
-    assert.ok(renderToolResult("list_orders", page.data, "cli").includes("run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 91.50`)"));
+    assert.ok(render(page).includes('call cancel_order { orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: { amount: "91.50", currency: "USD" } })'));
+    assert.ok(renderToolResult("list_orders", page.data, "cli").includes("run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 91.50 --expected-status confirmed`)"));
   });
 
   /*
@@ -2582,7 +2582,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const given = calls(text.split("\n").filter((l) => l.startsWith("Cancel: ") || l.startsWith("Pay without the link: ")).join("\n"));
         const expected = orders.flatMap((o) => [
           ...(o.payment.tokenRequest ? [{ tool: "pay_order", input: { orderId: o.orderId, sharedPaymentToken: "<spt_…>", total: o.total } }] : []),
-          ...(o.cancel.blockedBy === null ? [{ tool: "cancel_order", input: { orderId: o.orderId, maximumPenalty: o.cancel.penalty } }] : []),
+          ...(o.cancel.blockedBy === null ? [{ tool: "cancel_order", input: { orderId: o.orderId, expectedStatus: o.status, maximumPenalty: o.cancel.penalty } }] : []),
         ]);
         assert.deepEqual(given, expected, name);
         for (const { tool, input } of given) {
@@ -2604,7 +2604,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       for (const tool of ["create_order", "get_order"] as const) {
         const [pay, cancel] = calls(renderToolResult(tool, data));
         assert.deepEqual(pay, { tool: "pay_order", input: { orderId: data.orderId, sharedPaymentToken: "<spt_…>", total: { amount: "365.00", currency: "USD" } } });
-        assert.deepEqual(cancel, { tool: "cancel_order", input: { orderId: data.orderId, maximumPenalty: { amount: "0.00", currency: "USD" } } });
+        assert.deepEqual(cancel, { tool: "cancel_order", input: { orderId: data.orderId, expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } } });
         assert.ok(inputOf("pay_order").safeParse({ ...pay!.input, sharedPaymentToken: "spt_1TestToken0123456789" }).success);
       }
     });
@@ -2627,32 +2627,32 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       strictOutput(outputOf("list_orders")).parse(page);
       const given = calls(renderToolResult("list_orders", page));
       assert.deepEqual(given, [
-        { tool: "cancel_order", input: { orderId: first.orderId, maximumPenalty: { amount: "120.00", currency: "USD" } } },
-        { tool: "cancel_order", input: { orderId: second.orderId, maximumPenalty: { amount: "0.00", currency: "USD" } } },
-        { tool: "cancel_order", input: { orderId: third.orderId, maximumPenalty: { amount: "0.00", currency: "USD" } } },
+        { tool: "cancel_order", input: { orderId: first.orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "120.00", currency: "USD" } } },
+        { tool: "cancel_order", input: { orderId: second.orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } } },
+        { tool: "cancel_order", input: { orderId: third.orderId, expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } } },
       ]);
       assert.equal(new Set(given.map((c) => c.input.orderId)).size, 3);
       for (const { tool, input } of given) assert.ok(inputOf(tool).safeParse(input).success, JSON.stringify(input));
       // On the CLI each is the whole command, with the real id.
       const commands = [...renderToolResult("list_orders", page, "cli").matchAll(/run `(fortrip orders cancel [^`]+)`/g)].map((m) => m[1]);
       assert.deepEqual(commands, [
-        `fortrip orders cancel ${first.orderId} --max-penalty 120.00`,
-        `fortrip orders cancel ${second.orderId} --max-penalty 0.00`,
-        `fortrip orders cancel ${third.orderId} --max-penalty 0.00`,
+        `fortrip orders cancel ${first.orderId} --max-penalty 120.00 --expected-status confirmed`,
+        `fortrip orders cancel ${second.orderId} --max-penalty 0.00 --expected-status confirmed`,
+        `fortrip orders cancel ${third.orderId} --max-penalty 0.00 --expected-status awaiting_payment`,
       ]);
     });
 
     it("cancellation_changed: the call it gives is for the order it names", () => {
       const orderId = "ord_KataNoLink0000000000";
       const cancel = { blockedBy: null, penalty: { amount: "91.50", currency: "USD" }, refund: { amount: "274.50", currency: "USD" } };
-      const envelope = { error: { code: "cancellation_changed", message: "m", retryable: false, requestId: "req_1", details: { orderId, cancel } } };
+      const envelope = { error: { code: "cancellation_changed", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel } } };
       strictOutput(errorEnvelope).parse(envelope);
       const [call, ...more] = calls(renderError(envelope, 409));
       assert.deepEqual(more, []);
-      assert.deepEqual(call, { tool: "cancel_order", input: { orderId, maximumPenalty: cancel.penalty } });
+      assert.deepEqual(call, { tool: "cancel_order", input: { orderId, expectedStatus: "confirmed", maximumPenalty: cancel.penalty } });
       assert.ok(inputOf("cancel_order").safeParse(call!.input).success);
       // On the CLI the command is the one to run: the order's id, no placeholder.
-      assert.ok(renderError(envelope, 409, "cli").split("\n").includes(`Cancel: can cancel now: penalty USD 91.50, refund USD 274.50 (only after the user's yes: run \`fortrip orders cancel ${orderId} --max-penalty 91.50\`)`));
+      assert.ok(renderError(envelope, 409, "cli").split("\n").includes(`Cancel: can cancel now: penalty USD 91.50, refund USD 274.50 (only after the user's yes: run \`fortrip orders cancel ${orderId} --max-penalty 91.50 --expected-status confirmed\`)`));
     });
   });
 
@@ -2660,11 +2660,11 @@ describe("the cancel rule names the order's own penalty, never an example", () =
     const line = (name: Golden) => renderToolResult("get_order", (load(name) as ToolFixture).data, "cli").split("\n").find((l) => l.startsWith("Cancel: "));
     assert.equal(
       line("order-awaiting-payment"),
-      "Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00`)",
+      "Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00 --expected-status awaiting_payment`)",
     );
     assert.equal(
       line("order-confirmed"),
-      "Cancel: can cancel now: penalty USD 120.00, refund USD 246.00 (only after the user's yes: run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 120.00`)",
+      "Cancel: can cancel now: penalty USD 120.00, refund USD 246.00 (only after the user's yes: run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 120.00 --expected-status confirmed`)",
     );
     // No CLI text of an order names an order it could name as a placeholder.
     for (const name of GOLDENS) {
@@ -2846,7 +2846,7 @@ describe("price match", () => {
     const matched = data("price-match-matched");
     matched.matchedOffer = null;
     const text = renderToolResult("get_price_match", matched);
-    assert.match(text, /^New offer: none in this answer; say nothing to the user about a match yet/m);
+    assert.match(text, /^The bookable offer is missing from this completed check/m);
     assert.doesNotMatch(text, /create_order|To book/);
   });
 

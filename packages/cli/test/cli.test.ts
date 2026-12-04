@@ -122,7 +122,7 @@ describe("requests", () => {
       [BOOK, "POST", "/v1/orders"],
       [["orders", "get", ORDER], "GET", `/v1/orders/${ORDER}`],
       [["orders", "list", "--limit", "5"], "GET", "/v1/orders?limit=5"],
-      [["orders", "cancel", ORDER, "--max-penalty", "12.5"], "POST", `/v1/orders/${ORDER}/cancel`],
+      [["orders", "cancel", ORDER, "--max-penalty", "12.5", "--expected-status", "confirmed"], "POST", `/v1/orders/${ORDER}/cancel`],
       [["orders", "pay", ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"], "POST", `/v1/orders/${ORDER}/pay`],
     ] as const) {
       requests = [];
@@ -155,11 +155,11 @@ describe("requests", () => {
 
   it("orders cancel posts only the penalty the user agreed to, in the order's currency, the order in the path", async () => {
     replies = [{ status: 200, body: (await fixture("order-confirmed")).data }, reply];
-    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.5"]);
+    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.5", "--expected-status", "confirmed"]);
     assert.equal(code, 0, stderr);
     assert.equal(requests.length, 2);
     assert.equal(requests[1]?.url, `/v1/orders/${ORDER}/cancel`);
-    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.5", currency: "USD" } });
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.5", currency: "USD" } });
   });
 
   it("orders cancel --max-penalty takes cancel.penalty's currency, else the total's, else sends nothing", async () => {
@@ -167,21 +167,21 @@ describe("requests", () => {
     order.cancel.penalty = { amount: "12.50", currency: "CNY" };
     order.total = { amount: "880.00", currency: "CNY" };
     replies = [{ status: 200, body: order }, reply];
-    const cny = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"]);
+    const cny = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"]);
     assert.equal(cny.code, 0, cny.stderr);
     assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
-    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
     order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: order }, reply];
-    assert.equal((await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"])).code, 0);
-    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "CNY" } });
+    assert.equal((await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"])).code, 0);
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
     delete order.total.currency;
     replies = [{ status: 200, body: order }, reply];
-    const none = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"]);
+    const none = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"]);
     assert.equal(none.code, 1);
     assert.equal(none.stderr, `Error: Not sent: the order ${ORDER} has no currency to send the penalty in.\n`);
     assert.deepEqual(requests.map((r) => r.method), ["GET"]);
@@ -192,10 +192,10 @@ describe("requests", () => {
     order.cancel.penalty = { amount: "12.50", currency: "EUR" };
     order.total = { amount: "880.00", currency: "EUR" };
     replies = [{ status: 200, body: order }, reply];
-    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50"]);
+    const { code, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"]);
     assert.equal(code, 0, stderr);
     assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
-    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "12.50", currency: "EUR" } });
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "EUR" } });
   });
 
   // 8.0: one command cancels any order. The flag that closed an unpaid one
@@ -206,7 +206,7 @@ describe("requests", () => {
       assert.equal(code, 2);
       assert.equal(
         stderr,
-        "Error: --close is no flag of fortrip orders cancel since 8.0: an unpaid order is cancelled with --max-penalty 0, which closes it\n",
+        "Error: --close is no flag of fortrip orders cancel since 8.0: close an unpaid order with --expected-status awaiting_payment and --max-penalty 0\n",
       );
       assert.equal(requests.length, 0);
     }
@@ -247,11 +247,26 @@ describe("requests", () => {
     closed.cancel = { blockedBy: "order_status", penalty: null, refund: null };
     replies = [{ status: 200, body: data }, { status: 200, body: closed }];
     // As the order's Cancel line gives it.
-    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
+    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(code, 0, stderr);
     assert.equal(stdout, `${renderToolResult("cancel_order", closed, "cli")}\n`);
     assert.deepEqual(requests.map((r) => `${r.method} ${r.url}`), [`GET /v1/orders/${ORDER}`, `POST /v1/orders/${ORDER}/cancel`]);
-    assert.deepEqual(requests[1]?.body, { maximumPenalty: { amount: "0.00", currency: "USD" } });
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } });
+  });
+
+  it("keeps the user's unpaid status when the currency lookup already sees a confirmed booking", async () => {
+    const { data } = await fixture("order-free-to-cancel");
+    const missing = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
+    assert.equal(missing.code, 2);
+    assert.equal(requests.length, 0);
+    replies = [{ status: 200, body: data }, { status: 409, body: { error: {
+      code: "cancellation_changed", message: "The order was confirmed.", retryable: false, requestId: "req_1",
+      details: { orderId: ORDER, status: "confirmed", cancel: (data as Record<string, any>).cancel },
+    } } }];
+    const result = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /ask them again before cancelling/);
+    assert.deepEqual(requests[1]?.body, { expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } });
   });
 
   // A payment that starts between the read and the cancel: the service answers
@@ -269,7 +284,7 @@ describe("requests", () => {
     };
     strictOutput(errorEnvelope).parse(envelope);
     replies = [{ status: 200, body: data }, { status: 409, body: envelope }];
-    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
+    const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(code, 1);
     assert.equal(stdout, "");
     assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
@@ -289,7 +304,7 @@ describe("requests", () => {
       order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
       strictOutput(orderSchema).parse(order);
       reply = { status: 200, body: order };
-      const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00"]);
+      const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
       assert.equal(code, 0, stderr);
       assert.equal(stdout, `${renderToolResult("cancel_order", order, "cli")}\n`);
       assert.deepEqual(requests.map((r) => r.method), ["GET", "POST"], ended);
@@ -297,7 +312,7 @@ describe("requests", () => {
   });
 
   it("orders cancel sends nothing for a bad order id, and passes on the read's error", async () => {
-    for (const flags of [[], ["--max-penalty", "1.00"]]) {
+    for (const flags of [[], ["--max-penalty", "1.00", "--expected-status", "confirmed"]]) {
       const bad = await cli(["orders", "cancel", "ao_1", ...flags]);
       assert.equal(bad.code, 2, flags.join(" "));
       assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
@@ -307,7 +322,7 @@ describe("requests", () => {
       status: 404,
       body: { error: { code: "not_found", message: "No such order.", retryable: false, requestId: "req_1" } },
     };
-    const missing = await cli(["orders", "cancel", ORDER, "--max-penalty", "1.00"]);
+    const missing = await cli(["orders", "cancel", ORDER, "--max-penalty", "1.00", "--expected-status", "confirmed"]);
     assert.equal(missing.code, 1);
     assert.match(missing.stderr, /^Error not_found/);
   });
@@ -475,7 +490,7 @@ describe("output", () => {
       [BOOK, "order-awaiting-payment"],
       [["orders", "get", ORDER], "order-confirmed"],
       [["orders", "list"], "list-orders"],
-      [["orders", "cancel", ORDER, "--max-penalty", "120.00"], "cancel-order"],
+      [["orders", "cancel", ORDER, "--max-penalty", "120.00", "--expected-status", "confirmed"], "cancel-order"],
     ] as const) {
       const { tool, data } = await fixture(name);
       reply = { status: 200, body: data };
@@ -631,7 +646,7 @@ describe("errors", () => {
     }
     // orders cancel and orders pay read the order first: refused there, nothing is posted.
     for (const args of [
-      ["orders", "cancel", ORDER, "--max-penalty", "12.50"],
+      ["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"],
       ["orders", "pay", ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"],
     ]) {
       requests = [];

@@ -55,7 +55,7 @@ export const matchedOffer = openObject({
   saved: money.describe("How much less than the original offer's total it is."),
 });
 
-export const priceMatch = openObject({
+export const readablePriceMatch = openObject({
   status: openEnum(PRICE_MATCH_STATUSES).describe(
     "checking: the other site is being checked. matched: a new offer whose total, with ourFeesAtProperty when it is not null, is the other site's total. partial: a new offer below the original, short of the other site's total. declined: no new offer; reason says why.",
   ),
@@ -98,6 +98,11 @@ export const priceMatch = openObject({
     .describe(
       "When matched or partial: true when Fortrip's own fees paid at the hotel for this stay can't all be counted (one is not known, or is not in the offer's currency), so the comparison leaves them out; false when they are counted or there are none. Null otherwise.",
     ),
+});
+
+export const priceMatch = readablePriceMatch.refine((result) => !["matched", "partial"].includes(result.status) || result.matchedOffer !== null, {
+  path: ["matchedOffer"],
+  error: "A successful price match must include the offer that can be booked.",
 });
 
 export type PriceMatch = z.infer<typeof priceMatch>;

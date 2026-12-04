@@ -87,7 +87,7 @@ The answer, abridged:
 
 ## Cancel [#cancel]
 
-When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
+When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send the status the user approved as `expectedStatus` and `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
 
 <Example name="cancel" />
 

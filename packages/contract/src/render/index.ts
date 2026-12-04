@@ -5,7 +5,7 @@ import { openObject, parseOpen } from "../conventions/open.ts";
 import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
 import { type Order, order as orderSchema } from "../outputs/order.ts";
-import type { PriceMatch } from "../outputs/price-match.ts";
+import { readablePriceMatch } from "../outputs/price-match.ts";
 import type { SearchResult } from "../outputs/search.ts";
 import {
   cancelNextStep,
@@ -115,6 +115,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
   try {
     if (!schema) throw new Error(`no output schema for ${tool}`);
     const readable = READABLE[tool];
+    if (tool === "request_price_match" || tool === "get_price_match")
+      return renderPriceMatch(readablePriceMatch.parse(data), surface);
     parsed = parseOpen(schema, readable ? readable(data) : data);
   } catch {
     const spec = COMMANDS.find((command) => command.tool === tool);
@@ -134,9 +136,6 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderHotel(parsed as Hotel);
     case "get_hotel_offers":
       return renderOffers(parsed as HotelOffersResult, surface, after);
-    case "request_price_match":
-    case "get_price_match":
-      return renderPriceMatch(parsed as PriceMatch, surface);
     case "create_order":
     case "get_order":
     case "cancel_order":

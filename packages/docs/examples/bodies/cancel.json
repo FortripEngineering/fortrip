@@ -1,4 +1,5 @@
 {
+  "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",
     "currency": "USD"

@@ -6,6 +6,7 @@ const token = process.env.FORTRIP_TOKEN;
 if (!token) throw new Error("Set FORTRIP_TOKEN to a Fortrip API key or access token");
 
 const body = {
+  "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",
     "currency": "USD"
