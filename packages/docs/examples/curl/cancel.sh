@@ -8,6 +8,7 @@ curl -sS --fail-with-body --max-time 60 -X POST "https://api.fortrip.ai/v1/order
   -H "Content-Type: application/json" \
   --data @- <<'JSON'
 {
+  "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",
     "currency": "USD"

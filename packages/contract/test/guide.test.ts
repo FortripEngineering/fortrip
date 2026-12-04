@@ -534,10 +534,11 @@ describe("consent before cancelling an order", () => {
       assert.doesNotMatch(text, /cancellation_changed|order_not_cancellable/);
       const changed = errorOn(RENDERED[surface], "cancellation_changed", 409, {
         orderId: "ord_BundAwaiting00000000",
+        status: "confirmed",
         cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
       }).split("\n");
-      assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the penalty for cancelling is now higher than the one sent, and nothing was cancelled.");
-      assert.equal(changed[1], "The Cancel line of order ord_BundAwaiting00000000 now:");
+      assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the status or cancellation terms changed since consent; nothing was cancelled.");
+      assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
       assert.equal(changed[3], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
       assert.match(changed[4]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
@@ -565,7 +566,7 @@ describe("consent before cancelling an order", () => {
   // Cancel line gives: the one call, its penalty 0. The line says all of it.
   for (const surface of SKILLS) {
     it(`${surface}: an unpaid order's own Cancel line says it is cancelled for nothing, only once the user no longer wants it`, () => {
-      const call = surface === "cli" ? "run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00`" : "call cancel_order \\{ orderId: \"ord_BundAwaiting00000000\", maximumPenalty: \\{ amount: \"0\\.00\", currency: \"USD\" \\} \\}";
+      const call = surface === "cli" ? "run `fortrip orders cancel ord_BundAwaiting00000000 --max-penalty 0.00 --expected-status awaiting_payment`" : "call cancel_order \\{ orderId: \"ord_BundAwaiting00000000\", expectedStatus: \"awaiting_payment\", maximumPenalty: \\{ amount: \"0\\.00\", currency: \"USD\" \\} \\}";
       assert.match(
         textOn(RENDERED[surface], "order-awaiting-payment"),
         new RegExp(`^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \\(only after the user says they no longer want it: ${call}\\)$`, "m"),

@@ -67,7 +67,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   not_found: "no such hotel, or no such order for this user.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
   offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
-  cancellation_changed: "the penalty for cancelling is now higher than the one sent, and nothing was cancelled.",
+  cancellation_changed: "the status or cancellation terms changed since consent; nothing was cancelled.",
   order_not_cancellable: "the order can't be cancelled now, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
   payment_in_progress: "a payment of this order is under way.",
@@ -100,6 +100,7 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
     offer_unavailable: "no price check was started.",
   },
   get_price_match: {
+    internal: "Fortrip could not retrieve the result of this price match.",
     not_found: "no such price match for this user.",
   },
 };
@@ -295,13 +296,13 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       // figures: what blocks it is said instead.
       return e.details.cancel.blockedBy === null
         ? [
-            ours`The Cancel line of order ${token("id", e.details.orderId)} now:`,
-            cancelLine(e.details.cancel, e.details.orderId, surface),
+            ours`Order ${token("id", e.details.orderId)} now reads ${code(e.details.status, ours`unknown`)}. Its Cancel line:`,
+            cancelLine(e.details.cancel, e.details.orderId, surface, e.details.status),
             ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
             own(cancelNextStep(surface)),
           ]
         : [
-            ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel)}.`,
+            ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel, e.details.status)}.`,
           ];
     case "order_not_cancellable":
       return [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];

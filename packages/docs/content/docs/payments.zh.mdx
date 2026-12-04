@@ -101,11 +101,11 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ## 取消订单 [#cancel]
 
-订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）用同一个请求取消任何订单，无论是否已付款：订单和 `maximumPenalty`，即用户同意的罚金（CLI 中为 `--max-penalty <amount>`）。
+订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）用同一个请求取消任何订单，无论是否已付款：订单、用户同意时看到的 `expectedStatus`（CLI 的 `--expected-status`）和 `maximumPenalty`，即用户同意的罚金（CLI 中为 `--max-penalty <amount>`）。
 
 1. 读取订单的 `cancel`。
 2. 询问用户。已付款的订单：展示罚金和退款金额，等待明确的同意。未付款的订单：只有在用户表示不再需要时才取消。
-3. 把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，与返回的完全一致。
+3. 原样发送用户确认时的订单状态（`expectedStatus`），重试保持此值。如果付款先完成，保留酒店预订，展示新状态和退款并重新征得同意。把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，与返回的完全一致。
 
 已付款的订单按其取消条款取消：取消酒店预订，扣除罚金，其余退款。未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 `cancel.penalty` 为 0，不扣款，订单变为 `closed`，之后不能再付款。再次发送相同的请求，会返回订单的当前状态；对已经 `expired` 的订单发送请求也是如此。现在不能取消的订单会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单的 `status` 和 `cancel`，订单不会有任何变化。
 
@@ -120,13 +120,13 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 取消已付款的订单 [#cancel-paid]
 
-`maximumPenalty` 是上限：如果罚金已经超过这个值，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。错误中带有订单当前的 `cancel`：向用户展示其中的 `penalty` 和 `refund`，再问一次。
+`maximumPenalty` 是上限：如果用户同意关闭待付款订单后，预订已经确认，或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。向用户展示返回的 `status`、`cancel.penalty` 和 `cancel.refund`，再次取得同意。重试原请求时，保留原来的 `expectedStatus` 和 `maximumPenalty`。
 
 酒店处理取消期间，订单为 `cancelling`；完成后为 `cancelled`。已取消订单的 `cancelled` 记录了取消扣除和退回的金额：`{ at, penalty, refund }`。退款会原路退回到付款方式，`payment.status` 说明是否已到账。如果酒店拒绝取消，订单会重新变为 `confirmed`，`cancel.blockedBy` 为 `cancellation_refused`。
 
 ### 取消未付款的订单 [#close]
 
-未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0`）。订单随后变为 `closed`。
+未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`）。订单随后变为 `closed`。
 
 - 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
 

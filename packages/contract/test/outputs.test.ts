@@ -284,7 +284,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   not_found: undefined,
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
-  cancellation_changed: { orderId: ORD, cancel: cancelNow },
+  cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow },
   order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("stay_over") },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
@@ -692,8 +692,8 @@ describe("v1 response fixtures parse, open and strict", () => {
 
   it("cancellation_changed carries the order's id and its cancel as it is now", () => {
     assert.equal(ERROR_DETAILS.cancellation_changed.shape.cancel._zod.def, orderCancel._zod.def);
-    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "cancel"]);
-    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, cancel: cancelNow }));
+    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "status", "cancel"]);
+    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, status: "confirmed", cancel: cancelNow }));
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { cancel: cancelNow })).success, false);
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { orderId: ORD })).success, false);
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", undefined)).success, false);
@@ -1189,6 +1189,8 @@ describe("an offer has no expiry", () => {
     const strict = strictOutput(priceMatch);
     const matched = JSON.parse(fixtureText("price-match-matched")).data as Record<string, any>;
     assert.equal(strict.safeParse(matched).success, true);
+    for (const status of ["matched", "partial"])
+      assert.equal(strict.safeParse({ ...matched, status, matchedOffer: null }).success, false);
     for (const key of Object.keys(priceMatch.shape)) {
       const { [key]: _, ...rest } = matched;
       assert.equal(strict.safeParse(rest).success, false, key);

@@ -280,18 +280,18 @@ const CASES: {
   // stands in for it here.
   {
     name: "orders cancel",
-    argv: [ORDER, "--max-penalty", "12.50"],
+    argv: [ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"],
     method: "POST",
     path: `/v1/orders/${ORDER}/cancel`,
-    body: { maximumPenalty: { amount: "12.50", currency: "USD" } },
+    body: { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "USD" } },
     inPath: { orderId: ORDER },
   },
   {
     name: "orders cancel",
-    argv: [ORDER, "--max-penalty", "0"],
+    argv: [ORDER, "--max-penalty", "0", "--expected-status", "awaiting_payment"],
     method: "POST",
     path: `/v1/orders/${ORDER}/cancel`,
-    body: { maximumPenalty: { amount: "0", currency: "USD" } },
+    body: { expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0", currency: "USD" } },
     inPath: { orderId: ORDER },
   },
   {
@@ -385,7 +385,7 @@ describe("every command builds the request the contract accepts", () => {
     assert.throws(() => parse("hotels get", [HOTEL, "--rooms"]), /--rooms/);
     assert.equal(parse("orders get", [ORDER]).path, `/v1/orders/${ORDER}`);
     assert.ok(parse("orders list", []).path.startsWith("/v1/orders"));
-    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1"]).path, `/v1/orders/${ORDER}/cancel`);
+    assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1", "--expected-status", "confirmed"]).path, `/v1/orders/${ORDER}/cancel`);
   });
 
   it("a command that sends no request has nothing to parse", () => {
@@ -448,10 +448,10 @@ describe("a request the contract refuses is not sent", () => {
 
   it("a POST's path fields point into its path, its other fields into its body", () => {
     assert.deepEqual(
-      issuesOf(() => parse("orders cancel", ["ao_1", "--max-penalty", "1"])).map((issue) => issue.pointer),
+      issuesOf(() => parse("orders cancel", ["ao_1", "--max-penalty", "1", "--expected-status", "confirmed"])).map((issue) => issue.pointer),
       ["/path/orderId"],
     );
-    assert.deepEqual(issuesOf(() => parse("orders cancel", [ORDER, "--max-penalty=-1"])), [
+    assert.deepEqual(issuesOf(() => parse("orders cancel", [ORDER, "--max-penalty=-1", "--expected-status", "confirmed"])), [
       { pointer: "/maximumPenalty/amount", message: "--max-penalty: amount must be a decimal string such as 132.40" },
     ]);
   });
@@ -926,7 +926,7 @@ describe("every command an order's text gives parses as typed", () => {
       const expected = orders.flatMap((o) => [
         ...(o.payment.tokenRequest ? [`fortrip orders pay ${o.orderId} --token <spt_…> --total ${o.total.amount}`] : []),
         // One command cancels any order: an unpaid one's penalty is the 0 the order holds.
-        ...(o.cancel.blockedBy === null ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount}`] : []),
+        ...(o.cancel.blockedBy === null ? [`fortrip orders cancel ${o.orderId} --max-penalty ${o.cancel.penalty.amount} --expected-status ${o.status}`] : []),
       ]);
       assert.deepEqual(typed, expected, file);
       for (const line of typed) {
@@ -987,7 +987,7 @@ describe("parseOptions", () => {
     // 8.0: one command cancels any order.
     assert.equal(
       refusal("orders cancel", [ORDER, "--close"]),
-      "--close is no flag of fortrip orders cancel since 8.0: an unpaid order is cancelled with --max-penalty 0, which closes it",
+      "--close is no flag of fortrip orders cancel since 8.0: close an unpaid order with --expected-status awaiting_payment and --max-penalty 0",
     );
     // Only where it was a flag: elsewhere it is unknown, as any other.
     for (const [name, argv] of [["hotels search", ["--rooms"]], ["orders get", [ORDER, "--method", "x"]], ["hotels offers", ["--first-name", "x"]]] as const) {

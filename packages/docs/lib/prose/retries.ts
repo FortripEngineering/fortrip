@@ -49,7 +49,7 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["cancel_order"],
-    again: "Safe. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`, or `closed` for an order that was unpaid. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
+    again: "Keep the original `expectedStatus` and `maximumPenalty`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`, or `closed` for an order that was unpaid. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
   },
   {
     tools: ["search_hotels", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],

@@ -56,7 +56,7 @@ describe("order and payment guide", () => {
       assert.ok(html.includes(`<td><code>${value}</code></td>`), value);
     }
     const text = pageText("/payments");
-    assert.match(text, /cancels any order, paid or not, with one request: the order and maximumPenalty, the penalty the user agreed to/);
+    assert.match(text, /cancels any order, paid or not, with one request: the order, expectedStatus as shown to the user \(--expected-status on the CLI\), and maximumPenalty, the penalty the user agreed to/);
     assert.match(text, /An order that can't be cancelled now answers order_not_cancellable with its status and its cancel, and nothing changes\./);
     // One mode: no page names the other.
     for (const page of ["/payments", "/zh/payments", "/api-quickstart", "/zh/api-quickstart", "/faq", "/zh/faq"]) {
@@ -86,8 +86,8 @@ describe("order and payment guide", () => {
     }
     assert.match(CANCEL_BLOCKER_DOCS.order_status, /^The order's `status` is why\./);
     // A higher penalty comes with the order's cancel as it is now: no second read.
-    assert.match(text, /the answer is cancellation_changed and nothing is cancelled\. The error carries the order's cancel as it is now: show the user its penalty and refund, and ask again\./);
-    assert.match(pageText("/zh/payments"), /会返回 cancellation_changed ，不会取消任何东西。错误中带有订单当前的 cancel ：向用户展示其中的 penalty 和 refund ，再问一次。/);
+    assert.match(text, /the answer is cancellation_changed and nothing is cancelled\. Show the user the returned status, cancel\.penalty and cancel\.refund and ask again\./);
+    assert.match(pageText("/zh/payments"), /会返回 cancellation_changed ，不会取消任何东西。向用户展示返回的 status 、 cancel\.penalty 和 cancel\.refund ，再次取得同意。/);
   });
 
   it("shows the offer_changed details and says to order the new offer, and what happens to the data sent", () => {

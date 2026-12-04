@@ -32,6 +32,7 @@ const requestMoneyTyped: [
 ] = [false, false, false];
 const echoedPenalty: CancelOrderInput = {
   orderId: "ord_x",
+  expectedStatus: "confirmed",
   maximumPenalty: { amount: "12.50", currency: "EUR" } satisfies Money,
 };
 

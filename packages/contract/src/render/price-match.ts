@@ -134,7 +134,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
     return [
       ...seenLines(r),
       ...aboutLines(r),
-      ours`New offer: none in this answer; say nothing to the user about a match yet, and look again: ${lookCall(r, surface)}.`,
+      ours`The bookable offer is missing from this completed check. Tell the user it could not be retrieved.`,
     ];
   }
   const other =

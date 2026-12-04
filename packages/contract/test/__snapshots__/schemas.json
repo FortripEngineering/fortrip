@@ -1730,6 +1730,27 @@
                     "type": "string",
                     "pattern": "^ord_[0-9A-Za-z]+$"
                   },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "awaiting_payment",
+                          "expired",
+                          "closed",
+                          "confirming",
+                          "confirmed",
+                          "failed",
+                          "cancelling",
+                          "cancelled",
+                          "needs_attention"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
                   "cancel": {
                     "type": "object",
                     "properties": {
@@ -1824,6 +1845,7 @@
                 },
                 "required": [
                   "orderId",
+                  "status",
                   "cancel"
                 ],
                 "additionalProperties": {}

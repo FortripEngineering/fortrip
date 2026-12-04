@@ -1272,7 +1272,8 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+`)\)$/,
+    /^Cancel: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed)", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+ --expected-status (?:awaiting_payment|confirmed)`)\)$/,
+    /^Cancel: read the order again before cancelling; its status does not support this command\.$/,
     /^Cancel: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
@@ -1522,7 +1523,7 @@ describe("every string of a result, replaced by a hostile one", () => {
       offer: otherOffer,
     }),
     sample("offer_already_ordered", { orderId: ORDER_ID }),
-    sample("cancellation_changed", { orderId: ORDER_ID, cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
+    sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "stay_over", penalty: null, refund: null } }, "blocked"),
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null } }, "blocked by its status"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),
