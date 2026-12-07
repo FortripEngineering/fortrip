@@ -17,6 +17,10 @@ Nothing that worked before changes.
 
 - **Room type photos.** In an offers call for one hotel alone, each entry of `roomTypes` has `photos`: up to 3 photos of the room type, each `{ url, caption }` on a fortrip.ai URL, or `null` when the catalogue lists none. The text shows them at the end of the room type's line. When the whole text would be too long for a client to read, the room type lines leave out their photos first, before their facts. The JSON always has them.
 
+### Search
+
+- **A place name may carry its region after a comma.** `"Otaru, Hokkaido"` and `"Springfield, Illinois"` search the place of that name in that region. Before, a name with a comma that no place carries whole was `destination_not_found`. It works with any version of the package.
+
 ### Orders
 
 - **`get_order` takes the order's reference.** Its `orderId` may be the reference the user quotes, such as `FT-7KQ2MX9P`, in either case: `GET /v1/orders/FT-7KQ2MX9P`, and `fortrip orders get FT-7KQ2MX9P` on the CLI. `cancel_order` and `pay_order` still take the `orderId`, which the order shows.

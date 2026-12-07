@@ -385,7 +385,7 @@ describe("the settled rules (design §3.4)", () => {
     assert.equal(byName.countryCode.description, "ISO 3166-1 alpha-2 country the place is in, e.g. JP. Ask the user when it is unclear.");
     assert.equal(
       byName.name.description,
-      "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count.",
+      "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count. Its region may follow a comma: Otaru, Hokkaido.",
     );
   });
 

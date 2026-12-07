@@ -32,6 +32,8 @@ A place covers either its whole **area** or a **radius** around it. The answer's
 
 A `place_name` destination always carries its `countryCode`. The name is matched exactly against the names and alternate names of places in that country, after Unicode normalization, folding typographic apostrophes, lowercasing and collapsing spaces. Accents, hyphens, apostrophes and periods count: "Köln" and "Cologne" match, "Koln" does not; "St. Moritz" matches, "St Moritz" does not; "Xi'an" and "Xi’an" are the same name.
 
+A name with a comma that no place carries whole, such as "Otaru, Hokkaido" or "Springfield, Illinois", reads as a place followed by the region it lies in: only the places of that name in that region count, and the steps below run on them. Nothing of that name in that region answers `destination_not_found`.
+
 1. **No match** answers `destination_not_found`.
 2. **One place** is used when the rules below leave one, or when one is far more populous than the rest. The notes `area_absorbed` and `place_resolved_dominant` say when a rule picked it.
 3. **Otherwise** the answer is `destination_ambiguous`, with up to <Fact path="LIMITS.candidatesShown" /> candidates, each with its `placeId` and how many hotels it covers. Ask the user, then search the chosen one as `{ kind: "place", placeId }`.
