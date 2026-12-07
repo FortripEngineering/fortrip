@@ -52,11 +52,11 @@
         },
         "cancellation": {
           "status": "free",
-          "readAt": "2027-02-20T08:04:12Z",
-          "freeCancellationEndsAt": "2027-03-08T15:00:00Z",
+          "readAt": "2027-08-28T08:04:12Z",
+          "freeCancellationEndsAt": "2027-09-13T15:00:00Z",
           "penalties": [
             {
-              "startsAt": "2027-03-08T15:00:00Z",
+              "startsAt": "2027-09-13T15:00:00Z",
               "amount": {
                 "amount": "69.30",
                 "currency": "USD"
