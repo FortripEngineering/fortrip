@@ -1077,9 +1077,12 @@ describe("offers", () => {
       const lines = listLines(text(single()));
       assert.equal(lines.length, 4);
       assert.ok(lines.every((l) => !/Offer/.test(l)), lines.join("\n"));
-      assert.equal(lines[0], '- Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 total · 2 offers');
-      // A room type with no name in the catalogue says so.
-      assert.match(lines[1]!, /^- Room type rmt_BundGardenStudio0000 · room name not listed, /);
+      assert.equal(
+        lines[0],
+        '- Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 total · 2 offers · photos: https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-1.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-2.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-3.webp',
+      );
+      // A room type with no name in the catalogue says so; one without photos lists none.
+      assert.match(lines[1]!, /^- Room type rmt_BundGardenStudio0000 · room name not listed, .* · 1 offer$/);
       // After the offers and what was left out, in this order.
       const all = text(single()).split("\n");
       const at = (re: RegExp) => all.findIndex((l) => re.test(l));

@@ -34,7 +34,7 @@ describe("stated facts", () => {
     assert.equal(MCP_SERVER_URL, "https://mcp.fortrip.ai/");
     assert.equal(
       SKILL_INSTALL_COMMAND,
-      "npx skills add FortripEngineering/fortrip --skill fortrip-cli",
+      "npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli",
     );
     assert.equal(REPOSITORY_URL, "https://github.com/FortripEngineering/fortrip");
     assert.equal(DOCS_ORIGIN, "https://docs.fortrip.ai");

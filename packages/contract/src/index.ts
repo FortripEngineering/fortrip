@@ -9,7 +9,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+export { hotelId, offerId, orderId, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
 export { instant, localDate, localTime, timeZone } from "./conventions/time.ts";

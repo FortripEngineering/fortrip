@@ -7,6 +7,37 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 8.1.0
+
+Not released yet.
+
+Nothing that worked before changes.
+
+### Offers
+
+- **Room type photos.** In an offers call for one hotel alone, each entry of `roomTypes` has `photos`: up to 3 photos of the room type, each `{ url, caption }` on a fortrip.ai URL, or `null` when the catalogue lists none. The text shows them at the end of the room type's line. When the whole text would be too long for a client to read, the room type lines leave out their photos first, before their facts. The JSON always has them.
+
+### Search
+
+- **A place name may carry its region after a comma.** `"Otaru, Hokkaido"` and `"Springfield, Illinois"` search the place of that name in that region. Before, a name with a comma that no place carries whole was `destination_not_found`. It works with any version of the package.
+
+### Orders
+
+- **`get_order` takes the order's reference.** Its `orderId` may be the reference the user quotes, such as `FT-7KQ2MX9P`, in either case: `GET /v1/orders/FT-7KQ2MX9P`, and `fortrip orders get FT-7KQ2MX9P` on the CLI. `cancel_order` and `pay_order` still take the `orderId`, which the order shows.
+
+### Signing in
+
+- **`FORTRIP_TOKEN` may be an API key** for the CLI's commands, as the docs now say. `fortrip mcp` takes only an access token, and with an API key it now says so, instead of asking to replace the token.
+
+### Installing
+
+- **The skill and the Claude Code plugin install from the `stable` branch**, which moves only when a release's docs go live, so they never describe what the service doesn't serve yet. One added from `main` before keeps following `main` until you add it again with the command on the install page.
+
+### Package
+
+- `OffersRoomType` and its `offersRoomType` schema have `photos`.
+- New `orderIdOrReference` schema, which `getOrderInput.orderId` now is.
+
 ## 8.0.0
 
 Released 2026-12-04.

@@ -43,7 +43,7 @@ export const CLIENT_SETUP: Record<ClientId, ClientSetup> = {
   },
   "claude-code": {
     name: "Claude Code",
-    code: { lang: "sh", text: `claude plugin marketplace add ${repo}\nclaude plugin install ${plugin}` },
+    code: { lang: "sh", text: `claude plugin marketplace add ${repo}#stable\nclaude plugin install ${plugin}` },
     steps: [
       "Run both commands. The plugin adds this server and Fortrip's skill.",
       "Start a new session, run `/mcp` and sign in to Fortrip in your browser.",

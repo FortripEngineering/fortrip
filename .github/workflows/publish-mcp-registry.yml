@@ -2,6 +2,8 @@ name: Publish Fortrip to MCP Registry
 
 on:
   workflow_dispatch:
+  # publish.yml calls it once npm has a stable release.
+  workflow_call:
 
 permissions:
   contents: read
@@ -12,9 +14,10 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-'))
     runs-on: ubuntu-latest
-    # Waits for imshuhao or bruce647 to approve, and runs only from main.
+    # Waits for imshuhao or bruce647 to approve, and runs only from main or,
+    # called by publish.yml, a stable release's v* tag.
     environment: mcp-registry
     permissions:
       contents: read
@@ -28,6 +31,21 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --output mcp-publisher_linux_amd64.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz
           echo 'a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc  mcp-publisher_linux_amd64.tar.gz' | sha256sum --check
           tar -xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+      # The Registry checks the package it lists is on npm: right after a
+      # release, npm can take a few minutes to serve the new version.
+      - name: Wait for npm to have the listed CLI
+        run: |
+          version="$(node -p "require('./plugins/registry/server.json').packages.find((p) => p.registryType === 'npm').version")"
+          # main lists a release candidate between its release and the stable one.
+          case "${version}" in
+            *-*) echo "::error::fortrip@${version} is a release candidate: the Registry lists only stable releases"; exit 1 ;;
+          esac
+          for _ in $(seq 1 30); do
+            if [ "$(npm view "fortrip@${version}" version 2>/dev/null)" = "${version}" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::npm does not have fortrip@${version} after 10 minutes"
+          exit 1
       - name: Authenticate with GitHub OIDC
         run: ./mcp-publisher login github-oidc
       - name: Publish remote MCP metadata

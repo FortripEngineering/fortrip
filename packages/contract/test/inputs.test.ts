@@ -1021,6 +1021,18 @@ describe("createOrderInput", () => {
 });
 
 describe("getOrderInput and listOrdersInput", () => {
+  it("getOrderInput takes an order's reference as the user quotes it, and only get_order does", () => {
+    for (const orderId of ["FT-7KQ2MX9P", "ft-7kq2mx9p", "FT-ABC234"]) assertAccepted(getOrderInput, { orderId });
+    for (const orderId of ["FT-", "FT 7KQ2MX9P", "FT-7KQ2-MX9P", "XFT-7KQ2MX9P", "ORD_aaaa", "7KQ2MX9P"]) {
+      assert.deepEqual(
+        refusalOf(getOrderInput, { orderId }).map((i) => i.message),
+        ["orderId must be ord_ followed by letters or digits, or an order's reference, FT- followed by letters or digits"],
+        orderId,
+      );
+    }
+    assertRefusedAt(cancelOrderInput, { orderId: "FT-7KQ2MX9P", expectedStatus: "confirmed", maximumPenalty: "0" }, "orderId");
+  });
+
   it("getOrderInput takes an order id and a locale", () => {
     assertAccepted(getOrderInput, { orderId: "ord_aaaaaaaaaaaaaaaaaaaa" });
     assertAccepted(getOrderInput, {

@@ -121,6 +121,7 @@ describe("requests", () => {
       [OFFERS, "POST", "/v1/hotels/offers"],
       [BOOK, "POST", "/v1/orders"],
       [["orders", "get", ORDER], "GET", `/v1/orders/${ORDER}`],
+      [["orders", "get", "FT-7KQ2MX9P"], "GET", "/v1/orders/FT-7KQ2MX9P"],
       [["orders", "list", "--limit", "5"], "GET", "/v1/orders?limit=5"],
       [["orders", "cancel", ORDER, "--max-penalty", "12.5", "--expected-status", "confirmed"], "POST", `/v1/orders/${ORDER}/cancel`],
       [["orders", "pay", ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"], "POST", `/v1/orders/${ORDER}/pay`],
@@ -313,10 +314,13 @@ describe("requests", () => {
 
   it("orders cancel sends nothing for a bad order id, and passes on the read's error", async () => {
     for (const flags of [[], ["--max-penalty", "1.00", "--expected-status", "confirmed"]]) {
-      const bad = await cli(["orders", "cancel", "ao_1", ...flags]);
-      assert.equal(bad.code, 2, flags.join(" "));
-      assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
-      assert.equal(requests.length, 0);
+      // An order's reference gets the order, but cancelling takes its orderId.
+      for (const id of ["ao_1", "FT-7KQ2MX9P"]) {
+        const bad = await cli(["orders", "cancel", id, ...flags]);
+        assert.equal(bad.code, 2, flags.join(" "));
+        assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
+        assert.equal(requests.length, 0);
+      }
     }
     reply = {
       status: 404,

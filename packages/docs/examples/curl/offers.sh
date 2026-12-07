@@ -12,8 +12,8 @@ curl -sS --fail-with-body --max-time 60 -X POST "https://api.fortrip.ai/v1/hotel
     "htl_Qm3xK9vT2pLw7Hn4Rb8Z"
   ],
   "stay": {
-    "checkIn": "2027-03-10",
-    "checkOut": "2027-03-12",
+    "checkIn": "2027-09-15",
+    "checkOut": "2027-09-17",
     "rooms": [
       {
         "adults": 2,

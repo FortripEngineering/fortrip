@@ -18,7 +18,7 @@ import {
   TOOLS,
 } from "@fortrip/agent-contract";
 
-import { EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
+import { EXAMPLE_LANGUAGES, EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
 import { BLOCKS, END_TO_END_IDS } from "../lib/markdown/components.ts";
 import { EXAMPLE_IDS, RESPONSES } from "../lib/reference/responses.ts";
 import { pageHtml, pageText } from "./built-page.ts";
@@ -121,6 +121,17 @@ describe("examples", () => {
       // No field is sent that the route carries in its path.
       for (const field of example.route.pathFields) assert.ok(!(field in bodyOf(example.name)), field);
     }
+  });
+
+  it("every stay an example asks for begins at least 30 days from today, so a reader can still run it", () => {
+    const soonest = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+    const dates = EXAMPLE_LANGUAGES.flatMap((language) =>
+      readdirSync(join(root, language.dir)).flatMap((file) => [
+        ...read(join(language.dir, file)).matchAll(/"checkIn": "(\d{4}-\d{2}-\d{2})"/g),
+      ]),
+    ).map(([, date]) => date as string);
+    assert.ok(dates.length >= 6, `${dates.length} check-in dates`);
+    for (const date of dates) assert.ok(date >= soonest, `checkIn ${date} is before ${soonest}: move the examples' dates later`);
   });
 
   it("the API reference sends the same requests", () => {

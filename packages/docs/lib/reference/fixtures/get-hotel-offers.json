@@ -1,7 +1,7 @@
 {
   "stay": {
-    "checkIn": "2027-03-10",
-    "checkOut": "2027-03-12",
+    "checkIn": "2027-09-15",
+    "checkOut": "2027-09-17",
     "rooms": [
       {
         "adults": 2,
@@ -50,11 +50,11 @@
           },
           "cancellation": {
             "status": "free",
-            "readAt": "2027-02-20T08:00:00Z",
-            "freeCancellationEndsAt": "2027-03-08T15:00:00Z",
+            "readAt": "2027-08-28T08:00:00Z",
+            "freeCancellationEndsAt": "2027-09-13T15:00:00Z",
             "penalties": [
               {
-                "startsAt": "2027-03-08T15:00:00Z",
+                "startsAt": "2027-09-13T15:00:00Z",
                 "amount": {
                   "amount": "66.20",
                   "currency": "USD"
@@ -124,11 +124,11 @@
           },
           "cancellation": {
             "status": "free",
-            "readAt": "2027-02-20T08:00:00Z",
-            "freeCancellationEndsAt": "2027-03-08T15:00:00Z",
+            "readAt": "2027-08-28T08:00:00Z",
+            "freeCancellationEndsAt": "2027-09-13T15:00:00Z",
             "penalties": [
               {
-                "startsAt": "2027-03-08T15:00:00Z",
+                "startsAt": "2027-09-13T15:00:00Z",
                 "amount": {
                   "amount": "74.90",
                   "currency": "USD"
@@ -186,7 +186,17 @@
             "amount": "132.40",
             "currency": "USD"
           },
-          "offerCount": 2
+          "offerCount": 2,
+          "photos": [
+            {
+              "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/room-1-1.webp",
+              "caption": null
+            },
+            {
+              "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/room-1-2.webp",
+              "caption": null
+            }
+          ]
         }
       ],
       "omitted": {

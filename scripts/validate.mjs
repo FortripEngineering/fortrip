@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { pluginVersionProblem } from "./plugin-version.mjs";
 import { publishedEntry, registryEntryProblems } from "./registry-entry.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -87,6 +88,22 @@ check("registry version check ran", !problem, problem);
 const registryProblems = registryEntryProblems(server, load("packages/cli/package.json"), published);
 check("registry entry matches packages/cli", registryProblems.length === 0, registryProblems.join("; "));
 check("plugins/claude/.mcp.json url", load("plugins/claude/.mcp.json").mcpServers?.fortrip?.url === MCP_URL);
+// Claude Code keeps users on plugins/claude's version: a change under it since
+// origin/main has to raise it. Like the registry's, the check runs in CI.
+let claudeMain;
+try {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  claudeMain = {
+    version: JSON.parse(git("show", "origin/main:plugins/claude/.claude-plugin/plugin.json")).version,
+    changed: git("diff", "--name-only", "origin/main", "--", "plugins/claude").trim() !== "",
+  };
+} catch {
+  if (process.env.CI === "true") check("plugins/claude version check ran", false, "CI has to fetch main first");
+  else console.log("SKIP plugins/claude version check: origin/main is not readable with git");
+}
+const claudeVersion = pluginVersionProblem(load("plugins/claude/.claude-plugin/plugin.json").version, claudeMain);
+check("plugins/claude version raised with its changes", !claudeVersion, claudeVersion ?? "");
 // `claude plugin validate` doesn't follow a marketplace entry's source.
 for (const entry of load(".claude-plugin/marketplace.json").plugins) {
   const manifest = path.join(entry.source, ".claude-plugin/plugin.json");
@@ -230,7 +247,8 @@ const files = [];
   }
 })("");
 // The hotel supplier is never named in anything the repository publishes:
-// every tracked file (and any new one git doesn't ignore), whatever its type.
+// every tracked file (and any new one git doesn't ignore), whatever its type,
+// and its path.
 // Its names come from the environment (a CI secret), so that this repository
 // carries none; unset, as on a fork or a laptop, the check is skipped.
 const supplierNames = (process.env.SUPPLIER_DENYLIST ?? "").split(",").map((name) => name.trim()).filter(Boolean);
@@ -241,7 +259,7 @@ if (supplierNames.length === 0) {
   const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" })
     .split("\0")
     .filter((f) => f && fs.existsSync(path.join(repo, f)));
-  const supplier = listed.filter((f) => SUPPLIER.test(read(f)));
+  const supplier = listed.filter((f) => SUPPLIER.test(f) || SUPPLIER.test(read(f)));
   check("no file names the hotel supplier", supplier.length === 0, supplier.join(", "));
 }
 // Anthropic Software Directory Policy §2F: the Claude plugin must not have

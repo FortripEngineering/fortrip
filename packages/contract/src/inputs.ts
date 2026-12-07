@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
-import { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+import { hotelId, offerId, orderId, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -120,7 +120,7 @@ export const destination = z.discriminatedUnion(
         .literal("place_name", { error: "kind must be place_name" })
         .describe("A place named in words, with its country."),
       name: text("name", 1, LIMITS.textLength).describe(
-        "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count.",
+        "The place name, in any language, e.g. Tokyo or 东京. It must match the place's name exactly: accents and periods count. Its region may follow a comma: Otaru, Hokkaido.",
       ),
       countryCode: countryCode.describe(
         "ISO 3166-1 alpha-2 country the place is in, e.g. JP. Ask the user when it is unclear.",
@@ -557,7 +557,7 @@ export type CreateOrderInput = z.input<typeof createOrderInput>;
 
 /** `GET /v1/orders/{orderId}` and the MCP `get_order` arguments. */
 export const getOrderInput = strictInput({
-  orderId: orderId.describe("The order's orderId."),
+  orderId: orderIdOrReference.describe("The order's orderId, or the reference the user quotes for it, such as FT-7KQ2MX9P."),
   locale: locale.optional(),
 });
 

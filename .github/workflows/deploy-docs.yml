@@ -1,7 +1,7 @@
 # Deploys docs.fortrip.ai to Vercel when a docs-* tag is pushed. Production
 # docs follow the live server, not main, so deploying is a deliberate act: the
 # tag name is free-form (docs-4.3.0, or docs-4.3.0-2 for a docs-only fix cut
-# from a v* tag), the guard refuses a tree whose contract isn't the released
+# from stable), the guard refuses a tree whose contract isn't the released
 # one (scripts/docs-deploy-guard.ts), and a human approves
 # the docs-production environment, which holds VERCEL_TOKEN, VERCEL_ORG_ID and
 # VERCEL_PROJECT_ID. The v* filter of publish.yml cannot match docs-* tags

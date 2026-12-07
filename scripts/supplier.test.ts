@@ -4,21 +4,9 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { NO_LIST, SUPPLIER } from "./supplier-names.ts";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-
-/** The supplier's names, from the environment (a CI secret) so that this
- *  repository carries none. Unset, as on a fork or a laptop, there is nothing
- *  to look for and the check is skipped. */
-const SUPPLIER_NAMES = (process.env.SUPPLIER_DENYLIST ?? "")
-  .split(",")
-  .map((name) => name.trim())
-  .filter(Boolean);
-const SUPPLIER =
-  SUPPLIER_NAMES.length > 0
-    ? new RegExp(SUPPLIER_NAMES.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i")
-    : null;
-const NO_LIST = SUPPLIER ? false : "SUPPLIER_DENYLIST is not set";
 
 /** What the packages, the skills and the plugins publish: every file under
  *  them that git tracks, or would (`pnpm validate` checks the whole tree,

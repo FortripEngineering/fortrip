@@ -5,7 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
-import { displayName, localizedText, localName, stayEcho } from "./common.ts";
+import { displayName, localizedText, localName, photo, stayEcho } from "./common.ts";
 import { roomType } from "./hotel.ts";
 
 /* `POST /v1/hotels/offers` (spec §9.2, §9.3). */
@@ -109,6 +109,10 @@ export const offersRoomType = openObject({
     "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown.",
   ),
   offerCount: z.number().int(),
+  photos: z
+    .array(photo)
+    .nullable()
+    .describe("Up to 3 photos of the room type; null when the catalogue lists none."),
 });
 
 export type OffersRoomType = z.infer<typeof offersRoomType>;

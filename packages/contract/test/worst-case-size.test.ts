@@ -133,7 +133,9 @@ describe("the largest offers result of a call for one hotel", () => {
    *  names are `nameLength` characters, listed cheapest first. The budget is checked for 80 room
    *  types averaging 50 characters, above the highest per-hotel average measured (46) on about
    *  2,400 live room types; single names reached 128 and the largest hotel had 62 room types.
-   *  Nothing enforces these: a longer list is shortened in the text, and the JSON keeps it whole. */
+   *  With 3 photos each and the most offers, a list of 50 keeps its photos; a longer one leaves
+   *  them out first. Nothing enforces these: a longer list is shortened in the text, and the JSON
+   *  keeps it whole. */
   function oneHotel(count: number, nameLength: number, unavailable = false): HotelOffersResult {
     const roomType = {
       name: { text: "N".repeat(nameLength), locale: "en" },
@@ -142,11 +144,17 @@ describe("the largest offers result of a call for one hotel", () => {
       maxOccupancy: 10,
       window: "partial",
     } as typeof longest.roomType;
+    // Each with 3 photos on URLs as long as the catalogue's (89 characters).
+    const photos = Array.from({ length: 3 }, (_, p) => ({
+      url: `https://fortrip.ai/hotel-photos/hotels/imgs/6347257/${String(p).repeat(32)}.webp`,
+      caption: null,
+    }));
     const roomTypes = Array.from({ length: count }, (_, r) => ({
       roomTypeId: id("rmt", r),
       roomType,
       fromTotal: longest.total,
       offerCount: LIMITS.offersPerHotelMax,
+      photos,
     }));
     const offers = Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...longest, roomType, offerId: id("off", o), roomTypeId: id("rmt", o) }));
     const data: HotelOffersResult = unavailable
@@ -168,6 +176,7 @@ describe("the largest offers result of a call for one hotel", () => {
 
   const listLines = (text: string) => text.split("\n").filter((line) => line.startsWith("- Room type "));
   const rows: [number, number][] = [
+    [50, 50],
     [80, 50],
     [100, 128],
     [160, 23],
@@ -185,16 +194,21 @@ describe("the largest offers result of a call for one hotel", () => {
           if (surface === "mcp") assert.equal(text.endsWith(`\n\n${PRESENTATION_HINT}`), !unavailable);
           assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
           const lines = listLines(text);
-          if (count === 80 && nameLength === 50) {
+          if (count === 50) {
             // Fits: the lines are the full ones.
-            assert.equal(lines.length, 80);
-            assert.ok(lines.every((l) => l.includes("beds: ")));
+            assert.equal(lines.length, 50);
+            assert.ok(lines.every((l) => l.includes("beds: ") && l.includes(" · photos: https://")));
             assert.doesNotMatch(text, /shortened/);
+          } else if (count === 80) {
+            // Fits without the photos: the facts stay.
+            assert.equal(lines.length, 80);
+            assert.ok(lines.every((l) => l.includes("beds: ") && !l.includes("photos")));
+            assert.match(text, /from it\. This list is shortened to fit: each line leaves out the room type's photos\. To get a room type's offers, /);
           } else if (count !== 400) {
             // Does not fit: every room type, on a compact line.
             assert.deepEqual(lines.map((l) => /rmt_\d+/.exec(l)![0]), Array.from({ length: count }, (_, r) => id("rmt", r)));
-            assert.ok(lines.every((l) => !l.includes("beds: ")));
-            assert.match(text, /from it\. This list is shortened to fit: .* which its offers show\. To get a room type's offers, /);
+            assert.ok(lines.every((l) => !l.includes("beds: ") && !l.includes("photos")));
+            assert.match(text, /from it\. This list is shortened to fit: each line leaves out the room type's beds, size, occupancy and window, which its offers show, and its photos\. To get a room type's offers, /);
             assert.doesNotMatch(text, /Not listed here/);
           } else {
             // Still does not fit: the cheapest that fit, then the count of the rest.

@@ -60,7 +60,7 @@ npm install -g fortrip
 
 | 连接方式 | 如何登录 |
 | --- | --- |
-| Skill、CLI、本地 MCP | `npx fortrip login` 会输出一个链接和一个验证码；打开链接，登录 Fortrip 并批准。之后会一直保持登录，直到运行 `npx fortrip logout`。在远程智能体环境或 CI 中，改为把 `FORTRIP_TOKEN` 设为访问令牌；参见[环境变量](/cli#environment)。 |
+| Skill、CLI、本地 MCP | `npx fortrip login` 会输出一个链接和一个验证码；打开链接，登录 Fortrip 并批准。之后会一直保持登录，直到运行 `npx fortrip logout`。在远程智能体环境或 CI 中，改为把 `FORTRIP_TOKEN` 设为 [API key](/api#api-keys) 或访问令牌（本地 MCP 只接受访问令牌）；参见[环境变量](/cli#environment)。 |
 | 远程 MCP | 你的客户端会打开 Fortrip 登录页面，由你批准访问。 |
 | HTTP API | 使用 [API key](/api#api-keys)（向 <Fact path="SUPPORT_EMAIL" /> 申请）或 OAuth 访问令牌，以 `Authorization: Bearer` 发送。参见 [HTTP API](/api#authentication)。 |
 

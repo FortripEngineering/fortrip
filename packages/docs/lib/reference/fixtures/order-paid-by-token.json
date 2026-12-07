@@ -2,8 +2,8 @@
   "orderId": "ord_Wr4tY7uI0oPa3SdF6gHj",
   "reference": "FT-8KQ2MX",
   "status": "confirming",
-  "createdAt": "2027-02-20T08:04:12Z",
-  "updatedAt": "2027-02-20T08:11:37Z",
+  "createdAt": "2027-08-28T08:04:12Z",
+  "updatedAt": "2027-08-28T08:11:37Z",
   "contact": {
     "name": "Ana Costa",
     "email": "ana.costa@example.com",
@@ -16,8 +16,8 @@
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "name": "Kamo Lantern Hotel",
         "localName": null,
-        "checkIn": "2027-03-10",
-        "checkOut": "2027-03-12",
+        "checkIn": "2027-09-15",
+        "checkOut": "2027-09-17",
         "timeZone": "Asia/Tokyo",
         "rooms": [
           {
@@ -65,11 +65,11 @@
         "specialRequests": null,
         "cancellation": {
           "status": "free",
-          "readAt": "2027-02-20T08:04:12Z",
-          "freeCancellationEndsAt": "2027-03-08T15:00:00Z",
+          "readAt": "2027-08-28T08:04:12Z",
+          "freeCancellationEndsAt": "2027-09-13T15:00:00Z",
           "penalties": [
             {
-              "startsAt": "2027-03-08T15:00:00Z",
+              "startsAt": "2027-09-13T15:00:00Z",
               "amount": {
                 "amount": "66.20",
                 "currency": "USD"

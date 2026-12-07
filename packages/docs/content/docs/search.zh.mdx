@@ -32,6 +32,8 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 `place_name` 目的地总是带有 `countryCode`。名称会在该国家内与地点的名称和别名做精确匹配，匹配前会做 Unicode 规范化、统一排版用的撇号、转为小写并合并空格。重音符号、连字符、撇号和句点都会影响匹配："Köln" 和 "Cologne" 能匹配，"Koln" 不能；"St. Moritz" 能匹配，"St Moritz" 不能；"Xi'an" 和 "Xi’an" 视为同一个名称。
 
+带逗号、但整体不是任何地点名称的写法，例如 "Otaru, Hokkaido" 或 "Springfield, Illinois"，会读作"地点, 所在地区"：只算这个地区里叫这个名字的地点，再按下面的步骤处理。这个地区里没有叫这个名字的地点时，返回 `destination_not_found`。
+
 1. **没有匹配**：返回 `destination_not_found`。
 2. **只剩一个地点**：当下面的规则筛到只剩一个，或者其中一个的人口远多于其他时，就使用它。说明 `area_absorbed` 和 `place_resolved_dominant` 会指出是哪条规则选中的。
 3. **其他情况**：返回 `destination_ambiguous`，附最多 <Fact path="LIMITS.candidatesShown" /> 个候选，每个都带 `placeId` 和它覆盖的酒店数。先问用户，再以 `{ kind: "place", placeId }` 搜索用户选的那个。

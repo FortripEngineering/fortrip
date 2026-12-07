@@ -11,8 +11,8 @@
  * - no changelog entry still "Not released yet.": the docs would announce a
  *   release that hasn't happened.
  *
- * A docs-only fix is tagged from a branch cut from the live `v*` tag, which
- * meets all three.
+ * A docs-only fix is tagged from a branch cut from `stable`, the live docs'
+ * commit, which meets all three and keeps earlier docs fixes.
  *
  * Run directly, it checks this repository and exits 1 on refusal.
  */
@@ -37,7 +37,7 @@ export function deployGuard(state: DeployState): { ok: true } | { ok: false; mes
   const reasons: string[] = [];
   if (!/^\d+\.\d+\.\d+$/.test(state.version)) {
     reasons.push(
-      `The contract is at "${state.version}", which isn't a stable X.Y.Z. Production docs follow the live server, so deploy from a commit whose contract is stable (for a fix while main carries an rc, a branch cut from the live v* tag).`,
+      `The contract is at "${state.version}", which isn't a stable X.Y.Z. Production docs follow the live server, so deploy from a commit whose contract is stable (for a fix while main carries an rc, a branch cut from stable).`,
     );
   } else {
     const tag = `v${state.version}`;
@@ -46,7 +46,7 @@ export function deployGuard(state: DeployState): { ok: true } | { ok: false; mes
       reasons.push(`There is no tag ${tag} in this checkout to compare ${SRC} with. Fetch the tags (checkout with fetch-depth: 0).`);
     } else if (!unchanged) {
       reasons.push(
-        `${SRC} changed since ${tag}, so this tree's contract isn't the released one. Deploy from a branch cut from the live v* tag.`,
+        `${SRC} changed since ${tag}, so this tree's contract isn't the released one. Deploy from a branch cut from stable, the live docs' commit.`,
       );
     }
   }

@@ -237,10 +237,10 @@ function roomTypesOf(entry: { roomTypes: OffersRoomType[] | null }): OffersRoomT
   return entry.roomTypes !== null && entry.roomTypes.length > 0 ? entry.roomTypes : null;
 }
 
-/** How much of a room type list the text shows: its lines in full, or
- *  compact, and only the `keep` cheapest of them. */
-type ListForm = { compact: boolean; keep: number };
-const FULL: ListForm = { compact: false, keep: Infinity };
+/** How much of a room type list the text shows: its lines in full, without
+ *  photos, or compact, and only the `keep` cheapest of them. */
+type ListForm = { photos: boolean; compact: boolean; keep: number };
+const FULL: ListForm = { photos: true, compact: false, keep: Infinity };
 
 /**
  * The room types a call for one hotel found, after its offers. A line is
@@ -249,8 +249,9 @@ const FULL: ListForm = { compact: false, keep: Infinity };
  * says so.
  * `hotelId` names the hotel when its lines stand apart from its offers.
  * `form` shortens the list when the whole result would be too long to read:
- * the lines leave out the room type's facts, then the dearest are not listed
- * and a last line says how many, and that they exist.
+ * the lines leave out the room type's photos, then its facts, then the
+ * dearest are not listed and a last line says how many, and that they
+ * exist.
  */
 function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, form: ListForm, hotelId?: string): Ours[] {
   if (!list) return [];
@@ -264,15 +265,22 @@ function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, fo
   const kept = list.slice(0, form.keep);
   const which = kept.length < list.length ? ours`the cheapest of them` : ours`all of them`;
   const getOffers = ours`To get a room type's offers, ${how}.`;
-  const ending = form.compact
-    ? ours`This list is shortened to fit: each line leaves out the room type's beds, size, occupancy and window, which its offers show. ${getOffers}`
-    : getOffers;
+  const facts = ours`beds, size, occupancy and window, which its offers show`;
+  const photosLeftOut = !form.photos && kept.some((r) => r.photos?.length);
+  const leftOut = form.compact ? (photosLeftOut ? ours`${facts}, and its photos` : facts) : photosLeftOut ? ours`photos` : null;
+  const ending = leftOut ? ours`This list is shortened to fit: each line leaves out the room type's ${leftOut}. ${getOffers}` : getOffers;
   const lines = [
     ours`Room types with an offer for ${stay}: ${which} under the request's filters${shown}. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. ${ending}`,
     ...kept.map((r) =>
       form.compact
         ? ours`- Room type ${token("id", r.roomTypeId)} · ${nameOf(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`
-        : ours`- Room type ${token("id", r.roomTypeId)} · ${roomTypeText(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`,
+        : joined(
+            [
+              ours`- Room type ${token("id", r.roomTypeId)} · ${roomTypeText(r.roomType)} · from ${money(r.fromTotal)} total · ${plural(r.offerCount, "offer")}`,
+              form.photos && r.photos?.length ? ours`photos: ${joined(r.photos.map((p) => token("url", p.url)), ", ")}` : false,
+            ],
+            " · ",
+          ),
     ),
   ];
   if (kept.length < list.length) {
@@ -324,8 +332,8 @@ function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
  * The text of an offers answer. `reserve` is what the caller adds after it
  * (the presentation hint on MCP). When the whole would not stay under
  * `BUDGET_CHARS`, the room type lists alone are shortened: every room type
- * on a compact line, else only the cheapest that fit. The JSON is never
- * shortened.
+ * without its photos, else on a compact line, else only the cheapest that
+ * fit. The JSON is never shortened.
  */
 export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp", reserve = 0): string {
   const fits = (form: ListForm) => {
@@ -333,9 +341,9 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
     return text.length + reserve < BUDGET_CHARS ? text : null;
   };
   const longest = Math.max(0, ...r.hotels.map((h) => h.roomTypes?.length ?? 0), ...r.unavailable.map((u) => u.roomTypes?.length ?? 0));
-  const compact = { compact: true, keep: Infinity };
-  const cheapest = (keep: number) => ({ compact: true, keep });
-  const found = fits(FULL) ?? fits(compact);
+  const compact = { photos: false, compact: true, keep: Infinity };
+  const cheapest = (keep: number) => ({ ...compact, keep });
+  const found = fits(FULL) ?? fits({ ...FULL, photos: false }) ?? fits(compact);
   if (found !== null) return found;
   // Fewer lines is shorter: the most that fit, or none when even that is too long.
   let [low, high] = [0, longest - 1];

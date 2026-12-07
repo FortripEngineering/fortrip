@@ -3,13 +3,13 @@
 // a function of parsed files so that a test can feed it all of them.
 
 /** `a.b.c` as numbers, or null for anything else. */
-function parseVersion(version) {
+export function parseVersion(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? "");
   return match ? match.slice(1).map(Number) : null;
 }
 
 /** Whether version `a` is greater than version `b` (both `a.b.c`). */
-function isGreater(a, b) {
+export function isGreater(a, b) {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return false;
 }
