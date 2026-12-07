@@ -208,7 +208,7 @@ describe("the largest offers result of a call for one hotel", () => {
             // Does not fit: every room type, on a compact line.
             assert.deepEqual(lines.map((l) => /rmt_\d+/.exec(l)![0]), Array.from({ length: count }, (_, r) => id("rmt", r)));
             assert.ok(lines.every((l) => !l.includes("beds: ") && !l.includes("photos")));
-            assert.match(text, /from it\. This list is shortened to fit: each line leaves out the room type's photos and its beds, size, occupancy and window, which its offers show\. To get a room type's offers, /);
+            assert.match(text, /from it\. This list is shortened to fit: each line leaves out the room type's beds, size, occupancy and window, which its offers show, and its photos\. To get a room type's offers, /);
             assert.doesNotMatch(text, /Not listed here/);
           } else {
             // Still does not fit: the cheapest that fit, then the count of the rest.

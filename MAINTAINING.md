@@ -87,9 +87,9 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 The skills and the Claude marketplace install from `stable`, never `main`:
 `main` runs ahead of npm and of the live server, and a skill read from it
 can describe a contract the server doesn't serve yet. `stable` is the commit
-the live docs were deployed from: the **Deploy docs** workflow moves it there
-after each deploy, so it moves when the docs do (see Docs below). Don't push
-to it by hand.
+the live docs were deployed from: a maintainer moves it there after each docs
+deploy (see Docs below), and nothing else moves it. A workflow can't: its
+token may not move a branch over commits that change `.github/workflows`.
 
 ### OpenAI plugin
 
@@ -130,17 +130,19 @@ Raise `version` in `connector-meta.json` with every upload.
 server (`remotes`) and the npm package `fortrip`, run as `fortrip mcp`
 (`packages`; the `mcpName` in `packages/cli/package.json` must equal the
 entry's name). The entry is published by its own workflow, **Publish Fortrip to
-MCP Registry** (`.github/workflows/publish-mcp-registry.yml`), which runs only
-from `main` and waits for a human to approve the `mcp-registry` environment.
-A stable release publishes it on its own (Releasing, below). To publish
+MCP Registry** (`.github/workflows/publish-mcp-registry.yml`), which runs from
+`main` or a stable release's tag, refuses a release candidate, and waits for a
+human to approve the `mcp-registry` environment (set up once by the owner to
+allow the tag pattern `v*` besides `main`). A stable release publishes it on
+its own (Releasing, below). To publish
 another change, bump `version` (a version can't go down), merge to `main` and
 run the workflow.
 
 To deprecate an old version, or make it active again, run **Set an MCP
 Registry version's status** (`.github/workflows/mcp-registry-status.yml`)
 with the version, the status and, when deprecating, a message (the publisher
-takes none for `active`). It has the same `main`-only,
-approval-gated setup. A personal `mcp-publisher login github` can't do this:
+takes none for `active`). It runs only from `main`, and waits for the same
+approval. A personal `mcp-publisher login github` can't do this:
 it only gets `io.github.<user>/*`, so the org namespace comes through this
 repository's OIDC identity.
 
@@ -227,13 +229,19 @@ and also merge the fix to `main`. A docs-only fix needs no npm release and no
 changelog entry.
 
 `pnpm release X.Y.Z` dates the version's changelog entry; without the date the
-changelog gate fails. After the deploy, the workflow's `stable` job moves the
-`stable` branch to the deployed commit.
+changelog gate fails.
+
+Once the deploy is live, move `stable` to the deployed commit:
+
+```bash
+git fetch --tags && git push origin 'refs/tags/docs-X.Y.Z^{commit}:refs/heads/stable'
+```
+
+Use the tag just deployed (`docs-X.Y.Z-<n>` for a docs-only fix). The push
+moves `stable` forward only: git refuses it when the commit isn't ahead of
+`stable`, such as a docs fix for an older release.
 
 One-time setup, by the owner:
-
-- The `mcp-registry` environment allows the tag pattern `v*` besides `main`,
-  so the release workflow's `registry` job can deploy to it.
 
 - A Vercel project with Root Directory `packages/docs`, framework Next.js,
   "Include files outside the root directory" left on (the build reads

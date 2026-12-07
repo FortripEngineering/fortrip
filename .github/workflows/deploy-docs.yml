@@ -67,26 +67,3 @@ jobs:
         run: npx --yes vercel@65.11.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
-  # `stable` is what the skills and the Claude marketplace install from
-  # (`…/tree/stable/skills/fortrip-cli`, `FortripEngineering/fortrip#stable`):
-  # the commit the live docs were deployed from, so an agent's skill matches
-  # the live server, never main. Its own job, so the build above never holds
-  # a token that can write to the repository.
-  stable:
-    needs: deploy
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Move stable to the deployed commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # The tag's commit, whether the tag is lightweight or annotated.
-          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" --jq .sha)"
-          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/stable" >/dev/null 2>&1; then
-            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/stable" -f sha="${sha}" -F force=true
-          else
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref=refs/heads/stable -f sha="${sha}"
-          fi

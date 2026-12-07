@@ -53,16 +53,16 @@ export function releaseFiles(
   };
   const entry = registry.packages?.find((p) => p.registryType === "npm" && p.identifier === "fortrip");
   if (!entry) throw new Error(`${PATHS.registry} lists no npm package fortrip`);
-  if (entry.version !== version) {
-    entry.version = version;
-    const own = parseVersion(registry.version);
-    const main = registryOnMain ? parseVersion(registryOnMain) : null;
-    if (!own) throw new Error(`${PATHS.registry} version ${registry.version} is not a.b.c`);
-    if (!main || !isGreater(own, main)) {
-      const [major, minor, patch] = main ?? own;
-      registry.version = `${major}.${minor}.${(patch as number) + 1}`;
-    }
+  const own = parseVersion(registry.version);
+  if (!own) throw new Error(`${PATHS.registry} version ${registry.version} is not a.b.c`);
+  const main = registryOnMain ? parseVersion(registryOnMain) : null;
+  // Over main's, whenever it isn't already; with main unknown, only when the
+  // listed version moves, so running it twice raises it once.
+  if (main ? !isGreater(own, main) : entry.version !== version) {
+    const [major, minor, patch] = main ?? own;
+    registry.version = `${major}.${minor}.${(patch as number) + 1}`;
   }
+  entry.version = version;
 
   let changelog = files.changelog;
   if (version === stable) {

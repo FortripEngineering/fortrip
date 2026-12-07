@@ -267,7 +267,7 @@ function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, fo
   const getOffers = ours`To get a room type's offers, ${how}.`;
   const facts = ours`beds, size, occupancy and window, which its offers show`;
   const photosLeftOut = !form.photos && kept.some((r) => r.photos?.length);
-  const leftOut = form.compact ? (photosLeftOut ? ours`photos and its ${facts}` : facts) : photosLeftOut ? ours`photos` : null;
+  const leftOut = form.compact ? (photosLeftOut ? ours`${facts}, and its photos` : facts) : photosLeftOut ? ours`photos` : null;
   const ending = leftOut ? ours`This list is shortened to fit: each line leaves out the room type's ${leftOut}. ${getOffers}` : getOffers;
   const lines = [
     ours`Room types with an offer for ${stay}: ${which} under the request's filters${shown}. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it. ${ending}`,

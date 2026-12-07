@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { checkChangelog } from "./changelog-gate.ts";
@@ -42,9 +43,37 @@ describe("pnpm release", () => {
   });
 
   it("keeps each file's formatting: only the versions change", () => {
-    const out = releaseFiles(files(), "8.1.0-rc.0", { today: "2026-12-08", registryOnMain: "1.4.39" });
-    assert.equal(out.contract, pkg("8.1.0-rc.0"));
-    assert.equal(out.registry, registry("1.4.40", "8.1.0-rc.0"));
+    const real = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const before = files({
+      contract: real("packages/contract/package.json"),
+      cli: real("packages/cli/package.json"),
+      registry: real("plugins/registry/server.json"),
+    });
+    const out = releaseFiles(before, "8.1.0-rc.9", { today: "2026-12-08", registryOnMain: "99.0.0" });
+    for (const key of ["contract", "cli", "registry"] as const) {
+      const [was, now] = [before[key].split("\n"), out[key].split("\n")];
+      assert.equal(now.length, was.length, key);
+      const changed = now.filter((line, i) => line !== was[i]);
+      assert.ok(changed.length > 0 && changed.every((line) => /^\s*"version": "/.test(line)), `${key}: ${changed.join(" | ")}`);
+    }
+  });
+
+  it("dates its own version's entry, not a newer one above it", () => {
+    const changelog = CHANGELOG.replace("## 8.1.0", "## 8.2.0\n\nNot released yet.\n\n### Orders\n\n- Later.\n\n## 8.1.0");
+    const out = releaseFiles(files({ changelog }), "8.1.0", { today: "2026-12-20", registryOnMain: "1.4.39" });
+    assert.match(out.changelog, /## 8\.2\.0\n\nNot released yet\./);
+    assert.match(out.changelog, /## 8\.1\.0\n\nReleased 2026-12-20\./);
+  });
+
+  it("raises the entry over main's when the branch is behind it, and again once main caught up", () => {
+    const behind = releaseFiles(files({ registry: registry("1.4.30", "8.0.0") }), "8.1.0-rc.0", {
+      today: "2026-12-08",
+      registryOnMain: "1.4.39",
+    });
+    assert.equal(version(behind.registry), "1.4.40");
+    // main took 1.4.40 for another change while this branch waited.
+    const again = releaseFiles(behind, "8.1.0-rc.0", { today: "2026-12-09", registryOnMain: "1.4.40" });
+    assert.equal(version(again.registry), "1.4.41");
   });
 
   it("refuses a version that isn't X.Y.Z or X.Y.Z-rc.N, or that has no changelog entry", () => {
