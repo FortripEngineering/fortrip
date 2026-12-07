@@ -44,9 +44,9 @@ Hotels only for now. Every way to connect acts as a Fortrip account, signed in b
 | You use | Set it up |
 |---|---|
 | **claude.ai, Claude Desktop, ChatGPT** | Add `https://mcp.fortrip.ai/` as a connector and sign in to Fortrip. Steps for [claude.ai](https://docs.fortrip.ai/install#claude-ai), [Claude Desktop](https://docs.fortrip.ai/install#claude-desktop) and [ChatGPT](https://docs.fortrip.ai/install#chatgpt). |
-| **Claude Code** | `claude plugin marketplace add FortripEngineering/fortrip`, then `claude plugin install fortrip@fortrip`. |
+| **Claude Code** | `claude plugin marketplace add FortripEngineering/fortrip#stable`, then `claude plugin install fortrip@fortrip`. |
 | **Codex, Cursor, other MCP clients** | Connect the hosted server, `https://mcp.fortrip.ai/`. Steps for [Codex](https://docs.fortrip.ai/install#codex) and [Cursor](https://docs.fortrip.ai/install#cursor). A client that only starts local servers runs `npx -y fortrip mcp`. |
-| **Any agent with a shell** | `npx skills add FortripEngineering/fortrip --skill fortrip-cli` |
+| **Any agent with a shell** | `npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli` |
 | **A terminal** | `npx -y fortrip login`, then `npx -y fortrip hotels search`. See the [CLI's README](packages/cli/README.md). |
 | **Your own code** | The [HTTP API](https://docs.fortrip.ai/api-quickstart): sign in, search, get offers and create an order in five steps. |
 

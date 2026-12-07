@@ -13,7 +13,7 @@ published and released.
 | [`plugins/openai`](plugins/openai) | ChatGPT / Codex plugin | Zip uploaded in the OpenAI portal |
 | [`plugins/workbuddy`](plugins/workbuddy) | [WorkBuddy](https://open.workbuddy.cn) connector (hosted MCP server + skill, generated) | Zip uploaded in the WorkBuddy open platform |
 | [`plugins/registry`](plugins/registry) | [MCP Registry](https://registry.modelcontextprotocol.io) entry | The **Publish Fortrip to MCP Registry** workflow |
-| [`skills/fortrip-cli`](skills/fortrip-cli) | Skill for agents with a shell (generated) | `npx skills add FortripEngineering/fortrip --skill fortrip-cli` reads it from `main` |
+| [`skills/fortrip-cli`](skills/fortrip-cli) | Skill for agents with a shell (generated) | `npx skills add` reads it from the `stable` branch (below) |
 | `scripts` | Repo-wide scripts: `generate.ts` renders the skills, `validate.mjs` checks the listings | |
 
 ## Generated files
@@ -47,6 +47,10 @@ blocks unpinned `npx` launchers, so the CLI skill stays outside
 `plugins/claude`. `pnpm validate` fails if a file under it mentions `npx`,
 `fortrip@latest` or `get_planning_guide`.
 
+Claude Code users add the marketplace at the `stable` branch
+(`claude plugin marketplace add FortripEngineering/fortrip#stable`, below), so
+a plugin change reaches them with the next docs deploy, not when it merges.
+
 Submit the `plugins/claude` folder in the
 [developer portal](https://claude.ai/directory/manage). Check it with:
 
@@ -63,8 +67,9 @@ repository as a marketplace.
 Claude Code keeps users on the `version` in `plugin.json`, so bump it whenever
 anything in `plugins/claude` changes, regenerated skill text included: patch
 for wording, minor for new behaviour or components, major for changes that
-break how people use it. The directory takes the listing icon from the first
-submission only.
+break how people use it. `pnpm validate` fails when anything under
+`plugins/claude` differs from `main` and the version isn't greater than
+`main`'s. The directory takes the listing icon from the first submission only.
 
 ### CLI skill
 
@@ -74,8 +79,17 @@ from the skill itself. It needs Node.js 22 or newer and isn't part of the
 Claude directory plugin.
 
 ```bash
-npx skills add FortripEngineering/fortrip --skill fortrip-cli
+npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli
 ```
+
+### The `stable` branch
+
+The skills and the Claude marketplace install from `stable`, never `main`:
+`main` runs ahead of npm and of the live server, and a skill read from it
+can describe a contract the server doesn't serve yet. `stable` is the commit
+the live docs were deployed from: the **Deploy docs** workflow moves it there
+after each deploy, so it moves when the docs do (see Docs below). Don't push
+to it by hand.
 
 ### OpenAI plugin
 
@@ -118,9 +132,9 @@ server (`remotes`) and the npm package `fortrip`, run as `fortrip mcp`
 entry's name). The entry is published by its own workflow, **Publish Fortrip to
 MCP Registry** (`.github/workflows/publish-mcp-registry.yml`), which runs only
 from `main` and waits for a human to approve the `mcp-registry` environment.
-To publish a change, bump `version` (a version can't go down), set
-`packages[].version` to the CLI version on npm, merge to `main` and run the
-workflow. After a CLI release, run it once npm has the new version.
+A stable release publishes it on its own (Releasing, below). To publish
+another change, bump `version` (a version can't go down), merge to `main` and
+run the workflow.
 
 To deprecate an old version, or make it active again, run **Set an MCP
 Registry version's status** (`.github/workflows/mcp-registry-status.yml`)
@@ -138,11 +152,12 @@ old entry before publishing the new one.
 `fortrip` and `@fortrip/agent-contract` are released together, at the same
 version.
 
-1. In a PR, set `version` to the new `X.Y.Z` in both `packages/cli/package.json`
-   and `packages/contract/package.json` (`npm version X.Y.Z --no-git-tag-version`
-   in each package's directory), set `packages[].version` in
-   `plugins/registry/server.json` to it too, and run `pnpm generate` and commit
-   what it changes. Merge the PR into `main` once CI passes.
+1. In a PR, run `pnpm release X.Y.Z` (or `X.Y.Z-rc.N`) after `git fetch`. It
+   sets `version` in both `package.json` files and the CLI version that
+   `plugins/registry/server.json` lists, raises the entry's own `version` once
+   over `main`'s, dates the changelog entry of a stable version, and runs
+   `pnpm generate`. Commit what it changes and merge the PR into `main` once CI
+   passes.
 2. Tag the merge commit on `main` and push the tag:
 
    ```bash
@@ -154,7 +169,10 @@ version.
    [`publish.yml`](.github/workflows/publish.yml) then publishes both packages
    to npm through trusted publishing (npm's OIDC sign-in from GitHub Actions,
    so no npm token is stored in GitHub), which gives them provenance.
-4. Once npm has the new version, run the MCP Registry workflow (above).
+4. For a stable version, the workflow then lists it in the MCP Registry:
+   its `registry` job runs **Publish Fortrip to MCP Registry**, which waits for
+   npm to serve the version and for a human to approve the `mcp-registry`
+   environment. A release candidate isn't listed.
 
 The workflow refuses a tag that isn't `vX.Y.Z` or `vX.Y.Z-rc.N`, that differs
 from the `version` in either `package.json`, or that isn't on `main`. Its
@@ -208,11 +226,14 @@ docs-only fix there, tag `docs-X.Y.Z-<n>` on that branch and push the tag,
 and also merge the fix to `main`. A docs-only fix needs no npm release and no
 changelog entry.
 
-Before tagging a stable release, replace the version's "Not released yet." with
-"Released YYYY-MM-DD." in `packages/docs/content/docs/changelog.mdx`, or the
-changelog gate fails.
+`pnpm release X.Y.Z` dates the version's changelog entry; without the date the
+changelog gate fails. After the deploy, the workflow's `stable` job moves the
+`stable` branch to the deployed commit.
 
 One-time setup, by the owner:
+
+- The `mcp-registry` environment allows the tag pattern `v*` besides `main`,
+  so the release workflow's `registry` job can deploy to it.
 
 - A Vercel project with Root Directory `packages/docs`, framework Next.js,
   "Include files outside the root directory" left on (the build reads

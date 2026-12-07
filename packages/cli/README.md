@@ -123,7 +123,7 @@ The agent guide is written once in
 and ships as a skill, with the planning guide as `references/planning.md`:
 
 ```bash
-npx skills add FortripEngineering/fortrip --skill fortrip-cli
+npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli
 ```
 
 ## MCP server

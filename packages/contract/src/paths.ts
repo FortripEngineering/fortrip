@@ -10,9 +10,10 @@ export const MCP_PATH = "/";
 /** The URL to add as a remote MCP server. */
 export const MCP_SERVER_URL = `${PUBLIC_ORIGINS.mcp}${MCP_PATH}`;
 
-/** Installs the CLI skill into an agent. */
+/** Installs the CLI skill into an agent, from `stable`: the commit the live
+ *  docs were deployed from, which matches the live server, never `main`. */
 export const SKILL_INSTALL_COMMAND =
-  "npx skills add FortripEngineering/fortrip --skill fortrip-cli";
+  "npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli";
 
 export const REPOSITORY_URL = "https://github.com/FortripEngineering/fortrip";
 

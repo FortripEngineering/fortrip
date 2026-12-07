@@ -23,7 +23,7 @@ cancellation terms, book with a payment link, and cancel bookings on
 In Claude Code, run:
 
 ```
-/plugin marketplace add FortripEngineering/fortrip
+/plugin marketplace add FortripEngineering/fortrip#stable
 /plugin install fortrip@fortrip
 ```
 

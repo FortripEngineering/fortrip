@@ -157,3 +157,14 @@ jobs:
           for tarball in "${to_publish[@]}"; do
             npm publish --ignore-scripts --tag "${dist_tag}" "${tarball}"
           done
+
+  # A stable release lists itself in the MCP Registry once npm has it, behind
+  # the mcp-registry environment's own approval. A release candidate doesn't:
+  # the Registry lists the stable CLI.
+  registry:
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-mcp-registry.yml
