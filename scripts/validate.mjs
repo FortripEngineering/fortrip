@@ -230,7 +230,8 @@ const files = [];
   }
 })("");
 // The hotel supplier is never named in anything the repository publishes:
-// every tracked file (and any new one git doesn't ignore), whatever its type.
+// every tracked file (and any new one git doesn't ignore), whatever its type,
+// and its path.
 // Its names come from the environment (a CI secret), so that this repository
 // carries none; unset, as on a fork or a laptop, the check is skipped.
 const supplierNames = (process.env.SUPPLIER_DENYLIST ?? "").split(",").map((name) => name.trim()).filter(Boolean);
@@ -241,7 +242,7 @@ if (supplierNames.length === 0) {
   const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" })
     .split("\0")
     .filter((f) => f && fs.existsSync(path.join(repo, f)));
-  const supplier = listed.filter((f) => SUPPLIER.test(read(f)));
+  const supplier = listed.filter((f) => SUPPLIER.test(f) || SUPPLIER.test(read(f)));
   check("no file names the hotel supplier", supplier.length === 0, supplier.join(", "));
 }
 // Anthropic Software Directory Policy §2F: the Claude plugin must not have

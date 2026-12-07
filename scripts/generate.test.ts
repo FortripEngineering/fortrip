@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { NO_LIST, SUPPLIER } from "./supplier-names.ts";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -30,9 +31,6 @@ const GENERATED = [
   CLI_PLANNING,
   GUIDE_DATA,
 ];
-
-/** The supplier's name, assembled so this file doesn't carry it. */
-const SUPPLIER = new RegExp(["hui" + "zhi", "汇" + "智"].join("|"), "i");
 
 const roots: string[] = [];
 after(() => {
@@ -192,9 +190,9 @@ describe("pnpm generate", () => {
     }
   });
 
-  it("never names the supplier", () => {
+  it("never names the supplier", { skip: NO_LIST }, () => {
     const root = rendered();
-    for (const file of GENERATED) assert.doesNotMatch(read(root, file), SUPPLIER, file);
+    for (const file of GENERATED) assert.doesNotMatch(read(root, file), SUPPLIER as RegExp, file);
   });
 
   it("--check passes on a fresh render", () => {
