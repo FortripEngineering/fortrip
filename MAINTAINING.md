@@ -224,10 +224,10 @@ The workflow refuses to deploy unless all of these hold at the tagged commit:
 
 The tag name itself is free-form. So once `main` has moved on from the live
 release (contract changes, or a new undated changelog entry), a docs deploy
-can't go out from `main`: cut a short branch from the live `v*` tag, make the
-docs-only fix there, tag `docs-X.Y.Z-<n>` on that branch and push the tag,
-and also merge the fix to `main`. A docs-only fix needs no npm release and no
-changelog entry.
+can't go out from `main`: cut a short branch from `stable` (the live docs'
+commit, so earlier docs fixes stay), make the docs-only fix there, tag
+`docs-X.Y.Z-<n>` on that branch and push the tag, and also merge the fix to
+`main`. A docs-only fix needs no npm release and no changelog entry.
 
 `pnpm release X.Y.Z` dates the version's changelog entry; without the date the
 changelog gate fails.
