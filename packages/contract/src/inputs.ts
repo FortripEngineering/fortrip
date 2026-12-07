@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
-import { hotelId, offerId, orderId, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+import { hotelId, offerId, orderId, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -557,7 +557,7 @@ export type CreateOrderInput = z.input<typeof createOrderInput>;
 
 /** `GET /v1/orders/{orderId}` and the MCP `get_order` arguments. */
 export const getOrderInput = strictInput({
-  orderId: orderId.describe("The order's orderId."),
+  orderId: orderIdOrReference.describe("The order's orderId, or the reference the user quotes for it, such as FT-7KQ2MX9P."),
   locale: locale.optional(),
 });
 

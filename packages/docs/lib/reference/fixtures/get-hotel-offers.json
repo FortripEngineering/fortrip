@@ -186,7 +186,17 @@
             "amount": "132.40",
             "currency": "USD"
           },
-          "offerCount": 2
+          "offerCount": 2,
+          "photos": [
+            {
+              "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/room-1-1.webp",
+              "caption": null
+            },
+            {
+              "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/room-1-2.webp",
+              "caption": null
+            }
+          ]
         }
       ],
       "omitted": {

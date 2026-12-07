@@ -167,7 +167,21 @@
               "amount": "340.00",
               "currency": "USD"
             },
-            "offerCount": 2
+            "offerCount": 2,
+            "photos": [
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-1.webp",
+                "caption": null
+              },
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-2.webp",
+                "caption": null
+              },
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-3.webp",
+                "caption": null
+              }
+            ]
           },
           {
             "roomTypeId": "rmt_BundGardenStudio0000",
@@ -188,7 +202,8 @@
               "amount": "389.00",
               "currency": "USD"
             },
-            "offerCount": 1
+            "offerCount": 1,
+            "photos": null
           },
           {
             "roomTypeId": "rmt_BundRiverTwin0000000",
@@ -212,7 +227,13 @@
               "amount": "410.00",
               "currency": "USD"
             },
-            "offerCount": 1
+            "offerCount": 1,
+            "photos": [
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/river-twin-1.webp",
+                "caption": null
+              }
+            ]
           },
           {
             "roomTypeId": "rmt_BundRiverSuite000000",
@@ -236,7 +257,17 @@
               "amount": "640.00",
               "currency": "USD"
             },
-            "offerCount": 1
+            "offerCount": 1,
+            "photos": [
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/river-suite-1.webp",
+                "caption": null
+              },
+              {
+                "url": "https://fortrip.ai/hotel-photos/hotels/imgs/7/river-suite-2.webp",
+                "caption": null
+              }
+            ]
           }
         ],
         "omitted": {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 
 import {
+  cancelOrderInput,
   commandInvocation,
   type CommandSpec,
   type FlagSpec,
@@ -15,6 +16,7 @@ import {
   unknownFieldsMessage,
 } from "@fortrip/agent-contract";
 
+import type { z } from "zod";
 import { CliError, EXIT, usageError } from "./errors.ts";
 import { usageLine } from "./help.ts";
 
@@ -198,7 +200,8 @@ export function cancelRequest(
   if (positionals.length !== 1) throw usageError(`Usage: ${usageLine(spec)}`);
   const orderId = positionals[0] as string;
   if (values[flag.flag] === undefined) {
-    check({ ...spec, tool: "get_order" }, { orderId }, HTTP_ROUTES.get_order, { given: new Set() });
+    // The order id alone, as the cancel call will check it.
+    check(spec, { orderId }, HTTP_ROUTES.cancel_order, { given: new Set() }, cancelOrderInput.pick({ orderId: true }));
     const read = `${commandInvocation({ group: "orders", name: "get" })} ${orderId}`;
     throw usageError(
       `${commandInvocation(spec)} needs --${flag.flag} ${flag.placeholder}, the penalty the user agreed to. Nothing was sent. \`${read}\` shows it, on the order's Cancel line, with the command to run.`,
@@ -258,8 +261,8 @@ export function check(
   input: Body,
   route: HttpRoute,
   source: Source = { given: new Set(spec.flags.map((flag) => flag.flag)) },
+  schema: z.ZodType | undefined = TOOLS.find((tool) => tool.name === spec.tool)?.input,
 ): void {
-  const schema = TOOLS.find((tool) => tool.name === spec.tool)?.input;
   const result = schema?.safeParse(input);
   if (!schema || !result || result.success) return;
   const pointer = (path: readonly PropertyKey[]) => {

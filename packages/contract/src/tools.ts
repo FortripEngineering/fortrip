@@ -279,7 +279,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order by orderId, or by the reference the user quotes (FT-…): its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; and the hotel's confirmation number once there is one.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,
