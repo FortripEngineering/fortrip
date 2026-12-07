@@ -136,7 +136,8 @@ human to approve the `mcp-registry` environment (set up once by the owner to
 allow the tag pattern `v*` besides `main`). A stable release publishes it on
 its own (Releasing, below). To publish
 another change, bump `version` (a version can't go down), merge to `main` and
-run the workflow.
+run the workflow; not while `main` lists a release candidate, which it
+refuses.
 
 To deprecate an old version, or make it active again, run **Set an MCP
 Registry version's status** (`.github/workflows/mcp-registry-status.yml`)
@@ -231,15 +232,15 @@ changelog entry.
 `pnpm release X.Y.Z` dates the version's changelog entry; without the date the
 changelog gate fails.
 
-Once the deploy is live, move `stable` to the deployed commit:
+Once the deploy is live, move `stable` to the deployed commit, with the tag
+just deployed (`docs-X.Y.Z-<n>` for a docs-only fix):
 
 ```bash
-git fetch --tags && git push origin 'refs/tags/docs-X.Y.Z^{commit}:refs/heads/stable'
+git fetch --tags && git push --force origin 'refs/tags/docs-X.Y.Z^{commit}:refs/heads/stable'
 ```
 
-Use the tag just deployed (`docs-X.Y.Z-<n>` for a docs-only fix). The push
-moves `stable` forward only: git refuses it when the commit isn't ahead of
-`stable`, such as a docs fix for an older release.
+It is forced because a docs-only fix sits on its own branch, not ahead of
+`stable`.
 
 One-time setup, by the owner:
 

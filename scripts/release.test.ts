@@ -48,8 +48,10 @@ describe("pnpm release", () => {
       contract: real("packages/contract/package.json"),
       cli: real("packages/cli/package.json"),
       registry: real("plugins/registry/server.json"),
+      changelog: "## 99.0.0\n\nNot released yet.\n",
     });
-    const out = releaseFiles(before, "8.1.0-rc.9", { today: "2026-12-08", registryOnMain: "99.0.0" });
+    // A version the packages never have, so every version line moves.
+    const out = releaseFiles(before, "99.0.0-rc.0", { today: "2026-12-08", registryOnMain: "99.0.0" });
     for (const key of ["contract", "cli", "registry"] as const) {
       const [was, now] = [before[key].split("\n"), out[key].split("\n")];
       assert.equal(now.length, was.length, key);
