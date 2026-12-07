@@ -90,6 +90,7 @@ Its `payment.status` says where the money is:
 
 - `items[0].hotel.confirmationNumber` is the hotel's confirmation number, once it gives one.
 - `manageUrl` is the order's page on fortrip.ai, for the user signed in to the account that ordered it; it is `null` when the account has no such page.
+- `history` lists what happened to the order, oldest first: payments held, charged or released, the hotel's confirmation, a cancellation, refunds, a lower price found after booking, and notes from Fortrip's support to the user. Each event has a `type` and an `at` instant, and money in the order's currency. Only what happened is listed: a refund that is not on its way is not. `get_order` shows it in its text; `list_orders` has it in the JSON only. It is `null` when it can't be read.
 
 ### When a booking fails [#failure]
 

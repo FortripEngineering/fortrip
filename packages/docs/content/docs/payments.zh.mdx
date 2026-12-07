@@ -90,6 +90,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 - 酒店给出确认号后，`items[0].hotel.confirmationNumber` 就是酒店的确认号。
 - `manageUrl` 是订单在 fortrip.ai 上的页面，供登录了下单账号的用户使用；账号没有这个页面时为 `null`。
+- `history` 按时间先后列出订单经过的事：付款的冻结、扣款或释放，酒店确认，取消，退款，下单后找到的更低价格，以及 Fortrip 客服写给用户的备注。每个事件有 `type` 和时刻 `at`，金额用订单的币种。只列确实发生过的事：没有在途的退款不会列出。`get_order` 的文本里会显示它；`list_orders` 只在 JSON 里带它。读不到时为 `null`。
 
 ### 预订失败时 [#failure]
 

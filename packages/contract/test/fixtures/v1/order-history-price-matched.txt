@@ -1,0 +1,20 @@
+Order ord_LakeMatched000000000 · reference FT-M4TC7Q · cancelled · created 2026-10-20 03:12 UTC · updated 2026-11-04 06:15 UTC
+Cancelled 2026-11-02 09:41 UTC: penalty kept USD 120.00, refund USD 246.00
+Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-11-20 → 2026-11-23 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
+Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
+Guests: "Wei Wang", "Jun Wang"
+Special requests: none
+Terms: partial penalty now: USD 120.00 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
+Hotel confirmation number: "LGR-449120"
+Contact: "Wei Wang" · "wei.wang@example.com" · "+86 138 0013 8000"
+Total: USD 366.00 · payment refunded
+Cancel: not available: it is already cancelled
+Manage: https://fortrip.ai/orders/ord_LakeMatched000000000
+
+What happened, oldest first:
+- 2026-10-20 03:12 UTC: ordered by the assistant, at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)
+- 2026-10-20 03:13 UTC: paid USD 366.00
+- 2026-10-20 03:40 UTC: confirmed by the hotel
+- 2026-11-02 09:30 UTC: cancellation requested by the assistant
+- 2026-11-02 09:41 UTC: cancelled by the hotel: penalty kept USD 120.00, refund USD 246.00
+- 2026-11-02 09:42 UTC: refund of USD 246.00, returned 2026-11-04 06:15 UTC

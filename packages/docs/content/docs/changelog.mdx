@@ -24,6 +24,9 @@ Nothing that worked before changes.
 ### Orders
 
 - **`get_order` takes the order's reference.** Its `orderId` may be the reference the user quotes, such as `FT-7KQ2MX9P`, in either case: `GET /v1/orders/FT-7KQ2MX9P`, and `fortrip orders get FT-7KQ2MX9P` on the CLI. `cancel_order` and `pay_order` still take the `orderId`, which the order shows.
+- **An order says what happened to it.** An order's `history` lists what happened to it, oldest first. Each event has a `type`, an `at` instant and the fields of its type, with money in the order's currency: `ordered` (`by`, and `priceMatch` when it was made at a matched price: the `priceMatchId`, the `site` and how much it `saved`), `payment_held`, `awaiting_confirmation`, `confirmed`, `paid`, `hold_released`, `expired`, `closed`, `failed` (`reason`), `cancellation_requested` (`by`), `cancellation_refused`, `cancelled` (`penalty`, `refund`), `refund` (`amount`, `status`, `succeededAt`), `price_lowered` (`saved`), `needs_attention` while a person at Fortrip has the order, and `note`, a note Fortrip's support wrote to the user (`text`). `by` is `user`, `assistant` or `fortrip`.
+- **Only what happened is listed.** A refund that is not on its way is not, and neither is a lower price whose rebooking the user never got. `type` is open: a reader that does not know a type keeps the others.
+- **`get_order`'s text shows the history** in a block after the order's facts. `list_orders` has it in the JSON only; its text is as before. `history` is `null` when it can't be read, and absent from a server before 8.1. See [After payment](/payments#after-payment).
 
 ### Signing in
 
@@ -37,6 +40,8 @@ Nothing that worked before changes.
 
 - `OffersRoomType` and its `offersRoomType` schema have `photos`.
 - New `orderIdOrReference` schema, which `getOrderInput.orderId` now is.
+- `Order` has `history`; new `orderEvent`, `orderPriceMatch`, `HISTORY_ACTORS` and `REFUND_STATUSES`, and the `OrderEvent` and `HistoryActor` types.
+- `fortrip orders get` shows the history block.
 
 ## 8.0.0
 

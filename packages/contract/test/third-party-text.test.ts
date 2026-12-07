@@ -1254,6 +1254,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Pay without the link: /,
     /^Cancel: /,
     /^Manage: /,
+    // get_order: what happened to the order
+    /^What happened, oldest first:$/,
+    /^- (?:\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC|time not readable): /,
     // list_orders
     /^No orders on this page\.$/,
     /^Orders, newest first: /,
