@@ -74,7 +74,7 @@ describe("README", () => {
     const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
     assert.doesNotMatch(readme, /\b24 hours?\b|\ba day\b/i);
     // FORTRIP_TOKEN's row says it of an access token.
-    assert.match(readme, /^\| `FORTRIP_TOKEN` \| An access token, used instead of the saved sign-in\. It is short-lived,/m);
+    assert.match(readme, /^\| `FORTRIP_TOKEN` \| An API key or an access token, .+ an access token is short-lived\./m);
   });
 
   it("documents every environment variable the help lists, and the URLs the CLI defaults to", async () => {

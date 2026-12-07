@@ -15,7 +15,7 @@ const CURRENCY_COMMANDS = COMMANDS.filter((spec) =>
 export const ENVIRONMENT = [
   {
     name: "FORTRIP_TOKEN",
-    help: "Use this token instead of the saved login (a remote agent environment or a CI run)",
+    help: "Use this API key or access token instead of the saved login (a remote agent environment or a CI run)",
     internal: false,
   },
   { name: "FORTRIP_API_URL", help: `API base URL (default ${PUBLIC_ORIGINS.api})`, internal: true },

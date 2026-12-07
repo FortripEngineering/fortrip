@@ -118,7 +118,11 @@ function authorizedFetch(mcpUrl: string, apiUrl: string): FetchLike {
     await first.body?.cancel().catch(() => {});
     if (source === "env") {
       throw new SignInRequired(
-        `Fortrip didn't accept FORTRIP_TOKEN. Replace it, or unset it and run \`${LOGIN_COMMAND}\`, then try again.`,
+        // The MCP server signs in by OAuth alone; an API key works for the
+        // other commands, never here.
+        token.startsWith("ak_")
+          ? `FORTRIP_TOKEN is an API key, which the MCP server doesn't take. Unset it and run \`${LOGIN_COMMAND}\`, or set it to an access token, then try again.`
+          : `Fortrip didn't accept FORTRIP_TOKEN. Replace it, or unset it and run \`${LOGIN_COMMAND}\`, then try again.`,
       );
     }
     // The token that was turned down: refreshSession uses a session another

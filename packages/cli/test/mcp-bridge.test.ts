@@ -463,6 +463,7 @@ describe("fortrip mcp bridge", () => {
     const { advice } = signInRefusal(await bridge.request(callTool(2)));
 
     assert.match(advice, /FORTRIP_TOKEN/);
+    assert.match(advice, /Replace it/);
     assert.equal(api.counts.refreshes, 0);
     // Tried at `initialize`, and again at the tool call.
     assert.deepEqual(
@@ -472,6 +473,20 @@ describe("fortrip mcp bridge", () => {
         ["initialize", "not-a-token"],
       ],
     );
+  });
+
+  it("an API key as FORTRIP_TOKEN, which the MCP server takes none of, is named as one", async () => {
+    process.env.FORTRIP_TOKEN = "ak_0123456789abcdefSECRET";
+    await signIn();
+    const bridge = startBridge();
+
+    await bridge.request(initialize());
+    const { advice } = signInRefusal(await bridge.request(callTool(2)));
+
+    assert.match(advice, /FORTRIP_TOKEN is an API key/);
+    assert.match(advice, /fortrip login/);
+    assert.doesNotMatch(advice, /SECRET|Replace it/);
+    assert.equal(api.counts.refreshes, 0);
   });
 
   it("a FORTRIP_TOKEN with a line break is refused by name, without being echoed", async () => {

@@ -8,7 +8,7 @@ type PublicName = Extract<EnvVar, { internal: false }>["name"];
  *  CLI gains fails the typecheck until it is described. */
 const MEANINGS: Record<PublicName, string> = {
   FORTRIP_TOKEN:
-    "Use this access token instead of the saved sign-in. An access token is short-lived, so it suits a remote agent environment or a CI run; for longer, sign in.",
+    "Use this [API key](/api#api-keys) or access token instead of the saved sign-in, in a remote agent environment or a CI run. An API key works until it is revoked; an access token is short-lived. `fortrip mcp` takes only an access token.",
   FORTRIP_CURRENCY:
     "Default `--currency` for `hotels search` and `hotels offers`: prices and the order are in this currency.",
 };

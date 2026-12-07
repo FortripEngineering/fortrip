@@ -37,7 +37,7 @@
 - **Book** an offer. The user reviews the terms and pays on Fortrip's payment page: the agent never sees a card.
 - **Follow** the order until the hotel confirms, cancel it under its terms, and list past orders.
 
-Hotels only for now. Every way to connect signs in with a Fortrip account, by OAuth in the browser, and returns the same data.
+Hotels only for now. Every way to connect acts as a Fortrip account, signed in by OAuth in the browser (the HTTP API and the CLI also take an [API key](https://docs.fortrip.ai/api#api-keys)), and returns the same data.
 
 ## Get started
 
