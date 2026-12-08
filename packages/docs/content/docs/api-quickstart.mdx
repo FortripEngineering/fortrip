@@ -111,7 +111,7 @@ Read the price match again after `checkAgainAfterSeconds` for as long as its `st
 
 <Example name="get-price-match" />
 
-The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer.
+The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a promotion code in the user's account already takes off at least as much as a match could: order the original offer, and the user chooses the code on the order's payment page before paying (`note` says what it takes off).
 
 <ResponseExample name="get-price-match" />
 

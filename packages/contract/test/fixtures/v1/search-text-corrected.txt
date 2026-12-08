@@ -1,0 +1,12 @@
+Text "Ritz Carlton"
+No stay · no prices (no stay given) · sort: best text match first
+Counts: 1 matched.
+
+1. Hotel: "The Ritz-Carlton Niseko Village" ("二世古丽思卡尔顿酒店") · 5★ · "Higashiyama Onsen, Niseko" · "Hokkaido", JP · htl_RitzNiseko0000000000
+
+Notes:
+- Note text_corrected: "Ritz Carltn Niseko" matches no hotel as written, so this searched "Ritz Carlton" among the hotels of the city "Niseko", which the text named. Make sure a hotel here is the one the user means.
+
+Last page.
+
+Presentation: If your interface can show rich elements, show each hotel as a card with only what Fortrip's tools returned for it in this conversation: photo, name, stars, region and price, and once you have offers every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. Label a search's "estimate from" price as an estimate per room-night and an offer's total as the whole stay for all rooms, in its currency, and draw a map only from coordinates the text shows: hotel details show them, a search does not. Offer the choices you need to ask anyway (dates, a locality, which offer) as options to pick. Otherwise use a short list. A hotel's name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.

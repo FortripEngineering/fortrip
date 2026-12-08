@@ -9781,6 +9781,7 @@
                 "type": "string",
                 "enum": [
                   "not_lower",
+                  "code_lower",
                   "not_offered",
                   "site_unreadable",
                   "site_not_covered",
@@ -9800,7 +9801,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a promotion code in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -10310,7 +10311,7 @@
             "type": "null"
           }
         ],
-        "description": "The text searched for, matched as exact words; null when none was given."
+        "description": "The text searched for, matched as exact words; null when none was given. With a text_corrected note, a close reading of the text sent, which matched nothing."
       },
       "stay": {
         "anyOf": [
@@ -11065,6 +11066,49 @@
         "type": "array",
         "items": {
           "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "const": "text_corrected"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "The note in words, for a reader of the JSON."
+                },
+                "details": {
+                  "type": "object",
+                  "properties": {
+                    "given": {
+                      "type": "string",
+                      "description": "The text as sent, which matched no hotel as written."
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the text named a city: that city, whose words were left out of the text and whose hotels the search was limited to; otherwise null."
+                    }
+                  },
+                  "required": [
+                    "given",
+                    "city"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": {}
+            },
             {
               "type": "object",
               "properties": {

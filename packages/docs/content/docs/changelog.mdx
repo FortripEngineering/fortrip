@@ -24,7 +24,7 @@ Nothing that worked before changes.
 
 Not released yet.
 
-Nothing that worked before changes.
+Nothing that worked before stops working.
 
 ### Offers
 
@@ -33,6 +33,9 @@ Nothing that worked before changes.
 ### Search
 
 - **A place name may carry its region after a comma.** `"Otaru, Hokkaido"` and `"Springfield, Illinois"` search the place of that name in that region. Before, a name with a comma that no place carries whole was `destination_not_found`. It works with any version of the package.
+- **A name that matches no place points to coordinates.** The text of `destination_not_found` now says to search a landmark, a station, an address or a district near its coordinates when the agent knows where it is: a `point` destination, or `--point` on the CLI. The JSON is as before.
+- **Text that matches no hotel may be read closely.** When no hotel anywhere matches `text` as written, the search may fix a misspelt word or Chinese character, drop accents or a trailing 店, or search a city named in the text as the city, and answer with what that finds. It does so only when the reading finds hotels and no other fix of the same word finds any; a misspelt word on its own still finds nothing. The answer's `text` is then the text searched, and the new note `text_corrected` gives the text as sent and the city, if any. Before, such a search found nothing. Older versions of the package show the note's message.
+- **Punctuation in `text` doesn't count.** Full-width brackets and other punctuation outside ASCII no longer have to match: a name written with （ ） finds the hotel written with ( ) or without brackets. It works with any version of the package.
 
 ### Orders
 
@@ -40,6 +43,10 @@ Nothing that worked before changes.
 - **An order says what happened to it.** An order's `history` lists what happened to it, oldest first. Each event has a `type`, an `at` instant and the fields of its type, with money in the order's currency: `ordered` (`by`, and `priceMatch` when it was made at a matched price: the `priceMatchId`, the `site` and how much it `saved`), `payment_held`, `awaiting_confirmation`, `confirmed`, `paid`, `hold_released`, `expired`, `closed`, `failed` (`reason`), `cancellation_requested` (`by`), `cancellation_refused`, `cancelled` (`penalty`, `refund`), `refund` (`amount`, `status`, `succeededAt`), `price_lowered` (`saved`), `needs_attention` while a person at Fortrip has the order, and `note`, a note Fortrip's support wrote to the user (`text`). `by` is `user`, `assistant` or `fortrip`.
 - **Only what happened is listed.** A refund that is not on its way is not, and neither is a lower price whose rebooking the user never got. `type` is open: a reader that does not know a type keeps the others.
 - **`get_order`'s text shows the history** in a block after the order's facts. `list_orders` has it in the JSON only; its text is as before. `history` is `null` when it can't be read, and absent from a server before 8.1. See [After payment](/payments#after-payment).
+
+### Price match
+
+- **A code in the account can answer a price match.** When a promotion code in the user's account takes at least as much off the offer as the match could, the price match is `declined` with `reason: "code_lower"`, and its `note` says what the code takes off and the total with it. Order the offer itself: the user chooses the code on the order's payment page before paying, as no operation applies a code. Asking again starts a new check, so once that code is on another order or gone from the account, the site can be matched. The service decides it, so it reaches every version of the package; before 8.1, the text shows the reason as it came.
 
 ### Signing in
 
@@ -55,6 +62,8 @@ Nothing that worked before changes.
 - New `orderIdOrReference` schema, which `getOrderInput.orderId` now is.
 - `Order` has `history`; new `orderEvent`, `orderPriceMatch`, `HISTORY_ACTORS` and `REFUND_STATUSES`, and the `OrderEvent` and `HistoryActor` types.
 - `fortrip orders get` shows the history block.
+- New search note code `text_corrected`, first in `SEARCH_NOTE_CODES`, with `details` `{ given, city }`.
+- `PRICE_MATCH_REASONS` has `code_lower`.
 
 ## 8.0.0
 

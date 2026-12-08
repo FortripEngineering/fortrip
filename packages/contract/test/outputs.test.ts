@@ -371,15 +371,18 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(searchResult, { ...searchFixture, text: null });
     assert.equal(searchResult.safeParse({ ...searchFixture, text: { value: "Hilton", match: "exact" } }).success, false);
   });
-  // A note is worded from its code. The two whose words need a fact the search does not hold
+  // A note is worded from its code. Those whose words need a fact the search does not hold
   // carry it in details, which a server may leave out.
   it("a search note's details: the facts its words need, by code, and optional", () => {
     const withNotes = (...notes: unknown[]) => ({ ...searchFixture, notes });
     const absorbed = { places: [{ placeId: "plc_1796236", name: "Shanghai", kind: "settlement" }] };
     const available = { localityTotal: 6953 };
-    assert.deepEqual(Object.keys(SEARCH_NOTE_DETAILS).sort(), ["area_absorbed", "locality_available"]);
+    const corrected = { given: "Ritz Carltn Niseko", city: "Niseko" };
+    assert.deepEqual(Object.keys(SEARCH_NOTE_DETAILS).sort(), ["area_absorbed", "locality_available", "text_corrected"]);
     parsesBoth(searchResult, withNotes({ code: "area_absorbed", message: "m", details: absorbed }));
     parsesBoth(searchResult, withNotes({ code: "locality_available", message: "m", details: available }));
+    parsesBoth(searchResult, withNotes({ code: "text_corrected", message: "m", details: corrected }));
+    parsesBoth(searchResult, withNotes({ code: "text_corrected", message: "m", details: { ...corrected, city: null } }));
     // Without them a note still reads: the server fills them later.
     for (const code of SEARCH_NOTE_CODES) parsesBoth(searchResult, withNotes({ code, message: "m" }));
     // Details are open objects: a field this build does not know is kept, and closed in the strict copy.
@@ -392,6 +395,9 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
     for (const details of [{ places: [] }, { places: [{ placeId: "plc_1", name: "Shanghai" }] }, { places: [{ placeId: "one", name: "Shanghai", kind: "settlement" }] }, available]) {
       assert.equal(searchResult.safeParse(withNotes({ code: "area_absorbed", message: "m", details })).success, false, JSON.stringify(details));
+    }
+    for (const details of [{ given: "Ritz Carltn" }, { given: 7, city: null }, { city: "Niseko" }, "Ritz Carltn"]) {
+      assert.equal(searchResult.safeParse(withNotes({ code: "text_corrected", message: "m", details })).success, false, JSON.stringify(details));
     }
     // A kind of place this build does not know reads, as an open enum.
     assert.ok(searchResult.safeParse(withNotes({ code: "area_absorbed", message: "m", details: { places: [{ ...absorbed.places[0], kind: "atoll" }] } })).success);
@@ -857,7 +863,9 @@ describe("shape rules", () => {
     assert.equal(POLICY_TOPICS.length, 15);
     assert.equal(POLICY_TOPICS.at(-1), "other");
     assert.ok(SEARCH_NOTE_CODES.includes("locality_available"));
-    assert.equal(SEARCH_NOTE_CODES.length, 14);
+    assert.equal(SEARCH_NOTE_CODES.length, 15);
+    // A corrected text comes first: every other note is about the search of that text.
+    assert.equal(SEARCH_NOTE_CODES[0], "text_corrected");
     // The Stay line says the prices are estimates: no note repeats it.
     assert.ok(!(SEARCH_NOTE_CODES as readonly string[]).includes("indicative_prices"));
   });
@@ -882,13 +890,13 @@ const PUBLIC_KEYS = new Set([
   "address", "adults", "available_instruments", "allInclusive", "amenities", "amount", "areaSqm",
   "basis", "beds", "business_profile", "bookable", "breakfastServed", "byCallLimit", "byFilters", "byLimit", "byNationality", "byRoomTypes",
   "cancel", "cancellation", "candidates", "candidatesTotal", "caption", "center", "changes",
-  "checkIn", "checkInTimes", "checkOut", "checkOutTimes", "childrenAges", "cityLike", "clientId",
+  "checkIn", "checkInTimes", "checkOut", "checkOutTimes", "childrenAges", "city", "cityLike", "clientId",
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
   "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
   "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
-  "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
+  "given", "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line",
   "lng", "localName", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",

@@ -102,6 +102,8 @@ const PLAIN_ENGLISH = new Set([
   "by", "history",
   // A merchant account's orders and credit.
   "available", "billing",
+  // A corrected search text.
+  "city", "given",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
