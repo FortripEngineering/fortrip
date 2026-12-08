@@ -13,6 +13,7 @@ import { offer } from "./offer.ts";
 import { money } from "../conventions/money.ts";
 import {
   CREDENTIAL_INVALID_REASONS,
+  CREDIT_UNAVAILABLE_REASONS,
   ORDER_STATUSES,
   offerChange,
   orderCancel,
@@ -70,6 +71,17 @@ export const ERROR_DETAILS = {
   payment_method_unavailable: openObject({
     orderId,
     reason: openEnum(PAYMENT_METHOD_UNAVAILABLE_REASONS),
+  }),
+  credit_unavailable: openObject({
+    orderId: orderId
+      .nullable()
+      .describe(
+        "null when the order was refused before any was made; otherwise the order made and closed unbilled when the credit ran out at the last step.",
+      ),
+    reason: openEnum(CREDIT_UNAVAILABLE_REASONS).describe(
+      "limit_reached: the credit available is less than the order's total. account_suspended: the credit line takes no new order.",
+    ),
+    available: money.describe("The credit available now."),
   }),
   destination_ambiguous: openObject({
     name: z.string(),

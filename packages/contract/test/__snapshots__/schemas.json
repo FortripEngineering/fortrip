@@ -2454,6 +2454,98 @@
             "properties": {
               "code": {
                 "type": "string",
+                "const": "credit_unavailable"
+              },
+              "message": {
+                "type": "string"
+              },
+              "pointer": {
+                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "orderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^ord_[0-9A-Za-z]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "null when the order was refused before any was made; otherwise the order made and closed unbilled when the credit ran out at the last step."
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "limit_reached",
+                          "account_suspended"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "limit_reached: the credit available is less than the order's total. account_suspended: the credit line takes no new order."
+                  },
+                  "available": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": {},
+                    "description": "The credit available now."
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "reason",
+                  "available"
+                ],
+                "additionalProperties": {}
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable",
+              "details",
+              "requestId"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
                 "const": "destination_ambiguous"
               },
               "message": {
@@ -5720,6 +5812,122 @@
             "type": "null"
           }
         ]
+      },
+      "tier": {
+        "description": "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip. Absent from a server before 8.2.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "standard",
+              "merchant"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "merchant": {
+        "description": "The credit line of a merchant account; null for a standard one. Absent from a server before 8.2.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "suspended"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "active: orders are billed to the credit line. suspended: no new order can be billed to it."
+              },
+              "credit": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": {},
+                    "description": "The credit line: the most that can be reserved and billed, not yet settled, at once."
+                  },
+                  "used": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": {},
+                    "description": "What is reserved for orders the hotel has not confirmed yet, and billed and not yet settled."
+                  },
+                  "available": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": {},
+                    "description": "limit less used: the most a new order's total can be."
+                  }
+                },
+                "required": [
+                  "limit",
+                  "used",
+                  "available"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "status",
+              "credit"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -6489,6 +6697,21 @@
         "additionalProperties": {},
         "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
+      "billing": {
+        "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "guest",
+              "merchant"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
       "payment": {
         "type": "object",
         "properties": {
@@ -6509,7 +6732,7 @@
                 "type": "string"
               }
             ],
-            "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
+            "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded. On a merchant order (billing merchant) the same values are the credit line's: authorized, the total is reserved; paid, billed; released, the reservation was let go, never billed; refunded, a refund went back to the credit line."
           },
           "url": {
             "anyOf": [
@@ -8235,6 +8458,21 @@
               "additionalProperties": {},
               "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
+            "billing": {
+              "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "guest",
+                    "merchant"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
             "payment": {
               "type": "object",
               "properties": {
@@ -8255,7 +8493,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded."
+                  "description": "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded. On a merchant order (billing merchant) the same values are the credit line's: authorized, the total is reserved; paid, billed; released, the reservation was let go, never billed; refunded, a refund went back to the credit line."
                 },
                 "url": {
                   "anyOf": [

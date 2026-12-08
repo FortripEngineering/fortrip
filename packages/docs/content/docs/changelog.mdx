@@ -7,6 +7,19 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 8.2.0
+
+Not released yet.
+
+Nothing that worked before changes.
+
+### Merchant accounts
+
+- **An account can be a merchant account.** A merchant collects from its own guests, and its orders are billed to a credit line it has with Fortrip, settled monthly. Prices for a merchant account are its own: `total`, `perRoomNight` and `indicativePrice` are what Fortrip bills the merchant. Merchant accounts order in USD only; another currency is `currency_unavailable`.
+- **`GET /v1/me` says which kind of account it is.** `tier` is `standard` or `merchant`; `merchant` is the merchant account's credit line, `{ status, credit: { limit, used, available } }`, or `null` for a standard account. `status` is `active` or `suspended`. Both are absent from a server before 8.2.
+- **An order says who pays it.** `billing` is `guest` or `merchant`. A merchant order is placed with the hotel when it is created: it answers `confirming`, its `payment.url`, `payment.expiresAt` and `payment.tokenRequest` always `null`. Its `payment.status` reads the credit line: `authorized` while the total is reserved, `paid` once billed when the hotel confirms, `released` when the hotel can't and the reservation was let go, and `refunded` after a cancellation returned the refund to the credit line. `pay_order` answers `order_not_payable` for it, and `request_price_match` declines it as `unsupported`. `billing` is absent from a server before 8.2.
+- **`credit_unavailable`** (402): only for a merchant account, when the credit line can't take the order's total (`limit_reached`) or takes no new order (`account_suspended`). `details.available` is the credit available, and `details.orderId` is `null`, or the order that was made and closed unbilled when the credit ran out at the last step.
+
 ## 8.1.0
 
 Not released yet.

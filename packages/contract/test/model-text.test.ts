@@ -100,6 +100,8 @@ const PLAIN_ENGLISH = new Set([
   "note", "room", "saved", "seen", "step", "terms", "via",
   // An order's history.
   "by", "history",
+  // A merchant account's orders and credit.
+  "available", "billing",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

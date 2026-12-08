@@ -27,6 +27,7 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   payment_declined: [[402], false],
   payment_action_required: [[402], false],
   payment_method_unavailable: [[409], false],
+  credit_unavailable: [[402], false],
   destination_ambiguous: [[422], false],
   destination_not_found: [[422], false],
   search_too_broad: [[422], false],

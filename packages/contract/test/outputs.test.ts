@@ -293,6 +293,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   payment_declined: { orderId: ORD, declineCode: "insufficient_funds" },
   payment_action_required: { orderId: ORD },
   payment_method_unavailable: { orderId: ORD, reason: "charge_refused" },
+  credit_unavailable: { orderId: null, reason: "limit_reached", available: usd("120.00") },
   destination_ambiguous: {
     name: "Suzhou",
     countryCode: "CN",
@@ -737,6 +738,17 @@ describe("v1 response fixtures parse, open and strict", () => {
   });
   it("account", () => {
     parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann" });
+    parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann", tier: "standard", merchant: null });
+    parsesBoth(meResult, {
+      userId: "user_2",
+      email: "ops@acme.example",
+      name: "Acme",
+      tier: "merchant",
+      merchant: {
+        status: "active",
+        credit: { limit: usd("50000.00"), used: usd("12345.60"), available: usd("37654.40") },
+      },
+    });
     parsesBoth(authConfig, {
       issuer: "https://clerk.fortrip.ai",
       clientId: "c",
@@ -900,6 +912,8 @@ const PUBLIC_KEYS = new Set([
   "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "step", "terms", "totalValidUntil", "via",
   // An order's history in 8.1.
   "by", "history", "priceMatch", "succeededAt",
+  // A merchant account: its credit line, and who pays an order.
+  "available", "billing", "credit", "limit", "merchant", "tier", "used",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

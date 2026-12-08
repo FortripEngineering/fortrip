@@ -93,6 +93,7 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   payment_declined: { orderId: ORDER, declineCode: null },
   payment_action_required: { orderId: ORDER },
   payment_method_unavailable: { orderId: ORDER, reason: "token_not_offered" },
+  credit_unavailable: { orderId: ORDER, reason: "limit_reached", available: { amount: "120.00", currency: "USD" } },
   destination_ambiguous: errorDetails("error-destination-ambiguous-suzhou"),
   destination_not_found: errorDetails("error-not-a-locality-patong"),
   search_too_broad: errorDetails("error-search-too-broad-bali"),

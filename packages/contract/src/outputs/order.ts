@@ -39,6 +39,20 @@ export const PAYMENT_STATUSES = [
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+/** Who pays an order. `guest`: the payment is the guest's, by its link or a
+ *  token. `merchant`: the order is billed to the merchant account's credit
+ *  line, and the merchant collects from its guest. */
+export const ORDER_BILLINGS = ["guest", "merchant"] as const;
+
+export type OrderBilling = (typeof ORDER_BILLINGS)[number];
+
+/** Why an order can't be billed to a merchant account's credit line.
+ *  `limit_reached`: the credit available is less than the total.
+ *  `account_suspended`: the credit line takes no new order. */
+export const CREDIT_UNAVAILABLE_REASONS = ["limit_reached", "account_suspended"] as const;
+
+export type CreditUnavailableReason = (typeof CREDIT_UNAVAILABLE_REASONS)[number];
+
 /** What keeps an order from being cancelled now.
  *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
  *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
@@ -336,9 +350,14 @@ export const order = openObject({
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
+  billing: openEnum(ORDER_BILLINGS)
+    .optional()
+    .describe(
+      "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
+    ),
   payment: openObject({
     status: openEnum(PAYMENT_STATUSES).describe(
-      "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded.",
+      "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded. On a merchant order (billing merchant) the same values are the credit line's: authorized, the total is reserved; paid, billed; released, the reservation was let go, never billed; refunded, a refund went back to the credit line.",
     ),
     url: z
       .string()

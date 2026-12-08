@@ -49,9 +49,15 @@ export {
 export { CURRENCIES, type Currency, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 export { misplacedKeyHint, misplacedKeys, type MisplacedKey } from "./misplaced-keys.ts";
 export {
+  ACCOUNT_TIERS,
   authConfig,
+  MERCHANT_STATUSES,
+  merchantAccount,
   meResult,
+  type AccountTier,
   type AuthConfig,
+  type MerchantAccount,
+  type MerchantStatus,
   type MeResult,
 } from "./outputs/account.ts";
 export {
@@ -96,6 +102,7 @@ export {
 export {
   CANCEL_BLOCKERS,
   CREDENTIAL_INVALID_REASONS,
+  CREDIT_UNAVAILABLE_REASONS,
   FAILURE_REASONS,
   HISTORY_ACTORS,
   offerChange,
@@ -105,6 +112,7 @@ export {
   orderList,
   orderPriceMatch,
   orderReference,
+  ORDER_BILLINGS,
   ORDER_STATUSES,
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
   PAYMENT_STATUSES,
@@ -113,12 +121,14 @@ export {
   tokenUsageLimits,
   type CancelBlocker,
   type CredentialInvalidReason,
+  type CreditUnavailableReason,
   type FailureReason,
   type HistoryActor,
   type OfferChange,
   type Order,
   type OrderCancel,
   type OrderEvent,
+  type OrderBilling,
   type OrderList,
   type OrderStatus,
   type PaymentHandler,
