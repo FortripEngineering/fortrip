@@ -237,9 +237,9 @@ const SPECS: readonly WrittenSpec[] = [
     // and orders, pays for and cancels nothing. Not idempotent: the same
     // call answers the same price match while its check runs, while its matched
     // total is valid, and after a decline that judged the site. After any
-    // other decline (a check that ended unfinished, a limit, price match not
-    // available) the same call can start another check, which counts
-    // against the account's checks.
+    // other decline (a check that ended unfinished, a code in the account
+    // taking off as much, a limit, price match not available) the same call
+    // can start another check, which counts against the account's checks.
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,

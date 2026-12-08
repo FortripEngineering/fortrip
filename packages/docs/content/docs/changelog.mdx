@@ -11,7 +11,7 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 Not released yet.
 
-Nothing that worked before changes.
+Nothing that worked before stops working.
 
 ### Offers
 
@@ -31,6 +31,10 @@ Nothing that worked before changes.
 - **Only what happened is listed.** A refund that is not on its way is not, and neither is a lower price whose rebooking the user never got. `type` is open: a reader that does not know a type keeps the others.
 - **`get_order`'s text shows the history** in a block after the order's facts. `list_orders` has it in the JSON only; its text is as before. `history` is `null` when it can't be read, and absent from a server before 8.1. See [After payment](/payments#after-payment).
 
+### Price match
+
+- **A code in the account can answer a price match.** When a promotion code in the user's account takes at least as much off the offer as the match could, the price match is `declined` with `reason: "code_lower"`, and its `note` says what the code takes off and the total with it. Order the offer itself: the user chooses the code on the order's payment page before paying, as no operation applies a code. Asking again starts a new check, so once that code is on another order or gone from the account, the site can be matched. The service decides it, so it reaches every version of the package; before 8.1, the text shows the reason as it came.
+
 ### Signing in
 
 - **`FORTRIP_TOKEN` may be an API key** for the CLI's commands, as the docs now say. `fortrip mcp` takes only an access token, and with an API key it now says so, instead of asking to replace the token.
@@ -46,6 +50,7 @@ Nothing that worked before changes.
 - `Order` has `history`; new `orderEvent`, `orderPriceMatch`, `HISTORY_ACTORS` and `REFUND_STATUSES`, and the `OrderEvent` and `HistoryActor` types.
 - `fortrip orders get` shows the history block.
 - New search note code `text_corrected`, first in `SEARCH_NOTE_CODES`, with `details` `{ given, city }`.
+- `PRICE_MATCH_REASONS` has `code_lower`.
 
 ## 8.0.0
 
