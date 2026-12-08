@@ -10,6 +10,7 @@ import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
 /* `POST /v1/hotels/search` (spec §7.8). */
 
 export const SEARCH_NOTE_CODES = [
+  "text_corrected",
   "prices_unavailable",
   "pool_limited",
   "amenities_listed_only",
@@ -34,6 +35,15 @@ export type SearchNoteCode = (typeof SEARCH_NOTE_CODES)[number];
  * may leave them out, and a note of any other code has none.
  */
 export const SEARCH_NOTE_DETAILS = {
+  text_corrected: openObject({
+    given: z.string().describe("The text as sent, which matched no hotel as written."),
+    city: z
+      .string()
+      .nullable()
+      .describe(
+        "When the text named a city: that city, whose words were left out of the text and whose hotels the search was limited to; otherwise null.",
+      ),
+  }),
   area_absorbed: openObject({
     places: z
       .array(openObject({ placeId, name: z.string(), kind: openEnum(PLACE_KINDS) }))
@@ -171,7 +181,9 @@ export const searchResult = openObject({
   text: z
     .string()
     .nullable()
-    .describe("The text searched for, matched as exact words; null when none was given."),
+    .describe(
+      "The text searched for, matched as exact words; null when none was given. With a text_corrected note, a close reading of the text sent, which matched nothing.",
+    ),
   stay: stayEcho.nullable(),
   pricing: openObject({
     mode: openEnum(["indicative", "none"]),

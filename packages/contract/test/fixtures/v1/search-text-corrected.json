@@ -1,0 +1,66 @@
+{
+  "tool": "search_hotels",
+  "data": {
+    "destination": null,
+    "text": "Ritz Carlton",
+    "stay": null,
+    "pricing": {
+      "mode": "none",
+      "covers": null,
+      "status": null
+    },
+    "sort": "relevance",
+    "coverage": {
+      "matched": 1,
+      "priced": null,
+      "withPrice": null,
+      "poolRadiusMeters": null,
+      "excludedNoPrice": null,
+      "excludedNoFacilityData": null,
+      "withinMaxRadius": null,
+      "textAnywhere": null,
+      "localities": null,
+      "nameAsText": null
+    },
+    "currencyHint": null,
+    "data": [
+      {
+        "hotelId": "htl_RitzNiseko0000000000",
+        "name": "The Ritz-Carlton Niseko Village",
+        "localName": "二世古丽思卡尔顿酒店",
+        "stars": 5,
+        "address": {
+          "line": {
+            "text": "Higashiyama Onsen, Niseko",
+            "locale": "en"
+          },
+          "countryCode": "JP",
+          "region": {
+            "placeId": "plc_9300001",
+            "name": "Hokkaido",
+            "localName": null
+          }
+        },
+        "location": {
+          "lat": 42.8668,
+          "lng": 140.6513
+        },
+        "timeZone": "Asia/Tokyo",
+        "distanceMeters": null,
+        "indicativePrice": null,
+        "photo": null
+      }
+    ],
+    "nextCursor": null,
+    "notes": [
+      {
+        "code": "text_corrected",
+        "message": "No hotel matches \"Ritz Carltn Niseko\" as written; this searched \"Ritz Carlton\" among the hotels of the city Niseko, which the text named.",
+        "details": {
+          "given": "Ritz Carltn Niseko",
+          "city": "Niseko"
+        }
+      }
+    ]
+  }
+}

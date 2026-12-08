@@ -100,6 +100,8 @@ const PLAIN_ENGLISH = new Set([
   "note", "room", "saved", "seen", "step", "terms", "via",
   // An order's history.
   "by", "history",
+  // A corrected search text.
+  "city", "given",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

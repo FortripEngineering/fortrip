@@ -21,6 +21,8 @@ Nothing that worked before changes.
 
 - **A place name may carry its region after a comma.** `"Otaru, Hokkaido"` and `"Springfield, Illinois"` search the place of that name in that region. Before, a name with a comma that no place carries whole was `destination_not_found`. It works with any version of the package.
 - **A name that matches no place points to coordinates.** The text of `destination_not_found` now says to search a landmark, a station, an address or a district near its coordinates when the agent knows where it is: a `point` destination, or `--point` on the CLI. The JSON is as before.
+- **Text that matches no hotel may be read closely.** When no hotel matches `text` as written, the search may fix a misspelt word or Chinese character, drop accents or a trailing 店, or search a city named in the text as the city, and answer with what that finds. It does so only when the reading finds hotels and no other reading of the same word does. The answer's `text` is then the text searched, and the new note `text_corrected` gives the text as sent and the city, if any. Before, such a search found nothing.
+- **Punctuation in `text` doesn't count.** Full-width brackets and other punctuation outside ASCII no longer have to match: a name written with （ ） finds the hotel written with ( ) or without brackets. It works with any version of the package.
 
 ### Orders
 
@@ -43,6 +45,7 @@ Nothing that worked before changes.
 - New `orderIdOrReference` schema, which `getOrderInput.orderId` now is.
 - `Order` has `history`; new `orderEvent`, `orderPriceMatch`, `HISTORY_ACTORS` and `REFUND_STATUSES`, and the `OrderEvent` and `HistoryActor` types.
 - `fortrip orders get` shows the history block.
+- New search note code `text_corrected`, first in `SEARCH_NOTE_CODES`, with `details` `{ given, city }`.
 
 ## 8.0.0
 

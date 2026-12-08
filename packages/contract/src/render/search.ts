@@ -238,7 +238,8 @@ function nextSteps(r: SearchResult): Ours {
 
 /**
  * A note in Fortrip's words, from its code, the search it is on and, for
- * the two codes that carry them, its details (a count, a list of places):
+ * the codes that carry them, its details (the text sent, a count, a list of
+ * places):
  * its `message` is written for HTTP readers (it names JSON paths). Without
  * details the code's plain sentence stands. null for a code this build does
  * not know, whose message is then shown.
@@ -248,6 +249,18 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
   const p = placeOf(r);
   const d = r.destination?.kind === "place" ? (r.destination as PlaceDestination) : null;
   switch (note.code as SearchNoteCode) {
+    case "text_corrected": {
+      const fix = (note as Note<"text_corrected">).details;
+      const check = ours`Make sure a hotel here is the one the user means.`;
+      if (!fix || r.text === null) {
+        return ours`the text sent matches no hotel as written, so this searched a close reading of it, the text above. ${check}`;
+      }
+      const searched =
+        fix.city === null
+          ? ours`${theirs(fix.given)} matches no hotel as written, so this searched ${theirs(r.text)}.`
+          : ours`${theirs(fix.given)} matches no hotel as written, so this searched ${theirs(r.text)} among the hotels of the city ${theirs(fix.city)}, which the text named.`;
+      return ours`${searched} ${check}`;
+    }
     case "prices_unavailable":
       return ours`indicative prices are unavailable right now, so no hotel shows one. Try again shortly, or get offers for the hotels.`;
     case "pool_limited":

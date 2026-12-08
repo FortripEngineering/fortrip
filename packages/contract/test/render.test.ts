@@ -36,6 +36,7 @@ const GOLDENS = [
   "search-locality-phuket",
   "search-pool-limited",
   "search-empty",
+  "search-text-corrected",
   "error-search-too-broad-bali",
   "error-search-too-broad-text-only",
   "error-destination-ambiguous-suzhou",
@@ -351,6 +352,29 @@ describe("search results", () => {
     assert.match(render(load("search-pool-limited")), /^- Note locality_available: .* with 6,953 matching hotels: /m);
   });
 
+  it("text_corrected says the text sent and the text searched, and the city when the text named one", () => {
+    const note = (details: unknown, text: string | null = "Ritz Carlton") => {
+      const fixture = copy(load("search-text-corrected")) as ToolFixture;
+      const n = (fixture.data.notes as Record<string, unknown>[])[0]!;
+      if (details === undefined) delete n.details;
+      else n.details = details;
+      fixture.data.text = text;
+      return renderToolResult("search_hotels", fixture.data).split("\n").find((l) => l.startsWith("- Note "));
+    };
+    const check = "Make sure a hotel here is the one the user means.";
+    assert.equal(
+      note({ given: "Ritz Carltn Niseko", city: "Niseko" }),
+      `- Note text_corrected: "Ritz Carltn Niseko" matches no hotel as written, so this searched "Ritz Carlton" among the hotels of the city "Niseko", which the text named. ${check}`,
+    );
+    assert.equal(
+      note({ given: "Ritz Carltn", city: null }),
+      `- Note text_corrected: "Ritz Carltn" matches no hotel as written, so this searched "Ritz Carlton". ${check}`,
+    );
+    const plain = `- Note text_corrected: the text sent matches no hotel as written, so this searched a close reading of it, the text above. ${check}`;
+    assert.equal(note(undefined), plain);
+    assert.equal(note({ given: "Ritz Carltn", city: null }, null), plain);
+  });
+
   // The Counts line has the rest: how many match farther out or elsewhere.
   it("few_hotels_in_scope says how many hotels match here", () => {
     const note = (matched: number, surface: "mcp" | "cli") => {
@@ -376,6 +400,9 @@ describe("search results", () => {
       ["search-pool-limited", "locality_available", { localityTotal: "6953" }],
       ["search-pool-limited", "locality_available", { localityTotal: 12.5 }],
       ["search-pool-limited", "locality_available", null],
+      ["search-text-corrected", "text_corrected", { given: "Ritz Carltn Niseko" }],
+      ["search-text-corrected", "text_corrected", { given: 7, city: null }],
+      ["search-text-corrected", "text_corrected", "Ritz Carltn Niseko"],
     ];
     for (const [name, code, details] of cases) {
       for (const surface of ["mcp", "cli"] as const) {
