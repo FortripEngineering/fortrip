@@ -26,16 +26,16 @@ Everything else is the same: the [error envelope](/errors), [rate limits](/error
 
 ## API access [#api-access]
 
-Every v1 endpoint keeps the same path and schema. The table below shows which endpoints each account tier can use.
+Every v1 endpoint keeps the same path and schema. Each operation's reference page includes complete merchant response and error examples (also available in [`/openapi.json`](/openapi.json) and [`/postman.json`](/postman.json)).
 
 | Endpoint | Standard | Merchant | Notes |
 | --- | :---: | :---: | --- |
 | [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | ✓ | Merchant: own rates, USD only |
 | [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Same |
 | [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | ✓ | Merchant: own rates, USD only |
-| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | Merchant: bills credit line and books in one call |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | Merchant: reserves credit line (billed on confirmation) and books in one call |
 | [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | ✓ | Merchant orders carry `billing: "merchant"` |
-| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | Same |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | Merchant orders carry `billing: "merchant"` |
 | [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | ✓ | Merchant: refund returns to credit line |
 | [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | ✗ | Merchant: `409 order_not_payable` |
 | [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: declined (`unsupported`) |
@@ -74,7 +74,7 @@ Every v1 endpoint keeps the same path and schema. The table below shows which en
 
 - Every amount in search, offers and orders is what Fortrip bills you: your cost, not a retail price. What you charge your customer is up to you; Fortrip neither sees nor stores it.
 - Your markup is not in any answer. The prices already carry it.
-- Prices are USD. A search, an offers call or an order with `currency: "CNY"` answers `422 currency_unavailable`.
+- Prices are USD. Sending `currency: "CNY"` to search or offers (or ordering a non-USD offer) answers `422 currency_unavailable`.
 - An offer keeps the price it was shown at. If your rates change after you got an offer, ordering it still bills the offer's `total`.
 
 ## Create an order [#create]
@@ -107,7 +107,7 @@ In one call, Fortrip checks your credit line, checks the offer with the hotel, m
 }
 ```
 
-(Abridged: the order has every field in the [schemas](/schemas).)
+(Abridged: see [`create_order`](/reference/create_order) for complete merchant response and `402 credit_unavailable` error examples, and [schemas](/schemas) for every field.)
 
 - `billing: "merchant"` marks an order billed to your line. Show it to nobody as unpaid: your customer owes you, not Fortrip.
 - A hotel that confirms at once can already answer `confirmed`, with `payment.status` `paid`. One that confirms on request answers `confirming`: [follow it](#follow).

@@ -288,7 +288,7 @@ export const MERCHANT_ERRORS = {
     envelope: {
       error: {
         code: "order_not_payable",
-        message: "Merchant orders are billed to the credit line on creation and cannot be paid separately.",
+        message: "Merchant orders use the account's credit line on creation and cannot be paid separately.",
         retryable: false,
         details: { orderId: EXAMPLE_IDS.orderId, status: "confirming" },
         requestId: "req_Vw3zX7fS9cM4pN1qY6tH",

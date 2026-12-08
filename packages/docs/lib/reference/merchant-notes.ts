@@ -15,7 +15,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
-      zh: "返回商户自身协议价，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
     },
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },
@@ -24,7 +24,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
-      zh: "返回商户自身协议价，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
     },
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },
@@ -32,8 +32,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#create",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Bills the order's total to the credit line and books with the hotel in the same call, with no payment link.",
-      zh: "在同一次调用中将订单总额计入授信额度并向酒店提交预订，不生成支付链接。",
+      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link.",
+      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接。",
     },
     linkText: { en: "Create a merchant order", zh: "查看商户下单说明" },
   },
@@ -50,8 +50,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#cancel",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Cancelled refunds return to your credit line (`payment.status: \"refunded\"`), never to the guest.",
-      zh: "取消退款会退回授信额度（`payment.status: \"refunded\"`），不会退给终端客人。",
+      en: "Refunds from a cancellation return to your credit line (`payment.status: \"refunded\"`), never to your customer.",
+      zh: "取消订单产生的退款会退回授信额度（`payment.status: \"refunded\"`），不会退给你的客户。",
     },
     linkText: { en: "Cancel a merchant order", zh: "查看商户取消说明" },
   },
@@ -59,8 +59,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Not used: merchant orders are billed to a credit line on creation and answer `409 order_not_payable`.",
-      zh: "不使用此接口：商户订单在创建时已计入授信额度，调用会返回 `409 order_not_payable`。",
+      en: "Not used: merchant orders use your credit line on creation and answer `409 order_not_payable`.",
+      zh: "不使用此接口：商户订单在创建时已走授信额度，调用会返回 `409 order_not_payable`。",
     },
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
