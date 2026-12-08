@@ -211,10 +211,12 @@ function notFound(d: Details<"destination_not_found">, surface: RenderSurface): 
     case "no_match": {
       const m = d as Extract<typeof d, { reason: "no_match" }>;
       const none = ours`No place named ${theirs(m.name)} in ${token("country", m.countryCode)}. Names match exactly, accents and periods included: check the spelling, or try another name for the place.`;
+      // Agents asked for a landmark by name fell back to the whole city.
+      const near = ours`If the place is a landmark, a station, an address or a district and you know where it is, search near its coordinates: ${surface === "cli" ? "--point <lat,lng>" : 'destination { kind: "point", location: { lat, lng } }'}.`;
       return [
         m.nameAsText === null
-          ? none
-          : ours`${none} ${plural(m.nameAsText, "hotel")} have ${theirs(m.name)} in their name or address: it can be searched as text.`,
+          ? ours`${none} ${near}`
+          : ours`${none} ${plural(m.nameAsText, "hotel")} have ${theirs(m.name)} in their name or address: it can be searched as text. ${near}`,
       ];
     }
     case "unknown_id":
