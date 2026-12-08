@@ -26,22 +26,26 @@ Everything else is the same: the [error envelope](/errors), [rate limits](/error
 
 ## API access [#api-access]
 
-Every v1 endpoint keeps the same path and schema. The table below shows which endpoints each account tier can use.
+Every v1 endpoint keeps the same path and schema. The table below shows how each endpoint behaves on a merchant account:
 
-| Endpoint | Standard | Merchant | Notes |
+- **✓** — Same as a standard account
+- **✓\*** — Supported with differences (click to jump to the section below)
+- **✗** — Not supported on merchant accounts
+
+| Endpoint | Standard | Merchant | Details |
 | --- | :---: | :---: | --- |
-| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | ✓ | Merchant: own rates, USD only |
-| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Same |
-| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | ✓ | Merchant: own rates, USD only |
-| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | Merchant: bills credit line and books in one call |
-| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | ✓ | Merchant orders carry `billing: "merchant"` |
-| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | Same |
-| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | ✓ | Merchant: refund returns to credit line |
-| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | ✗ | Merchant: `409 order_not_payable` |
-| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: declined (`unsupported`) |
-| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: no price matches created |
-| [`GET /v1/me`](/reference/me) | ✓ | ✓ | Merchant: includes `tier: "merchant"` and `merchant.credit` |
-| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Public; merchants typically authenticate with an API key |
+| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | [✓\*](#prices) | [Own rates, USD only](#prices) |
+| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Same as standard |
+| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | [✓\*](#prices) | [Own rates, USD only](#prices) |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | [✓\*](#create) | [Bills credit line and books in one call](#create) |
+| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | [✓\*](#follow) | [`billing: "merchant"`; `payment.status` tracks credit line](#follow) |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | [✓\*](#follow) | [Merchant orders carry `billing: "merchant"`](#follow) |
+| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | [✓\*](#cancel) | [Refund returns to credit line](#cancel) |
+| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | [✗](#not-available) | [`409 order_not_payable`](#not-available) |
+| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | [✗](#not-available) | [Declined (`unsupported`)](#not-available) |
+| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | [✗](#not-available) | [No price matches created for merchant offers](#not-available) |
+| [`GET /v1/me`](/reference/me) | ✓ | [✓\*](#check) | [Includes `tier: "merchant"` and `merchant.credit`](#check) |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Same as standard (public) |
 
 ## Check the account [#check]
 
