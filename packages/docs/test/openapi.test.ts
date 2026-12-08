@@ -25,9 +25,11 @@ import { EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
 import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
 import { MERCHANT_NOTES } from "../lib/reference/merchant-notes.ts";
 import {
+  CANCEL_ORDER_RESPONSES,
   CREATE_ORDER_RESPONSES,
-  ERRORS,
-  errorExampleFor,
+  errorExamplesFor,
+  GET_ORDER_RESPONSES,
+  LIST_ORDERS_RESPONSES,
   ME_RESPONSES,
   type OperationId,
   PAY_RESPONSES,
@@ -256,7 +258,7 @@ describe("OpenAPI document", () => {
         const values = Object.values(media?.examples ?? {}).map((e) => e.value);
         const expected =
           status === "default"
-            ? [ERRORS[errorExampleFor(opId)].envelope]
+            ? Object.values(errorExamplesFor(opId)).map((e) => e.value)
             : opId === "pay_order"
               ? Object.values(PAY_RESPONSES)
               : opId === "request_price_match" || opId === "get_price_match"
@@ -265,7 +267,13 @@ describe("OpenAPI document", () => {
                   ? Object.values(ME_RESPONSES)
                   : opId === "create_order"
                     ? Object.values(CREATE_ORDER_RESPONSES)
-                    : [RESPONSES[opId]];
+                    : opId === "get_order"
+                      ? Object.values(GET_ORDER_RESPONSES)
+                      : opId === "list_orders"
+                        ? Object.values(LIST_ORDERS_RESPONSES)
+                        : opId === "cancel_order"
+                          ? Object.values(CANCEL_ORDER_RESPONSES)
+                          : [RESPONSES[opId]];
         assert.deepEqual(values, expected, `${opId} ${status}`);
         for (const value of values) valid(media!.schema, value, `${opId} ${status}`);
       }

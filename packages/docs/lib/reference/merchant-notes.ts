@@ -10,6 +10,24 @@ export interface MerchantNoteSpec {
 /** Short callouts shown on the operation pages whose behavior changes or is
  *  disabled for merchant accounts, linking to the full guide section. */
 export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
+  search_hotels: {
+    href: "/merchants#prices",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
+      zh: "返回商户自身协议价，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+    },
+    linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
+  },
+  get_hotel_offers: {
+    href: "/merchants#prices",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
+      zh: "返回商户自身协议价，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+    },
+    linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
+  },
   create_order: {
     href: "/merchants#create",
     label: { en: "Merchant accounts", zh: "商户账户" },
@@ -18,6 +36,24 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
       zh: "在同一次调用中将订单总额计入授信额度并向酒店提交预订，不生成支付链接。",
     },
     linkText: { en: "Create a merchant order", zh: "查看商户下单说明" },
+  },
+  get_order: {
+    href: "/merchants#follow",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Merchant orders carry `billing: \"merchant\"` with `payment.url: null`, and `payment.status` reflects your credit line.",
+      zh: "商户订单返回 `billing: \"merchant\"` 且 `payment.url` 为 `null`，`payment.status` 表示授信额度状态。",
+    },
+    linkText: { en: "Follow a merchant order", zh: "查看商户订单状态说明" },
+  },
+  cancel_order: {
+    href: "/merchants#cancel",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Cancelled refunds return to your credit line (`payment.status: \"refunded\"`), never to the guest.",
+      zh: "取消退款会退回授信额度（`payment.status: \"refunded\"`），不会退给终端客人。",
+    },
+    linkText: { en: "Cancel a merchant order", zh: "查看商户取消说明" },
   },
   pay_order: {
     href: "/merchants#not-available",

@@ -19,9 +19,11 @@ import { type Endpoint, ENDPOINTS } from "../reference/api-docs.ts";
 import { EXAMPLE_REQUESTS } from "../reference/examples.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
 import {
+  CANCEL_ORDER_RESPONSES,
   CREATE_ORDER_RESPONSES,
-  ERRORS,
-  errorExampleFor,
+  errorExamplesFor,
+  GET_ORDER_RESPONSES,
+  LIST_ORDERS_RESPONSES,
   ME_RESPONSES,
   type OperationId,
   PAY_RESPONSES,
@@ -165,7 +167,19 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
     const body: Schema = {
       ...inputSchema,
       properties: Object.fromEntries(
-        Object.entries(properties).filter(([name]) => !inParameters.has(name)),
+        Object.entries(properties)
+          .filter(([name]) => !inParameters.has(name))
+          .map(([name, prop]) =>
+            name === "currency" && (id === "search_hotels" || id === "get_hotel_offers")
+              ? [
+                  name,
+                  {
+                    ...prop,
+                    description: `${typeof prop.description === "string" ? `${prop.description} ` : ""}Merchant accounts use USD only (other currencies return 422 currency_unavailable).`,
+                  },
+                ]
+              : [name, prop],
+          ),
       ),
     };
     const bodyRequired = [...required].filter((name) => !inParameters.has(name));
@@ -177,10 +191,9 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
     requestBody = { required: true, content: json(body, examples) };
   }
 
-  const error = ERRORS[errorExampleFor(id as OperationId)];
   const examples = (status: string): Examples =>
     status === "default"
-      ? { [error.envelope.error.code]: { summary: `${error.status} ${error.envelope.error.code}`, value: error.envelope } }
+      ? errorExamplesFor(id as OperationId)
       : id === "pay_order"
         ? Object.fromEntries(
             requests.map((request) => [request.name, { summary: request.title, value: PAY_RESPONSES[request.name as keyof typeof PAY_RESPONSES] }]),
@@ -190,14 +203,35 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
           : id === "me"
             ? {
                 standard: { summary: "Standard account", value: ME_RESPONSES.standard },
-                merchant: { summary: "Merchant account", value: ME_RESPONSES.merchant },
+                "merchant-active": { summary: "Merchant account (active)", value: ME_RESPONSES["merchant-active"] },
+                "merchant-suspended": { summary: "Merchant account (suspended)", value: ME_RESPONSES["merchant-suspended"] },
               }
             : id === "create_order"
               ? {
                   standard: { summary: "Standard account", value: CREATE_ORDER_RESPONSES.standard },
-                  merchant: { summary: "Merchant account", value: CREATE_ORDER_RESPONSES.merchant },
+                  "merchant-confirming": { summary: "Merchant account (confirming)", value: CREATE_ORDER_RESPONSES["merchant-confirming"] },
+                  "merchant-confirmed": { summary: "Merchant account (confirmed)", value: CREATE_ORDER_RESPONSES["merchant-confirmed"] },
                 }
-              : { [id]: { summary: endpoint.title, value: RESPONSES[id as OperationId] } };
+              : id === "get_order"
+                ? {
+                    standard: { summary: "Standard account", value: GET_ORDER_RESPONSES.standard },
+                    "merchant-confirming": { summary: "Merchant account (confirming)", value: GET_ORDER_RESPONSES["merchant-confirming"] },
+                    "merchant-confirmed": { summary: "Merchant account (confirmed)", value: GET_ORDER_RESPONSES["merchant-confirmed"] },
+                    "merchant-failed": { summary: "Merchant account (failed)", value: GET_ORDER_RESPONSES["merchant-failed"] },
+                    "merchant-closed": { summary: "Merchant account (closed)", value: GET_ORDER_RESPONSES["merchant-closed"] },
+                  }
+                : id === "list_orders"
+                  ? {
+                      standard: { summary: "Standard account", value: LIST_ORDERS_RESPONSES.standard },
+                      merchant: { summary: "Merchant account", value: LIST_ORDERS_RESPONSES.merchant },
+                    }
+                  : id === "cancel_order"
+                    ? {
+                        standard: { summary: "Standard account (cancelling)", value: CANCEL_ORDER_RESPONSES.standard },
+                        "merchant-cancelling": { summary: "Merchant account (cancelling)", value: CANCEL_ORDER_RESPONSES["merchant-cancelling"] },
+                        "merchant-cancelled": { summary: "Merchant account (cancelled, refunded)", value: CANCEL_ORDER_RESPONSES["merchant-cancelled"] },
+                      }
+                    : { [id]: { summary: endpoint.title, value: RESPONSES[id as OperationId] } };
   const responses = Object.fromEntries(
     Object.entries(answers(op)).map(([status, schema]) => {
       const response = {
