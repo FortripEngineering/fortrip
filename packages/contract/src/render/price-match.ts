@@ -27,6 +27,7 @@ const VIA_WORDS: Record<string, string> = {
 /** Why there is no new offer, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
+  code_lower: "a promotion code in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.",
   not_offered: "that site does not sell this room for these dates, so there is no price to match.",
   site_unreadable: "Fortrip could not see this stay's price on that site, so it could not check it.",
   site_not_covered: "Fortrip only matches well-known booking sites and the hotel's own site.",

@@ -2886,6 +2886,7 @@ describe("price match", () => {
     const declined = data("price-match-declined-unreadable");
     const why = (reason: string) => renderToolResult("get_price_match", { ...declined, reason }).split("\n").find((l) => l.startsWith("Why: "));
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
+    assert.equal(why("code_lower"), "Why: a promotion code in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.");
     assert.equal(why("not_offered"), "Why: that site does not sell this room for these dates, so there is no price to match.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see this stay's price on that site, so it could not check it.");
     assert.equal(why("site_not_covered"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");
