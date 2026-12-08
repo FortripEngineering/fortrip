@@ -10072,7 +10072,7 @@
             "type": "null"
           }
         ],
-        "description": "The text searched for, matched as exact words; null when none was given."
+        "description": "The text searched for, matched as exact words; null when none was given. With a text_corrected note, a close reading of the text sent, which matched nothing."
       },
       "stay": {
         "anyOf": [
@@ -10827,6 +10827,49 @@
         "type": "array",
         "items": {
           "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "const": "text_corrected"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "The note in words, for a reader of the JSON."
+                },
+                "details": {
+                  "type": "object",
+                  "properties": {
+                    "given": {
+                      "type": "string",
+                      "description": "The text as sent, which matched no hotel as written."
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the text named a city: that city, whose words were left out of the text and whose hotels the search was limited to; otherwise null."
+                    }
+                  },
+                  "required": [
+                    "given",
+                    "city"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": {}
+            },
             {
               "type": "object",
               "properties": {

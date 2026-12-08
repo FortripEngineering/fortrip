@@ -758,7 +758,9 @@ describe("the full guides", () => {
       const text = flat(main);
       for (const pattern of [
         // Text matching (§7.5).
-        /a typo such as "Shangahi" finds nothing/,
+        /Punctuation doesn't/,
+        /may use a close reading of it[^.]*, and a note says so/,
+        /a misspelt word on its own \("Shangahi"\) finds nothing/,
         /distinctive words/,
         // Stars (§7.7).
         /"4 stars" as [^.]*leaves out 4\.5/,
