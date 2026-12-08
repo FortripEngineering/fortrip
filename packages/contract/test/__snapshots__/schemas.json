@@ -7276,7 +7276,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "What the cancellation's terms return; a refund event says when it went out."
+                      "description": "What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."
                     }
                   },
                   "required": [
@@ -7381,7 +7381,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "How much less the same stay was rebooked for; a refund event returns it."
+                      "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
                     }
                   },
                   "required": [
@@ -9022,7 +9022,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "What the cancellation's terms return; a refund event says when it went out."
+                            "description": "What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."
                           }
                         },
                         "required": [
@@ -9127,7 +9127,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "How much less the same stay was rebooked for; a refund event returns it."
+                            "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
                           }
                         },
                         "required": [

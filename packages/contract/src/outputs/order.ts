@@ -296,7 +296,7 @@ export const orderEvent = openUnion("type", [
   event("cancellation_refused", {}),
   event("cancelled", {
     penalty: money.describe("What the cancellation's terms kept."),
-    refund: money.describe("What the cancellation's terms return; a refund event says when it went out."),
+    refund: money.describe("What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."),
   }),
   event("refund", {
     amount: money,
@@ -304,7 +304,7 @@ export const orderEvent = openUnion("type", [
     succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
   }),
   event("price_lowered", {
-    saved: money.describe("How much less the same stay was rebooked for; a refund event returns it."),
+    saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),
   }),
   event("needs_attention", {}),
   event("note", { text: z.string().describe("A note to the user from Fortrip's support, as written.") }),
