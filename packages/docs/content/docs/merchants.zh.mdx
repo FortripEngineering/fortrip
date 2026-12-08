@@ -26,26 +26,22 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 ## API 权限 [#api-access]
 
-所有 v1 端点保持相同的路径和结构，下表按**请求**与**响应**分别对比商户账户与普通账户的差异：
+所有 v1 端点保持相同的路径和结构，下表列出两类账户对各个端点的使用权限。
 
-- **✓** — 与普通账户完全一致
-- **✓\*** — 支持但有区别（点击跳转到下方对应说明）
-- **✗** — 商户账户不支持
-
-| 端点 | 请求 | 响应 | 差异说明 |
+| 端点 | 普通账户 | 商户账户 | 说明 |
 | --- | :---: | :---: | --- |
-| [`POST /v1/hotels/search`](/reference/search_hotels) | [✓\*](#prices) | [✓\*](#prices) | [请求仅支持 USD；响应按商户协议价返回](#prices) |
-| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | 完全一致 |
-| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | [✓\*](#prices) | [✓\*](#prices) | [请求仅支持 USD；响应按商户协议价返回](#prices) |
-| [`POST /v1/orders`](/reference/create_order) | ✓ | [✓\*](#create) | [响应返回 `confirming`/`confirmed`、`billing: "merchant"`、`payment.url: null`，或 `402 credit_unavailable`](#create) |
-| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | [✓\*](#follow) | [响应含 `billing: "merchant"`、`payment.status` 表示额度状态、`payment.url: null`](#follow) |
-| [`GET /v1/orders`](/reference/list_orders) | ✓ | [✓\*](#follow) | [响应中商户订单含 `billing: "merchant"` 与额度 `payment.status`](#follow) |
-| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | [✓\*](#cancel) | [响应中退款退回授信额度（`payment.status` 为 `refunded` 或 `paid`）](#cancel) |
-| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | [✗](#not-available) | [✗](#not-available) | [不支持：返回 `409 order_not_payable`](#not-available) |
-| [`POST /v1/price-matches`](/reference/request_price_match) | [✗](#not-available) | [✗](#not-available) | [不支持：拒绝（`unsupported`）](#not-available) |
-| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | [✗](#not-available) | [✗](#not-available) | [不支持：商户报价不创建比价单](#not-available) |
-| [`GET /v1/me`](/reference/me) | ✓ | [✓\*](#check) | [响应返回 `tier: "merchant"` 与 `merchant.credit`](#check) |
-| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 完全一致（公开接口） |
+| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | ✓ | 商户：自身协议价，仅 USD |
+| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | 相同 |
+| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | ✓ | 商户：自身协议价，仅 USD |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | 商户：同一次调用扣减授信额度并提交预订 |
+| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | ✓ | 商户订单返回 `billing: "merchant"` |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | 相同 |
+| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | ✓ | 商户：退款退回授信额度 |
+| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | ✗ | 商户：返回 `409 order_not_payable` |
+| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：拒绝（`unsupported`） |
+| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：不创建比价单 |
+| [`GET /v1/me`](/reference/me) | ✓ | ✓ | 商户：返回 `tier: "merchant"` 与 `merchant.credit` |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 公开接口；商户通常使用 API key 认证 |
 
 ## 查看账户 [#check]
 
