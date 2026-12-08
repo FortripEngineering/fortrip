@@ -20,6 +20,7 @@ Nothing that worked before changes.
 ### Search
 
 - **A place name may carry its region after a comma.** `"Otaru, Hokkaido"` and `"Springfield, Illinois"` search the place of that name in that region. Before, a name with a comma that no place carries whole was `destination_not_found`. It works with any version of the package.
+- **A name that matches no place points to coordinates.** The text of `destination_not_found` now says to search a landmark, a station, an address or a district near its coordinates when the agent knows where it is: a `point` destination, or `--point` on the CLI. The JSON is as before.
 
 ### Orders
 

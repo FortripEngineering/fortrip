@@ -788,12 +788,15 @@ describe("the full guides", () => {
           `\nAt most ${LIMITS.nights} nights per stay: ask the user whether to split it into consecutive stays, each its own order.`,
         ),
       );
-      // Destinations (§7.2).
+      // Destinations (§7.2). A landmark by name is searched near its coordinates.
+      const near = `If the place is a landmark, a station, an address or a district and you know where it is, search near its coordinates: ${on === "cli" ? "--point <lat,lng>" : 'destination { kind: "point", location: { lat, lng } }'}.`;
+      const none = (name: string) => `\nNo place named "${name}" in GR. Names match exactly, accents and periods included: check the spelling, or try another name for the place.`;
       assert.ok(
         errorOn(on, "destination_not_found", 404, { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }).includes(
-          '\nNo place named "Atlantis" in GR. Names match exactly, accents and periods included: check the spelling, or try another name for the place. 3 hotels have "Atlantis" in their name or address: it can be searched as text.',
+          `${none("Atlantis")} 3 hotels have "Atlantis" in their name or address: it can be searched as text. ${near}`,
         ),
       );
+      assert.ok(errorOn(on, "destination_not_found", 404, { reason: "no_match", name: "Mystras", countryCode: "GR", nameAsText: null }).includes(`${none("Mystras")} ${near}`));
       assert.match(textOn(on, "search-shanghai-area"), /^Localities: pass one back as (?:destination \{ kind: "locality", placeId \}|--locality <placeId>), never the name\./m);
       // Purchases the protocol blocks (§10.1).
       assert.match(
