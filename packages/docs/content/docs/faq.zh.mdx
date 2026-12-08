@@ -7,7 +7,7 @@ description: 费用和条款、测试集成、你的账号、获取帮助，以�
 
 - 调用 API、MCP 服务器和 CLI 都是免费的。
 - 开发者没有佣金或收入分成。
-- Fortrip 按页面显示的价格向住客收费。
+- 普通账户由 Fortrip 按页面显示的价格向住客收费。[商户账户](/merchants)按自身协议价月结出账，由商户自行向客户收款。
 - 适用 Fortrip 的[服务条款](https://fortrip.ai/terms)、[隐私政策](https://fortrip.ai/privacy)和[预订条款](https://fortrip.ai/booking-conditions)。
 
 ## 测试你的集成 [#testing]
@@ -30,4 +30,4 @@ description: 费用和条款、测试集成、你的账号、获取帮助，以�
 
 ## 智能体能不经用户直接付款吗？ [#agent-pay]
 
-不能。用户确认总价和条款后，在支付链接打开的页面上付款。智能体只能用 [Link token](/payments#pay) 付款，而这需要用户在自己的 Stripe Link 钱包里针对这一笔订单批准。
+普通账户不能。用户确认总价和条款后，在支付链接打开的页面上付款。智能体只能用 [Link token](/payments#pay) 付款，而这需要用户在自己的 Stripe Link 钱包里针对这一笔订单批准。（[商户账户](/merchants)则直接计入授信额度。）

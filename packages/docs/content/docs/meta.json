@@ -9,7 +9,6 @@
     "search",
     "payments",
     "merchants",
-    "faq",
     "---Reference---",
     "api",
     "mcp",
@@ -18,6 +17,8 @@
     "schemas",
     "errors",
     "regions",
+    "---Resources---",
+    "faq",
     "changelog"
   ]
 }

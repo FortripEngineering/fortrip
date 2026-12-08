@@ -7,7 +7,7 @@ A merchant account books on the same [API](/api), with the same endpoints, input
 
 Merchant accounts are set up by Fortrip. To ask for one, email <Fact path="SUPPORT_EMAIL" /> from your account's address.
 
-The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>, from `FORTRIP_API`, and your API key from `FORTRIP_API_KEY`.
+The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>, from `FORTRIP_API`, and your API key from `FORTRIP_TOKEN` (the same variable the [API quickstart](/api-quickstart) uses).
 
 ## What changes [#differences]
 
@@ -22,7 +22,26 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 | `request_price_match` | Checks another site | Declined: `unsupported` |
 | Order emails | To the order's `contact` | To your account's address, never to your customer |
 
-Everything else is the same: search, offers, `get_order`, `list_orders`, `cancel_order`, the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).
+Everything else is the same: the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).
+
+## API access [#api-access]
+
+Every v1 endpoint keeps the same path and schema. The table below shows which endpoints each account tier can use.
+
+| Endpoint | Standard | Merchant | Notes |
+| --- | :---: | :---: | --- |
+| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | ✓ | Merchant: own rates, USD only |
+| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Same |
+| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | ✓ | Merchant: own rates, USD only |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | Merchant: bills credit line and books in one call |
+| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | ✓ | Merchant orders carry `billing: "merchant"` |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | Same |
+| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | ✓ | Merchant: refund returns to credit line |
+| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | ✗ | Merchant: `409 order_not_payable` |
+| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: declined (`unsupported`) |
+| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: no price matches created |
+| [`GET /v1/me`](/reference/me) | ✓ | ✓ | Merchant: includes `tier: "merchant"` and `merchant.credit` |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Public; merchants typically authenticate with an API key |
 
 ## Check the account [#check]
 
@@ -64,7 +83,7 @@ Send the same body as any order ([Orders and payment](/payments#order)). `contac
 
 ```bash
 curl -X POST "$FORTRIP_API/orders" \
-  -H "Authorization: Bearer $FORTRIP_API_KEY" \
+  -H "Authorization: Bearer $FORTRIP_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "items": [{
@@ -142,7 +161,7 @@ A polling loop, in TypeScript:
 
 ```ts
 const API = process.env.FORTRIP_API;
-const headers = { Authorization: `Bearer ${process.env.FORTRIP_API_KEY}` };
+const headers = { Authorization: `Bearer ${process.env.FORTRIP_TOKEN}` };
 
 // Often while the hotel usually answers, then rarely.
 const FAST_MS = 15_000;

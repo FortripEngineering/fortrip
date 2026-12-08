@@ -9,7 +9,6 @@
     "search",
     "payments",
     "merchants",
-    "faq",
     "---参考---",
     "api",
     "mcp",
@@ -18,6 +17,8 @@
     "schemas",
     "errors",
     "regions",
+    "---更多---",
+    "faq",
     "changelog"
   ]
 }
