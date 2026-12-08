@@ -10,20 +10,21 @@ import type { EndpointGroup } from "./reference/api-docs.ts";
 import { CLI_COMMANDS } from "./reference/cli-commands.ts";
 import { MCP_TOOLS } from "./reference/mcp-tools.ts";
 import { referenceSource } from "./reference/pages.tsx";
+import { sidebarIcon } from "./sidebar-icons.tsx";
 
 const ENDPOINT_GROUP_LABELS: Record<Lang, Record<EndpointGroup, string>> = {
   en: { hotels: "Hotels", orders: "Orders", price_match: "Price match", account: "Account" },
   zh: { hotels: "酒店", orders: "订单", price_match: "比价保障", account: "账户与认证" },
 };
 
-/** Sidebar entries for the APIs folder: operations grouped under section labels. */
+/** Sidebar entries for the APIs folder: operations grouped under section labels with icons. */
 function apiFolderPages(lang: Lang): string[] {
   const pages: string[] = [];
   let current: EndpointGroup | undefined;
   for (const op of OPERATIONS) {
     if (op.endpoint.group !== current) {
       current = op.endpoint.group;
-      pages.push(`---${ENDPOINT_GROUP_LABELS[lang][current]}---`);
+      pages.push(`---[${current}]${ENDPOINT_GROUP_LABELS[lang][current]}---`);
     }
     pages.push(op.id);
   }
@@ -117,7 +118,7 @@ export const source = loader(
       ],
     },
   },
-  { baseUrl: "/", i18n, plugins: [openapi.loaderPlugin()] },
+  { baseUrl: "/", i18n, icon: sidebarIcon, plugins: [openapi.loaderPlugin()] },
 );
 
 type Page = InferPageType<typeof source>;
