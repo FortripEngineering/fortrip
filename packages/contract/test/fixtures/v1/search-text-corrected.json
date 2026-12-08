@@ -55,7 +55,7 @@
     "notes": [
       {
         "code": "text_corrected",
-        "message": "No hotel matches \"Ritz Carltn Niseko\" as written; this searched \"Ritz Carlton\" among the hotels of the city Niseko, which the text named.",
+        "message": "No hotel matches \"Ritz Carltn Niseko\" as written, so this searched \"Ritz Carlton\" among the hotels of the city Niseko, which the text named. Make sure a hotel here is the one the user means.",
         "details": {
           "given": "Ritz Carltn Niseko",
           "city": "Niseko"

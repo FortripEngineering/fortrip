@@ -370,7 +370,7 @@ describe("search results", () => {
       note({ given: "Ritz Carltn", city: null }),
       `- Note text_corrected: "Ritz Carltn" matches no hotel as written, so this searched "Ritz Carlton". ${check}`,
     );
-    const plain = `- Note text_corrected: the text sent matches no hotel as written, so this searched a close reading of it, the text above. ${check}`;
+    const plain = `- Note text_corrected: the text sent matches no hotel as written, so this searched a close reading of it instead. ${check}`;
     assert.equal(note(undefined), plain);
     assert.equal(note({ given: "Ritz Carltn", city: null }, null), plain);
   });

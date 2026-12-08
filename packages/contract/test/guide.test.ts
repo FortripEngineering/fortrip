@@ -760,6 +760,7 @@ describe("the full guides", () => {
         // Text matching (§7.5).
         /Punctuation doesn't/,
         /may use a close reading of it[^.]*, and a note says so/,
+        /a misspelt word on its own \("Shangahi"\) finds nothing/,
         /distinctive words/,
         // Stars (§7.7).
         /"4 stars" as [^.]*leaves out 4\.5/,

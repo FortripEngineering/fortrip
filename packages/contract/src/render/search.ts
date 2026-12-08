@@ -253,7 +253,7 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
       const fix = (note as Note<"text_corrected">).details;
       const check = ours`Make sure a hotel here is the one the user means.`;
       if (!fix || r.text === null) {
-        return ours`the text sent matches no hotel as written, so this searched a close reading of it, the text above. ${check}`;
+        return ours`the text sent matches no hotel as written, so this searched a close reading of it instead. ${check}`;
       }
       const searched =
         fix.city === null
