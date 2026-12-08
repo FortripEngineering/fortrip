@@ -19,7 +19,7 @@ import {
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { renderOffers } from "./offers.ts";
-import { readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { historyLines, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
@@ -136,8 +136,13 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderHotel(parsed as Hotel);
     case "get_hotel_offers":
       return renderOffers(parsed as HotelOffersResult, surface, after);
+    case "get_order": {
+      // Only get_order shows what happened to the order, after its facts.
+      const order = parsed as Order;
+      const history = historyLines(order).join("\n");
+      return withConsent(tool, surface, [renderOrder(order, surface), history].filter(Boolean).join("\n\n"), [order]);
+    }
     case "create_order":
-    case "get_order":
     case "cancel_order":
     case "pay_order": {
       const order = parsed as Order;

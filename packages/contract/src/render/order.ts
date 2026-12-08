@@ -1,9 +1,11 @@
+import { instant } from "../conventions/time.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
 import {
   type Order,
   type OrderCancel,
   orderCancelled,
   orderFailure,
+  orderHistory,
   paymentTokenRequest,
   tokenUsageLimits,
 } from "../outputs/order.ts";
@@ -306,9 +308,10 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  * not there, so that one such part does not cost the order its text: what a
  * cancellation kept is then not on record, why the order failed is unknown
  * (a failed order always says), and the order takes no token, which leaves
- * the payment link. Each is what the text says of the part when it is absent,
- * and none is a fact about the stay, the money or what can be done now:
- * an order that does not parse there is still shown as JSON.
+ * the payment link, and what happened to the order is not shown. Each is
+ * what the text says of the part when it is absent, and none is a fact about
+ * the stay, the money or what can be done now: an order that does not parse
+ * there is still shown as JSON.
  */
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
@@ -320,6 +323,9 @@ export function readableOrder(value: unknown): unknown {
   if (isObject(order.payment) && !paymentTokenRequest.nullable().safeParse(order.payment.tokenRequest).success) {
     order.payment = { ...order.payment, tokenRequest: null };
   }
+  // Whole or not at all: a history short of one event could say a refund
+  // or a payment that is on record is not.
+  if (!orderHistory.safeParse(order.history).success) order.history = null;
   return order;
 }
 
@@ -327,6 +333,97 @@ export function readableOrder(value: unknown): unknown {
  *  shown as JSON on one line, so the orders around it still show in full. */
 export class UnreadableOrder {
   constructor(readonly value: unknown) {}
+}
+
+type HistoryEvent = NonNullable<Order["history"]>[number];
+
+/** Who acted, as an event says it. */
+const ACTOR_WORDS: Record<string, string> = {
+  user: "the user",
+  assistant: "the assistant",
+  fortrip: "Fortrip support",
+};
+
+/** Why an order failed, as its event says it. */
+const FAILED_EVENT_WORDS: Record<string, string> = {
+  rate_unavailable: "the rate could no longer be booked",
+  hotel_refused: "the hotel's booking system refused it",
+  unknown: "no more specific reason is available",
+};
+
+function actorText(by: unknown): Ours {
+  return label(ACTOR_WORDS, typeof by === "string" ? by : "", ours`someone not recognized`);
+}
+
+/** What one event says, after its time. */
+function eventText(e: HistoryEvent): Ours {
+  switch (e.type) {
+    case "ordered": {
+      const ordered = ours`ordered by ${actorText(e.by)}`;
+      const pm = (e as Extract<HistoryEvent, { type: "ordered" }>).priceMatch;
+      return pm
+        ? ours`${ordered}, at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`
+        : ordered;
+    }
+    case "payment_held":
+      return ours`payment of ${money((e as Extract<HistoryEvent, { type: "payment_held" }>).amount)} held, not charged yet`;
+    case "awaiting_confirmation":
+      return ours`the hotel took the booking; its confirmation was pending`;
+    case "confirmed":
+      return ours`confirmed by the hotel`;
+    case "paid":
+      return ours`paid ${money((e as Extract<HistoryEvent, { type: "paid" }>).amount)}`;
+    case "hold_released":
+      return ours`the hold of ${money((e as Extract<HistoryEvent, { type: "hold_released" }>).amount)} released, never charged`;
+    case "expired":
+      return ours`the time to pay ran out`;
+    case "closed":
+      return ours`closed unpaid`;
+    case "failed":
+      return ours`failed: ${label(FAILED_EVENT_WORDS, (e as Extract<HistoryEvent, { type: "failed" }>).reason, ours`the reason is not recognized`)}`;
+    case "cancellation_requested":
+      return ours`cancellation requested by ${actorText(e.by)}`;
+    case "cancellation_refused":
+      return ours`the hotel refused the cancellation; the booking stood`;
+    case "cancelled": {
+      const c = e as Extract<HistoryEvent, { type: "cancelled" }>;
+      return ours`cancelled by the hotel: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
+    }
+    case "refund": {
+      const r = e as Extract<HistoryEvent, { type: "refund" }>;
+      if (r.status === "succeeded") {
+        return r.succeededAt
+          ? ours`refund of ${money(r.amount)}, returned ${when(r.succeededAt)}`
+          : ours`refund of ${money(r.amount)}, returned`;
+      }
+      return r.status === "pending"
+        ? ours`refund of ${money(r.amount)}, on its way`
+        : ours`refund of ${money(r.amount)}, status ${code(r.status, ours`not recognized`)}`;
+    }
+    case "price_lowered":
+      return ours`price lowered: the same stay rebooked for ${money((e as Extract<HistoryEvent, { type: "price_lowered" }>).saved)} less`;
+    case "needs_attention":
+      return ours`a person at Fortrip is looking into the order`;
+    case "note":
+      return ours`note from Fortrip support: ${theirs((e as Extract<HistoryEvent, { type: "note" }>).text)}`;
+    default:
+      return ours`event of type ${code(e.type, ours`not recognized`)}, not shown in this text`;
+  }
+}
+
+/** "What happened, oldest first:" and a line per event; nothing when the
+ *  order has no history. A known event's time is an instant; an event of a
+ *  type not recognized may have any, and one that is not an instant is not
+ *  shown. */
+export function historyLines(o: Order): Ours[] {
+  if (!o.history?.length) return [];
+  return [
+    ours`What happened, oldest first:`,
+    ...o.history.map((e) => {
+      const at = instant.safeParse(e.at).success ? when(e.at as string) : ours`time not readable`;
+      return ours`- ${at}: ${eventText(e)}`;
+    }),
+  ];
 }
 
 export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {

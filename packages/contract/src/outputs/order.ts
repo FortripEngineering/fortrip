@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { hotelId, orderId } from "../conventions/ids.ts";
+import { hotelId, orderId, priceMatchId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
 import { instant, localDate } from "../conventions/time.ts";
@@ -250,6 +250,72 @@ export const orderFailure = openObject({
   ),
 });
 
+/** Who acted. `user`: on the Fortrip website. `assistant`: through the API,
+ *  the MCP server or the CLI, on the user's account. `fortrip`: Fortrip's
+ *  support. */
+export const HISTORY_ACTORS = ["user", "assistant", "fortrip"] as const;
+
+export type HistoryActor = (typeof HISTORY_ACTORS)[number];
+
+/** A refund's progress: `pending`, on its way; `succeeded`, returned. */
+export const REFUND_STATUSES = ["pending", "succeeded"] as const;
+
+/** An event of `type`, when it happened, and the fields of its type. */
+function event<T extends string, S extends z.ZodRawShape>(type: T, shape: S) {
+  return openObject({ type: z.literal(type), at: instant, ...shape });
+}
+
+const actor = openEnum(HISTORY_ACTORS).describe(
+  "Who acted. user: on the Fortrip website. assistant: through the API, the MCP server or the CLI, on the user's account. fortrip: Fortrip's support.",
+);
+
+/** What the order was price-matched against, when it was. */
+export const orderPriceMatch = openObject({
+  priceMatchId: priceMatchId.describe("The price match the order was made from; get_price_match shows it."),
+  site: z.string().describe("The name of the site the price was matched against."),
+  saved: money.describe("How much less the order is than Fortrip's price before the match, in the total's currency."),
+});
+
+/** One thing that happened to an order. Money is in the total's currency. */
+export const orderEvent = openUnion("type", [
+  event("ordered", {
+    by: actor,
+    priceMatch: orderPriceMatch
+      .nullable()
+      .describe("The price match the order was made at; null when it was made at Fortrip's own price."),
+  }),
+  event("payment_held", { amount: money.describe("What the payment holds, not charged yet.") }),
+  event("awaiting_confirmation", {}),
+  event("confirmed", {}),
+  event("paid", { amount: money.describe("What was charged.") }),
+  event("hold_released", { amount: money.describe("What the released hold held; it was never charged.") }),
+  event("expired", {}),
+  event("closed", {}),
+  event("failed", { reason: orderFailure.shape.reason }),
+  event("cancellation_requested", { by: actor }),
+  event("cancellation_refused", {}),
+  event("cancelled", {
+    penalty: money.describe("What the cancellation's terms kept."),
+    refund: money.describe("What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."),
+  }),
+  event("refund", {
+    amount: money,
+    status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
+    succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+  }),
+  event("price_lowered", {
+    saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),
+  }),
+  event("needs_attention", {}),
+  event("note", { text: z.string().describe("A note to the user from Fortrip's support, as written.") }),
+]);
+
+export type OrderEvent = z.infer<typeof orderEvent>;
+
+/** An order's events, oldest first: null or absent when they can't be read
+ *  (a server before 8.1 sends none). */
+export const orderHistory = z.array(orderEvent).nullable().optional();
+
 export const order = openObject({
   orderId,
   reference: orderReference,
@@ -303,6 +369,9 @@ export const order = openObject({
       "Why no stay was booked: always set on a failed order. null unless status is failed.",
     ),
   manageUrl: z.string().nullable().describe("The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."),
+  history: orderHistory.describe(
+      "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null or absent when it can't be read.",
+    ),
 }).refine((o) => o.status !== "failed" || o.failure !== null, {
   error: "a failed order says why: failure is set, with the reason unknown when no more specific one is available",
 });

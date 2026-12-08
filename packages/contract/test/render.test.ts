@@ -58,6 +58,8 @@ const GOLDENS = [
   "order-expired",
   "order-closed",
   "order-stay-over",
+  "order-history-rebooked",
+  "order-history-price-matched",
   "order-needs-attention",
   "order-terms-unknown",
   "order-confirming",

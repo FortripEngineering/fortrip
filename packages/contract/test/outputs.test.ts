@@ -898,6 +898,8 @@ const PUBLIC_KEYS = new Set([
   // A price match in 6.5.
   "checkAgainAfterSeconds", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal", "priceMatchId",
   "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "step", "terms", "totalValidUntil", "via",
+  // An order's history in 8.1.
+  "by", "history", "priceMatch", "succeededAt",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

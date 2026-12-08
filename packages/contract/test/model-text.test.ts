@@ -98,6 +98,8 @@ const PLAIN_ENGLISH = new Set([
   "website", "window", "worse",
   // A price match.
   "note", "room", "saved", "seen", "step", "terms", "via",
+  // An order's history.
+  "by", "history",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
