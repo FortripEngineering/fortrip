@@ -51,6 +51,37 @@ export type OperationId = keyof typeof RESPONSES;
 /** `pay_order`'s answer to each pay example: a token pays the order. */
 export const PAY_RESPONSES = { "pay-token": paidByToken } as const;
 
+/** `GET /v1/me` by account tier: a standard account has `merchant: null`;
+ *  a merchant account carries its credit line. */
+export const ME_RESPONSES = {
+  standard: { ...me, tier: "standard", merchant: null },
+  merchant: {
+    ...me,
+    tier: "merchant",
+    merchant: {
+      status: "active",
+      credit: {
+        limit: { amount: "50000.00", currency: "USD" },
+        used: { amount: "12345.60", currency: "USD" },
+        available: { amount: "37654.40", currency: "USD" },
+      },
+    },
+  },
+} as const;
+
+/** `create_order` by account tier: a standard order awaits guest payment;
+ *  a merchant order bills the credit line and books in the same call. */
+export const CREATE_ORDER_RESPONSES = {
+  standard: { ...order, billing: "guest" },
+  merchant: {
+    ...order,
+    status: "confirming",
+    billing: "merchant",
+    payment: { status: "authorized", url: null, expiresAt: null, tokenRequest: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+  },
+} as const;
+
 /** The price match answers by status, as both of its operations give them: the
  *  first is what a request answers, and each of the rest is a status a read
  *  answers once the check is over. */

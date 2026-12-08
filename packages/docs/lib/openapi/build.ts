@@ -18,7 +18,16 @@ import { z } from "zod";
 import { type Endpoint, ENDPOINTS } from "../reference/api-docs.ts";
 import { EXAMPLE_REQUESTS } from "../reference/examples.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
-import { ERRORS, errorExampleFor, type OperationId, PAY_RESPONSES, PRICE_MATCH_RESPONSES, RESPONSES } from "../reference/responses.ts";
+import {
+  CREATE_ORDER_RESPONSES,
+  ERRORS,
+  errorExampleFor,
+  ME_RESPONSES,
+  type OperationId,
+  PAY_RESPONSES,
+  PRICE_MATCH_RESPONSES,
+  RESPONSES,
+} from "../reference/responses.ts";
 import { responseDocFor } from "../reference/response-docs.ts";
 
 /** A JSON Schema 2020-12 object, as `z.toJSONSchema` writes it. */
@@ -178,7 +187,17 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
           )
         : id === "request_price_match" || id === "get_price_match"
           ? Object.fromEntries(Object.entries(PRICE_MATCH_RESPONSES).map(([name, value]) => [name, { summary: `Status: ${name.replaceAll("-", ", ")}`, value }]))
-          : { [id]: { summary: endpoint.title, value: RESPONSES[id as OperationId] } };
+          : id === "me"
+            ? {
+                standard: { summary: "Standard account", value: ME_RESPONSES.standard },
+                merchant: { summary: "Merchant account", value: ME_RESPONSES.merchant },
+              }
+            : id === "create_order"
+              ? {
+                  standard: { summary: "Standard account", value: CREATE_ORDER_RESPONSES.standard },
+                  merchant: { summary: "Merchant account", value: CREATE_ORDER_RESPONSES.merchant },
+                }
+              : { [id]: { summary: endpoint.title, value: RESPONSES[id as OperationId] } };
   const responses = Object.fromEntries(
     Object.entries(answers(op)).map(([status, schema]) => {
       const response = {

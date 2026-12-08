@@ -4,12 +4,14 @@ import { Heading } from "fumadocs-ui/components/heading";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { type Lang, localize } from "@/lib/i18n.ts";
 import { MODEL_READS } from "@/lib/markdown/pages.ts";
 import { fieldRows } from "@/lib/markdown/widgets.ts";
 import { contentSentence, SURFACE_HEADINGS, toolSentence } from "@/lib/prose/mcp-content.ts";
 import { CLI_COMMANDS, type CliCommand } from "@/lib/reference/cli-commands.ts";
 import { FieldTable, inline } from "@/lib/reference/field-table.tsx";
 import { MCP_TOOLS } from "@/lib/reference/mcp-tools.ts";
+import { MERCHANT_NOTES } from "@/lib/reference/merchant-notes.ts";
 
 /** A table as Fumadocs renders one from Markdown: scrolls sideways when narrow. */
 function Table({ head, children }: { head?: string[]; children: ReactNode }) {
@@ -110,6 +112,22 @@ export function CommandPage({ path }: { path: string }) {
   const command = CLI_COMMANDS.find((c) => c.slug === path);
   if (!command) throw new Error(`${path} has no docs page`);
   return <CommandBody command={command} headings />;
+}
+
+/** A short callout on an operation's page when merchant accounts behave
+ *  differently or don't use it, linking to the full guide section. */
+export function MerchantNote({ opId, lang }: { opId: string; lang: Lang }) {
+  const note = MERCHANT_NOTES[opId];
+  if (!note) return null;
+  return (
+    <div className="my-4 rounded-lg border bg-fd-card px-4 py-3 text-sm text-fd-muted-foreground">
+      <strong className="text-fd-foreground">{note.label[lang]}:</strong> {inline(note.text[lang])}{" "}
+      <Link href={localize(lang, note.href)} className="font-medium text-fd-foreground underline underline-offset-4">
+        {note.linkText[lang]}
+      </Link>
+      .
+    </div>
+  );
 }
 
 /** The first line of an operation's page: its MCP tool and its CLI command,

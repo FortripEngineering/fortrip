@@ -2,10 +2,19 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { ERROR_CODES, type ErrorCode, errorEnvelope, LIMITS, order, priceMatch, strictOutput } from "@fortrip/agent-contract";
+import { ERROR_CODES, type ErrorCode, errorEnvelope, LIMITS, meResult, order, priceMatch, strictOutput } from "@fortrip/agent-contract";
 
 import { OPERATIONS } from "../lib/openapi/build.ts";
-import { abridge, ERRORS, EXAMPLE_IDS, PAY_RESPONSES, PRICE_MATCH_RESPONSES, RESPONSES } from "../lib/reference/responses.ts";
+import {
+  abridge,
+  CREATE_ORDER_RESPONSES,
+  ERRORS,
+  EXAMPLE_IDS,
+  ME_RESPONSES,
+  PAY_RESPONSES,
+  PRICE_MATCH_RESPONSES,
+  RESPONSES,
+} from "../lib/reference/responses.ts";
 
 const body = (name: string) =>
   JSON.parse(readFileSync(new URL(`../examples/bodies/${name}.json`, import.meta.url), "utf8"));
@@ -20,6 +29,14 @@ describe("example responses", () => {
     for (const [name, answer] of Object.entries(PAY_RESPONSES)) {
       const result = strictOutput(order).safeParse(answer);
       assert.ok(result.success, `${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(ME_RESPONSES)) {
+      const result = strictOutput(meResult).safeParse(answer);
+      assert.ok(result.success, `me.${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(CREATE_ORDER_RESPONSES)) {
+      const result = strictOutput(order).safeParse(answer);
+      assert.ok(result.success, `create_order.${name}: ${JSON.stringify(result.error?.issues)}`);
     }
   });
 

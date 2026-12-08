@@ -23,7 +23,17 @@ import { buildOpenApi, OPERATIONS, tidy } from "../lib/openapi/build.ts";
 import { ENDPOINTS } from "../lib/reference/api-docs.ts";
 import { EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
 import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
-import { ERRORS, errorExampleFor, type OperationId, PAY_RESPONSES, PRICE_MATCH_RESPONSES, RESPONSES } from "../lib/reference/responses.ts";
+import { MERCHANT_NOTES } from "../lib/reference/merchant-notes.ts";
+import {
+  CREATE_ORDER_RESPONSES,
+  ERRORS,
+  errorExampleFor,
+  ME_RESPONSES,
+  type OperationId,
+  PAY_RESPONSES,
+  PRICE_MATCH_RESPONSES,
+  RESPONSES,
+} from "../lib/reference/responses.ts";
 import { pageHtml, pageText } from "./built-page.ts";
 
 const doc = buildOpenApi();
@@ -251,7 +261,11 @@ describe("OpenAPI document", () => {
               ? Object.values(PAY_RESPONSES)
               : opId === "request_price_match" || opId === "get_price_match"
                 ? Object.values(PRICE_MATCH_RESPONSES)
-                : [RESPONSES[opId]];
+                : opId === "me"
+                  ? Object.values(ME_RESPONSES)
+                  : opId === "create_order"
+                    ? Object.values(CREATE_ORDER_RESPONSES)
+                    : [RESPONSES[opId]];
         assert.deepEqual(values, expected, `${opId} ${status}`);
         for (const value of values) valid(media!.schema, value, `${opId} ${status}`);
       }
@@ -363,5 +377,15 @@ describe("built OpenAPI", () => {
       ),
     ];
     assert.deepEqual(listed, expected);
+  });
+
+  it("shows a merchant callout on operations whose behavior changes for merchant accounts, in English and Chinese", () => {
+    for (const [id, note] of Object.entries(MERCHANT_NOTES)) {
+      const en = pageHtml(`/reference/${id}`);
+      const zh = pageHtml(`/zh/reference/${id}`);
+      assert.ok(en.includes(`href="${note.href}"`), `/reference/${id}`);
+      assert.ok(zh.includes(`href="/zh${note.href}"`), `/zh/reference/${id}`);
+    }
+    assert.ok(!pageHtml("/reference/get_hotel").includes('href="/merchants#'));
   });
 });

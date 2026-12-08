@@ -9,6 +9,7 @@ import { contentSentence, SURFACE_HEADINGS, toolSentence } from "../prose/mcp-co
 import { inputAnchor } from "../reference/api-docs.ts";
 import { CLI_COMMANDS, type CliCommand } from "../reference/cli-commands.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
+import { MERCHANT_NOTES } from "../reference/merchant-notes.ts";
 import { responseDocForCommand, schemaHref, schemaTitle } from "../reference/response-docs.ts";
 import {
   type Block,
@@ -129,10 +130,23 @@ export function operationMarkdown(id: string): string {
             ? [text(", with "), code(`${ORDER_HTTP.replayedHeader}: true`)]
             : []),
         ];
+  const merchantNote = MERCHANT_NOTES[op.id];
   const blocks: Block[] = [
     // As `SurfaceLinks` writes it.
     ...(tool
       ? [paragraph([text("MCP: "), link("#mcp", code(tool.name)), text(" · CLI: "), link("#cli", code(tool.cli))])]
+      : []),
+    ...(merchantNote
+      ? [
+          paragraph([
+            strong(text(`${merchantNote.label.en}:`)),
+            text(" "),
+            ...inline(merchantNote.text.en),
+            text(" "),
+            link(merchantNote.href, text(merchantNote.linkText.en)),
+            text("."),
+          ]),
+        ]
       : []),
     ...(tool ? modelReads(tool.summary) : []),
     paragraph([code(`${route.method} ${route.path}`), text(" on "), code(PUBLIC_ORIGINS.api)]),
