@@ -1,14 +1,54 @@
 import { z } from "zod";
 
-import { openObject } from "../conventions/open.ts";
+import { money } from "../conventions/money.ts";
+import { openEnum, openObject } from "../conventions/open.ts";
 
 /* `GET /v1/me` and `GET /v1/auth/config` (spec §6, Auth). */
 
-/** The signed-in user. */
+/** `standard`: the guest pays each order. `merchant`: the account collects
+ *  from its own guests, and its orders are billed to its credit line with
+ *  Fortrip, settled monthly. */
+export const ACCOUNT_TIERS = ["standard", "merchant"] as const;
+
+export type AccountTier = (typeof ACCOUNT_TIERS)[number];
+
+/** `active`: orders are billed to the credit line. `suspended`: no new order
+ *  can be billed to it. */
+export const MERCHANT_STATUSES = ["active", "suspended"] as const;
+
+export type MerchantStatus = (typeof MERCHANT_STATUSES)[number];
+
+/** A merchant account's credit line with Fortrip. */
+export const merchantAccount = openObject({
+  status: openEnum(MERCHANT_STATUSES).describe(
+    "active: orders are billed to the credit line. suspended: no new order can be billed to it.",
+  ),
+  credit: openObject({
+    limit: money.describe("The credit line: the most that can be reserved and billed, not yet settled, at once."),
+    used: money.describe(
+      "What is reserved for orders the hotel has not confirmed yet, and billed and not yet settled.",
+    ),
+    available: money.describe("limit less used: the most a new order's total can be."),
+  }),
+});
+
+export type MerchantAccount = z.infer<typeof merchantAccount>;
+
+/** The signed-in user. `tier` and `merchant` are absent from a server
+ *  before 8.2. */
 export const meResult = openObject({
   userId: z.string(),
   email: z.string().nullable(),
   name: z.string().nullable(),
+  tier: openEnum(ACCOUNT_TIERS)
+    .optional()
+    .describe(
+      "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip. Absent from a server before 8.2.",
+    ),
+  merchant: merchantAccount
+    .nullable()
+    .optional()
+    .describe("The credit line of a merchant account; null for a standard one. Absent from a server before 8.2."),
 });
 
 export type MeResult = z.infer<typeof meResult>;

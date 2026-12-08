@@ -15,6 +15,7 @@ export type ErrorCode =
   | "payment_declined"
   | "payment_action_required"
   | "payment_method_unavailable"
+  | "credit_unavailable"
   | "destination_ambiguous"
   | "destination_not_found"
   | "search_too_broad"
@@ -50,6 +51,7 @@ export const ERROR_CODES: Readonly<
   payment_declined: { status: [402], retryable: false },
   payment_action_required: { status: [402], retryable: false },
   payment_method_unavailable: { status: [409], retryable: false },
+  credit_unavailable: { status: [402], retryable: false },
   destination_ambiguous: { status: [422], retryable: false },
   destination_not_found: { status: [422], retryable: false },
   search_too_broad: { status: [422], retryable: false },

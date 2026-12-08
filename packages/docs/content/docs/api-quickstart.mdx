@@ -5,6 +5,8 @@ description: Book a stay over HTTP in five steps, then each call in curl, TypeSc
 
 Every call sends `FORTRIP_TOKEN`: your [API key](/api#api-keys), or an access token from [signing in](#sign-in). There is no test environment: any payment is real. See [Testing your integration](/faq#testing).
 
+Building with a [merchant account](/merchants)? Merchant orders skip the payment link and bill your credit line directly.
+
 The TypeScript examples use `fetch` on Node.js, and the Python examples use [`httpx`](https://www.python-httpx.org/).
 
 ## End to end in five steps [#end-to-end]

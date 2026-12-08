@@ -9,7 +9,7 @@ import { OpenAPIPage } from "@/components/api-page";
 import { localizedComponents } from "@/components/mdx";
 import { PageActions } from "@/components/page-actions";
 import { PageControls } from "@/components/page-controls";
-import { ModelReads, OperationSurfaces, SurfaceLinks } from "@/components/reference";
+import { MerchantNote, ModelReads, OperationSurfaces, SurfaceLinks } from "@/components/reference";
 import { SiteFooter } from "@/components/site-footer";
 import { markdownPath } from "@/lib/llms";
 import { OPERATIONS } from "@/lib/openapi/build";
@@ -58,7 +58,8 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
     // description, the endpoint's full description, under its label. After
     // the HTTP request and responses come the MCP tool and the CLI command,
     // which a line at the top links to: the page has no table of contents.
-    const tool = MCP_TOOLS.find((t) => t.name === OPERATIONS.find((op) => op.id === page.slugs.at(-1))?.endpoint.tool);
+    const opId = page.slugs.at(-1) ?? "";
+    const tool = MCP_TOOLS.find((t) => t.name === OPERATIONS.find((op) => op.id === opId)?.endpoint.tool);
     return (
       <DocsPage
         toc={page.data.toc}
@@ -73,6 +74,7 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
         {!isTranslated(page) && <Untranslated lang={lang} />}
         <DocsBody>
           {tool && <SurfaceLinks name={tool.name} />}
+          <MerchantNote opId={opId} lang={lang} />
           {tool && <ModelReads description={tool.summary} />}
           <OpenAPIPage {...page.data.getOpenAPIPageProps()} showDescription={false} />
           {tool && <OperationSurfaces name={tool.name} />}

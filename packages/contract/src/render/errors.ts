@@ -40,6 +40,12 @@ const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
     "The charge was refused for a reason a new token wouldn't fix: the user pays by the order's payment link",
 };
 
+/** Why a merchant account's credit line takes no order, and what frees it. */
+const CREDIT_UNAVAILABLE_WORDS: Record<string, string> = {
+  limit_reached: `The order's total is more than the credit available; settling the open statement with Fortrip frees credit, or the user emails ${SUPPORT_EMAIL} to raise the line`,
+  account_suspended: `The account's credit line is suspended; for help, the user emails ${SUPPORT_EMAIL}`,
+};
+
 /*
  * The error envelope as text, built from its `code` and `details`: the
  * server's `message` is written for HTTP readers and names JSON paths, so
@@ -76,6 +82,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   payment_declined: "the payment was declined.",
   payment_action_required: "the card asks for a verification that a payment by token can't give.",
   payment_method_unavailable: "this order takes no token now.",
+  credit_unavailable: "the order can't be billed to the account's credit line, and nothing was booked or billed.",
   destination_ambiguous: "several places bear this name.",
   destination_not_found: "the destination can't be searched as it was given.",
   search_too_broad: "too many hotels match to sort or filter them by price.",
@@ -343,6 +350,20 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         ours`The user pays by link instead: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
+    case "credit_unavailable": {
+      const lines = [
+        ours`${label(CREDIT_UNAVAILABLE_WORDS, e.details.reason, ours`The credit line refused it, for a reason not recognized`)}. Credit available: ${money(e.details.available)}.`,
+      ];
+      if (e.details.orderId !== null) {
+        lines.push(
+          ours`Order ${token("id", e.details.orderId)} was made and closed unbilled; it can't be paid or booked: to book the stay, get offers again and order a new offer.`,
+        );
+      }
+      lines.push(
+        ours`Tell the user. Never ask them for a card or a payment link: a merchant account's orders are billed only to its credit line.`,
+      );
+      return lines;
+    }
     case "destination_ambiguous":
       return ambiguous(e.details, surface);
     case "destination_not_found":

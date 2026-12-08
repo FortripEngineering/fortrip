@@ -2,10 +2,23 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { ERROR_CODES, type ErrorCode, errorEnvelope, LIMITS, order, priceMatch, strictOutput } from "@fortrip/agent-contract";
+import { ERROR_CODES, type ErrorCode, errorEnvelope, LIMITS, meResult, order, orderList, priceMatch, strictOutput } from "@fortrip/agent-contract";
 
 import { OPERATIONS } from "../lib/openapi/build.ts";
-import { abridge, ERRORS, EXAMPLE_IDS, PAY_RESPONSES, PRICE_MATCH_RESPONSES, RESPONSES } from "../lib/reference/responses.ts";
+import {
+  abridge,
+  CANCEL_ORDER_RESPONSES,
+  CREATE_ORDER_RESPONSES,
+  ERRORS,
+  EXAMPLE_IDS,
+  GET_ORDER_RESPONSES,
+  LIST_ORDERS_RESPONSES,
+  ME_RESPONSES,
+  MERCHANT_ERRORS,
+  PAY_RESPONSES,
+  PRICE_MATCH_RESPONSES,
+  RESPONSES,
+} from "../lib/reference/responses.ts";
 
 const body = (name: string) =>
   JSON.parse(readFileSync(new URL(`../examples/bodies/${name}.json`, import.meta.url), "utf8"));
@@ -20,6 +33,26 @@ describe("example responses", () => {
     for (const [name, answer] of Object.entries(PAY_RESPONSES)) {
       const result = strictOutput(order).safeParse(answer);
       assert.ok(result.success, `${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(ME_RESPONSES)) {
+      const result = strictOutput(meResult).safeParse(answer);
+      assert.ok(result.success, `me.${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(CREATE_ORDER_RESPONSES)) {
+      const result = strictOutput(order).safeParse(answer);
+      assert.ok(result.success, `create_order.${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(GET_ORDER_RESPONSES)) {
+      const result = strictOutput(order).safeParse(answer);
+      assert.ok(result.success, `get_order.${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(LIST_ORDERS_RESPONSES)) {
+      const result = strictOutput(orderList).safeParse(answer);
+      assert.ok(result.success, `list_orders.${name}: ${JSON.stringify(result.error?.issues)}`);
+    }
+    for (const [name, answer] of Object.entries(CANCEL_ORDER_RESPONSES)) {
+      const result = strictOutput(order).safeParse(answer);
+      assert.ok(result.success, `cancel_order.${name}: ${JSON.stringify(result.error?.issues)}`);
     }
   });
 
@@ -43,13 +76,14 @@ describe("example responses", () => {
   });
 
   it("has valid error envelopes, at a status their code is answered with", () => {
-    for (const [code, { status, envelope }] of Object.entries(ERRORS)) {
+    for (const [name, { status, envelope }] of Object.entries({ ...ERRORS, ...MERCHANT_ERRORS })) {
       const result = strictOutput(errorEnvelope).safeParse(envelope);
-      assert.ok(result.success, `${code}: ${JSON.stringify(result.error?.issues)}`);
-      const spec = ERROR_CODES[code as ErrorCode];
-      assert.equal(envelope.error.code, code);
-      assert.ok(spec.status.includes(status), code);
-      assert.equal(envelope.error.retryable, spec.retryable, code);
+      assert.ok(result.success, `${name}: ${JSON.stringify(result.error?.issues)}`);
+      const code = envelope.error.code as ErrorCode;
+      const spec = ERROR_CODES[code];
+      if (name in ERRORS) assert.equal(code, name);
+      assert.ok(spec.status.includes(status), name);
+      assert.equal(envelope.error.retryable, spec.retryable, name);
       assert.match(envelope.error.requestId, /^req_[0-9A-Za-z]{20}$/);
     }
   });

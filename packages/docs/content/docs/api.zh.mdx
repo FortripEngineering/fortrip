@@ -44,11 +44,13 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 <Example name="me" />
 
+它的 `tier` 为 `standard`，[商户账户](/merchants)则为 `merchant`，此时 `merchant` 给出授信额度：`limit`、`used` 和 `available`。
+
 ## 端点 [#endpoints]
 
 <EndpointTable />
 
-[每个接口的页面](/reference/search_hotels)列出了它的参数、请求体和响应，以及对应的 MCP 工具和 CLI 命令；另有 [OpenAPI 3.1 文档](/openapi.json)和包含所有示例请求的 [Postman Collection](/postman.json)。成功的响应就是对象本身，没有外层包装；失败的响应是[错误信封](/errors)。
+[每个接口的页面](/reference/search_hotels)列出了它的参数、请求体和响应，以及对应的 MCP 工具和 CLI 命令；另有 [OpenAPI 3.1 文档](/openapi.json)和包含所有示例请求的 [Postman Collection](/postman.json)。成功的响应就是对象本身，没有外层包装；失败的响应是[错误信封](/errors)。商户账户在各个端点上的权限与差异见[商户账户：API 权限](/merchants#api-access)。
 
 ## 约定 [#conventions]
 

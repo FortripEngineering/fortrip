@@ -1,0 +1,85 @@
+import type { Lang } from "../i18n.ts";
+
+export interface MerchantNoteSpec {
+  href: string;
+  label: Record<Lang, string>;
+  text: Record<Lang, string>;
+  linkText: Record<Lang, string>;
+}
+
+/** Short callouts shown on the operation pages whose behavior changes or is
+ *  disabled for merchant accounts, linking to the full guide section. */
+export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
+  search_hotels: {
+    href: "/merchants#prices",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
+      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+    },
+    linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
+  },
+  get_hotel_offers: {
+    href: "/merchants#prices",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
+      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+    },
+    linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
+  },
+  create_order: {
+    href: "/merchants#create",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link.",
+      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接。",
+    },
+    linkText: { en: "Create a merchant order", zh: "查看商户下单说明" },
+  },
+  get_order: {
+    href: "/merchants#follow",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Merchant orders carry `billing: \"merchant\"` with `payment.url: null`, and `payment.status` reflects your credit line.",
+      zh: "商户订单返回 `billing: \"merchant\"` 且 `payment.url` 为 `null`，`payment.status` 表示授信额度状态。",
+    },
+    linkText: { en: "Follow a merchant order", zh: "查看商户订单状态说明" },
+  },
+  cancel_order: {
+    href: "/merchants#cancel",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Refunds from a cancellation return to your credit line (`payment.status: \"refunded\"`), never to your customer.",
+      zh: "取消订单产生的退款会退回授信额度（`payment.status: \"refunded\"`），不会退给你的客户。",
+    },
+    linkText: { en: "Cancel a merchant order", zh: "查看商户取消说明" },
+  },
+  pay_order: {
+    href: "/merchants#not-available",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Not used: merchant orders use your credit line on creation and answer `409 order_not_payable`.",
+      zh: "不使用此接口：商户订单在创建时已走授信额度，调用会返回 `409 order_not_payable`。",
+    },
+    linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
+  },
+  request_price_match: {
+    href: "/merchants#not-available",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Not available: merchant offers are declined with `reason: \"unsupported\"`.",
+      zh: "不支持比价：商户报价的比价请求会被拒绝并返回 `reason: \"unsupported\"`。",
+    },
+    linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
+  },
+  me: {
+    href: "/merchants#check",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Returns `tier: \"merchant\"` and `merchant` with the credit line (`limit`, `used`, `available`).",
+      zh: "返回 `tier: \"merchant\"` 以及包含授信额度（`limit`、`used`、`available`）的 `merchant` 对象。",
+    },
+    linkText: { en: "Check a merchant account", zh: "查看商户账户说明" },
+  },
+};

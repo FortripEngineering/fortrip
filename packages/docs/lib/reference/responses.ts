@@ -51,6 +51,134 @@ export type OperationId = keyof typeof RESPONSES;
 /** `pay_order`'s answer to each pay example: a token pays the order. */
 export const PAY_RESPONSES = { "pay-token": paidByToken } as const;
 
+/** `GET /v1/me` on a merchant account: active and suspended credit lines. */
+export const MERCHANT_ME_RESPONSES = {
+  active: {
+    ...me,
+    tier: "merchant",
+    merchant: {
+      status: "active",
+      credit: {
+        limit: { amount: "50000.00", currency: "USD" },
+        used: { amount: "12345.60", currency: "USD" },
+        available: { amount: "37654.40", currency: "USD" },
+      },
+    },
+  },
+  suspended: {
+    ...me,
+    tier: "merchant",
+    merchant: {
+      status: "suspended",
+      credit: {
+        limit: { amount: "50000.00", currency: "USD" },
+        used: { amount: "50000.00", currency: "USD" },
+        available: { amount: "0.00", currency: "USD" },
+      },
+    },
+  },
+} as const;
+
+/** `GET /v1/me` by account tier: a standard account has `merchant: null`;
+ *  a merchant account carries its credit line (`active` or `suspended`). */
+export const ME_RESPONSES = {
+  standard: { ...me, tier: "standard", merchant: null },
+  "merchant-active": MERCHANT_ME_RESPONSES.active,
+  "merchant-suspended": MERCHANT_ME_RESPONSES.suspended,
+} as const;
+
+/** Merchant order responses across the credit-line lifecycle: `billing` is
+ *  always `"merchant"`, and `payment.url`, `expiresAt`, and `tokenRequest`
+ *  are always `null`. */
+export const MERCHANT_ORDER_RESPONSES = {
+  confirming: {
+    ...order,
+    status: "confirming",
+    billing: "merchant",
+    payment: { status: "authorized", url: null, expiresAt: null, tokenRequest: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+  },
+  confirmed: {
+    ...cancelling,
+    status: "confirmed",
+    billing: "merchant",
+    payment: { status: "paid", url: null, expiresAt: null, tokenRequest: null },
+    cancel: {
+      blockedBy: null,
+      penalty: { amount: "0.00", currency: "USD" },
+      refund: { amount: "132.40", currency: "USD" },
+    },
+  },
+  failed: {
+    ...order,
+    status: "failed",
+    billing: "merchant",
+    payment: { status: "released", url: null, expiresAt: null, tokenRequest: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    failure: { reason: "rate_unavailable" },
+  },
+  closed: {
+    ...order,
+    status: "closed",
+    billing: "merchant",
+    payment: { status: "unpaid", url: null, expiresAt: null, tokenRequest: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+  },
+  cancelling: {
+    ...cancelling,
+    billing: "merchant",
+  },
+  cancelled: {
+    ...cancelling,
+    status: "cancelled",
+    billing: "merchant",
+    payment: { status: "refunded", url: null, expiresAt: null, tokenRequest: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancelled: {
+      at: "2027-09-01T03:16:02Z",
+      penalty: { amount: "0.00", currency: "USD" },
+      refund: { amount: "132.40", currency: "USD" },
+    },
+  },
+} as const;
+
+/** `GET /v1/orders` for a merchant account. */
+export const MERCHANT_LIST_ORDERS_RESPONSE = {
+  data: [MERCHANT_ORDER_RESPONSES.confirmed],
+  nextCursor: null,
+} as const;
+
+/** `create_order` by account tier: a standard order awaits guest payment;
+ *  a merchant order bills the credit line and books in the same call. */
+export const CREATE_ORDER_RESPONSES = {
+  standard: { ...order, billing: "guest" },
+  "merchant-confirming": MERCHANT_ORDER_RESPONSES.confirming,
+  "merchant-confirmed": MERCHANT_ORDER_RESPONSES.confirmed,
+} as const;
+
+/** `get_order` by account tier and merchant lifecycle state. */
+export const GET_ORDER_RESPONSES = {
+  standard: { ...order, billing: "guest" },
+  "merchant-confirming": MERCHANT_ORDER_RESPONSES.confirming,
+  "merchant-confirmed": MERCHANT_ORDER_RESPONSES.confirmed,
+  "merchant-failed": MERCHANT_ORDER_RESPONSES.failed,
+  "merchant-closed": MERCHANT_ORDER_RESPONSES.closed,
+} as const;
+
+/** `list_orders` by account tier. */
+export const LIST_ORDERS_RESPONSES = {
+  standard: { data: [{ ...order, billing: "guest" }], nextCursor: null },
+  merchant: MERCHANT_LIST_ORDERS_RESPONSE,
+} as const;
+
+/** `cancel_order` by account tier: on a merchant order, a refund returns to
+ *  the credit line (`payment.status: "refunded"`). */
+export const CANCEL_ORDER_RESPONSES = {
+  standard: { ...cancelling, billing: "guest" },
+  "merchant-cancelling": MERCHANT_ORDER_RESPONSES.cancelling,
+  "merchant-cancelled": MERCHANT_ORDER_RESPONSES.cancelled,
+} as const;
+
 /** The price match answers by status, as both of its operations give them: the
  *  first is what a request answers, and each of the rest is a status a read
  *  answers once the check is over. */
@@ -92,11 +220,139 @@ export const ERRORS = {
   },
 } as const;
 
+/** Error envelopes specific to merchant accounts, with their status code. */
+export const MERCHANT_ERRORS = {
+  credit_unavailable_limit: {
+    status: 402,
+    envelope: {
+      error: {
+        code: "credit_unavailable",
+        message: "The order's total is more than the credit available; nothing was booked or billed.",
+        retryable: false,
+        details: {
+          orderId: null,
+          reason: "limit_reached",
+          available: { amount: "120.00", currency: "USD" },
+        },
+        requestId: "req_Mk4pR9tW2xL7nV5cH8qJ",
+      },
+    },
+  },
+  credit_unavailable_closed: {
+    status: 402,
+    envelope: {
+      error: {
+        code: "credit_unavailable",
+        message: "The order was closed unbilled because the credit line no longer covered its total.",
+        retryable: false,
+        details: {
+          orderId: EXAMPLE_IDS.orderId,
+          reason: "limit_reached",
+          available: { amount: "80.00", currency: "USD" },
+        },
+        requestId: "req_Np7wS2vK4yM9bT6fG1rC",
+      },
+    },
+  },
+  credit_unavailable_suspended: {
+    status: 402,
+    envelope: {
+      error: {
+        code: "credit_unavailable",
+        message: "This merchant credit line is suspended and takes no new orders.",
+        retryable: false,
+        details: {
+          orderId: null,
+          reason: "account_suspended",
+          available: { amount: "0.00", currency: "USD" },
+        },
+        requestId: "req_Qr8xT3cN6zP1dV9hJ4mW",
+      },
+    },
+  },
+  currency_unavailable: {
+    status: 422,
+    envelope: {
+      error: {
+        code: "currency_unavailable",
+        message: "Merchant accounts use USD only.",
+        retryable: false,
+        pointer: "/currency",
+        details: { currency: "CNY" },
+        requestId: "req_Tv5yW8dR2bK6nL3pX9sF",
+      },
+    },
+  },
+  order_not_payable: {
+    status: 409,
+    envelope: {
+      error: {
+        code: "order_not_payable",
+        message: "Merchant orders use the account's credit line on creation and cannot be paid separately.",
+        retryable: false,
+        details: { orderId: EXAMPLE_IDS.orderId, status: "confirming" },
+        requestId: "req_Vw3zX7fS9cM4pN1qY6tH",
+      },
+    },
+  },
+} as const;
+
 /** The error an operation's reference page shows: the one its callers meet
  *  first that the endpoint answers. */
 export function errorExampleFor(id: OperationId): keyof typeof ERRORS {
   if (id === "create_order") return "offer_changed";
   return id === "auth_config" ? "service_unavailable" : "unauthenticated";
+}
+
+/** Named error examples an operation's reference page shows under `default`,
+ *  including merchant-specific errors (`402 credit_unavailable`,
+ *  `409 order_not_payable`, `422 currency_unavailable`). */
+export function errorExamplesFor(
+  id: OperationId,
+): Record<string, { summary: string; value: unknown }> {
+  const first = ERRORS[errorExampleFor(id)];
+  const base: Record<string, { summary: string; value: unknown }> = {
+    [first.envelope.error.code]: {
+      summary: `${first.status} ${first.envelope.error.code}`,
+      value: first.envelope,
+    },
+  };
+  if (id === "create_order") {
+    return {
+      ...base,
+      credit_unavailable_limit: {
+        summary: "402 credit_unavailable (merchant: limit_reached)",
+        value: MERCHANT_ERRORS.credit_unavailable_limit.envelope,
+      },
+      credit_unavailable_closed: {
+        summary: "402 credit_unavailable (merchant: order closed)",
+        value: MERCHANT_ERRORS.credit_unavailable_closed.envelope,
+      },
+      credit_unavailable_suspended: {
+        summary: "402 credit_unavailable (merchant: account_suspended)",
+        value: MERCHANT_ERRORS.credit_unavailable_suspended.envelope,
+      },
+    };
+  }
+  if (id === "pay_order") {
+    return {
+      ...base,
+      order_not_payable: {
+        summary: "409 order_not_payable (merchant order)",
+        value: MERCHANT_ERRORS.order_not_payable.envelope,
+      },
+    };
+  }
+  if (id === "search_hotels" || id === "get_hotel_offers") {
+    return {
+      ...base,
+      currency_unavailable: {
+        summary: "422 currency_unavailable (merchant: non-USD)",
+        value: MERCHANT_ERRORS.currency_unavailable.envelope,
+      },
+    };
+  }
+  return base;
 }
 
 /** A path's steps: `data[0].name` is `data`, `[0]`, `name`; `[]` is every item. */

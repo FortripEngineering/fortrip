@@ -5,6 +5,8 @@ description: 用五步通过 HTTP 预订住处，然后逐个查看每个调用�
 
 每个调用都会发送 `FORTRIP_TOKEN`：你的 [API key](/api#api-keys)，或通过[登录](#sign-in)拿到的访问令牌。没有测试环境：任何付款都是真实的。参见[测试你的集成](/faq#testing)。
 
+使用[商户账户](/merchants)接入？商户订单跳过支付链接，直接计入你的授信额度。
+
 TypeScript 示例在 Node.js 上使用 `fetch`，Python 示例使用 [`httpx`](https://www.python-httpx.org/)。
 
 ## 五步走完全流程 [#end-to-end]

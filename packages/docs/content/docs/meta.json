@@ -8,15 +8,17 @@
     "---Guides---",
     "search",
     "payments",
-    "faq",
+    "merchants",
     "---Reference---",
-    "api",
     "mcp",
     "cli",
+    "api",
     "reference",
     "schemas",
     "errors",
     "regions",
+    "---Resources---",
+    "faq",
     "changelog"
   ]
 }

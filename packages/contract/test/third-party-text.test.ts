@@ -1331,6 +1331,12 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^The user pays by its payment link\. /,
     /^This order takes no token now \(reason /,
     /^The charge was refused for a reason a new token wouldn't fix: /,
+    // credit_unavailable
+    /^The order's total is more than the credit available; /,
+    /^The account's credit line is suspended; /,
+    /^The credit line refused it, for a reason not recognized\. /,
+    /^Order ord_\w+ was made and closed unbilled; /,
+    /^Tell the user\. Never ask them for a card or a payment link: /,
     // payment_declined
     /^Declined(?: \(|: )/,
     // payment_action_required
@@ -1535,6 +1541,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("payment_declined", { orderId: ORDER_ID, declineCode: "insufficient_funds" }),
     sample("payment_action_required", { orderId: ORDER_ID }),
     sample("payment_method_unavailable", { orderId: ORDER_ID, reason: "token_not_offered" }),
+    sample("credit_unavailable", { orderId: null, reason: "limit_reached", available: usd("120.00") }),
+    sample("credit_unavailable", { orderId: ORDER_ID, reason: "account_suspended", available: usd("0.00") }, "after the order was made"),
     sample("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 3 }),
     sample("destination_not_found", { reason: "unknown_id", placeId: "plc_9200010" }),
     sample("stay_unsupported", { reason: "max_nights", max: 15 }),

@@ -2,13 +2,33 @@ import type { InferPageType } from "fumadocs-core/source";
 import { loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 
-import { i18n } from "./i18n.ts";
+import { i18n, type Lang } from "./i18n.ts";
 import { openapi } from "./openapi.ts";
 import { OPERATIONS } from "./openapi/build.ts";
 import { contentSentence, SURFACE_HEADINGS, toolSentence } from "./prose/mcp-content.ts";
+import type { EndpointGroup } from "./reference/api-docs.ts";
 import { CLI_COMMANDS } from "./reference/cli-commands.ts";
 import { MCP_TOOLS } from "./reference/mcp-tools.ts";
 import { referenceSource } from "./reference/pages.tsx";
+
+const ENDPOINT_GROUP_LABELS: Record<Lang, Record<EndpointGroup, string>> = {
+  en: { hotels: "Hotels", orders: "Orders", price_match: "Price match", account: "Account" },
+  zh: { hotels: "酒店", orders: "订单", price_match: "比价保障", account: "账户与认证" },
+};
+
+/** Sidebar entries for the APIs folder: operations grouped under section labels. */
+function apiFolderPages(lang: Lang): string[] {
+  const pages: string[] = [];
+  let current: EndpointGroup | undefined;
+  for (const op of OPERATIONS) {
+    if (op.endpoint.group !== current) {
+      current = op.endpoint.group;
+      pages.push(`---${ENDPOINT_GROUP_LABELS[lang][current]}---`);
+    }
+    pages.push(op.id);
+  }
+  return pages;
+}
 
 const docs = defineDocs({
   dir: "content/docs",
@@ -87,12 +107,12 @@ export const source = loader(
         {
           type: "meta",
           path: `${REFERENCE_DIR}/meta.json`,
-          data: { title: "Operations", pages: OPERATIONS.map((op) => op.id) },
+          data: { title: "APIs", pages: apiFolderPages("en") },
         },
         {
           type: "meta",
           path: `${REFERENCE_DIR}/meta.zh.json`,
-          data: { title: "接口", pages: OPERATIONS.map((op) => op.id) },
+          data: { title: "接口", pages: apiFolderPages("zh") },
         },
       ],
     },

@@ -55,3 +55,26 @@
 :where(table) :is(td, th) {
   vertical-align: top;
 }
+
+/* Nested sidebar folders (APIs, CLI): tighten sub-group spacing and visually
+   subordinate sub-group headings to top-level sidebar sections. */
+:is(#nd-sidebar, #nd-sidebar-mobile) div[data-state] > div[data-state] > div > p {
+  margin-top: calc(3 * var(--spacing));
+  margin-bottom: calc(0.5 * var(--spacing));
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-fd-muted-foreground) 80%, transparent);
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) div[data-state] > div[data-state] > div > p:first-child {
+  margin-top: calc(1.5 * var(--spacing));
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) div[data-state] > div[data-state] > div > a {
+  padding-block: calc(1.5 * var(--spacing));
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) div[data-state] > div[data-state] > div > a[data-active="true"]::before {
+  inset-block: calc(2 * var(--spacing));
+}

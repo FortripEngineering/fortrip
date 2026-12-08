@@ -8,15 +8,17 @@
     "---指南---",
     "search",
     "payments",
-    "faq",
+    "merchants",
     "---参考---",
-    "api",
     "mcp",
     "cli",
+    "api",
     "reference",
     "schemas",
     "errors",
     "regions",
+    "---更多---",
+    "faq",
     "changelog"
   ]
 }

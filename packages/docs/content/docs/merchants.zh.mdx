@@ -1,0 +1,226 @@
+---
+title: 商户账户
+description: 面向自己向客户收款、再把住宿卖给客户的企业。Fortrip 按账户自己的价格出价，每张订单计入授信额度，按月结算。
+---
+
+商户账户用的是同一套 [API](/api)：接口、输入和返回对象都和普通账户一样，区别在于谁付款。你的客户付钱给你，Fortrip 向你的账户出账。没有支付链接、没有令牌，也没有支付页面：每张订单都计入你的**授信额度**，你和 Fortrip 按月结清账单。
+
+商户账户由 Fortrip 开通。需要开通的话，请用账户邮箱发邮件到 <Fact path="SUPPORT_EMAIL" />。
+
+下面的示例从 `FORTRIP_API` 读取 Base URL（<code><Fact path="API_BASE_URL" /></code>），从 `FORTRIP_TOKEN` 读取你的 API key（与 [API 快速开始](/api-quickstart)使用同一个变量）。
+
+## 和普通账户的区别 [#differences]
+
+| | 普通账户 | 商户账户 |
+| --- | --- | --- |
+| 谁为订单付款 | 客人，通过支付链接或令牌 | 你在 Fortrip 的授信额度 |
+| 价格 | Fortrip 的公开价格 | 你自己的价格，也就是 Fortrip 向你出账的金额 |
+| 币种 | USD，或 <OtherCurrencies /> | 只支持 USD |
+| `create_order` 的返回 | `awaiting_payment`，带 `payment.url` | `confirming` 或 `confirmed`，没有链接 |
+| `payment.url`、`payment.expiresAt`、`payment.tokenRequest` | 订单待付款时有值 | 始终为 `null` |
+| `pay_order` | 为订单付款 | `409 order_not_payable` |
+| `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
+| 订单邮件 | 发给订单的 `contact` | 发到你的账户邮箱，从不发给你的客户 |
+
+其他都不变：[错误格式](/errors)、[速率限制](/errors#rate-limits)和[重试](/api#retries)。
+
+## API 权限 [#api-access]
+
+所有 v1 端点保持相同的路径和结构。每个接口的参考页面均提供完整的商户响应体与错误示例（同样包含在 [`/openapi.json`](/openapi.json) 与 [`/postman.json`](/postman.json) 中）。
+
+| 端点 | 普通账户 | 商户账户 | 说明 |
+| --- | :---: | :---: | --- |
+| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | ✓ | 商户：账户自己的价格，仅 USD |
+| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | 相同 |
+| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | ✓ | 商户：账户自己的价格，仅 USD |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | ✓ | 商户：同一次调用预占授信额度（确认后出账）并提交预订 |
+| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | ✓ | 商户订单返回 `billing: "merchant"` |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | ✓ | 商户订单返回 `billing: "merchant"` |
+| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | ✓ | 商户：退款退回授信额度 |
+| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | ✗ | 商户：返回 `409 order_not_payable` |
+| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：拒绝（`unsupported`） |
+| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：不创建比价记录 |
+| [`GET /v1/me`](/reference/me) | ✓ | ✓ | 商户：返回 `tier: "merchant"` 与 `merchant.credit` |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 公开接口；商户通常使用 API key 认证 |
+
+## 查看账户 [#check]
+
+<code><Fact path="ROUTES.me" /></code> 返回密钥所属账户的类型，以及还剩多少额度。
+
+```json
+{
+  "userId": "user_2abc",
+  "email": "ops@acme.example",
+  "name": "Acme Travel",
+  "tier": "merchant",
+  "merchant": {
+    "status": "active",
+    "credit": {
+      "limit": { "amount": "50000.00", "currency": "USD" },
+      "used": { "amount": "12345.60", "currency": "USD" },
+      "available": { "amount": "37654.40", "currency": "USD" }
+    }
+  }
+}
+```
+
+- `tier` 是 `standard` 或 `merchant`。普通账户的 `merchant` 为 `null`。
+- `merchant.status` 是 `active`，或 `suspended`：停用的额度不接受新订单。
+- `credit.used` 是酒店还没确认的订单占用的金额，加上已出账、还没结清的金额。`credit.available` 等于 `limit` 减去 `used`，是一张新订单 `total` 的上限。
+- 下大单之前、或者要给团队看剩余额度时读一下即可。下单时会自己检查额度，不需要每单之前都读。
+- 这两个字段在合约 8.2 中新增。请宽容地读取：8.2 之前的服务端不返回它们。
+
+## 价格 [#prices]
+
+- 搜索、报价和订单里的所有金额都是 Fortrip 向你出账的金额，也就是你的成本，不是零售价。你向客户收多少由你决定，Fortrip 不知道也不记录。
+- 任何返回里都没有你的加价比例：价格里已经包含了。
+- 价格只支持 USD。在搜索或报价中传入 `currency: "CNY"`（或对非 USD 报价下单）会返回 `422 currency_unavailable`。
+- 报价保留它展示时的价格。拿到报价后即使你的价格调整了，下单仍按报价的 `total` 出账。
+
+## 下单 [#create]
+
+请求体和普通订单一样（[订单与支付](/payments#order)）。`contact` 填你的客户，酒店用它办理入住；Fortrip 的邮件则发到你的账户。
+
+```bash
+curl -X POST "$FORTRIP_API/orders" \
+  -H "Authorization: Bearer $FORTRIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [{
+      "offerId": "off_…",
+      "hotel": { "rooms": [{ "guests": [{ "firstName": "Ana", "lastName": "Li" }] }] }
+    }],
+    "contact": { "name": "Ana Li", "email": "ana@example.com", "phone": "+65 9123 4567" }
+  }'
+```
+
+这一次调用里，Fortrip 依次检查你的额度、向酒店核对报价、创建订单、在额度上占用订单的 `total`，再把预订发给酒店。返回 `201` 和订单：
+
+```json
+{
+  "orderId": "ord_…",
+  "reference": "FT-7KQ2MX9P",
+  "status": "confirming",
+  "billing": "merchant",
+  "total": { "amount": "176.00", "currency": "USD" },
+  "payment": { "status": "authorized", "url": null, "expiresAt": null, "tokenRequest": null }
+}
+```
+
+（有删节：完整的商户响应体与 `402 credit_unavailable` 错误示例见 [`create_order`](/reference/create_order)，订单的全部字段见[返回结构](/schemas)。）
+
+- `billing: "merchant"` 表示这张订单计入你的额度。不要把它当成待付款订单展示：你的客户欠的是你，不是 Fortrip。
+- 即时确认的酒店可能直接返回 `confirmed`，`payment.status` 为 `paid`。需要酒店确认的返回 `confirming`：请[跟踪订单](#follow)。
+- **重试。** 超时后用相同的内容再发一次：返回同一张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，一个报价只能下一次单。
+- 报价有变（`409 offer_changed`）、售罄或无法预订时**不会创建订单**。这些错误和普通账户相同，不占用额度。
+
+### 额度不足时 [#credit-unavailable]
+
+`402 credit_unavailable` 表示订单无法计入你的额度。没有预订，也没有出账。
+
+```json
+{
+  "error": {
+    "code": "credit_unavailable",
+    "message": "The order's total is more than the credit available; nothing was booked or billed.",
+    "retryable": false,
+    "details": {
+      "orderId": null,
+      "reason": "limit_reached",
+      "available": { "amount": "120.00", "currency": "USD" }
+    },
+    "requestId": "req_…"
+  }
+}
+```
+
+| `reason` | 含义 | 怎么处理 |
+| --- | --- | --- |
+| `limit_reached` | 订单的 `total` 超过 `available` | 结清未结账单释放额度，或请 Fortrip 提高额度。在那之前重试同一订单没有用。 |
+| `account_suspended` | 额度不接受新订单 | 联系 <Fact path="SUPPORT_EMAIL" />。 |
+
+`details.orderId` 通常为 `null`：下单前就检查了额度，什么都没创建。多张订单同时争用最后一点额度时，某一张可能通过了这一步，却在占用额度的那一刻落空。这张订单已经创建、随即关闭：`details.orderId` 给出它的 id，读取它会看到 `status: "closed"`。它不能付款也不会预订；要订这次入住，请重新获取报价，用新报价下单。
+
+## 跟踪订单 [#follow]
+
+没有 webhook。用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，直到它不再是 `confirming`。酒店需要多久写在报价的 `confirmation` 里：`instant`，或 `on_request` 加 `withinMinutes`。每次读取计入 `orders_read` 限制，每分钟 <Fact path="RATE_LIMITS.orders_read.limit" /> 次。
+
+商户订单的 `payment.status` 描述的是你的额度：
+
+| `status` | `payment.status` | 你的额度 |
+| --- | --- | --- |
+| `confirming` | `authorized` | 已占用订单总额，尚未出账 |
+| `confirmed` | `paid` | 已计入账单，归入离店日期所在的月份 |
+| `failed` | `released` | 已释放占用，没有出账：请自行退款给你的客户 |
+| `closed` | `unpaid` | 在占用额度时被拒（[见上](#credit-unavailable)），没有占用 |
+| `cancelled` | `refunded` 或 `paid` | 见[取消订单](#cancel) |
+
+`payment.status` 可能是它的任何一个[取值](/payments#after-payment)，也可能是以后新增的值：遇到不认识的值，当作"稍后再读订单"处理，不要当成错误。取消后的退款写入期间，可能短暂出现 `refund_pending`。
+
+TypeScript 轮询示例：
+
+```ts
+const API = process.env.FORTRIP_API;
+const headers = { Authorization: `Bearer ${process.env.FORTRIP_TOKEN}` };
+
+// 酒店通常回复的时间段内读得勤一些，之后放慢。
+const FAST_MS = 15_000;
+const FAST_FOR_MS = 5 * 60_000;
+const SLOW_MS = 5 * 60_000;
+
+export async function waitForHotel(orderId: string) {
+  const started = Date.now();
+  for (;;) {
+    const res = await fetch(`${API}/orders/${orderId}`, { headers });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      const retryable = body?.error?.retryable ?? (res.status === 429 || res.status >= 500);
+      if (retryable) {
+        const wait = Number(res.headers.get("Retry-After") ?? body?.error?.retryAfterSeconds ?? 5);
+        await sleep((Number.isFinite(wait) && wait > 0 ? wait : 5) * 1000);
+        continue;
+      }
+      throw new Error(body?.error?.code ?? `status ${res.status}`);
+    }
+    const order = await res.json();
+    if (order.status !== "confirming") return order; // confirmed、failed、needs_attention……
+    await sleep(Date.now() - started < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+  }
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+```
+
+`list_orders` 按时间倒序返回你的订单，包括商户订单，每张都带 `billing`。
+
+## 取消订单 [#cancel]
+
+取消和普通已付款订单一样（[取消已付款订单](/payments#cancel-paid)）：读 `cancel`，征得决定人同意，然后发送 `cancel_order`，`expectedStatus` 为 `"confirmed"`，`maximumPenalty` 设为 `cancel.penalty`。
+
+酒店取消之后：
+
+- `cancelled.refund` 退回你的额度，`available` 相应增加。`payment.status` 为 `refunded`。
+- `cancelled.penalty` 留在你的账单上。罚金等于全额时没有退回，`payment.status` 保持 `paid`。
+- 你客户的钱由你退还：Fortrip 从未向他们收款。
+
+## 账单与结算 [#statements]
+
+- 订单在酒店确认时出账，归入入住**离店**的月份。3 月 29 日入住、4 月 2 日离店，算在 4 月账单里。
+- Fortrip 每月发送账单，每张订单一行，列出出账金额、退款和净额，你在 API 之外结清。Fortrip 将该月标记为已结清后，相应金额释放回你的额度。
+- 订单所在月份已经结清后再发生的退款，不会改动那张账单，而是以负数行出现在之后的账单上。
+- `credit.used` 统计已占用或已出账、尚未结清的订单，所以在月份结清、订单失败、取消退款时都会下降。
+
+## 商户账户不使用的功能 [#not-available]
+
+- **支付链接和令牌。** `pay_order` 返回 `409 order_not_payable` 和订单的 `status`，不会扣款。
+- **比价保障。** `request_price_match` 返回 `declined`，`reason: "unsupported"`；你的价格是你自己的。
+- **价格保护。** 商户订单不会以更低价格重新预订。
+
+## 接入清单 [#checklist]
+
+- 启动时读一次 <code><Fact path="ROUTES.me" /></code>：`tier` 应为 `merchant`，`merchant.status` 应为 `active`。
+- 用 USD 搜索和报价；根据报价的 `total` 算出你自己的售价展示给客户。
+- 在调用 `create_order` 之前向客户收款，或者做好承担预订失败的准备。
+- 处理 `402 credit_unavailable`；`details.orderId` 有值时，在你这边关闭这笔销售。
+- 轮询每张 `confirming` 订单；订单最终为 `failed` 时给客户退款。
+- 用订单的 `reference`、`total` 和 `cancelled` 核对每月账单。
