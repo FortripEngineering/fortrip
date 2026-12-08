@@ -172,9 +172,15 @@ export async function waitForHotel(orderId: string) {
   const started = Date.now();
   for (;;) {
     const res = await fetch(`${API}/orders/${orderId}`, { headers });
-    if (res.status === 429) {
-      await sleep(Number(res.headers.get("Retry-After") ?? 5) * 1000);
-      continue;
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      const retryable = body?.error?.retryable ?? (res.status === 429 || res.status >= 500);
+      if (retryable) {
+        const wait = Number(res.headers.get("Retry-After") ?? body?.error?.retryAfterSeconds ?? 5);
+        await sleep((Number.isFinite(wait) && wait > 0 ? wait : 5) * 1000);
+        continue;
+      }
+      throw new Error(body?.error?.code ?? `status ${res.status}`);
     }
     const order = await res.json();
     if (order.status !== "confirming") return order; // confirmed, failed, needs_attention…
