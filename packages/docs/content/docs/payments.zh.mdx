@@ -11,6 +11,8 @@ description: 从实时报价到酒店确认的预订。创建订单、和用户�
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。
 5. **跟踪。** 用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，直到酒店确认。
 
+[商户账户](/merchants)跳过付款这一步：每张订单计入它的授信额度，并在同一次调用里提交预订。
+
 MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_order` 和 `get_order`，或 `fortrip hotels offers`、`fortrip orders create` 和 `fortrip orders get`。在 MCP 中，`pay_order` [只通过 CLI 的 `fortrip mcp` 提供](/mcp#tools)。
 
 ## 下单 [#order]
