@@ -26,26 +26,26 @@ Everything else is the same: the [error envelope](/errors), [rate limits](/error
 
 ## API access [#api-access]
 
-Every v1 endpoint keeps the same path and schema. The table below shows how each endpoint behaves on a merchant account:
+Every v1 endpoint keeps the same path and schema. The table below compares each endpoint's **request** and **response** on a merchant account against a standard account:
 
-- **✓** — Same as a standard account
-- **✓\*** — Supported with differences (click to jump to the section below)
+- **✓** — Identical to a standard account
+- **✓\*** — Supported with differences (click to jump to the explanation below)
 - **✗** — Not supported on merchant accounts
 
-| Endpoint | Standard | Merchant | Details |
+| Endpoint | Request | Response | What differs |
 | --- | :---: | :---: | --- |
-| [`POST /v1/hotels/search`](/reference/search_hotels) | ✓ | [✓\*](#prices) | [Own rates, USD only](#prices) |
-| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Same as standard |
-| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | ✓ | [✓\*](#prices) | [Own rates, USD only](#prices) |
-| [`POST /v1/orders`](/reference/create_order) | ✓ | [✓\*](#create) | [Bills credit line and books in one call](#create) |
-| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | [✓\*](#follow) | [`billing: "merchant"`; `payment.status` tracks credit line](#follow) |
-| [`GET /v1/orders`](/reference/list_orders) | ✓ | [✓\*](#follow) | [Merchant orders carry `billing: "merchant"`](#follow) |
-| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | [✓\*](#cancel) | [Refund returns to credit line](#cancel) |
-| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | ✓ | [✗](#not-available) | [`409 order_not_payable`](#not-available) |
-| [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | [✗](#not-available) | [Declined (`unsupported`)](#not-available) |
-| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | [✗](#not-available) | [No price matches created for merchant offers](#not-available) |
-| [`GET /v1/me`](/reference/me) | ✓ | [✓\*](#check) | [Includes `tier: "merchant"` and `merchant.credit`](#check) |
-| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Same as standard (public) |
+| [`POST /v1/hotels/search`](/reference/search_hotels) | [✓\*](#prices) | [✓\*](#prices) | [Request: USD only; response: your own rates](#prices) |
+| [`GET /v1/hotels/{hotelId}`](/reference/get_hotel) | ✓ | ✓ | Identical |
+| [`POST /v1/hotels/offers`](/reference/get_hotel_offers) | [✓\*](#prices) | [✓\*](#prices) | [Request: USD only; response: your own rates](#prices) |
+| [`POST /v1/orders`](/reference/create_order) | ✓ | [✓\*](#create) | [Response: `confirming`/`confirmed`, `billing: "merchant"`, `payment.url: null`, or `402 credit_unavailable`](#create) |
+| [`GET /v1/orders/{orderId}`](/reference/get_order) | ✓ | [✓\*](#follow) | [Response: `billing: "merchant"`, `payment.status` tracks credit line, `payment.url: null`](#follow) |
+| [`GET /v1/orders`](/reference/list_orders) | ✓ | [✓\*](#follow) | [Response: merchant orders carry `billing: "merchant"` and credit-line `payment.status`](#follow) |
+| [`POST /v1/orders/{orderId}/cancel`](/reference/cancel_order) | ✓ | [✓\*](#cancel) | [Response: refund returns to credit line (`payment.status` is `refunded` or `paid`)](#cancel) |
+| [`POST /v1/orders/{orderId}/pay`](/reference/pay_order) | [✗](#not-available) | [✗](#not-available) | [Not supported: answers `409 order_not_payable`](#not-available) |
+| [`POST /v1/price-matches`](/reference/request_price_match) | [✗](#not-available) | [✗](#not-available) | [Not supported: declined (`unsupported`)](#not-available) |
+| [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | [✗](#not-available) | [✗](#not-available) | [Not supported: no price matches created for merchant offers](#not-available) |
+| [`GET /v1/me`](/reference/me) | ✓ | [✓\*](#check) | [Response: `tier: "merchant"` and `merchant.credit`](#check) |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Identical (public) |
 
 ## Check the account [#check]
 
