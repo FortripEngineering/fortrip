@@ -15,6 +15,8 @@ Streamable HTTP with OAuth sign-in to a Fortrip account; no API key. Clients tha
 
 Each tool takes the same input as its [HTTP endpoint](/api#endpoints).
 
+A [merchant account](/merchants) acts as a standard one here: merchant prices and orders billed to the credit line need an [API key](/merchants#api-key), which the MCP server doesn't take.
+
 `pay_order` is offered through the CLI's [`fortrip mcp`](/cli/mcp) alone; every other client's list leaves it out, and the user pays on the page the order's payment link opens. `request_price_match` and `get_price_match` are in the list only for an account that price match is open to.
 
 ### Annotations [#annotations]

@@ -24,6 +24,16 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 
 Everything else is the same: the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).
 
+## Authenticate with an API key [#api-key]
+
+The account acts as a merchant only on requests sent with one of its [API keys](/api#api-keys): calls to the API, and CLI commands with `FORTRIP_TOKEN` set to an API key.
+
+With an access token from signing in (the [MCP server](/mcp), `fortrip login`, or an access token in `FORTRIP_TOKEN`), the same account acts as a standard one, whether the request goes to the API or the MCP server:
+
+- Search and offers show Fortrip's public prices, and orders get a payment link.
+- <code><Fact path="ROUTES.me" /></code> answers `tier: "standard"`.
+- An offer you got with an API key can't be ordered with an access token: `create_order` answers `422 offer_unavailable`, and nothing is reserved on your line.
+
 ## API access [#api-access]
 
 Every v1 endpoint keeps the same path and schema. Each operation's reference page includes complete merchant response and error examples (also available in [`/openapi.json`](/openapi.json) and [`/postman.json`](/postman.json)).
@@ -41,11 +51,11 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 | [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: declined (`unsupported`) |
 | [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | Standard: enabled accounts; Merchant: no price matches created |
 | [`GET /v1/me`](/reference/me) | ✓ | ✓ | Merchant: includes `tier: "merchant"` and `merchant.credit` |
-| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Public; merchants typically authenticate with an API key |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | Public; merchant calls need an [API key](#api-key) |
 
 ## Check the account [#check]
 
-<code><Fact path="ROUTES.me" /></code> says which kind of account a key acts as, and how much credit it has left.
+<code><Fact path="ROUTES.me" /></code> says which kind of account the credential acts as, and how much credit it has left. Read it with your API key: with an access token it always answers `standard` ([above](#api-key)).
 
 ```json
 {
@@ -218,7 +228,7 @@ Once the hotel has cancelled:
 
 ## Checklist [#checklist]
 
-- Read <code><Fact path="ROUTES.me" /></code> once at start-up: `tier` must be `merchant`, and `merchant.status` `active`.
+- Send every call with an API key, and read <code><Fact path="ROUTES.me" /></code> once at start-up: `tier` must be `merchant`, and `merchant.status` `active`.
 - Search and quote with `currency` USD, the default; show your customer your own price, computed from the offer's `total`.
 - Collect from your customer before you call `create_order`, or be ready to absorb a failed booking.
 - Handle `402 credit_unavailable`, and close the sale on your side when `details.orderId` is set.
