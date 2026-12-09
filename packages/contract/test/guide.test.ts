@@ -466,7 +466,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the promotion code and what it took off, when one is applied\), the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
+      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
     );
     // It is the last thing a model reads of an order with a payment link,
     // unless the order can be paid by token: then the pay rule, which

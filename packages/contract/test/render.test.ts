@@ -55,7 +55,7 @@ const GOLDENS = [
   "order-rooms-differ",
   "order-made-on-website",
   "order-payment-processing",
-  "order-promotion-code",
+  "order-coupon",
   "order-free-to-cancel",
   "order-expired",
   "order-closed",
@@ -1455,7 +1455,7 @@ describe("orders and the consent rule", () => {
   it("asks for the guests, the contact and the requests before the link", () => {
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the promotion code and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
+      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
     );
   });
 
@@ -2021,7 +2021,7 @@ describe("orders and the consent rule", () => {
     data.payment.tokenRequest.usageLimits.currency = "eur";
     assert.match(renderToolResult("get_order", data), /max_amount 36500 \(the currency's minor unit\), currency eur, expires_at /);
     assert.match(PAY_NEXT_STEP, /^To pay without the link: only if you have a tool that can request a Stripe shared payment token /);
-    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with the promotion code and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
+    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with the coupon and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
     assert.match(PAY_NEXT_STEP, /Pay one way only: either give the payment link or call pay_order\./);
     // The paragraph names what the order's text shows: the line, and Stripe's
     // own names on it, which go into the token request as they are.
@@ -2499,13 +2499,13 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website, one with a promotion code, and a page of orders.
+    // An order awaiting payment, one payable by token, one made on the website, one with a coupon, and a page of orders.
     assert.deepEqual([...new Set(holding)].sort(), [
       "list-orders",
       "order-awaiting-payment",
+      "order-coupon",
       "order-made-on-website",
       "order-payable-by-token",
-      "order-promotion-code",
     ]);
   });
 
@@ -2893,7 +2893,7 @@ describe("price match", () => {
     const declined = data("price-match-declined-unreadable");
     const why = (reason: string) => renderToolResult("get_price_match", { ...declined, reason }).split("\n").find((l) => l.startsWith("Why: "));
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
-    assert.equal(why("code_lower"), "Why: a promotion code in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.");
+    assert.equal(why("code_lower"), "Why: a coupon in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.");
     assert.equal(why("not_offered"), "Why: that site does not sell this room for these dates, so there is no price to match.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see this stay's price on that site, so it could not check it.");
     assert.equal(why("site_not_covered"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");

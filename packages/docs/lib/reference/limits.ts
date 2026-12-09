@@ -83,10 +83,10 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     `${l.specialRequests} characters`,
     "In English; the hotel doesn't guarantee them.",
   ],
-  promotionCode: (l) => [
-    "Promotion code",
-    `${l.promotionCode} characters`,
-    "Optional; without one, the best code in the user's account applies.",
+  couponCode: (l) => [
+    "Coupon code",
+    `${l.couponCode} characters`,
+    "Optional; without one, the best coupon in the user's account applies.",
   ],
   poolLimit: (l) => [
     "Hotels priced for a price sort or filter",

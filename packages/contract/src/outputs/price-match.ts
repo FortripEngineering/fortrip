@@ -90,7 +90,7 @@ export const readablePriceMatch = openObject({
   reason: openEnum(PRICE_MATCH_REASONS)
     .nullable()
     .describe(
-      "When declined: not_lower, the site was not lower. code_lower: a promotion code in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
+      "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
     ),
   note: z.string().nullable().describe("One sentence about the check; null when there is none."),
   propertyFeeLeftOut: z

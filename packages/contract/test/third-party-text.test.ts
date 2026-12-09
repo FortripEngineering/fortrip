@@ -1250,7 +1250,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Hotel confirmation number: /,
     /^Contact: /,
     /^Total: /,
-    /^Promotion code(?:: | ")/,
+    /^Coupon(?:: | ")/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     /^Pay without the link: /,
     /^Cancel: /,

@@ -101,18 +101,6 @@
       "amount": "385.00",
       "currency": "USD"
     },
-    "discount": {
-      "code": "WELCOME20",
-      "name": "Welcome gift",
-      "amount": {
-        "amount": "20.00",
-        "currency": "USD"
-      }
-    },
-    "promotionCodeRefused": {
-      "code": "SPRING10",
-      "reason": "expired"
-    },
     "payment": {
       "status": "unpaid",
       "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
@@ -132,6 +120,18 @@
     },
     "cancelled": null,
     "failure": null,
-    "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000"
+    "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000",
+    "coupon": {
+      "code": "WELCOME20",
+      "name": "Welcome gift",
+      "discount": {
+        "amount": "20.00",
+        "currency": "USD"
+      }
+    },
+    "couponRefused": {
+      "code": "SPRING10",
+      "reason": "expired"
+    }
   }
 }

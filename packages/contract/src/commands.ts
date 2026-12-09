@@ -445,12 +445,12 @@ const createFlags = flagsOf(createOrderInput, [
     placeholder: "<english text>",
   },
   {
-    flag: "promotion-code",
-    field: "promotionCode",
+    flag: "coupon-code",
+    field: "couponCode",
     type: "string",
     placeholder: "<code>",
     description:
-      "A promotion code the user gave. Leave it out otherwise: the best code in the user's account is applied by itself.",
+      "The code of a coupon the user gave. Leave it out otherwise: the best coupon in the user's account is applied by itself.",
   },
 ]);
 

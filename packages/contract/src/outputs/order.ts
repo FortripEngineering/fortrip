@@ -53,8 +53,8 @@ export const CREDIT_UNAVAILABLE_REASONS = ["limit_reached", "account_suspended"]
 
 export type CreditUnavailableReason = (typeof CREDIT_UNAVAILABLE_REASONS)[number];
 
-/** Why the promotionCode create_order was sent wasn't applied. */
-export const PROMOTION_CODE_REFUSALS = [
+/** Why the couponCode create_order was sent wasn't applied. */
+export const COUPON_REFUSALS = [
   "not_found",
   "expired",
   "inactive",
@@ -69,29 +69,29 @@ export const PROMOTION_CODE_REFUSALS = [
   "unavailable",
 ] as const;
 
-export type PromotionCodeRefusal = (typeof PROMOTION_CODE_REFUSALS)[number];
+export type CouponRefusal = (typeof COUPON_REFUSALS)[number];
 
-/** What a promotion code took off an order's total. */
-export const orderDiscount = openObject({
-  code: z.string().describe("The promotion code."),
+/** The coupon on an order, and what it took off the total. */
+export const orderCoupon = openObject({
+  code: z.string().describe("The coupon's code."),
   name: z
     .string()
     .nullable()
-    .describe("What the promotion is called, in the language asked for; null when it has no name."),
-  amount: money.describe("What the code takes off subtotal."),
+    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  discount: money.describe("What the coupon takes off subtotal."),
 });
 
-export type OrderDiscount = z.infer<typeof orderDiscount>;
+export type OrderCoupon = z.infer<typeof orderCoupon>;
 
-/** The promotionCode create_order was sent, when it wasn't applied. */
-export const promotionCodeRefused = openObject({
+/** The couponCode create_order was sent, when it wasn't applied. */
+export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
-  reason: openEnum(PROMOTION_CODE_REFUSALS).describe(
-    "not_found: no promotion has this code. expired: the code has expired. inactive: its promotion is paused or over. not_owner: the code belongs to another account. used_up: the code has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the code's minimum spend. currency_unsupported: the code can't be used in the order's currency. not_first_order: the code is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no code. unavailable: the code couldn't be applied now.",
+  reason: openEnum(COUPON_REFUSALS).describe(
+    "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
-export type PromotionCodeRefused = z.infer<typeof promotionCodeRefused>;
+export type CouponRefused = z.infer<typeof couponRefused>;
 
 /** What keeps an order from being cancelled now.
  *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
@@ -393,18 +393,18 @@ export const order = openObject({
   subtotal: money
     .optional()
     .describe(
-      "The total before a promotion code: total plus discount.amount, or total when no code is applied. Absent from a server before 8.2.",
+      "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
     ),
-  discount: orderDiscount
+  coupon: orderCoupon
     .nullable()
     .optional()
     .describe(
-      "The promotion code the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best code in the user's account by itself, or the promotionCode sent. null when none is applied. Absent from a server before 8.2.",
+      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
     ),
-  promotionCodeRefused: promotionCodeRefused
+  couponRefused: couponRefused
     .optional()
     .describe(
-      "Only in create_order's answer that made the order, when its promotionCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
+      "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
     ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()
