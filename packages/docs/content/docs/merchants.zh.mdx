@@ -24,6 +24,16 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 其他都不变：[错误格式](/errors)、[速率限制](/errors#rate-limits)和[重试](/api#retries)。
 
+## 使用 API key 认证 [#api-key]
+
+只有用账户的 [API key](/api#api-keys) 发出的请求，账户才按商户处理：直接调用 API，以及把 `FORTRIP_TOKEN` 设为 API key 的 CLI 命令。
+
+用登录得到的访问令牌（[MCP 服务器](/mcp)、`fortrip login`，或把 `FORTRIP_TOKEN` 设为访问令牌）时，无论请求发往 API 还是 MCP 服务器，同一个账户都按普通账户处理：
+
+- 搜索和报价显示 Fortrip 的公开价格，订单会生成支付链接。
+- <code><Fact path="ROUTES.me" /></code> 返回 `tier: "standard"`。
+- 用 API key 拿到的报价不能用访问令牌下单：`create_order` 返回 `422 offer_unavailable`，授信额度不会被预占。
+
 ## API 权限 [#api-access]
 
 所有 v1 端点保持相同的路径和结构。每个接口的参考页面均提供完整的商户响应体与错误示例（同样包含在 [`/openapi.json`](/openapi.json) 与 [`/postman.json`](/postman.json) 中）。
@@ -41,11 +51,11 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：拒绝（`unsupported`） |
 | [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：不创建比价记录 |
 | [`GET /v1/me`](/reference/me) | ✓ | ✓ | 商户：返回 `tier: "merchant"` 与 `merchant.credit` |
-| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 公开接口；商户通常使用 API key 认证 |
+| [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 公开接口；商户调用需要 [API key](#api-key) |
 
 ## 查看账户 [#check]
 
-<code><Fact path="ROUTES.me" /></code> 返回密钥所属账户的类型，以及还剩多少额度。
+<code><Fact path="ROUTES.me" /></code> 返回当前凭证所代表的账户类型，以及还剩多少额度。请用 API key 读取：用访问令牌读取时总是返回 `standard`（见[上文](#api-key)）。
 
 ```json
 {
@@ -218,7 +228,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 ## 接入清单 [#checklist]
 
-- 启动时读一次 <code><Fact path="ROUTES.me" /></code>：`tier` 应为 `merchant`，`merchant.status` 应为 `active`。
+- 每次调用都使用 API key，并在启动时读一次 <code><Fact path="ROUTES.me" /></code>：`tier` 应为 `merchant`，`merchant.status` 应为 `active`。
 - 用 USD 搜索和报价；根据报价的 `total` 算出你自己的售价展示给客户。
 - 在调用 `create_order` 之前向客户收款，或者做好承担预订失败的准备。
 - 处理 `402 credit_unavailable`；`details.orderId` 有值时，在你这边关闭这笔销售。
