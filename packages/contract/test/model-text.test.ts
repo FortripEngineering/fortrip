@@ -324,7 +324,7 @@ describe("the three pinned rules are in the result they govern", () => {
 
   it("consent before paying: the pay paragraph of the order's text, and not pay_order's description", () => {
     assert.doesNotMatch(description("pay_order"), /clear yes|only after the user/);
-    const RULE = /Before you (?:call pay_order|run `fortrip orders pay`), show the user the order's total and currency, the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./;
+    const RULE = /Before you (?:call pay_order|run `fortrip orders pay`), show the user the order's total and currency \(with the promotion code and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./;
     const payable = fixture("order-payable-by-token").data;
     for (const surface of RENDER_SURFACES) {
       assert.match(payNextStep(surface), RULE, surface);

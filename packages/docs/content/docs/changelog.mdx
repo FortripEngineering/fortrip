@@ -23,7 +23,7 @@ Nothing that worked before changes.
 ### Promotion codes
 
 - **An order takes a promotion code.** `create_order` applies the best promotion code in the user's account by itself, or the one it is sent as `promotionCode` (`--promotion-code` on the CLI). A code that can't be used doesn't stop the order: the order is made without it, with the account's best code when one applies, and `promotionCodeRefused` gives the code and why (`reason`: `not_found`, `expired`, `inactive`, `not_owner`, `used_up`, `already_used`, `held`, `below_min_spend`, `currency_unsupported`, `not_first_order`, `price_matched` or `unavailable`). The same request sent again answers the order as it is and applies nothing. Before, no operation applied a code.
-- **An order shows its code.** `discount` is the code its total is priced with, `{ code, name, amount }`, or `null`, and `subtotal` the total before it; `total` is still what paying takes. On a card order the user can change or remove the code on the payment page before paying, which changes `total`. The text shows the code on a Promotion code line. Both are absent from a server before 8.2.
+- **An order shows its code.** `discount` is the code its total is priced with, `{ code, name, amount }`, or `null`, and `subtotal` the total before it; `total` is still what paying takes. On a USD order the user can change or remove the code on the payment page before paying, which changes `total`. The text shows the code on a Promotion code line. Both are absent from a server before 8.2.
 - **`code_lower` says to order the offer itself**, as ordering applies the code. The service writes the note, so it reaches every version of the package.
 
 ## 8.1.0
@@ -52,7 +52,7 @@ Nothing that worked before stops working.
 
 ### Price match
 
-- **A code in the account can answer a price match.** When a promotion code in the user's account takes at least as much off the offer as the match could, the price match is `declined` with `reason: "code_lower"`, and its `note` says what the code takes off and the total with it. Order the offer itself: the user chooses the code on the order's payment page before paying, as no operation applies a code. Asking again starts a new check, so once that code is on another order or gone from the account, the site can be matched. The service decides it, so it reaches every version of the package; before 8.1, the text shows the reason as it came.
+- **A code in the account can answer a price match.** When a promotion code in the user's account takes at least as much off the offer as the match could, the price match is `declined` with `reason: "code_lower"`, and its `note` says what the code takes off and the total with it. Order the offer itself: the order takes the account's best code by itself, and the user can change it on the order's payment page before paying. Asking again starts a new check, so once that code is on another order or gone from the account, the site can be matched. The service decides it, so it reaches every version of the package; before 8.1, the text shows the reason as it came.
 
 ### Signing in
 

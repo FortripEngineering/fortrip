@@ -404,7 +404,7 @@ export const order = openObject({
   promotionCodeRefused: promotionCodeRefused
     .optional()
     .describe(
-      "Only in create_order's answer, when its promotionCode wasn't applied: the code and why. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
+      "Only in create_order's answer that made the order, when its promotionCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
     ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()

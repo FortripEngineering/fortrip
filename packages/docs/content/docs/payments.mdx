@@ -25,7 +25,7 @@ Send `items`, which holds exactly one item, and `contact`, and `promotionCode` w
 
 - `hotel.rooms` has one entry per room of the offer, in order, each with at least one guest, named in Latin letters as on their passport.
 - `contact` is who the hotel and the confirmation email reach: one `name`, in any script, an `email` and a `phone` with its country code.
-- Without `promotionCode`, the best promotion code in the user's account is applied by itself. A code that can't be used doesn't stop the order: the order is made without it, and `promotionCodeRefused` says why.
+- Without `promotionCode`, the best promotion code in the user's account is applied by itself. A code that can't be used doesn't stop the order: the order is made with the account's best code instead, when one applies, and `promotionCodeRefused` says why. The same request sent again answers without `promotionCodeRefused`.
 - Never collect card details.
 
 The guests' names, the contact and any special requests go to the hotel to make the booking, and Fortrip emails the booking confirmation to the contact. How Fortrip handles this data is in its [privacy policy](https://fortrip.ai/privacy). The [schemas](/schemas) list every field.
@@ -79,7 +79,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. On a card order the user can also change or remove the promotion code there before paying, which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. On a USD order the user can also change or remove the promotion code there before paying, which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 
