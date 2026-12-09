@@ -6697,6 +6697,118 @@
         "additionalProperties": {},
         "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
+      "subtotal": {
+        "description": "The total before a promotion code: total plus discount.amount, or total when no code is applied. Absent from a server before 8.2.",
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "additionalProperties": {}
+      },
+      "discount": {
+        "description": "The promotion code the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best code in the user's account by itself, or the promotionCode sent. null when none is applied. Absent from a server before 8.2.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The promotion code."
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the promotion is called, in the language asked for; null when it has no name."
+              },
+              "amount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What the code takes off subtotal."
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "amount"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "promotionCodeRefused": {
+        "description": "Only in create_order's answer, when its promotionCode wasn't applied: the code and why. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code as sent."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_found",
+                  "expired",
+                  "inactive",
+                  "not_owner",
+                  "used_up",
+                  "already_used",
+                  "held",
+                  "below_min_spend",
+                  "currency_unsupported",
+                  "not_first_order",
+                  "price_matched",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "not_found: no promotion has this code. expired: the code has expired. inactive: its promotion is paused or over. not_owner: the code belongs to another account. used_up: the code has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the code's minimum spend. currency_unsupported: the code can't be used in the order's currency. not_first_order: the code is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no code. unavailable: the code couldn't be applied now."
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "additionalProperties": {}
+      },
       "billing": {
         "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
         "anyOf": [
@@ -8457,6 +8569,118 @@
               ],
               "additionalProperties": {},
               "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+            },
+            "subtotal": {
+              "description": "The total before a promotion code: total plus discount.amount, or total when no code is applied. Absent from a server before 8.2.",
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
+              ],
+              "additionalProperties": {}
+            },
+            "discount": {
+              "description": "The promotion code the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best code in the user's account by itself, or the promotionCode sent. null when none is applied. Absent from a server before 8.2.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "The promotion code."
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the promotion is called, in the language asked for; null when it has no name."
+                    },
+                    "amount": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What the code takes off subtotal."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "amount"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "promotionCodeRefused": {
+              "description": "Only in create_order's answer, when its promotionCode wasn't applied: the code and why. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "The code as sent."
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "not_found",
+                        "expired",
+                        "inactive",
+                        "not_owner",
+                        "used_up",
+                        "already_used",
+                        "held",
+                        "below_min_spend",
+                        "currency_unsupported",
+                        "not_first_order",
+                        "price_matched",
+                        "unavailable"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "not_found: no promotion has this code. expired: the code has expired. inactive: its promotion is paused or over. not_owner: the code belongs to another account. used_up: the code has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the code's minimum spend. currency_unsupported: the code can't be used in the order's currency. not_first_order: the code is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no code. unavailable: the code couldn't be applied now."
+                }
+              },
+              "required": [
+                "code",
+                "reason"
+              ],
+              "additionalProperties": {}
             },
             "billing": {
               "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",

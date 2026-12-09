@@ -551,6 +551,11 @@ export const createOrderInput = strictInput({
       "Contact phone number, with country code.",
     ),
   }).describe("Who the hotel and the confirmation reach."),
+  promotionCode: text("promotionCode", 1, LIMITS.promotionCode)
+    .optional()
+    .describe(
+      "A promotion code the user gave for this order. Leave it out otherwise: the best code in the user's account is applied by itself. A code that can't be used doesn't stop the order; the answer says why.",
+    ),
 });
 
 export type CreateOrderInput = z.input<typeof createOrderInput>;

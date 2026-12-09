@@ -53,6 +53,46 @@ export const CREDIT_UNAVAILABLE_REASONS = ["limit_reached", "account_suspended"]
 
 export type CreditUnavailableReason = (typeof CREDIT_UNAVAILABLE_REASONS)[number];
 
+/** Why the promotionCode create_order was sent wasn't applied. */
+export const PROMOTION_CODE_REFUSALS = [
+  "not_found",
+  "expired",
+  "inactive",
+  "not_owner",
+  "used_up",
+  "already_used",
+  "held",
+  "below_min_spend",
+  "currency_unsupported",
+  "not_first_order",
+  "price_matched",
+  "unavailable",
+] as const;
+
+export type PromotionCodeRefusal = (typeof PROMOTION_CODE_REFUSALS)[number];
+
+/** What a promotion code took off an order's total. */
+export const orderDiscount = openObject({
+  code: z.string().describe("The promotion code."),
+  name: z
+    .string()
+    .nullable()
+    .describe("What the promotion is called, in the language asked for; null when it has no name."),
+  amount: money.describe("What the code takes off subtotal."),
+});
+
+export type OrderDiscount = z.infer<typeof orderDiscount>;
+
+/** The promotionCode create_order was sent, when it wasn't applied. */
+export const promotionCodeRefused = openObject({
+  code: z.string().describe("The code as sent."),
+  reason: openEnum(PROMOTION_CODE_REFUSALS).describe(
+    "not_found: no promotion has this code. expired: the code has expired. inactive: its promotion is paused or over. not_owner: the code belongs to another account. used_up: the code has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the code's minimum spend. currency_unsupported: the code can't be used in the order's currency. not_first_order: the code is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no code. unavailable: the code couldn't be applied now.",
+  ),
+});
+
+export type PromotionCodeRefused = z.infer<typeof promotionCodeRefused>;
+
 /** What keeps an order from being cancelled now.
  *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
  *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
@@ -350,6 +390,22 @@ export const order = openObject({
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
+  subtotal: money
+    .optional()
+    .describe(
+      "The total before a promotion code: total plus discount.amount, or total when no code is applied. Absent from a server before 8.2.",
+    ),
+  discount: orderDiscount
+    .nullable()
+    .optional()
+    .describe(
+      "The promotion code the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best code in the user's account by itself, or the promotionCode sent. null when none is applied. Absent from a server before 8.2.",
+    ),
+  promotionCodeRefused: promotionCodeRefused
+    .optional()
+    .describe(
+      "Only in create_order's answer, when its promotionCode wasn't applied: the code and why. The order was made without it, with the best code in the user's account when one applies (discount). Tell the user.",
+    ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()
     .describe(

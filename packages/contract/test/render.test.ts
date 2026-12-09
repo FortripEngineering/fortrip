@@ -55,6 +55,7 @@ const GOLDENS = [
   "order-rooms-differ",
   "order-made-on-website",
   "order-payment-processing",
+  "order-promotion-code",
   "order-free-to-cancel",
   "order-expired",
   "order-closed",
@@ -2498,8 +2499,14 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website, and a page of orders.
-    assert.deepEqual([...new Set(holding)].sort(), ["list-orders", "order-awaiting-payment", "order-made-on-website", "order-payable-by-token"]);
+    // An order awaiting payment, one payable by token, one made on the website, one with a promotion code, and a page of orders.
+    assert.deepEqual([...new Set(holding)].sort(), [
+      "list-orders",
+      "order-awaiting-payment",
+      "order-made-on-website",
+      "order-payable-by-token",
+      "order-promotion-code",
+    ]);
   });
 
   it("a page with an order to pay and an order to cancel: the cancel rule, the consent rule, the pay rule", () => {

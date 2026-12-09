@@ -114,6 +114,7 @@ describe("LIMITS and friends", () => {
       contactPhoneMin: 3,
       contactPhoneMax: 40,
       specialRequests: 500,
+      promotionCode: 40,
       poolLimit: 3000,
       candidatesShown: 8,
       candidatesCounted: 200,

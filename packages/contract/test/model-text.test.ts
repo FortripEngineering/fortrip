@@ -102,6 +102,8 @@ const PLAIN_ENGLISH = new Set([
   "by", "history",
   // A merchant account's orders and credit.
   "available", "billing",
+  // A promotion code on an order.
+  "discount", "subtotal",
   // A corrected search text.
   "city", "given",
 ]);

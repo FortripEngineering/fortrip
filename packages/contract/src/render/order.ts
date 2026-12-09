@@ -54,6 +54,22 @@ const PAYMENT_WORDS: Record<string, string> = {
   refunded: "refunded",
 };
 
+/** Why a promotionCode sent to create_order wasn't applied. */
+const REFUSED_CODE_WORDS: Record<string, string> = {
+  not_found: "no promotion has this code",
+  expired: "the code has expired",
+  inactive: "its promotion is paused or over",
+  not_owner: "the code belongs to another account",
+  used_up: "the code has been used as many times as it can be",
+  already_used: "the user has used it before, and it is once per account",
+  held: "another unpaid order of the user's holds it; the user can remove it on that order's payment page",
+  below_min_spend: "the order's total is under the code's minimum spend",
+  currency_unsupported: "the code can't be used in the order's currency",
+  not_first_order: "the code is for a first order, and the user has paid for one",
+  price_matched: "an order at a matched price takes no code",
+  unavailable: "the code couldn't be applied now",
+};
+
 const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's reference`;
 
 /** What keeps an order from being cancelled now, in words;
@@ -202,6 +218,25 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
       " · ",
     ),
   ];
+  if (o.discount) {
+    const { name } = o.discount;
+    lines.push(
+      joined(
+        [
+          o.subtotal
+            ? ours`Promotion code: ${money(o.discount.amount)} off ${money(o.subtotal)}, code ${theirs(o.discount.code)}`
+            : ours`Promotion code: ${money(o.discount.amount)} off, code ${theirs(o.discount.code)}`,
+          name && ours`named ${theirs(name)}`,
+        ],
+        ", ",
+      ),
+    );
+  }
+  if (o.promotionCodeRefused) {
+    lines.push(
+      ours`Promotion code ${theirs(o.promotionCodeRefused.code)} not applied: ${label(REFUSED_CODE_WORDS, o.promotionCodeRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
+    );
+  }
   if (p.url !== null) {
     lines.push(
       p.expiresAt !== null
