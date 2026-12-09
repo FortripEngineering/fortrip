@@ -651,7 +651,7 @@ describe("TOOLS", () => {
   // kept on purpose, since the evaluation's models are not that one.
   it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
     const json = jsonOf(createOrderInput);
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode"]);
     assert.match(
       tool("create_order").description,
       /It takes items, one item with the offer's offerId inside it \(nowhere else in the arguments\) and hotel\.rooms, and contact\./,
@@ -991,6 +991,7 @@ describe("COMMANDS", () => {
       email: "contact.email",
       phone: "contact.phone",
       "special-requests": "items.hotel.specialRequests",
+      "coupon-code": "couponCode",
     });
     assert.deepEqual(fields("orders get"), { locale: "locale" });
     assert.deepEqual(fields("orders list"), {

@@ -6697,6 +6697,118 @@
         "additionalProperties": {},
         "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
+      "subtotal": {
+        "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "additionalProperties": {}
+      },
+      "coupon": {
+        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The coupon's code."
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the coupon is called, in the language asked for; null when it has no name."
+              },
+              "discount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What the coupon takes off subtotal."
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "discount"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "couponRefused": {
+        "description": "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code as sent."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_found",
+                  "expired",
+                  "inactive",
+                  "not_owner",
+                  "used_up",
+                  "already_used",
+                  "held",
+                  "below_min_spend",
+                  "currency_unsupported",
+                  "not_first_order",
+                  "price_matched",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now."
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ],
+        "additionalProperties": {}
+      },
       "billing": {
         "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
         "anyOf": [
@@ -8458,6 +8570,118 @@
               "additionalProperties": {},
               "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
+            "subtotal": {
+              "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
+              ],
+              "additionalProperties": {}
+            },
+            "coupon": {
+              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "The coupon's code."
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the coupon is called, in the language asked for; null when it has no name."
+                    },
+                    "discount": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What the coupon takes off subtotal."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "discount"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "couponRefused": {
+              "description": "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "The code as sent."
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "not_found",
+                        "expired",
+                        "inactive",
+                        "not_owner",
+                        "used_up",
+                        "already_used",
+                        "held",
+                        "below_min_spend",
+                        "currency_unsupported",
+                        "not_first_order",
+                        "price_matched",
+                        "unavailable"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now."
+                }
+              },
+              "required": [
+                "code",
+                "reason"
+              ],
+              "additionalProperties": {}
+            },
             "billing": {
               "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
               "anyOf": [
@@ -9801,7 +10025,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a promotion code in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [

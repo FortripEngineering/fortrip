@@ -444,6 +444,14 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     placeholder: "<english text>",
   },
+  {
+    flag: "coupon-code",
+    field: "couponCode",
+    type: "string",
+    placeholder: "<code>",
+    description:
+      "The code of a coupon the user gave. Leave it out otherwise: the best coupon in the user's account is applied by itself.",
+  },
 ]);
 
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);

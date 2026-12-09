@@ -53,6 +53,46 @@ export const CREDIT_UNAVAILABLE_REASONS = ["limit_reached", "account_suspended"]
 
 export type CreditUnavailableReason = (typeof CREDIT_UNAVAILABLE_REASONS)[number];
 
+/** Why the couponCode create_order was sent wasn't applied. */
+export const COUPON_REFUSALS = [
+  "not_found",
+  "expired",
+  "inactive",
+  "not_owner",
+  "used_up",
+  "already_used",
+  "held",
+  "below_min_spend",
+  "currency_unsupported",
+  "not_first_order",
+  "price_matched",
+  "unavailable",
+] as const;
+
+export type CouponRefusal = (typeof COUPON_REFUSALS)[number];
+
+/** The coupon on an order, and what it took off the total. */
+export const orderCoupon = openObject({
+  code: z.string().describe("The coupon's code."),
+  name: z
+    .string()
+    .nullable()
+    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  discount: money.describe("What the coupon takes off subtotal."),
+});
+
+export type OrderCoupon = z.infer<typeof orderCoupon>;
+
+/** The couponCode create_order was sent, when it wasn't applied. */
+export const couponRefused = openObject({
+  code: z.string().describe("The code as sent."),
+  reason: openEnum(COUPON_REFUSALS).describe(
+    "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now.",
+  ),
+});
+
+export type CouponRefused = z.infer<typeof couponRefused>;
+
 /** What keeps an order from being cancelled now.
  *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
  *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
@@ -350,6 +390,22 @@ export const order = openObject({
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
+  subtotal: money
+    .optional()
+    .describe(
+      "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+    ),
+  coupon: orderCoupon
+    .nullable()
+    .optional()
+    .describe(
+      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+    ),
+  couponRefused: couponRefused
+    .optional()
+    .describe(
+      "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
+    ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()
     .describe(

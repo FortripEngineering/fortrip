@@ -922,6 +922,8 @@ const PUBLIC_KEYS = new Set([
   "by", "history", "priceMatch", "succeededAt",
   // A merchant account: its credit line, and who pays an order.
   "available", "billing", "credit", "limit", "merchant", "tier", "used",
+  // A coupon on an order in 8.2.
+  "coupon", "couponRefused", "discount", "subtotal",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

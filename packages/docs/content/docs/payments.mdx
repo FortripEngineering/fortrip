@@ -17,14 +17,15 @@ The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `cre
 
 ## Order [#order]
 
-Send `items`, which holds exactly one item, and `contact`:
+Send `items`, which holds exactly one item, and `contact`, and `couponCode` when the user gives a coupon:
 
 ```text
-{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone } }
+{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
 ```
 
 - `hotel.rooms` has one entry per room of the offer, in order, each with at least one guest, named in Latin letters as on their passport.
 - `contact` is who the hotel and the confirmation email reach: one `name`, in any script, an `email` and a `phone` with its country code.
+- Without `couponCode`, the best coupon in the user's account is applied by itself. A coupon that can't be used doesn't stop the order: the order is made with the account's best coupon instead, when one applies, and `couponRefused` says why. The same request sent again answers without `couponRefused`.
 - Never collect card details.
 
 The guests' names, the contact and any special requests go to the hotel to make the booking, and Fortrip emails the booking confirmation to the contact. How Fortrip handles this data is in its [privacy policy](https://fortrip.ai/privacy). The [schemas](/schemas) list every field.
@@ -47,7 +48,7 @@ Each change's `field` is the offer's key that changed: `total`, `meals`, `cancel
 
 ### The order [#the-order]
 
-The order's `reference`, which starts with `FT-`, is the number the user quotes to support. `total` is what is charged, for the whole stay and every room; fees paid at the hotel are not in it.
+The order's `reference`, which starts with `FT-`, is the number the user quotes to support. `total` is what is charged, for the whole stay and every room; fees paid at the hotel are not in it. `coupon` is the coupon applied and what it takes off (`null` when none), and `subtotal` the total before it.
 
 `items[0].hotel` holds the stay as ordered. `cancellation`, `confirmation` and `payAtProperty` hold for the whole stay, as on the offer. Each entry of `rooms` has its party, its `guests`, its `roomType` and its `meals`: read every room, because an order made on the Fortrip website can hold rooms that differ.
 
@@ -55,7 +56,7 @@ The order's `reference`, which starts with `FT-`, is the number the user quotes 
 
 Before any payment, show the user:
 
-- the total and its currency;
+- the total and its currency, with the coupon and what it takes off when one is applied;
 - the stay: hotel, room, dates, and each room's party and guests by name;
 - the contact (name, email, phone) and any special requests, as the order holds them;
 - every term: meals, cancellation (whether it's free, until when, and the penalties), and fees paid at the property, with what is unknown said as unknown.
@@ -78,7 +79,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. On a USD order the user can also change or remove the coupon there before paying, which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 

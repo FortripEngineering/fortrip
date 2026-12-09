@@ -17,14 +17,15 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ## 下单 [#order]
 
-发送 `items`（只包含一项）和 `contact`：
+发送 `items`（只包含一项）和 `contact`；用户给了优惠券时，再加上 `couponCode`：
 
 ```text
-{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone } }
+{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
 ```
 
 - `hotel.rooms` 按报价中的房间顺序，每个房间一项，每项至少一位住客，姓名用拉丁字母书写，与护照一致。
 - `contact` 是酒店和确认邮件要联系的人：一个 `name`（任何文字均可）、一个 `email`，以及带国家区号的 `phone`。
+- 不传 `couponCode` 时，会自动用上用户账户里最划算的优惠券。优惠券用不了不会挡住下单：订单照常创建，改用账户里最划算的优惠券（有的话），`couponRefused` 说明原因。同一请求再发一次，回答里不再有 `couponRefused`。
 - 绝不要收集银行卡信息。
 
 住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[Schemas](/schemas) 列出了每个字段。
@@ -47,7 +48,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 订单 [#the-order]
 
-订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是实际收取的金额，覆盖整个入住期间和所有房间；到店支付的费用不包含在内。
+订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是实际收取的金额，覆盖整个入住期间和所有房间；到店支付的费用不包含在内。`coupon` 是用上的优惠券及减掉的金额（没有时为 `null`），`subtotal` 是用券前的总价。
 
 `items[0].hotel` 记录下单时的住宿信息。`cancellation`、`confirmation` 和 `payAtProperty` 适用于整个入住期间，与报价一致。`rooms` 的每一项都有住客组成、`guests`、`roomType` 和 `meals`：请逐个读取每个房间，因为在 Fortrip 网站上下的订单可能包含不同的房间。
 
@@ -55,7 +56,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 在任何付款之前，向用户展示：
 
-- 总价及币种；
+- 总价及币种；用了优惠券时，说明是哪张券、减了多少；
 - 住宿信息：酒店、房型、日期，以及每个房间的住客组成和住客姓名；
 - 联系人（姓名、邮箱、电话）和特殊要求，以订单中的为准；
 - 每一项条款：餐食、取消（是否免费、截止到什么时候、罚金多少），以及到店支付的费用；不确定的信息要明确说不确定。
@@ -78,7 +79,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 支付页面 [#payment-page]
 
-链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：智能体不会打开或选择付款方式，它只负责给出链接。如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。
+链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：智能体不会打开或选择付款方式，它只负责给出链接。USD 订单的用户还可以在付款前在这里更换或去掉优惠券，`total` 会随之变化。如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。
 
 ## 付款之后 [#after-payment]
 
