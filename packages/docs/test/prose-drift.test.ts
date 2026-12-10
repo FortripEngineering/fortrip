@@ -111,7 +111,7 @@ test("the search page states every name rule from SEARCH_RULES", () => {
   for (const key of Object.keys(SEARCH_RULES)) {
     assert.ok(page.includes(`<Fact path="SEARCH_RULES.${key}" />`), key);
   }
-  assert.doesNotMatch(prose(page), /50,000|\b5 km\b|100 times|up to 3 places/);
+  assert.doesNotMatch(prose(page), /50,000|10,000|\b5 km\b|\b(?:100|50|20) times|up to 3 places/);
 });
 
 test("the API page states the replay header and the /me scopes from the contract; create_order's reference lists both statuses", () => {
