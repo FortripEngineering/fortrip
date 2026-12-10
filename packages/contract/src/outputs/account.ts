@@ -7,7 +7,7 @@ import { openEnum, openObject } from "../conventions/open.ts";
 
 /** `standard`: the guest pays each order. `merchant`: the account collects
  *  from its own guests, and its orders are billed to its credit line with
- *  Fortrip, settled monthly. */
+ *  Fortrip, paid against a monthly statement. */
 export const ACCOUNT_TIERS = ["standard", "merchant"] as const;
 
 export type AccountTier = (typeof ACCOUNT_TIERS)[number];
@@ -24,11 +24,13 @@ export const merchantAccount = openObject({
     "active: orders are billed to the credit line. suspended: no new order can be billed to it.",
   ),
   credit: openObject({
-    limit: money.describe("The credit line: the most that can be reserved and billed, not yet settled, at once."),
+    limit: money.describe("The credit line: the most that can be reserved and owed at once."),
     used: money.describe(
-      "What is reserved for orders the hotel has not confirmed yet, and billed and not yet settled.",
+      "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. Never below 0.",
     ),
-    available: money.describe("limit less used: the most a new order's total can be."),
+    available: money.describe(
+      "The most a new order's total can be: limit less reserved and owed, never below 0. It can be more than limit when the account has paid ahead.",
+    ),
   }),
 });
 

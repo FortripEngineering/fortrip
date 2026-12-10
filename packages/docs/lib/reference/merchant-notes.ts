@@ -32,8 +32,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#create",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link.",
-      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接。",
+      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link and no coupon.",
+      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接，也不使用优惠券。",
     },
     linkText: { en: "Create a merchant order", zh: "查看商户下单说明" },
   },

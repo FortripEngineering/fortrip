@@ -1,9 +1,9 @@
 ---
 title: Merchant accounts
-description: For a business that sells stays to its own customers and collects payment itself. Fortrip prices the account at its own rates and bills each order to a credit line, settled monthly.
+description: For a business that sells stays to its own customers and collects payment itself. Fortrip prices the account at its own rates and bills each order to a credit line, paid against a monthly statement.
 ---
 
-A merchant account books on the same [API](/api), with the same endpoints, inputs and objects as any account. What changes is who pays: your customer pays you, and Fortrip bills your account. There is no payment link, no token and no payment page. Each order is billed to your **credit line**, and you settle the month's statement with Fortrip.
+A merchant account books on the same [API](/api), with the same endpoints, inputs and objects as any account. What changes is who pays: your customer pays you, and Fortrip bills your account. There is no payment link, no token and no payment page. Each order is billed to your **credit line**, and you pay Fortrip against a monthly statement.
 
 Merchant accounts are set up by Fortrip. To ask for one, email <Fact path="SUPPORT_EMAIL" /> from your account's address.
 
@@ -16,10 +16,11 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 | Who pays an order | The guest, on the payment link or with a token | Your credit line with Fortrip |
 | Prices | Fortrip's public prices | Your own rates: what Fortrip bills you |
 | Currency | USD, or <OtherCurrencies /> | USD only |
-| `create_order` answers | `awaiting_payment`, with `payment.url` | `confirming` or `confirmed`, with no link |
+| `create_order` answers | `awaiting_payment`, with `payment.url` | `confirming`, `confirmed` or `failed`, with no link |
 | `payment.url`, `payment.expiresAt`, `payment.tokenRequest` | Set while the order awaits payment | Always `null` |
 | `pay_order` | Pays the order | `409 order_not_payable` |
 | `request_price_match` | Checks another site | Declined: `unsupported` |
+| Coupons | The account's best one, or the one `couponCode` names | None: a `couponCode` sent is refused (`merchant_order`) |
 | Order emails | To the order's `contact` | To your account's address, never to your customer |
 
 Everything else is the same: the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).
@@ -32,7 +33,7 @@ With an access token from signing in (the [MCP server](/mcp), `fortrip login`, o
 
 - Search and offers show Fortrip's public prices, and orders get a payment link.
 - <code><Fact path="ROUTES.me" /></code> answers `tier: "standard"`.
-- An offer you got with an API key can't be ordered with an access token: `create_order` answers `422 offer_unavailable`, and nothing is reserved on your line.
+- An offer is ordered with the kind of credential it was got with: one got with an API key can't be ordered with an access token, nor one got with an access token with an API key. Either answers `422 offer_unavailable`, and nothing is reserved on your line.
 
 ## API access [#api-access]
 
@@ -76,7 +77,7 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 
 - `tier` is `standard` or `merchant`. A standard account has `merchant: null`.
 - `merchant.status` is `active`, or `suspended`: a suspended line takes no new order.
-- `credit.used` is what is reserved for orders the hotel hasn't confirmed yet, plus what is billed and not settled yet. `credit.available` is `limit` less `used`: the largest total a new order can have.
+- `credit.used` is what is reserved for orders the hotel hasn't confirmed yet, plus what you owe: what was billed, less what Fortrip has received from you. `credit.available` is the largest total a new order can have: `limit` less what is reserved and owed. Neither is ever below 0, and `available` can be more than `limit` when you have paid ahead.
 - Read it before a large order, or to show your team what is left. An order checks the line itself, so you don't need to read it before every order.
 - Both fields are new in contract 8.2. Read them tolerantly: a server before 8.2 leaves them out.
 
@@ -84,7 +85,7 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 
 - Every amount in search, offers and orders is what Fortrip bills you: your cost, not a retail price. What you charge your customer is up to you; Fortrip neither sees nor stores it.
 - Your markup is not in any answer. The prices already carry it.
-- Prices are USD. Sending `currency: "CNY"` to search or offers (or ordering a non-USD offer) answers `422 currency_unavailable`.
+- Prices are USD. Sending `currency: "CNY"` to search or offers answers `422 currency_unavailable`.
 - An offer keeps the price it was shown at. If your rates change after you got an offer, ordering it still bills the offer's `total`.
 
 ## Create an order [#create]
@@ -120,8 +121,8 @@ In one call, Fortrip checks your credit line, checks the offer with the hotel, m
 (Abridged: see [`create_order`](/reference/create_order) for complete merchant response and `402 credit_unavailable` error examples, and [schemas](/schemas) for every field.)
 
 - `billing: "merchant"` marks an order billed to your line. Show it to nobody as unpaid: your customer owes you, not Fortrip.
-- A hotel that confirms at once can already answer `confirmed`, with `payment.status` `paid`. One that confirms on request answers `confirming`: [follow it](#follow).
-- **Retries.** Send the same details again after a timeout. The answer is the same order, marked as a replay ([Headers](/api#headers)), and nothing is reserved twice. An offer is ordered once, as for any account.
+- A hotel that confirms at once can already answer `confirmed`, with `payment.status` `paid`. One that confirms on request answers `confirming`: [follow it](#follow). One that refuses at once answers `failed`, with nothing billed.
+- **Retries.** Send the same details again after a timeout or a `503 service_unavailable`. When an order was made, the answer is that order, marked as a replay ([Headers](/api#headers)), and nothing is reserved twice. An offer is ordered once, as for any account.
 - **No order is made** when the offer changed (`409 offer_changed`), sold out, or can't be booked. These errors are the same as for any account; nothing is reserved.
 
 ### When the credit line can't take it [#credit-unavailable]
@@ -146,7 +147,7 @@ In one call, Fortrip checks your credit line, checks the offer with the hotel, m
 
 | `reason` | Meaning | What to do |
 | --- | --- | --- |
-| `limit_reached` | The order's `total` is more than `available` | Settle the open statement to free credit, or ask Fortrip to raise the line. Retrying the same order won't help until then. |
+| `limit_reached` | The order's `total` is more than `available` | Pay Fortrip what you owe to free credit, or ask Fortrip to raise the line. Retrying the same order won't help until then. |
 | `account_suspended` | The line takes no new order | Contact <Fact path="SUPPORT_EMAIL" />. |
 
 `details.orderId` is usually `null`: the line was checked before anything was made. When several orders compete for the last of your credit, one can pass that first check and still lose at the moment its total is reserved. That order is made and then closed: `details.orderId` names it, and reading it shows `status: "closed"`. It can't be paid or booked. To book the stay, get offers again and order a new offer.
@@ -159,8 +160,9 @@ On a merchant order, `payment.status` describes your credit line:
 
 | `status` | `payment.status` | Your line |
 | --- | --- | --- |
+| `awaiting_payment` | `unpaid` | Billing was cut short (`create_order` answered `503`) and may still go through: [send it again](#create), and don't book the stay elsewhere until its answer says where the order stands |
 | `confirming` | `authorized` | The total is reserved, not billed yet |
-| `confirmed` | `paid` | Billed to your statement, for the month the stay checks out |
+| `confirmed` | `paid` | Billed to your statement ([which month](#statements)) |
 | `failed` | `released` | The reservation was let go. Nothing was billed: refund your customer yourself |
 | `closed` | `unpaid` | Refused at the reservation ([above](#credit-unavailable)). Nothing was reserved |
 | `cancelled` | `refunded`, or `paid` | See [Cancel](#cancel) |
@@ -209,22 +211,23 @@ Cancelling works as for any paid order ([Cancel a paid order](/payments#cancel-p
 
 Once the hotel has cancelled:
 
-- `cancelled.refund` goes back to your credit line, and `available` grows by that much. `payment.status` reads `refunded`.
+- `cancelled.refund` goes back to your credit line: what you owe falls by that much. `payment.status` reads `refunded`.
 - `cancelled.penalty` stays on your statement. When the penalty is the whole total, nothing goes back, and `payment.status` stays `paid`.
 - Your customer's money is yours to refund: Fortrip never charged them.
 
-## Statements and settlement [#statements]
+## Statements and payments [#statements]
 
-- An order is billed when the hotel confirms it, to the month its stay **checks out**. A stay from 29 March to 2 April is on April's statement.
-- Fortrip sends each month's statement, one line per order with its billed amount, refunds and net, and you settle it outside the API. Once Fortrip marks the month settled, its amount is freed on your line.
-- A refund for an order whose month is already settled doesn't change that statement. It appears as a negative line on a later one.
-- `credit.used` counts orders reserved or billed and not settled yet, so it falls when a month is settled, when an order fails, and when a cancellation is refunded.
+- An order is billed when the hotel confirms it, to the month its stay **checks out**. A stay from 29 March to 2 April is on April's statement. When the hotel confirms after that month has ended (UTC), the order goes on the statement of the month it was confirmed in: a month's statement doesn't change once the month is over.
+- A refund made by the end of that month lowers its order's line. One made later is a negative line on the statement of the month it was made in.
+- Fortrip sends each month's statement, one line per order with its billed amount, refunds and net, and you pay outside the API. Each payment Fortrip receives lowers what you owe by that much, at once. A payment isn't tied to a month: it can cover part of a statement, or more than you owe.
+- So `credit.used` falls when Fortrip receives a payment, when an order fails, and when a cancellation is refunded.
 
 ## What merchant accounts don't use [#not-available]
 
 - **Payment links and tokens.** `pay_order` answers `409 order_not_payable` with the order's `status`, and charges nothing.
 - **Price match.** `request_price_match` answers `declined` with `reason: "unsupported"`; your prices are your own.
 - **Price protection.** Merchant orders are never rebooked at a lower price.
+- **Coupons.** `create_order` applies none to a merchant order. A `couponCode` sent is answered as `couponRefused` with `reason: "merchant_order"`, and the order is billed at its full `total`.
 
 ## Checklist [#checklist]
 

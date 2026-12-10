@@ -42,7 +42,7 @@ const PAYMENT_METHOD_UNAVAILABLE_WORDS: Record<string, string> = {
 
 /** Why a merchant account's credit line takes no order, and what frees it. */
 const CREDIT_UNAVAILABLE_WORDS: Record<string, string> = {
-  limit_reached: `The order's total is more than the credit available; settling the open statement with Fortrip frees credit, or the user emails ${SUPPORT_EMAIL} to raise the line`,
+  limit_reached: `The order's total is more than the credit available; paying Fortrip what the account owes frees credit, or the user emails ${SUPPORT_EMAIL} to raise the line`,
   account_suspended: `The account's credit line is suspended; for help, the user emails ${SUPPORT_EMAIL}`,
 };
 

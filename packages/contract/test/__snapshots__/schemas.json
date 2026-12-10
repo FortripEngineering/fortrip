@@ -5869,7 +5869,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The credit line: the most that can be reserved and billed, not yet settled, at once."
+                    "description": "The credit line: the most that can be reserved and owed at once."
                   },
                   "used": {
                     "type": "object",
@@ -5888,7 +5888,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "What is reserved for orders the hotel has not confirmed yet, and billed and not yet settled."
+                    "description": "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. Never below 0."
                   },
                   "available": {
                     "type": "object",
@@ -5907,7 +5907,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "limit less used: the most a new order's total can be."
+                    "description": "The most a new order's total can be: limit less reserved and owed, never below 0. It can be more than limit when the account has paid ahead."
                   }
                 },
                 "required": [
@@ -5995,7 +5995,7 @@
                 "type": "null"
               }
             ],
-            "description": "Where the confirmation is sent; null when none is on record."
+            "description": "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record."
           },
           "phone": {
             "anyOf": [
@@ -6015,7 +6015,7 @@
           "phone"
         ],
         "additionalProperties": {},
-        "description": "Who the hotel and the confirmation reach, as given when ordering."
+        "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
       },
       "items": {
         "minItems": 1,
@@ -6717,7 +6717,7 @@
         "additionalProperties": {}
       },
       "coupon": {
-        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "object",
@@ -6793,6 +6793,7 @@
                   "currency_unsupported",
                   "not_first_order",
                   "price_matched",
+                  "merchant_order",
                   "unavailable"
                 ]
               },
@@ -6800,7 +6801,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -7868,7 +7869,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Where the confirmation is sent; null when none is on record."
+                  "description": "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record."
                 },
                 "phone": {
                   "anyOf": [
@@ -7888,7 +7889,7 @@
                 "phone"
               ],
               "additionalProperties": {},
-              "description": "Who the hotel and the confirmation reach, as given when ordering."
+              "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
             },
             "items": {
               "minItems": 1,
@@ -8590,7 +8591,7 @@
               "additionalProperties": {}
             },
             "coupon": {
-              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
               "anyOf": [
                 {
                   "type": "object",
@@ -8666,6 +8667,7 @@
                         "currency_unsupported",
                         "not_first_order",
                         "price_matched",
+                        "merchant_order",
                         "unavailable"
                       ]
                     },
@@ -8673,7 +8675,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [

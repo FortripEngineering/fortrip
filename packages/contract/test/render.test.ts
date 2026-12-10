@@ -7,7 +7,7 @@ import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
-import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS } from "../src/outputs/order.ts";
+import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
 import { SEARCH_NOTE_CODES } from "../src/outputs/search.ts";
 import {
   CANCEL_NEXT_STEP,
@@ -3080,5 +3080,42 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const name of GOLDENS) assert.doesNotMatch(JSON.stringify(load(name)), /"penalties":\[[^\]]*\],"timeZone"/, name);
     assert.equal(data("order-confirmed").items[0].hotel.timeZone, "Asia/Shanghai");
     assert.match(renderToolResult("get_order", data("order-confirmed")), / · time zone Asia\/Shanghai$/m);
+  });
+});
+
+describe("a merchant order (billing merchant)", () => {
+  const merchant = (name: Golden, payment: Record<string, unknown> = {}): string => {
+    const data = copy((load(name) as ToolFixture).data) as Record<string, any>;
+    data.billing = "merchant";
+    data.payment = { ...data.payment, url: null, expiresAt: null, tokenRequest: null, ...payment };
+    return renderOrder(data as Order);
+  };
+
+  it("words its payment as the credit line's, never a card's hold or charge", () => {
+    for (const status of PAYMENT_STATUSES) {
+      const text = merchant("order-confirming", { status });
+      assert.match(text, new RegExp(`^Total: USD 365\\.00 · payment ${status.replace("_", " ")} \\(.*credit line.*\\)$`, "m"), status);
+      assert.doesNotMatch(text, /held|charged|status not recognized/, status);
+    }
+  });
+
+  it("while confirming, the total is reserved on the line and the account is emailed, not the contact", () => {
+    const text = merchant("order-confirming", { status: "authorized" });
+    assert.match(text, /The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't\./);
+    assert.doesNotMatch(text, /A held payment|emails the contact/);
+  });
+
+  it("cut short before billing, it says the API key's replay finishes it and the stay may yet be booked, never to wait for a payment", () => {
+    const text = merchant("order-awaiting-payment", { status: "unpaid" });
+    assert.match(text, /^Billing to the credit line was cut short, and may still go through: creating the order again with the same details and the account's API key finishes it, and its answer says where the order stands\. Until then, don't book the stay elsewhere\.$/m);
+    assert.doesNotMatch(text, /Payment link|being processed/);
+  });
+
+  it("failed, its Money line is the credit line's, for every payment status", () => {
+    for (const status of PAYMENT_STATUSES) {
+      const text = merchant("order-failed", { status });
+      assert.match(text, /^Money: .*(billed|credit line)/m, status);
+      assert.doesNotMatch(text, /held|charged|charge|the user was/, status);
+    }
   });
 });

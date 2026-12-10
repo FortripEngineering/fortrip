@@ -74,7 +74,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
-| `orders create` | Create an unpaid order for an offer, with a payment link |
+| `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |
 | `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
@@ -102,6 +102,9 @@ same.
 Nothing is charged until the person pays on the page the link opens, or
 approves a shared payment token for `orders pay` in their wallet. Orders
 are paid in the currency of the offers they come from (`--currency`).
+With a merchant account's API key in `FORTRIP_TOKEN`, the order is billed
+to the account's credit line instead, with no link
+([Merchant accounts](https://docs.fortrip.ai/merchants)).
 
 `orders get` and `orders list` say of each order whether it can be cancelled
 now and, if so, the penalty under its terms and the refund.

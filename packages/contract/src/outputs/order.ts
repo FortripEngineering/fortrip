@@ -66,6 +66,7 @@ export const COUPON_REFUSALS = [
   "currency_unsupported",
   "not_first_order",
   "price_matched",
+  "merchant_order",
   "unavailable",
 ] as const;
 
@@ -87,7 +88,7 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
@@ -383,9 +384,11 @@ export const order = openObject({
     email: z
       .string()
       .nullable()
-      .describe("Where the confirmation is sent; null when none is on record."),
+      .describe(
+        "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record.",
+      ),
     phone: z.string().nullable().describe("null when none is on record."),
-  }).describe("Who the hotel and the confirmation reach, as given when ordering."),
+  }).describe("Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
@@ -399,7 +402,7 @@ export const order = openObject({
     .nullable()
     .optional()
     .describe(
-      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent. null when none is applied. Absent from a server before 8.2.",
+      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   couponRefused: couponRefused
     .optional()
