@@ -87,6 +87,19 @@ export const ME_RESPONSES = {
   "merchant-suspended": MERCHANT_ME_RESPONSES.suspended,
 } as const;
 
+/** A merchant order's events: made with the account's key, its total
+ *  reserved on the credit line in the same call, then billed when the hotel
+ *  confirms, and cancelled with its refund back on the line. */
+const MERCHANT_CONFIRMED_AT = "2027-08-28T08:04:15Z";
+const MERCHANT_CANCELLED_AT = "2027-09-01T03:16:02Z";
+const merchantReserved = [...order.history, { type: "payment_held", at: order.createdAt, amount: order.total }];
+const merchantConfirmed = [
+  ...merchantReserved,
+  { type: "confirmed", at: MERCHANT_CONFIRMED_AT },
+  { type: "paid", at: MERCHANT_CONFIRMED_AT, amount: order.total },
+];
+const merchantCancelling = [...merchantConfirmed, { type: "cancellation_requested", at: cancelling.updatedAt, by: "assistant" }];
+
 /** Merchant order responses across the credit-line lifecycle: `billing` is
  *  always `"merchant"`, and `payment.url`, `expiresAt`, and `tokenRequest`
  *  are always `null`. */
@@ -97,10 +110,12 @@ export const MERCHANT_ORDER_RESPONSES = {
     billing: "merchant",
     payment: { status: "authorized", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    history: merchantReserved,
   },
   confirmed: {
     ...cancelling,
     status: "confirmed",
+    updatedAt: MERCHANT_CONFIRMED_AT,
     billing: "merchant",
     payment: { status: "paid", url: null, expiresAt: null, tokenRequest: null },
     cancel: {
@@ -108,14 +123,21 @@ export const MERCHANT_ORDER_RESPONSES = {
       penalty: { amount: "0.00", currency: "USD" },
       refund: { amount: "132.40", currency: "USD" },
     },
+    history: merchantConfirmed,
   },
   failed: {
     ...order,
     status: "failed",
+    updatedAt: "2027-08-28T08:04:15Z",
     billing: "merchant",
     payment: { status: "released", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
     failure: { reason: "rate_unavailable" },
+    history: [
+      ...merchantReserved,
+      { type: "failed", at: "2027-08-28T08:04:14Z", reason: "rate_unavailable" },
+      { type: "hold_released", at: "2027-08-28T08:04:15Z", amount: order.total },
+    ],
   },
   closed: {
     ...order,
@@ -123,22 +145,35 @@ export const MERCHANT_ORDER_RESPONSES = {
     billing: "merchant",
     payment: { status: "unpaid", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    history: [...order.history, { type: "closed", at: order.createdAt }],
   },
   cancelling: {
     ...cancelling,
     billing: "merchant",
+    history: merchantCancelling,
   },
   cancelled: {
     ...cancelling,
     status: "cancelled",
+    updatedAt: MERCHANT_CANCELLED_AT,
     billing: "merchant",
     payment: { status: "refunded", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
     cancelled: {
-      at: "2027-09-01T03:16:02Z",
+      at: MERCHANT_CANCELLED_AT,
       penalty: { amount: "0.00", currency: "USD" },
       refund: { amount: "132.40", currency: "USD" },
     },
+    history: [
+      ...merchantCancelling,
+      {
+        type: "cancelled",
+        at: MERCHANT_CANCELLED_AT,
+        penalty: { amount: "0.00", currency: "USD" },
+        refund: { amount: "132.40", currency: "USD" },
+      },
+      { type: "refund", at: MERCHANT_CANCELLED_AT, amount: order.total, status: "succeeded", succeededAt: MERCHANT_CANCELLED_AT },
+    ],
   },
 } as const;
 
@@ -151,14 +186,14 @@ export const MERCHANT_LIST_ORDERS_RESPONSE = {
 /** `create_order` by account tier: a standard order awaits guest payment;
  *  a merchant order bills the credit line and books in the same call. */
 export const CREATE_ORDER_RESPONSES = {
-  standard: { ...order, billing: "guest" },
+  standard: order,
   "merchant-confirming": MERCHANT_ORDER_RESPONSES.confirming,
   "merchant-confirmed": MERCHANT_ORDER_RESPONSES.confirmed,
 } as const;
 
 /** `get_order` by account tier and merchant lifecycle state. */
 export const GET_ORDER_RESPONSES = {
-  standard: { ...order, billing: "guest" },
+  standard: order,
   "merchant-confirming": MERCHANT_ORDER_RESPONSES.confirming,
   "merchant-confirmed": MERCHANT_ORDER_RESPONSES.confirmed,
   "merchant-failed": MERCHANT_ORDER_RESPONSES.failed,
@@ -167,14 +202,14 @@ export const GET_ORDER_RESPONSES = {
 
 /** `list_orders` by account tier. */
 export const LIST_ORDERS_RESPONSES = {
-  standard: { data: [{ ...order, billing: "guest" }], nextCursor: null },
+  standard: RESPONSES.list_orders,
   merchant: MERCHANT_LIST_ORDERS_RESPONSE,
 } as const;
 
 /** `cancel_order` by account tier: on a merchant order, a refund returns to
  *  the credit line (`payment.status: "refunded"`). */
 export const CANCEL_ORDER_RESPONSES = {
-  standard: { ...cancelling, billing: "guest" },
+  standard: cancelling,
   "merchant-cancelling": MERCHANT_ORDER_RESPONSES.cancelling,
   "merchant-cancelled": MERCHANT_ORDER_RESPONSES.cancelled,
 } as const;

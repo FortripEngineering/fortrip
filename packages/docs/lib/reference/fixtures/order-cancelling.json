@@ -1,6 +1,6 @@
 {
   "orderId": "ord_Wr4tY7uI0oPa3SdF6gHj",
-  "reference": "FT-8KQ2MX",
+  "reference": "FT-7KQ2MX9P",
   "status": "cancelling",
   "createdAt": "2027-08-28T08:04:12Z",
   "updatedAt": "2027-09-01T03:15:08Z",
@@ -98,10 +98,16 @@
       }
     }
   ],
+  "subtotal": {
+    "amount": "132.40",
+    "currency": "USD"
+  },
+  "coupon": null,
   "total": {
     "amount": "132.40",
     "currency": "USD"
   },
+  "billing": "guest",
   "payment": {
     "status": "paid",
     "url": null,
@@ -115,5 +121,38 @@
   },
   "cancelled": null,
   "failure": null,
-  "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj"
+  "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj",
+  "history": [
+    {
+      "type": "ordered",
+      "at": "2027-08-28T08:04:12Z",
+      "by": "assistant",
+      "priceMatch": null
+    },
+    {
+      "type": "payment_held",
+      "at": "2027-08-28T08:11:37Z",
+      "amount": {
+        "amount": "132.40",
+        "currency": "USD"
+      }
+    },
+    {
+      "type": "confirmed",
+      "at": "2027-08-28T08:11:40Z"
+    },
+    {
+      "type": "paid",
+      "at": "2027-08-28T08:11:40Z",
+      "amount": {
+        "amount": "132.40",
+        "currency": "USD"
+      }
+    },
+    {
+      "type": "cancellation_requested",
+      "at": "2027-09-01T03:15:08Z",
+      "by": "assistant"
+    }
+  ]
 }
