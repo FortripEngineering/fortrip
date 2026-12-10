@@ -7,11 +7,21 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
-## 8.2.0
+## 8.3.0
 
 Not released yet.
 
 One search rule changes (Search); nothing else that worked before changes.
+
+### Search
+
+- **A name several places share picks the most populous more often.** The most populous is used when it has at least 10,000 people (was 50,000), at least 20 times the next (was 100), and no other candidate has more than 50 times its hotels. Over the 25,272 places with hotels, each searched by its own name, 1,650 names that answered `destination_ambiguous` now answer one place, and 118 that answered one place now answer `destination_ambiguous`.
+
+## 8.2.0
+
+Released 2026-12-10.
+
+Nothing that worked before changes.
 
 ### Merchant accounts
 
@@ -26,15 +36,11 @@ One search rule changes (Search); nothing else that worked before changes.
 - **An order takes a coupon.** `create_order` applies the best coupon in the user's account by itself, or the one whose code it is sent as `couponCode` (`--coupon-code` on the CLI). A coupon that can't be used doesn't stop the order: the order is made without it, with the account's best coupon when one applies, and `couponRefused` gives the code and why (`reason`: `not_found`, `expired`, `inactive`, `not_owner`, `used_up`, `already_used`, `held`, `below_min_spend`, `currency_unsupported`, `not_first_order`, `price_matched`, `merchant_order` or `unavailable`). A merchant order takes no coupon: `couponCode` is refused as `merchant_order`. The same request sent again answers the order as it is and applies nothing. Before, no operation applied a coupon.
 - **An order shows its coupon.** `coupon` is the coupon its total is priced with, `{ code, name, discount }`, or `null`, and `subtotal` the total before it; `total` is still what paying takes. On a USD order the user can change or remove the coupon on the payment page before paying, which changes `total`. The text shows it on a Coupon line. Both are absent from a server before 8.2.
 - **`code_lower` says to order the offer itself**, as ordering applies the coupon. The service writes the note, so it reaches every version of the package.
-- **What 8.1 called a promotion code is a coupon**, in every description and line of text.
-
-### Search
-
-- **A name several places share picks the most populous more often.** The most populous is used when it has at least 10,000 people (was 50,000), at least 20 times the next (was 100), and no other candidate has more than 50 times its hotels. Over the 25,272 places with hotels, each searched by its own name, 1,650 names that answered `destination_ambiguous` now answer one place, and 118 that answered one place now answer `destination_ambiguous`.
+- **What the 8.1 release candidates called a promotion code is a coupon**, in every description and line of text.
 
 ## 8.1.0
 
-Not released yet.
+Released in 8.2.0, on 2026-12-10. 8.1.0 itself was published only as release candidates.
 
 Nothing that worked before stops working.
 
