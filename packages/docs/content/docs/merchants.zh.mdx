@@ -1,9 +1,9 @@
 ---
 title: 商户账户
-description: 面向自己向客户收款、再把住宿卖给客户的企业。Fortrip 按账户自己的价格出价，每张订单计入授信额度，按月结算。
+description: 面向自己向客户收款、再把住宿卖给客户的企业。Fortrip 按账户自己的价格出价，每张订单计入授信额度，按月账单付款。
 ---
 
-商户账户用的是同一套 [API](/api)：接口、输入和返回对象都和普通账户一样，区别在于谁付款。你的客户付钱给你，Fortrip 向你的账户出账。没有支付链接、没有令牌，也没有支付页面：每张订单都计入你的**授信额度**，你和 Fortrip 按月结清账单。
+商户账户用的是同一套 [API](/api)：接口、输入和返回对象都和普通账户一样，区别在于谁付款。你的客户付钱给你，Fortrip 向你的账户出账。没有支付链接、没有令牌，也没有支付页面：每张订单都计入你的**授信额度**，你按每月账单向 Fortrip 付款。
 
 商户账户由 Fortrip 开通。需要开通的话，请用账户邮箱发邮件到 <Fact path="SUPPORT_EMAIL" />。
 
@@ -20,6 +20,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | `payment.url`、`payment.expiresAt`、`payment.tokenRequest` | 订单待付款时有值 | 始终为 `null` |
 | `pay_order` | 为订单付款 | `409 order_not_payable` |
 | `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
+| 优惠券 | 自动用上账户里最划算的一张，或 `couponCode` 指定的那张 | 不用：发来的 `couponCode` 会被拒（`merchant_order`） |
 | 订单邮件 | 发给订单的 `contact` | 发到你的账户邮箱，从不发给你的客户 |
 
 其他都不变：[错误格式](/errors)、[速率限制](/errors#rate-limits)和[重试](/api#retries)。
@@ -32,7 +33,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - 搜索和报价显示 Fortrip 的公开价格，订单会生成支付链接。
 - <code><Fact path="ROUTES.me" /></code> 返回 `tier: "standard"`。
-- 用 API key 拿到的报价不能用访问令牌下单：`create_order` 返回 `422 offer_unavailable`，授信额度不会被预占。
+- 报价只能用拿到它的那类凭证下单：用 API key 拿到的报价不能用访问令牌下单，用访问令牌拿到的报价也不能用 API key 下单。两种情况都返回 `422 offer_unavailable`，授信额度不会被预占。
 
 ## API 权限 [#api-access]
 
@@ -76,7 +77,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - `tier` 是 `standard` 或 `merchant`。普通账户的 `merchant` 为 `null`。
 - `merchant.status` 是 `active`，或 `suspended`：停用的额度不接受新订单。
-- `credit.used` 是酒店还没确认的订单占用的金额，加上已出账、还没结清的金额。`credit.available` 等于 `limit` 减去 `used`，是一张新订单 `total` 的上限。
+- `credit.used` 是酒店还没确认的订单占用的金额，加上你欠的金额：已出账的，减去 Fortrip 已收到你的付款。`credit.available` 是一张新订单 `total` 的上限：`limit` 减去 `used`；你预付过款时会超过 `limit`（此时 `used` 为 0）。
 - 下大单之前、或者要给团队看剩余额度时读一下即可。下单时会自己检查额度，不需要每单之前都读。
 - 这两个字段在合约 8.2 中新增。请宽容地读取：8.2 之前的服务端不返回它们。
 
@@ -146,7 +147,7 @@ curl -X POST "$FORTRIP_API/orders" \
 
 | `reason` | 含义 | 怎么处理 |
 | --- | --- | --- |
-| `limit_reached` | 订单的 `total` 超过 `available` | 结清未结账单释放额度，或请 Fortrip 提高额度。在那之前重试同一订单没有用。 |
+| `limit_reached` | 订单的 `total` 超过 `available` | 向 Fortrip 付清欠款以释放额度，或请 Fortrip 提高额度。在那之前重试同一订单没有用。 |
 | `account_suspended` | 额度不接受新订单 | 联系 <Fact path="SUPPORT_EMAIL" />。 |
 
 `details.orderId` 通常为 `null`：下单前就检查了额度，什么都没创建。多张订单同时争用最后一点额度时，某一张可能通过了这一步，却在占用额度的那一刻落空。这张订单已经创建、随即关闭：`details.orderId` 给出它的 id，读取它会看到 `status: "closed"`。它不能付款也不会预订；要订这次入住，请重新获取报价，用新报价下单。
@@ -160,7 +161,7 @@ curl -X POST "$FORTRIP_API/orders" \
 | `status` | `payment.status` | 你的额度 |
 | --- | --- | --- |
 | `confirming` | `authorized` | 已占用订单总额，尚未出账 |
-| `confirmed` | `paid` | 已计入账单，归入离店日期所在的月份 |
+| `confirmed` | `paid` | 已计入账单（[归入哪个月](#statements)） |
 | `failed` | `released` | 已释放占用，没有出账：请自行退款给你的客户 |
 | `closed` | `unpaid` | 在占用额度时被拒（[见上](#credit-unavailable)），没有占用 |
 | `cancelled` | `refunded` 或 `paid` | 见[取消订单](#cancel) |
@@ -213,18 +214,19 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 - `cancelled.penalty` 留在你的账单上。罚金等于全额时没有退回，`payment.status` 保持 `paid`。
 - 你客户的钱由你退还：Fortrip 从未向他们收款。
 
-## 账单与结算 [#statements]
+## 账单与付款 [#statements]
 
-- 订单在酒店确认时出账，归入入住**离店**的月份。3 月 29 日入住、4 月 2 日离店，算在 4 月账单里。
-- Fortrip 每月发送账单，每张订单一行，列出出账金额、退款和净额，你在 API 之外结清。Fortrip 将该月标记为已结清后，相应金额释放回你的额度。
-- 订单所在月份已经结清后再发生的退款，不会改动那张账单，而是以负数行出现在之后的账单上。
-- `credit.used` 统计已占用或已出账、尚未结清的订单，所以在月份结清、订单失败、取消退款时都会下降。
+- 订单在酒店确认时出账，归入入住**离店**的月份。3 月 29 日入住、4 月 2 日离店，算在 4 月账单里。酒店在那个月结束（UTC）之后才确认的，归入确认当月的账单：一个月结束后，它的账单不再变化。
+- 在那个月结束前发生的退款，直接减少该订单那一行。之后发生的退款，以负数行出现在退款当月的账单上。
+- Fortrip 每月发送账单，每张订单一行，列出出账金额、退款和净额，你在 API 之外付款。Fortrip 每收到一笔付款，你的欠款就减少相应金额，额度也立即释放相应金额。付款不对应某个月份：可以只付一张账单的一部分，也可以多于你的欠款。
+- 所以 `credit.used` 会在 Fortrip 收到付款、订单失败、取消退款时下降。
 
 ## 商户账户不使用的功能 [#not-available]
 
 - **支付链接和令牌。** `pay_order` 返回 `409 order_not_payable` 和订单的 `status`，不会扣款。
 - **比价保障。** `request_price_match` 返回 `declined`，`reason: "unsupported"`；你的价格是你自己的。
 - **价格保护。** 商户订单不会以更低价格重新预订。
+- **优惠券。** `create_order` 不会给商户订单用券。发来的 `couponCode` 会在 `couponRefused` 里返回，`reason: "merchant_order"`，订单按完整的 `total` 出账。
 
 ## 接入清单 [#checklist]
 

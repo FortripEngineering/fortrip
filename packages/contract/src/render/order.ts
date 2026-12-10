@@ -67,6 +67,7 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   currency_unsupported: "the coupon can't be used in the order's currency",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
   price_matched: "an order at a matched price takes no coupon",
+  merchant_order: "a merchant account's order takes no coupon",
   unavailable: "the coupon couldn't be applied now",
 };
 
