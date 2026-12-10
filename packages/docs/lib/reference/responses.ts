@@ -243,7 +243,7 @@ export const MERCHANT_ERRORS = {
     envelope: {
       error: {
         code: "credit_unavailable",
-        message: "The order was closed unbilled because the credit line no longer covered its total.",
+        message: "The order's total is more than the credit available; nothing was booked or billed.",
         retryable: false,
         details: {
           orderId: EXAMPLE_IDS.orderId,
@@ -259,7 +259,7 @@ export const MERCHANT_ERRORS = {
     envelope: {
       error: {
         code: "credit_unavailable",
-        message: "This merchant credit line is suspended and takes no new orders.",
+        message: "This account's credit line is suspended; nothing was booked or billed.",
         retryable: false,
         details: {
           orderId: null,
@@ -288,7 +288,7 @@ export const MERCHANT_ERRORS = {
     envelope: {
       error: {
         code: "order_not_payable",
-        message: "Merchant orders use the account's credit line on creation and cannot be paid separately.",
+        message: "This order is billed to the account's credit line and takes no payment; read it for its status. This call charged nothing.",
         retryable: false,
         details: { orderId: EXAMPLE_IDS.orderId, status: "confirming" },
         requestId: "req_Vw3zX7fS9cM4pN1qY6tH",

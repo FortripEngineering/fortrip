@@ -54,6 +54,16 @@ const PAYMENT_WORDS: Record<string, string> = {
   refunded: "refunded",
 };
 
+/** The same values on a merchant order (billing merchant): its credit line's. */
+const CREDIT_WORDS: Record<string, string> = {
+  unpaid: "unpaid (not billed to the credit line)",
+  authorized: "authorized (reserved on the credit line, not billed yet)",
+  paid: "paid (billed to the credit line)",
+  released: "released (the reservation on the credit line was let go, nothing billed)",
+  refund_pending: "refund pending (to the credit line)",
+  refunded: "refunded (to the credit line)",
+};
+
 /** Why a couponCode sent to create_order wasn't applied. */
 const REFUSED_COUPON_WORDS: Record<string, string> = {
   not_found: "no coupon has this code",
@@ -118,6 +128,16 @@ const FAILED_MONEY_WORDS: Record<string, string> = {
   released: "the payment was only held, never charged, and the hold was released",
   refund_pending: "the user was charged, and the refund is under way",
   refunded: "the user was charged, and the charge was refunded",
+};
+
+/** The same, on a merchant order (billing merchant): its credit line's. */
+const FAILED_CREDIT_WORDS: Record<string, string> = {
+  unpaid: "nothing was billed",
+  authorized: "the total is reserved on the credit line, not billed",
+  paid: "the total was billed to the credit line, and no refund to it is on record yet",
+  released: "the reservation on the credit line was let go, and nothing was billed",
+  refund_pending: "the total was billed to the credit line, and its refund is under way",
+  refunded: "the total was billed to the credit line, and refunded to it",
 };
 
 /** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
@@ -188,14 +208,17 @@ function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
   if (o.status === "confirming") {
     lines.push(
-      ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`,
+      o.billing === "merchant"
+        ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`,
     );
   }
   if (o.failure) {
     lines.push(ours`Why it failed: ${label(FAILURE_WORDS, o.failure.reason, ours`the reason is not recognized`)}`);
     // A status not recognized says nothing here: the Total line shows it.
-    if (Object.hasOwn(FAILED_MONEY_WORDS, o.payment.status)) {
-      lines.push(ours`Money: ${label(FAILED_MONEY_WORDS, o.payment.status)}`);
+    const words = o.billing === "merchant" ? FAILED_CREDIT_WORDS : FAILED_MONEY_WORDS;
+    if (Object.hasOwn(words, o.payment.status)) {
+      lines.push(ours`Money: ${label(words, o.payment.status)}`);
     }
   }
   if (o.status === "cancelled") {
@@ -214,7 +237,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     joined(
       [
         ours`Total: ${money(o.total)}`,
-        ours`payment ${label(PAYMENT_WORDS, p.status, ours`status not recognized`)}`,
+        ours`payment ${label(o.billing === "merchant" ? CREDIT_WORDS : PAYMENT_WORDS, p.status, ours`status not recognized`)}`,
       ],
       " · ",
     ),
@@ -245,7 +268,11 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
         : ours`Payment link: ${token("url", p.url)}`,
     );
   } else if (o.status === "awaiting_payment" && p.status === "unpaid") {
-    lines.push(ours`Payment link: none while a payment is being processed; read this order again shortly.`);
+    lines.push(
+      o.billing === "merchant"
+        ? ours`Billing to the credit line was cut short, and may still go through: creating the order again with the same details and the account's API key finishes it, and its answer says where the order stands. Until then, don't book the stay elsewhere.`
+        : ours`Payment link: none while a payment is being processed; read this order again shortly.`,
+    );
   }
   if (p.tokenRequest) lines.push(tokenLine(o, p.tokenRequest, surface));
   lines.push(cancelLine(o.cancel, o.orderId, surface, o.status));

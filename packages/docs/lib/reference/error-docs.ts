@@ -42,7 +42,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   order_not_cancellable:
     "The order can't be cancelled now, and nothing changed. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks the cancellation. `status` is the order's status, which is the reason when `blockedBy` is `order_status`. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `stay_over`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support.",
   order_not_payable:
-    "`pay_order` on an order that isn't awaiting payment. `status` is the order's, never `awaiting_payment`. This call charged nothing.",
+    "`pay_order` on an order that isn't awaiting payment, or on a merchant order, which is billed to its credit line instead. `status` is the order's, never `awaiting_payment` on a guest's order. This call charged nothing.",
   payment_in_progress:
     "Another payment of the order is under way. Read the order after `retryAfterSeconds`.",
   payment_total_mismatch:

@@ -384,9 +384,11 @@ export const order = openObject({
     email: z
       .string()
       .nullable()
-      .describe("Where the confirmation is sent; null when none is on record."),
+      .describe(
+        "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record.",
+      ),
     phone: z.string().nullable().describe("null when none is on record."),
-  }).describe("Who the hotel and the confirmation reach, as given when ordering."),
+  }).describe("Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."),
   items: z.array(openUnion("type", [hotelItem])).min(1),
   total: money.describe(
     "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",

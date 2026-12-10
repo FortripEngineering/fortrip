@@ -104,7 +104,7 @@ test("the pay cutoff comes from the contract", () => {
     meaning("payment_method_unavailable").includes(`or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or`),
     meaning("payment_method_unavailable"),
   );
-  assert.match(meaning("order_not_payable"), /`status` is the order's, never `awaiting_payment`\./);
+  assert.match(meaning("order_not_payable"), /`status` is the order's, never `awaiting_payment` on a guest's order\./);
   assert.doesNotMatch(meaning("order_not_payable"), /window/);
 });
 

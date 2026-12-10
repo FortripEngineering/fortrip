@@ -26,10 +26,10 @@ export const merchantAccount = openObject({
   credit: openObject({
     limit: money.describe("The credit line: the most that can be reserved and owed at once."),
     used: money.describe(
-      "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. 0 when the account has paid ahead.",
+      "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. Never below 0.",
     ),
     available: money.describe(
-      "The most a new order's total can be: limit less reserved and owed, so more than limit when the account has paid ahead.",
+      "The most a new order's total can be: limit less reserved and owed, never below 0. It can be more than limit when the account has paid ahead.",
     ),
   }),
 });

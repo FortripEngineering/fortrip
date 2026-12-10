@@ -16,7 +16,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | 谁为订单付款 | 客人，通过支付链接或令牌 | 你在 Fortrip 的授信额度 |
 | 价格 | Fortrip 的公开价格 | 你自己的价格，也就是 Fortrip 向你出账的金额 |
 | 币种 | USD，或 <OtherCurrencies /> | 只支持 USD |
-| `create_order` 的返回 | `awaiting_payment`，带 `payment.url` | `confirming` 或 `confirmed`，没有链接 |
+| `create_order` 的返回 | `awaiting_payment`，带 `payment.url` | `confirming`、`confirmed` 或 `failed`，没有链接 |
 | `payment.url`、`payment.expiresAt`、`payment.tokenRequest` | 订单待付款时有值 | 始终为 `null` |
 | `pay_order` | 为订单付款 | `409 order_not_payable` |
 | `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
@@ -77,7 +77,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - `tier` 是 `standard` 或 `merchant`。普通账户的 `merchant` 为 `null`。
 - `merchant.status` 是 `active`，或 `suspended`：停用的额度不接受新订单。
-- `credit.used` 是酒店还没确认的订单占用的金额，加上你欠的金额：已出账的，减去 Fortrip 已收到你的付款。`credit.available` 是一张新订单 `total` 的上限：`limit` 减去 `used`；你预付过款时会超过 `limit`（此时 `used` 为 0）。
+- `credit.used` 是酒店还没确认的订单占用的金额，加上你欠的金额：已出账的，减去 Fortrip 已收到你的付款。`credit.available` 是一张新订单 `total` 的上限：`limit` 减去占用和欠款。两者都不会低于 0；你预付过款时，`available` 可能超过 `limit`。
 - 下大单之前、或者要给团队看剩余额度时读一下即可。下单时会自己检查额度，不需要每单之前都读。
 - 这两个字段在合约 8.2 中新增。请宽容地读取：8.2 之前的服务端不返回它们。
 
@@ -85,7 +85,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - 搜索、报价和订单里的所有金额都是 Fortrip 向你出账的金额，也就是你的成本，不是零售价。你向客户收多少由你决定，Fortrip 不知道也不记录。
 - 任何返回里都没有你的加价比例：价格里已经包含了。
-- 价格只支持 USD。在搜索或报价中传入 `currency: "CNY"`（或对非 USD 报价下单）会返回 `422 currency_unavailable`。
+- 价格只支持 USD。在搜索或报价中传入 `currency: "CNY"` 会返回 `422 currency_unavailable`。
 - 报价保留它展示时的价格。拿到报价后即使你的价格调整了，下单仍按报价的 `total` 出账。
 
 ## 下单 [#create]
@@ -121,8 +121,8 @@ curl -X POST "$FORTRIP_API/orders" \
 （有删节：完整的商户响应体与 `402 credit_unavailable` 错误示例见 [`create_order`](/reference/create_order)，订单的全部字段见[返回结构](/schemas)。）
 
 - `billing: "merchant"` 表示这张订单计入你的额度。不要把它当成待付款订单展示：你的客户欠的是你，不是 Fortrip。
-- 即时确认的酒店可能直接返回 `confirmed`，`payment.status` 为 `paid`。需要酒店确认的返回 `confirming`：请[跟踪订单](#follow)。
-- **重试。** 超时后用相同的内容再发一次：返回同一张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，一个报价只能下一次单。
+- 即时确认的酒店可能直接返回 `confirmed`，`payment.status` 为 `paid`。需要酒店确认的返回 `confirming`：请[跟踪订单](#follow)。当场拒绝的返回 `failed`，没有出账。
+- **重试。** 超时或收到 `503 service_unavailable` 后，用相同的内容再发一次：如果订单已经创建，返回的就是这张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，一个报价只能下一次单。
 - 报价有变（`409 offer_changed`）、售罄或无法预订时**不会创建订单**。这些错误和普通账户相同，不占用额度。
 
 ### 额度不足时 [#credit-unavailable]
@@ -160,6 +160,7 @@ curl -X POST "$FORTRIP_API/orders" \
 
 | `status` | `payment.status` | 你的额度 |
 | --- | --- | --- |
+| `awaiting_payment` | `unpaid` | 出账中途中断（`create_order` 返回了 `503`），之后仍可能完成：请[再发一次](#create)；在返回结果说明订单状态之前，不要在别处预订这次入住 |
 | `confirming` | `authorized` | 已占用订单总额，尚未出账 |
 | `confirmed` | `paid` | 已计入账单（[归入哪个月](#statements)） |
 | `failed` | `released` | 已释放占用，没有出账：请自行退款给你的客户 |
@@ -210,7 +211,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 酒店取消之后：
 
-- `cancelled.refund` 退回你的额度，`available` 相应增加。`payment.status` 为 `refunded`。
+- `cancelled.refund` 退回你的额度：你的欠款相应减少。`payment.status` 为 `refunded`。
 - `cancelled.penalty` 留在你的账单上。罚金等于全额时没有退回，`payment.status` 保持 `paid`。
 - 你客户的钱由你退还：Fortrip 从未向他们收款。
 
@@ -218,7 +219,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 - 订单在酒店确认时出账，归入入住**离店**的月份。3 月 29 日入住、4 月 2 日离店，算在 4 月账单里。酒店在那个月结束（UTC）之后才确认的，归入确认当月的账单：一个月结束后，它的账单不再变化。
 - 在那个月结束前发生的退款，直接减少该订单那一行。之后发生的退款，以负数行出现在退款当月的账单上。
-- Fortrip 每月发送账单，每张订单一行，列出出账金额、退款和净额，你在 API 之外付款。Fortrip 每收到一笔付款，你的欠款就减少相应金额，额度也立即释放相应金额。付款不对应某个月份：可以只付一张账单的一部分，也可以多于你的欠款。
+- Fortrip 每月发送账单，每张订单一行，列出出账金额、退款和净额，你在 API 之外付款。Fortrip 每收到一笔付款，你的欠款就立即减少相应金额。付款不对应某个月份：可以只付一张账单的一部分，也可以多于你的欠款。
 - 所以 `credit.used` 会在 Fortrip 收到付款、订单失败、取消退款时下降。
 
 ## 商户账户不使用的功能 [#not-available]

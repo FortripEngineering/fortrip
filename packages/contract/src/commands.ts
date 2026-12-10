@@ -561,7 +561,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "orders",
     name: "create",
-    summary: "Create an unpaid order for an offer, with a payment link",
+    summary: "Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line",
     tool: "create_order",
     flags: createFlags,
     options: [BODY_OPTION],

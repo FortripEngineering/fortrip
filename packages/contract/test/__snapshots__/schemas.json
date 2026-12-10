@@ -5888,7 +5888,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. 0 when the account has paid ahead."
+                    "description": "What is reserved for orders the hotel has not confirmed yet, plus what is owed: billed, less what Fortrip has received. Never below 0."
                   },
                   "available": {
                     "type": "object",
@@ -5907,7 +5907,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The most a new order's total can be: limit less reserved and owed, so more than limit when the account has paid ahead."
+                    "description": "The most a new order's total can be: limit less reserved and owed, never below 0. It can be more than limit when the account has paid ahead."
                   }
                 },
                 "required": [
@@ -5995,7 +5995,7 @@
                 "type": "null"
               }
             ],
-            "description": "Where the confirmation is sent; null when none is on record."
+            "description": "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record."
           },
           "phone": {
             "anyOf": [
@@ -6015,7 +6015,7 @@
           "phone"
         ],
         "additionalProperties": {},
-        "description": "Who the hotel and the confirmation reach, as given when ordering."
+        "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
       },
       "items": {
         "minItems": 1,
@@ -7869,7 +7869,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Where the confirmation is sent; null when none is on record."
+                  "description": "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record."
                 },
                 "phone": {
                   "anyOf": [
@@ -7889,7 +7889,7 @@
                 "phone"
               ],
               "additionalProperties": {},
-              "description": "Who the hotel and the confirmation reach, as given when ordering."
+              "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
             },
             "items": {
               "minItems": 1,
