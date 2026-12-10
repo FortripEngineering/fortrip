@@ -34,6 +34,7 @@ With an access token from signing in (the [MCP server](/mcp), `fortrip login`, o
 - Search and offers show Fortrip's public prices, and orders get a payment link.
 - <code><Fact path="ROUTES.me" /></code> answers `tier: "standard"`.
 - An offer is ordered with the kind of credential it was got with: one got with an API key can't be ordered with an access token, nor one got with an access token with an API key. Either answers `422 offer_unavailable`, and nothing is reserved on your line.
+- Your merchant orders aren't there: `get_order`, `cancel_order` and `pay_order` answer `404 not_found` for one, and `list_orders` leaves them out. So a client you signed in to with the account can't read your customers' details or cancel their stays. Orders the account placed as a standard one, with an access token, stay listed.
 
 ## API access [#api-access]
 
@@ -203,7 +204,7 @@ export async function waitForHotel(orderId: string) {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 ```
 
-`list_orders` returns your orders newest first, merchant orders included, each with its `billing`.
+With your API key, `list_orders` returns your orders newest first, merchant orders included, each with its `billing`.
 
 ## Cancel an order [#cancel]
 

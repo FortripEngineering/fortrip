@@ -34,6 +34,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 - 搜索和报价显示 Fortrip 的公开价格，订单会生成支付链接。
 - <code><Fact path="ROUTES.me" /></code> 返回 `tier: "standard"`。
 - 报价只能用拿到它的那类凭证下单：用 API key 拿到的报价不能用访问令牌下单，用访问令牌拿到的报价也不能用 API key 下单。两种情况都返回 `422 offer_unavailable`，授信额度不会被预占。
+- 看不到你的商户订单：对商户订单，`get_order`、`cancel_order` 和 `pay_order` 返回 `404 not_found`，`list_orders` 不列出它们。这样，你用这个账户登录过的客户端既读不到你客户的信息，也取消不了他们的预订。账户用访问令牌按普通账户下的订单仍会列出。
 
 ## API 权限 [#api-access]
 
@@ -203,7 +204,7 @@ export async function waitForHotel(orderId: string) {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 ```
 
-`list_orders` 按时间倒序返回你的订单，包括商户订单，每张都带 `billing`。
+使用 API key 时，`list_orders` 按时间倒序返回你的订单，包括商户订单，每张都带 `billing`。
 
 ## 取消订单 [#cancel]
 
