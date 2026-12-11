@@ -51,7 +51,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention" | "partial"';
   assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`", "`items[]`: `{ itemId; cancel }`"]);
   // cancellation_changed carries it too: the penalty and the refund now.
-  assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`"]);
+  assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`", "`items[]`: `{ itemId; cancel }`"]);
   // Every error of a payment names its order.
   assert.deepEqual(details("payment_method_unavailable"), [
     "`orderId`: `string`",

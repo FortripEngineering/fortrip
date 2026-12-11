@@ -12,6 +12,7 @@
   "items": [
     {
       "type": "hotel",
+      "offerId": "off_Wr4tY7uI0oPa3SdF6gHj",
       "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
       "status": "confirmed",
       "display": {
@@ -127,6 +128,7 @@
     },
     {
       "type": "esim",
+      "offerId": "off_JapanEsim03GB0000000",
       "itemId": "itm_JapanEsim03GB0000000",
       "status": "cancelling",
       "display": {
@@ -151,7 +153,7 @@
       "esim": {
         "state": "ready",
         "installUrl": "https://fortrip.ai/esim/example-install",
-        "installBy": "2027-09-27",
+        "installBy": "2027-09-27T08:30:00Z",
         "usage": null
       }
     }
@@ -168,6 +170,10 @@
   "billing": "guest",
   "payment": {
     "status": "paid",
+    "charged": {
+      "amount": "138.39",
+      "currency": "USD"
+    },
     "url": null,
     "expiresAt": null,
     "tokenRequest": null

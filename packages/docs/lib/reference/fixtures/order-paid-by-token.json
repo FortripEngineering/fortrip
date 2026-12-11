@@ -12,6 +12,7 @@
   "items": [
     {
       "type": "hotel",
+      "offerId": "off_Wr4tY7uI0oPa3SdF6gHj",
       "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
       "status": "confirming",
       "display": {
@@ -121,6 +122,7 @@
     },
     {
       "type": "esim",
+      "offerId": "off_JapanEsim03GB0000000",
       "itemId": "itm_JapanEsim03GB0000000",
       "status": "confirming",
       "display": {
@@ -162,6 +164,7 @@
   "billing": "guest",
   "payment": {
     "status": "authorized",
+    "charged": null,
     "url": null,
     "expiresAt": null,
     "tokenRequest": null

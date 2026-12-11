@@ -11,14 +11,21 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 Not released yet.
 
-9.0 is incompatible with 8.x. Fortrip CLI 8.x receives `426 client_outdated` and an instruction to upgrade. Other clients that parse orders with the 8.x package fail on 9.0 orders because `cancelled` and `failure` moved from the order to each item.
+9.0 is incompatible with 8.x. Fortrip CLI 8.x receives `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
+
+- orders, because `cancelled` and `failure` moved from the order to each item, and the `ordered` history event no longer carries `priceMatch` (it is on the hotel item);
+- `offer_changed` for an eSIM, whose `offer` is null;
+- `offer_already_ordered` for another account's order, whose `orderId` is null.
+
+The renamed failure and cancellation reasons still parse with 8.x, as values it doesn't know.
 
 ### Orders
 
 - **One order holds up to 10 items.** Hotels and eSIMs in the same currency share one payment. List each offer once and use `quantity` for several eSIMs of one offer. A contact phone is required when there is a hotel. A merchant order holds one hotel item.
-- **Every item has its own status and terms.** Each item has an ID, display, total after its coupon share, cancellation terms and outcome, and a failure reason. An order is `partial` when its items end differently. Read an order by its order ID, reference or any item ID.
-- **One charge for the confirmed items.** A payment hold is charged once every item has an outcome. Failed items cost nothing. If the payment was charged up front, their shares are refunded.
-- **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole or can be replaced by a new order.
+- **Every item has its own status and terms.** Each item has an ID, the offer it was ordered from, display, total after its coupon share, cancellation terms and outcome, and a failure reason. Its display gives a date without a time when the time is not on record. An order is `partial` when its items end differently. Read an order by its order ID, reference or any item ID.
+- **One charge for the confirmed items.** A payment hold is charged once every item has an outcome. Failed items cost nothing. If the payment was charged up front, their shares are refunded. `payment.charged` says what was charged once every item has its outcome; it is less than `total` when an item failed, and the coupon then goes back to the account.
+- **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole or can be replaced by a new order. `cancellation_changed` and `order_not_cancellable` list the items the request named, each with its own cancellation terms.
+- **A page of orders shows each item on one line.** In text, `list_orders` gives no payment link; `get_order` shows the order in full with its link.
 - **Category-neutral reasons.** `service_ended` is the cancellation blocker for a service that has ended. `offer_unavailable` and `supplier_refused` are the failure reasons for an unavailable offer and a provider refusal.
 - **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
 - **`category_unsupported`.** The coupon covers none of the order's items.
@@ -27,7 +34,7 @@ Not released yet.
 ### eSIMs
 
 - **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window.
-- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available. An eSIM can be cancelled for a full refund before installation, within its install window.
+- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
 
 ### CLI
 
@@ -40,6 +47,9 @@ Not released yet.
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
+- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
+- **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
+- **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`.
 
 ## 8.3.0
 
