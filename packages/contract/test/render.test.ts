@@ -59,7 +59,7 @@ const GOLDENS = [
   "order-free-to-cancel",
   "order-expired",
   "order-closed",
-  "order-stay-over",
+  "order-service-ended",
   "order-history-rebooked",
   "order-history-price-matched",
   "order-needs-attention",
@@ -1580,7 +1580,7 @@ describe("orders and the consent rule", () => {
     assert.match(lines[0]!, / · failed · /);
     assert.equal(
       lines[1],
-      "Why it failed: the rate could no longer be booked when the hotel was asked; get offers again and let the user choose again",
+      "Why it failed: the offer could no longer be booked when the supplier was asked; search again and let the user choose again",
     );
     assert.ok(lines.includes("Cancel: not available: no stay was booked, so there is nothing to cancel"));
     const worded = new Set<string>();
@@ -1596,13 +1596,13 @@ describe("orders and the consent rule", () => {
       data.failure = { reason };
       return render(fixture).split("\n")[1]!;
     };
-    assert.match(why("rate_unavailable"), /; get offers again and let the user choose again$/);
-    // Refused by the hotel's system: a cause is offered, not asserted, and a real name is never to be altered.
+    assert.match(why("offer_unavailable"), /; search again and let the user choose again$/);
+    // Refused by the supplier's system: a cause is offered, not asserted, and a real name is never to be altered.
     assert.equal(
-      why("hotel_refused"),
-      "Why it failed: the hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause; if the names are as on the passport, don't change them. Give the user support@fortrip.ai and this order's reference now, before any new order: for help, the user emails that address with the reference",
+      why("supplier_refused"),
+      "Why it failed: the supplier refused this order, and would refuse the same order again. For a hotel, some guest names are not accepted, which may be the cause; if the names are as on the passport, don't change them. Give the user support@fortrip.ai and this order's reference now, before any new order: for help, the user emails that address with the reference",
     );
-    assert.doesNotMatch(why("hotel_refused"), /check the guest names|because|correct the/);
+    assert.doesNotMatch(why("supplier_refused"), /check the guest names|because|correct the/);
     // A reason not on record never changes: reading the order again would not help.
     assert.equal(
       why("unknown"),
@@ -1744,10 +1744,10 @@ describe("orders and the consent rule", () => {
       // Two statuses, as two blockers: the time ran out, or the caller closed it.
       ["order-expired", `not paid: the time to pay ran out (${unpayable})`, "its time to pay ran out, so there is nothing to cancel"],
       ["order-closed", `closed unpaid (${unpayable})`, "it was closed unpaid, so there is nothing to cancel"],
-      ["order-stay-over", "confirmed", `the stay is over; ${support}`],
+      ["order-service-ended", "confirmed", `the service is over (for a hotel, from the day after check-out); ${support}`],
       ["order-needs-attention", "needs attention from Fortrip", `Fortrip is looking into this order; ${support}`],
       ["order-terms-unknown", "confirmed", `its cancellation terms are not on record; ${support}`],
-      ["order-confirming", "confirming with the hotel", "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop"],
+      ["order-confirming", "confirming", "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop"],
     ];
     for (const [name, status, why] of cases) {
       const text = render(load(name));
@@ -1762,15 +1762,15 @@ describe("orders and the consent rule", () => {
   it("leaves CANCEL_NEXT_STEP out when no order can be cancelled now", () => {
     const fixture = copy(load("order-confirmed")) as ToolFixture;
     const data = fixture.data as Record<string, any>;
-    data.cancel = blocked("stay_over");
+    data.cancel = blocked("service_ended");
     for (const tool of ["get_order", "cancel_order"] as const) {
       const text = renderToolResult(tool, data);
       assert.ok(!text.includes(CANCEL_NEXT_STEP), tool);
-      assert.match(text, /^Cancel: not available: the stay is over/m, tool);
+      assert.match(text, /^Cancel: not available: the service is over/m, tool);
     }
     const list = copy(load("list-orders")) as ToolFixture;
     for (const o of list.data.data as Record<string, any>[]) {
-      if (o.status === "confirmed") o.cancel = blocked("stay_over");
+      if (o.status === "confirmed") o.cancel = blocked("service_ended");
     }
     assert.ok(!renderToolResult("list_orders", list.data).includes(CANCEL_NEXT_STEP));
   });
@@ -1901,7 +1901,7 @@ describe("orders and the consent rule", () => {
 
   // One status each for the two ways an unpaid order ends: its time ran out, or the caller closed it.
   it("words every order status, each its own: an expired order is not a closed one", () => {
-    assert.deepEqual([...ORDER_STATUSES], ["awaiting_payment", "expired", "closed", "confirming", "confirmed", "failed", "cancelling", "cancelled", "needs_attention"]);
+    assert.deepEqual([...ORDER_STATUSES], ["awaiting_payment", "expired", "closed", "confirming", "confirmed", "failed", "cancelling", "cancelled", "needs_attention", "partial"]);
     const head = (status: string) => {
       const data = copy((load("order-expired") as ToolFixture).data) as Record<string, any>;
       data.status = status;
@@ -2183,7 +2183,7 @@ describe("orders and the consent rule", () => {
     });
 
     it("why an order failed: the reason is then unknown, and on an order that did not fail there is none", () => {
-      for (const failure of ["sold out", { reason: 5 }, { why: "rate_unavailable" }, [], 0]) {
+      for (const failure of ["sold out", { reason: 5 }, { why: "offer_unavailable" }, [], 0]) {
         assertReadAs("order-failed", (o) => (o.failure = failure), (o) => (o.failure = { reason: "unknown" }));
         assertReadAs("order-confirmed", (o) => (o.failure = failure), () => {});
       }
@@ -2267,7 +2267,7 @@ describe("renderToolResult on malformed data", () => {
       assert.ok(renderToolResult(tool, order.data).endsWith(`\n\n${CANCEL_NEXT_STEP}`), tool);
     }
     assert.ok(!renderToolResult("create_order", order.data).includes(CANCEL_NEXT_STEP));
-    (order.data as Record<string, any>).cancel = blocked("stay_over");
+    (order.data as Record<string, any>).cancel = blocked("service_ended");
     assert.ok(!renderToolResult("get_order", order.data).includes(CANCEL_NEXT_STEP));
   });
 

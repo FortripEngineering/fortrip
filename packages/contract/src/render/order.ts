@@ -37,12 +37,13 @@ export const ORDER_STATUS_WORDS: Record<string, string> = {
   awaiting_payment: "awaiting payment",
   expired: `not paid: the time to pay ran out (${UNPAYABLE})`,
   closed: `closed unpaid (${UNPAYABLE})`,
-  confirming: "confirming with the hotel",
+  confirming: "confirming",
   confirmed: "confirmed",
   failed: "failed",
   cancelling: "cancelling",
   cancelled: "cancelled",
   needs_attention: "needs attention from Fortrip",
+  partial: "the items ended differently",
 };
 
 const PAYMENT_WORDS: Record<string, string> = {
@@ -89,7 +90,7 @@ const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's ref
  *  (`STATUS_BLOCKER_WORDS`). */
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   payment_in_progress: "a payment is under way; read the order again shortly",
-  stay_over: `the stay is over; ${SUPPORT}`,
+  service_ended: `the service is over (for a hotel, from the day after check-out); ${SUPPORT}`,
   cancellation_not_allowed:
     "the hotel takes no cancellation for this order, even one that keeps the whole total; the booking stands",
   cancellation_refused: "the hotel refused the cancellation; the booking stands",
@@ -112,11 +113,11 @@ const STATUS_BLOCKER_WORDS: Record<string, string> = {
 
 /** Why a failed order booked nothing, and what to do next. */
 const FAILURE_WORDS: Record<string, string> = {
-  rate_unavailable:
-    "the rate could no longer be booked when the hotel was asked; get offers again and let the user choose again",
+  offer_unavailable:
+    "the offer could no longer be booked when the supplier was asked; search again and let the user choose again",
   // A cause is offered, never asserted, and a real name is never to be
-  // altered to get past the hotel's system: that is for support.
-  hotel_refused: `the hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
+  // altered to get past the supplier's system: that is for support.
+  supplier_refused: `the supplier refused this order, and would refuse the same order again. For a hotel, some guest names are not accepted, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
   unknown: `no more specific reason is available. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or ${SUPPORT}`,
 };
 
@@ -409,8 +410,8 @@ const ACTOR_WORDS: Record<string, string> = {
 
 /** Why an order failed, as its event says it. */
 const FAILED_EVENT_WORDS: Record<string, string> = {
-  rate_unavailable: "the rate could no longer be booked",
-  hotel_refused: "the hotel's booking system refused it",
+  offer_unavailable: "the offer could no longer be booked",
+  supplier_refused: "the supplier refused it",
   unknown: "no more specific reason is available",
 };
 

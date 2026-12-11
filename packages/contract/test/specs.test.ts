@@ -695,9 +695,9 @@ describe("TOOLS", () => {
       errorText("order_not_cancellable", 409, {
         orderId: "ord_LakeConfirmed0000000",
         status: "confirmed",
-        cancel: { blockedBy: "stay_over", penalty: null, refund: null },
+        cancel: { blockedBy: "service_ended", penalty: null, refund: null },
       }),
-      /^Error order_not_cancellable \(HTTP 409\): the order can't be cancelled now, and nothing changed\.\nWhat blocks it: the stay is over; /,
+      /^Error order_not_cancellable \(HTTP 409\): the order can't be cancelled now, and nothing changed\.\nWhat blocks it: the service is over \(for a hotel, from the day after check-out\); /,
     );
     assert.doesNotMatch(description, /close: true|\bmode\b|exactly one/);
     // A payment under way blocks it: order_not_cancellable says so.

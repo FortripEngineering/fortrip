@@ -11,10 +11,11 @@ import { cancellation, confirmation, meals, payAtProperty } from "./offer.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
-/** `expired`: unpaid, the time to pay ran out. `closed`: unpaid, closed
- *  before that, at the caller's request or by Fortrip. Neither was charged,
- *  and neither can be paid. */
-export const ORDER_STATUSES = [
+/** An item's status. `expired`: unpaid, the time to pay ran out. `closed`:
+ *  unpaid, closed before that, at the caller's request or by Fortrip.
+ *  Neither was charged, and neither can be paid. While the order is not
+ *  paid, every item reads the order's status. */
+export const ITEM_STATUSES = [
   "awaiting_payment",
   "expired",
   "closed",
@@ -25,6 +26,12 @@ export const ORDER_STATUSES = [
   "cancelled",
   "needs_attention",
 ] as const;
+
+export type ItemStatus = (typeof ITEM_STATUSES)[number];
+
+/** An order's status: its items' shared status, or `partial` when its items
+ *  ended differently. */
+export const ORDER_STATUSES = [...ITEM_STATUSES, "partial"] as const;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -94,24 +101,23 @@ export const couponRefused = openObject({
 
 export type CouponRefused = z.infer<typeof couponRefused>;
 
-/** What keeps an order from being cancelled now.
- *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
- *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
- *  `cancelling`, `cancelled` or `needs_attention`): an order has its status
- *  beside its `cancel`, and `order_not_cancellable` carries it. The others
- *  are of a sound booking. `stay_over`: the stay is over.
- *  `cancellation_not_allowed`: the hotel takes no cancellation for the order
- *  at all, even one that keeps the whole total. A non-refundable rate may
- *  read this, when the hotel takes no cancellation of the rate, or no
- *  blocker and the whole total as the penalty: the order's `cancel` says
- *  which. `cancellation_refused`: the hotel refused a cancellation, the
+/** What keeps an order or an item from being cancelled now.
+ *  `payment_in_progress`: a payment is under way, or a held payment is not
+ *  charged yet. `order_status`: the status is why (`expired`, `closed`,
+ *  `failed`, `confirming`, `cancelling`, `cancelled` or `needs_attention`):
+ *  the status is beside its `cancel`, and `order_not_cancellable` carries
+ *  it. The others are of a sound booking. `service_ended`: the service is
+ *  over. `cancellation_not_allowed`: the supplier takes no cancellation at
+ *  all, even one that keeps the whole total. A non-refundable rate may read
+ *  this, or no blocker and the whole total as the penalty: `cancel` says
+ *  which. `cancellation_refused`: the supplier refused a cancellation, the
  *  booking standing as it was. `terms_unknown`: the cancellation terms are
  *  not on record. `support_only`: `cancel_order` can't cancel it; Fortrip's
  *  support can. */
 export const CANCEL_BLOCKERS = [
   "payment_in_progress",
   "order_status",
-  "stay_over",
+  "service_ended",
   "cancellation_not_allowed",
   "cancellation_refused",
   "terms_unknown",
@@ -120,10 +126,10 @@ export const CANCEL_BLOCKERS = [
 
 export type CancelBlocker = (typeof CANCEL_BLOCKERS)[number];
 
-/** Why a failed order booked no stay. `rate_unavailable`: the rate could no
- *  longer be booked when the hotel was asked. `hotel_refused`: the hotel's
- *  booking system refused this order, as it would the same order again. */
-export const FAILURE_REASONS = ["rate_unavailable", "hotel_refused", "unknown"] as const;
+/** Why a failed item booked nothing. `offer_unavailable`: the offer could no
+ *  longer be booked when the supplier was asked. `supplier_refused`: the
+ *  supplier refused this order, as it would the same order again. */
+export const FAILURE_REASONS = ["offer_unavailable", "supplier_refused", "unknown"] as const;
 
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
@@ -212,7 +218,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()
@@ -301,7 +307,7 @@ export const orderCancelled = openObject({
 /** Why a failed order booked no stay. */
 export const orderFailure = openObject({
   reason: openEnum(FAILURE_REASONS).describe(
-    "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available.",
+    "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available.",
   ),
 });
 

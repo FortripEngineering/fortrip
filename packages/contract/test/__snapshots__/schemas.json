@@ -1743,7 +1743,8 @@
                           "failed",
                           "cancelling",
                           "cancelled",
-                          "needs_attention"
+                          "needs_attention",
+                          "partial"
                         ]
                       },
                       {
@@ -1763,7 +1764,7 @@
                                 "enum": [
                                   "payment_in_progress",
                                   "order_status",
-                                  "stay_over",
+                                  "service_ended",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
                                   "terms_unknown",
@@ -1779,7 +1780,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -1905,7 +1906,8 @@
                           "failed",
                           "cancelling",
                           "cancelled",
-                          "needs_attention"
+                          "needs_attention",
+                          "partial"
                         ]
                       },
                       {
@@ -1925,7 +1927,7 @@
                                 "enum": [
                                   "payment_in_progress",
                                   "order_status",
-                                  "stay_over",
+                                  "service_ended",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
                                   "terms_unknown",
@@ -1941,7 +1943,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -2067,7 +2069,8 @@
                           "failed",
                           "cancelling",
                           "cancelled",
-                          "needs_attention"
+                          "needs_attention",
+                          "partial"
                         ]
                       },
                       {
@@ -5962,7 +5965,8 @@
               "failed",
               "cancelling",
               "cancelled",
-              "needs_attention"
+              "needs_attention",
+              "partial"
             ]
           },
           {
@@ -7017,7 +7021,7 @@
                     "enum": [
                       "payment_in_progress",
                       "order_status",
-                      "stay_over",
+                      "service_ended",
                       "cancellation_not_allowed",
                       "cancellation_refused",
                       "terms_unknown",
@@ -7033,7 +7037,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -7167,8 +7171,8 @@
                   {
                     "type": "string",
                     "enum": [
-                      "rate_unavailable",
-                      "hotel_refused",
+                      "offer_unavailable",
+                      "supplier_refused",
                       "unknown"
                     ]
                   },
@@ -7176,7 +7180,7 @@
                     "type": "string"
                   }
                 ],
-                "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
               }
             },
             "required": [
@@ -7493,8 +7497,8 @@
                         {
                           "type": "string",
                           "enum": [
-                            "rate_unavailable",
-                            "hotel_refused",
+                            "offer_unavailable",
+                            "supplier_refused",
                             "unknown"
                           ]
                         },
@@ -7502,7 +7506,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                      "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
                     }
                   },
                   "required": [
@@ -7836,7 +7840,8 @@
                     "failed",
                     "cancelling",
                     "cancelled",
-                    "needs_attention"
+                    "needs_attention",
+                    "partial"
                   ]
                 },
                 {
@@ -8891,7 +8896,7 @@
                           "enum": [
                             "payment_in_progress",
                             "order_status",
-                            "stay_over",
+                            "service_ended",
                             "cancellation_not_allowed",
                             "cancellation_refused",
                             "terms_unknown",
@@ -8907,7 +8912,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                  "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [
@@ -9041,8 +9046,8 @@
                         {
                           "type": "string",
                           "enum": [
-                            "rate_unavailable",
-                            "hotel_refused",
+                            "offer_unavailable",
+                            "supplier_refused",
                             "unknown"
                           ]
                         },
@@ -9050,7 +9055,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                      "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
                     }
                   },
                   "required": [
@@ -9367,8 +9372,8 @@
                               {
                                 "type": "string",
                                 "enum": [
-                                  "rate_unavailable",
-                                  "hotel_refused",
+                                  "offer_unavailable",
+                                  "supplier_refused",
                                   "unknown"
                                 ]
                               },
@@ -9376,7 +9381,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                            "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
                           }
                         },
                         "required": [

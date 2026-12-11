@@ -15,12 +15,21 @@ export const offerId = prefixed("off", "offerId");
 /** A room type of one hotel, from its offers answer. */
 export const roomTypeId = prefixed("rmt", "roomTypeId");
 export const orderId = prefixed("ord", "orderId");
+/** One item of an order. `get_order` takes it in place of the order's id. */
+export const itemId = prefixed("itm", "itemId");
 /** An orderId, or the order's Fortrip reference as the user quotes it: `FT-`
  *  then letters or digits, in either case. */
 export const orderIdOrReference = z
   .string({ error: "orderId must be ord_ followed by letters or digits, or an order's reference, FT- followed by letters or digits" })
   .regex(/^(?:ord_[0-9A-Za-z]+|[Ff][Tt]-[0-9A-Za-z]+)$/, {
     error: "orderId must be ord_ followed by letters or digits, or an order's reference, FT- followed by letters or digits",
+  });
+/** An orderId, an itemId (it answers the item's whole order), or the
+ *  order's reference, `FT-` then letters or digits, in either case. */
+export const orderIdOrItemOrReference = z
+  .string({ error: "orderId must be ord_ or itm_ followed by letters or digits, or an order's reference, FT- followed by letters or digits" })
+  .regex(/^(?:ord_[0-9A-Za-z]+|itm_[0-9A-Za-z]+|[Ff][Tt]-[0-9A-Za-z]+)$/, {
+    error: "orderId must be ord_ or itm_ followed by letters or digits, or an order's reference, FT- followed by letters or digits",
   });
 /** A price-match check, from the moment it starts. */
 export const priceMatchId = prefixed("clm", "priceMatchId");

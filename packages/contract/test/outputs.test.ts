@@ -14,6 +14,8 @@ import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src
 import {
   CANCEL_BLOCKERS,
   FAILURE_REASONS,
+  ITEM_STATUSES,
+  ORDER_STATUSES,
   offerChange,
   order,
   orderCancel,
@@ -285,7 +287,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   offer_changed: { changes: [totalChange], offer: offerFixture },
   offer_already_ordered: { orderId: ORD },
   cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow },
-  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("stay_over") },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("service_ended") },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
@@ -597,12 +599,22 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(strictOutput(order).safeParse({ ...orderFixture, cancel: { available: true, reason: "unpaid", penalty: null, refund: null } }).success, false);
   });
 
+  it("pins the 9.0 vocabularies", () => {
+    assert.deepEqual(ITEM_STATUSES, ["awaiting_payment", "expired", "closed", "confirming", "confirmed", "failed", "cancelling", "cancelled", "needs_attention"]);
+    assert.deepEqual(ORDER_STATUSES, [...ITEM_STATUSES, "partial"]);
+    // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
+    assert.deepEqual(FAILURE_REASONS, ["offer_unavailable", "supplier_refused", "unknown"]);
+    assert.ok(CANCEL_BLOCKERS.includes("service_ended"));
+    assert.equal(CANCEL_BLOCKERS.includes("stay_over" as never), false);
+    assert.equal(LIMITS.orderItems, 10);
+  });
+
   // Contract 8: a blocker that only repeated the order's status is `order_status`.
   it("a blocker is never one of the order's statuses: order_status says the status is why", () => {
     assert.deepEqual([...CANCEL_BLOCKERS], [
       "payment_in_progress",
       "order_status",
-      "stay_over",
+      "service_ended",
       "cancellation_not_allowed",
       "cancellation_refused",
       "terms_unknown",
@@ -623,7 +635,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       { ...cancelNow, penalty: null },
       { ...cancelNow, refund: null },
       // A blocker: neither.
-      { ...cancelNow, blockedBy: "stay_over" },
+      { ...cancelNow, blockedBy: "service_ended" },
       { ...cancelUnpaid, blockedBy: "payment_in_progress" },
       { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
       { ...blockedBy("later"), penalty: usd("132.40") },
@@ -652,8 +664,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     for (const reason of FAILURE_REASONS) {
       parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason } });
     }
-    // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
-    assert.deepEqual([...FAILURE_REASONS], ["rate_unavailable", "hotel_refused", "unknown"]);
     const later = { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } };
     assert.ok(order.safeParse(later).success);
     assert.equal(strictOutput(order).safeParse(later).success, false);
@@ -686,7 +696,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
     // A blocker this build does not know is still a blocker.
     assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later") }).success);
-    for (const cancel of [blockedBy("stay_over"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
+    for (const cancel of [blockedBy("service_ended"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
       parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
       // It names its order: the call it leads to is that order's.
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
@@ -694,7 +704,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, false);
     }
     parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status") }));
-    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_over" })).success, false);
+    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "service_ended" })).success, false);
   });
 
   it("cancellation_changed carries the order's id and its cancel as it is now", () => {
@@ -1239,14 +1249,14 @@ describe("one answer for cancelling an order still being confirmed", () => {
   });
 });
 
-// A non-refundable rate is not one answer: the hotel may take no cancellation
+// A non-refundable rate is not one answer: the supplier may take no cancellation
 // of it, or take one that keeps the whole total. The order's cancel says which.
 describe("a non-refundable rate reads either way", () => {
   it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or no blocker and the whole total", () => {
     const description = orderCancel.shape.blockedBy.description ?? "";
     assert.ok(
       description.includes(
-        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty.",
+        "cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty.",
       ),
       description,
     );

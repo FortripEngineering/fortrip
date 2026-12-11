@@ -106,7 +106,7 @@
     },
     "cancelled": null,
     "failure": {
-      "reason": "rate_unavailable"
+      "reason": "offer_unavailable"
     },
     "manageUrl": "https://fortrip.ai/orders/ord_BundFailed0000000000"
   }

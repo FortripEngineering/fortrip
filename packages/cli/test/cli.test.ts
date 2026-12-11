@@ -220,7 +220,7 @@ describe("requests", () => {
    */
   it("orders cancel without --max-penalty is refused as it stands: exit 2, nothing read or sent, text and --json alike", async () => {
     const message = `fortrip orders cancel needs --max-penalty <amount>, the penalty the user agreed to. Nothing was sent. \`fortrip orders get ${ORDER}\` shows it, on the order's Cancel line, with the command to run.`;
-    for (const name of ["order-confirmed", "order-awaiting-payment", "order-stay-over"]) {
+    for (const name of ["order-confirmed", "order-awaiting-payment", "order-service-ended"]) {
       requests = [];
       reply = { status: 200, body: (await fixture(name)).data };
       const text = await cli(["orders", "cancel", ORDER]);
