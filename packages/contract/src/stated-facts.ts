@@ -2,9 +2,17 @@
 
 /** How a search resolves and ranks places. */
 export const SEARCH_RULES = {
+  /** Population at which a same-name city stays a candidate alongside an area that isn't city-like. */
   largeSettlementPopulation: 50_000,
-  dominanceRatio: 100,
+  /** Minimum population for the most populous candidate to be picked. */
+  dominanceMinPopulation: 10_000,
+  /** Minimum multiple of the next candidate's population needed to pick the most populous. */
+  dominanceRatio: 20,
+  /** The most hotels another candidate may have, as a multiple of the most populous candidate's hotel count. */
+  dominanceHotelRatio: 50,
+  /** Maximum distance in meters at which same-name places can count as near-duplicates. */
   nearDuplicateMeters: 5_000,
+  /** Maximum number of included places a locality lists. */
   localityIncludes: 3,
 } as const;
 

@@ -7,6 +7,16 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 8.3.0
+
+Not released yet.
+
+One search rule changes (Search); nothing else that worked before changes.
+
+### Search
+
+- **A name several places share picks the most populous more often.** The most populous is used when it has at least 10,000 people (was 50,000), at least 20 times the next (was 100), and no other candidate has more than 50 times its hotels. Over the 25,272 places with hotels, each searched by its own name, 1,650 names that answered `destination_ambiguous` now answer one place, and 118 that answered one place now answer `destination_ambiguous`.
+
 ## 8.2.0
 
 Released 2026-12-10.

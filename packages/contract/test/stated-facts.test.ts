@@ -15,7 +15,9 @@ describe("stated facts", () => {
   it("states the search rules", () => {
     assert.deepEqual(SEARCH_RULES, {
       largeSettlementPopulation: 50_000,
-      dominanceRatio: 100,
+      dominanceMinPopulation: 10_000,
+      dominanceRatio: 20,
+      dominanceHotelRatio: 50,
       nearDuplicateMeters: 5_000,
       localityIncludes: 3,
     });
