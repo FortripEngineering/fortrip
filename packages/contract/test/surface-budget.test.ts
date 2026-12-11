@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { renderGuide } from "../src/guide.ts";
+import { toolsFor } from "../src/tools.ts";
+import { jsonSchemaOf } from "./output-schemas.ts";
+
+/*
+ * What a model reads of the hosted MCP server before its first call: every
+ * tool's description and input schema, and the server instructions. The
+ * product keeps it small (the fewest tools and the fewest words that say it
+ * clearly), so a change that grows it has to say why.
+ */
+
+/** Measured 2026-12-11 at 22,082 characters: the ceiling is that, rounded up to the next 100. */
+const CEILING = 22_100;
+
+function surfaceSize(): number {
+  const tools = toolsFor({ tokenPay: false }).reduce(
+    (total, tool) => total + tool.description.length + JSON.stringify(jsonSchemaOf(tool.input)).length,
+    0,
+  );
+  return tools + renderGuide("mcp", "main", { tokenPay: false }).length;
+}
+
+describe("the agent surface's size", () => {
+  it(`keeps the hosted MCP surface within ${CEILING} characters`, () => {
+    assert.ok(surfaceSize() <= CEILING, `${surfaceSize()} > ${CEILING}: raise CEILING only with a reason in the PR`);
+  });
+});

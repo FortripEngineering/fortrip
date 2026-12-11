@@ -3,9 +3,9 @@ name: fortrip-cli
 description: Searches hotels, compares live offers, creates a hotel order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, get_hotel_offers, create_order) aren't available. Not for flights, activities or changing an existing booking.
 ---
 
-# Fortrip hotel stays
+# Fortrip
 
-Fortrip: hotel search, live offers and orders with a payment link.
+Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 
 The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user and prints each answer as compact text (`--json` prints its JSON). The rules below name what that text shows:
 
@@ -14,8 +14,9 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
-| `fortrip orders create` | An unpaid order for one offer, with its terms and a payment link |
-| `fortrip orders get` | One order and its status, including whether the hotel confirmed it |
+| `fortrip esims search` | Travel eSIM offers for the countries of a trip, one per data size |
+| `fortrip orders create` | An unpaid order of the offers given, with its terms and a payment link |
+| `fortrip orders get` | One order: each item's status and terms |
 | `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
 | `fortrip orders pay` | Pays an order without its link, by a shared payment token from the user's wallet |
@@ -63,6 +64,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
      --check-out YYYY-MM-DD --room 2 --room 2 [--require-free-cancellation]
    ```
+4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries.
 
 ## Search
 
@@ -124,18 +126,18 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
   --phone "+8613800000000"
 ```
 
-- Call `fortrip orders create` only for the offer the user picked; never invent guests. A guest is `--guest 1:John:Smith`: room 1, first name, last name.
+- Call `fortrip orders create` once, with every offer the user picked; never invent guests. Each `--offer` starts an item; `--guest`, `--special-requests` and `--quantity` after it are that item's. A guest is `--guest 1:John:Smith`: room 1, first name, last name.
 - `fortrip orders create` can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with identical flags: it returns the same order.
 
 ## Before giving the payment link
 
-1. Show the user the order's total and currency (with the coupon and what it took off, when one is applied, and why a coupon they gave wasn't), the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order a new offer (see below).
+1. Show the user the order's total and currency (with the coupon and what it took off, when one is applied, and why a coupon they gave wasn't), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order again (see below).
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then pay one way only: give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it), or pay without the link as below.
 4. After the user pays, check the order with `fortrip orders get`.
 
 - The payment link works like a payment credential: anyone holding it can pay. Give it to this user only, never in shared channels, documents, logs or tickets.
-- Another order of the stay (another party, or a corrected guest name or contact) needs a new offer: get offers again. When it replaces an unpaid order, tell the user to pay only the new link; the earlier one expires unpaid, or can be closed now with `fortrip orders cancel`, as its Cancel line shows, once the user says they no longer want it.
+- To change an unpaid order (a corrected guest name or contact, an item added or removed), call `fortrip orders create` again with its offers: the new order replaces it, and only the new link can be paid. An offer in a paid order is not ordered again: get offers again.
 - An order awaiting payment whose Payment link line says there is none has a payment being processed: don't give an earlier link.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `fortrip orders pay`.
 
@@ -149,9 +151,9 @@ Do what the error's text says. When it says it is retryable, retry once, waiting
 
 ## Cancelling an order
 
-1. Show the user the stay (hotel, dates) and the penalty and the refund on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
+1. Show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
 2. End that reply by asking the user to confirm the cancellation, and wait for a clear yes.
-3. Keep the status and penalty the user saw on every retry. If the status or cancellation terms change, show the new order status, penalty and refund and ask again. Then run the command the Cancel line gives, exactly as shown: `fortrip orders cancel` with `--max-penalty` set to the penalty on that line, its amount (the CLI takes the currency from the order). Never state a refund the order's text doesn't show, and never choose or work out an amount yourself.
+3. Keep the status and penalty the user saw on every retry. If the status or cancellation terms change, show the new order status, penalty and refund and ask again. Then run the command the Cancel line gives, exactly as shown: `fortrip orders cancel` with `--max-penalty` set to the penalty on that line, its amount (the CLI takes the currency from the order). Never state a refund the order's text doesn't show, and never choose or work out an amount yourself. An item's own Cancel line cancels that item alone.
 
 ## Changes and support
 

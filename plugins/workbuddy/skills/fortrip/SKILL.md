@@ -3,9 +3,9 @@ name: fortrip
 description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿，从搜索酒店到拿到订单的付款链接。用户想找酒店、比价、订房或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。
 ---
 
-Fortrip: hotel search, live offers and orders with a payment link.
+Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 
-Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`. Follow the rules that end each result.
+Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`. Follow the rules that end each result.
 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.

@@ -26,6 +26,9 @@
      --check-out YYYY-MM-DD --room 2 --room 2 [--require-free-cancellation]
    ```
 {{/if}}
+{{#if esim}}
+4. **eSIMs** with `{{tool:esims search}}` when the user wants mobile data abroad, by the trip's countries.
+{{/if}}
 
 ## Search
 

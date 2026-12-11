@@ -352,7 +352,7 @@ describe("the settled rules (design §3.4)", () => {
 
   it("guests: never invented (the skills); at least one per room, as on the passport (the guests field and --guest's help)", () => {
     for (const surface of SKILLS) {
-      assert.match(flat(renderGuide(surface, "main")), /only for the offer the user picked; never invent guests\./, surface);
+      assert.match(flat(renderGuide(surface, "main")), /once, with every offer the user picked; never invent guests\./, surface);
     }
     assert.match(
       flagHelp("orders create", "guest"),
@@ -435,7 +435,7 @@ describe("consent before the payment link, on every surface", () => {
       it(`${surface} main: order only the picked offer, show the charge and terms, ask, wait`, () => {
         const text = flat(renderGuide(surface, "main"));
         for (const phrase of [
-          `Call \`${book}\` only for the offer the user picked`,
+          `Call \`${book}\` once, with every offer the user picked`,
           "end that reply by asking the user to confirm, and wait for a clear yes",
           "give the payment link exactly as shown",
         ]) {
@@ -443,7 +443,7 @@ describe("consent before the payment link, on every surface", () => {
         }
         assert.match(
           text,
-          /[Ss]how (the user )?the order's total[^.]*currency[^.]*the stay[^.]*every term/,
+          /[Ss]how (the user )?the order's total[^.]*currency[^.]*each item[^.]*every term/,
         );
       });
     }
@@ -453,7 +453,7 @@ describe("consent before the payment link, on every surface", () => {
     it(`${surface} planning: ${surface === "mcp" ? "the link only after the user confirms what book returned" : "leaves the consent steps to SKILL.md"}`, () => {
       const text = flat(renderGuide(surface, "planning"));
       const phrases = [
-        `Call \`${book}\` only for the offer the user picked`,
+        `Call \`${book}\` once, with every offer the user picked`,
         `give its payment link only after the user confirms the total, currency, stay and terms of the order \`${book}\` returned`,
       ];
       for (const phrase of phrases) assert.equal(text.includes(phrase), surface === "mcp", phrase);
@@ -514,7 +514,7 @@ describe("consent before cancelling an order", () => {
 
     it(`${surface} main: show the stay, the penalty and the refund, ask, wait, then pass the penalty shown`, () => {
       const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /Show the user the stay[^.]*the penalty and the refund on the Cancel line \(amount and currency\)/);
+      assert.match(text, /Show the user what is cancelled[^.]*the penalty and the refund on the Cancel line \(amount and currency\)/);
       assert.ok(
         text.includes("End that reply by asking the user to confirm the cancellation, and wait for a clear yes"),
       );
@@ -581,7 +581,7 @@ describe("the MCP instructions", () => {
 
   it("carry the cross-tool rules", () => {
     for (const phrase of [
-      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`",
+      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       "Follow the rules that end each result.",
       "Never ask the user to paste a token",
@@ -614,7 +614,7 @@ describe("the MCP instructions", () => {
   // others, each with its description.
   it("name the tools of the call order and pay_order, as the server does", () => {
     const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(([, name]) => name);
-    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "create_order", "get_order", "pay_order"]);
+    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "search_esims", "create_order", "get_order", "pay_order"]);
     for (const name of named) assert.ok(TOOLS.some((tool) => tool.name === name), name);
     assert.doesNotMatch(text, /fortrip:|fortrip hotels|fortrip orders|--room/);
   });
@@ -768,7 +768,7 @@ describe("the full guides", () => {
         // A different party per room (§4).
         /one party per call, every room the same: for different parties, order once per party\./,
         // Purchases the protocol blocks (§10.1).
-        /[Aa]nother order of the stay.{0,200}?get offers again.{0,200}?pay only the new link/,
+        /change an unpaid order.{0,200}?again with its offers: the new order replaces it, and only the new link can be paid/,
       ]) {
         assert.match(text, pattern, String(pattern));
       }
@@ -1085,5 +1085,26 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
         surface,
       );
     }
+  });
+});
+
+describe("hotels and eSIMs", () => {
+  it("names hotels and eSIMs while eSIMs are sold", () => {
+    const text = renderGuide("mcp", "main", { tokenPay: false });
+    assert.match(text, /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m);
+    assert.match(text, /`get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`\./);
+  });
+
+  it("keeps the hotel-only lines while eSIMs are off", () => {
+    const text = renderGuide("mcp", "main", { tokenPay: false, esim: false });
+    assert.match(text, /^Fortrip: hotel search, live offers and orders with a payment link\./m);
+    assert.doesNotMatch(text, /eSIM/);
+  });
+
+  it("takes esim and no-esim as conditions of their own, never mixed with surfaces", () => {
+    assert.equal(renderText("a{{#if esim}} b{{/if}}{{#if no-esim}} c{{/if}}", "mcp"), "a b");
+    assert.equal(renderText("a{{#if esim}} b{{/if}}{{#if no-esim}} c{{/if}}", "mcp", { esim: false }), "a c");
+    assert.throws(() => renderText("{{#if esim mcp}}x{{/if}}", "mcp"), /guide surface/i);
+    assert.throws(() => renderText("{{#if no-esim cli}}x{{/if}}", "mcp"), /guide surface/i);
   });
 });

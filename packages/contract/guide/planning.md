@@ -37,5 +37,5 @@ For a split stay or several destinations, price each leg with its own `{{tool:ho
 - `{{tool:hotels offers}}` covers up to {{limit:offersHotels}} hotels per call{{#if mcp}} and takes about 15 seconds{{/if}}. An offer can be ordered later too: `{{tool:orders create}}` checks its price and terms again, and answers `offer_changed` with the new offer when they moved. If the request needs more hotels or date combinations than a few calls can cover, narrow it with the user, or present the result as a comparison of the hotels you priced, not the best overall.
 {{#if mcp}}
 - When a search is too broad to price, show its localities and ask the user which they prefer, unless the request already names one of them; never pick one yourself.
-- Urgency is not consent. Call `{{tool:orders create}}` only for the offer the user picked, and give its payment link only after the user confirms the total, currency, stay and terms of the order `{{tool:orders create}}` returned.
+- Urgency is not consent. Call `{{tool:orders create}}` once, with every offer the user picked, and give its payment link only after the user confirms the total, currency, stay and terms of the order `{{tool:orders create}}` returned.
 {{/if}}
