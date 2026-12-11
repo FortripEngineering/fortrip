@@ -57,7 +57,7 @@ describe("order and payment guide", () => {
     }
     const text = pageText("/payments");
     assert.match(text, /For selected items of a paid order, send their IDs in items/);
-    assert.match(text, /An unpaid order is closed whole with a zero penalty/);
+    assert.match(text, /Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty/);
     assert.match(text, /order_not_cancellable gives the current status and each remaining item's cancellation terms/);
     // One mode: no page names the other.
     for (const page of ["/payments", "/zh/payments", "/api-quickstart", "/zh/api-quickstart", "/faq", "/zh/faq"]) {

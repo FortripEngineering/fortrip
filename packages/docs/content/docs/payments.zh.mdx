@@ -106,7 +106,7 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 [取消订单](/reference/cancel_order) 需要订单 ID、用户确认时看到的 `expectedStatus`，以及用户同意的罚金上限 `maximumPenalty`。已付款的订单可在 `items` 中列出要取消的项（CLI 可重复使用 `--item`），罚金上限为所选项的罚金之和。省略 `items` 会取消整单。
 
-先向用户展示罚金及退款金额，并等用户同意。未付款的订单只能整单关闭，罚金为零。如果整单取消受阻，`order_not_cancellable` 会返回当前订单状态和各剩余项的取消条款。订单不会改变。
+先向用户展示罚金及退款金额，并等用户同意。未付款的订单，只有在用户表示不再需要时才关闭：整单关闭，罚金为零。如果整单取消受阻，`order_not_cancellable` 会返回当前订单状态和各剩余项的取消条款。订单不会改变。
 
 ### `cancel` 显示什么 [#cancel-state]
 
