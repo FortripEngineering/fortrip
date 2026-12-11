@@ -822,7 +822,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
     );
     assert.deepEqual(required, {
       // --body can give each of these instead.
-      "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body", phone: "unless-body" },
+      "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body" },
       "orders cancel": { "expected-status": "always", "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
@@ -990,6 +990,7 @@ describe("COMMANDS", () => {
       name: "contact.name",
       email: "contact.email",
       phone: "contact.phone",
+      quantity: "items.quantity",
       "special-requests": "items.hotel.specialRequests",
       "coupon-code": "couponCode",
     });
@@ -999,7 +1000,7 @@ describe("COMMANDS", () => {
       limit: "limit",
       locale: "locale",
     });
-    assert.deepEqual(fields("orders cancel"), { "expected-status": "expectedStatus", "max-penalty": "maximumPenalty" });
+    assert.deepEqual(fields("orders cancel"), { "expected-status": "expectedStatus", item: "items", "max-penalty": "maximumPenalty" });
     assert.deepEqual(fields("orders pay"), { token: "sharedPaymentToken", total: "total" });
     for (const name of ["login", "logout", "whoami", "mcp"]) {
       assert.deepEqual(command(name).flags, [], name);
@@ -1049,6 +1050,7 @@ describe("COMMANDS", () => {
       "hotels offers room",
       "hotels offers room-type",
       "orders create guest",
+      "orders cancel item",
     ]);
   });
 

@@ -423,7 +423,14 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     placeholder: "<off_>",
     required: "unless-body",
-    description: "The offer to order, by offerId from `hotels offers`.",
+    description:
+      "An offer to order, by offerId from `hotels offers` or `esims search`. Repeat for each offer; --guest, --special-requests and --quantity belong to the --offer before them.",
+  },
+  {
+    flag: "quantity",
+    field: "items.quantity",
+    type: "number",
+    placeholder: COUNT,
   },
   {
     flag: "guest",
@@ -437,7 +444,7 @@ const createFlags = flagsOf(createOrderInput, [
   },
   { flag: "name", field: "contact.name", type: "string", placeholder: "<name>", required: "unless-body" },
   { flag: "email", field: "contact.email", type: "string", placeholder: "<email>", required: "unless-body" },
-  { flag: "phone", field: "contact.phone", type: "string", placeholder: "<phone>", required: "unless-body" },
+  { flag: "phone", field: "contact.phone", type: "string", placeholder: "<phone>" },
   {
     flag: "special-requests",
     field: "items.hotel.specialRequests",
@@ -467,9 +474,16 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     flag: "expected-status",
     field: "expectedStatus",
     type: "string",
-    placeholder: "awaiting_payment|confirmed",
+    placeholder: "awaiting_payment|confirmed|partial",
     required: "always",
-    description: "Order status shown when the user agreed: awaiting_payment or confirmed. Keep it on retries.",
+    description: "Order status shown when the user agreed: awaiting_payment, confirmed or partial. Keep it on retries.",
+  },
+  {
+    flag: "item",
+    field: "items",
+    type: "string",
+    multiple: true,
+    placeholder: "<itm_>",
   },
   {
     flag: "max-penalty",
@@ -478,7 +492,7 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     placeholder: "<amount>",
     required: "always",
     description:
-      "The penalty the user agreed to, exactly as `orders get` shows it on the order's Cancel line, in the order's currency, e.g. `12.50`; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
+      "The penalty the user agreed to, exactly as `orders get` shows it on the Cancel line, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
   },
 ]);
 

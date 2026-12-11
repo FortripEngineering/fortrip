@@ -15,6 +15,7 @@ import {
   listOrdersInput,
   offersPerHotel,
   payOrderInput,
+  searchEsimsInput,
   searchHotelsInput,
   stay,
 } from "../src/inputs.ts";
@@ -864,18 +865,55 @@ describe("createOrderInput", () => {
     );
   });
 
-  it("takes exactly one item", () => {
-    assertRefusedAt(
-      createOrderInput,
-      { ...order, items: [item, item] },
-      "items",
-    );
+  const esim = { offerId: "off_e1" };
+  const esim2 = { offerId: "off_e2" };
+  const zero = { amount: "0.00", currency: "USD" };
+
+  it("takes 1 to 10 items, counting quantity", () => {
+    assertAccepted(createOrderInput, { ...order, items: [item, esim, { ...esim2, quantity: 2 }] });
     assertRefusedAt(createOrderInput, { ...order, items: [] }, "items");
-    assertRefusedAt(
-      createOrderInput,
-      { ...order, items: [{ ...item, offerId: "htl_1" }] },
-      "items.0.offerId",
-    );
+    assertRefusedAt(createOrderInput, { ...order, items: [item, { ...esim, quantity: 10 }] }, "items");
+    assertRefusedAt(createOrderInput, { ...order, items: [{ ...item, offerId: "htl_1" }] }, "items.0.offerId");
+  });
+
+  it("refuses an offer listed twice, pointing to quantity", () => {
+    const out = createOrderInput.safeParse({ ...order, items: [esim, esim] });
+    assert.equal(out.success, false);
+    assert.deepEqual(out.error?.issues[0]?.path, ["items", 1, "offerId"]);
+    assert.match(out.error?.issues[0]?.message ?? "", /give quantity/);
+  });
+
+  it("takes no quantity above 1 on a hotel item", () => {
+    assertRefusedAt(createOrderInput, { ...order, items: [{ ...item, quantity: 2 }] }, "items.0.quantity");
+    assertAccepted(createOrderInput, { ...order, items: [{ ...item, quantity: 1 }] });
+  });
+
+  it("needs a phone only with a hotel item", () => {
+    const noPhone = { ...order.contact, phone: undefined };
+    assertAccepted(createOrderInput, { ...order, items: [esim], contact: noPhone });
+    assertRefusedAt(createOrderInput, { ...order, items: [item, esim], contact: noPhone }, "contact.phone");
+  });
+
+  it("gets an order by id, item id or reference; cancels by order id only", () => {
+    for (const orderId of ["ord_1", "itm_1", "FT-7KQ2MX9P"]) assertAccepted(getOrderInput, { orderId });
+    const out = cancelOrderInput.safeParse({ orderId: "itm_1", expectedStatus: "confirmed", maximumPenalty: zero });
+    assert.equal(out.success, false);
+    assert.match(out.error?.issues[0]?.message ?? "", /ord_.*items/);
+  });
+
+  it("cancels some items", () => {
+    const cancel = { orderId: "ord_1", expectedStatus: "confirmed", maximumPenalty: zero };
+    assertAccepted(cancelOrderInput, { ...cancel, expectedStatus: "partial", items: ["itm_1"] });
+    assertRefusedAt(cancelOrderInput, { ...cancel, items: ["itm_1", "itm_1"] }, "items.1");
+    assertRefusedAt(cancelOrderInput, { ...cancel, items: [] }, "items");
+    assertRefusedAt(cancelOrderInput, { ...cancel, expectedStatus: "awaiting_payment", items: ["itm_1"] }, "items");
+  });
+
+  it("searches eSIMs by country codes and days", () => {
+    assertAccepted(searchEsimsInput, { countries: ["JP", "KR"], days: 7 });
+    assertRefusedAt(searchEsimsInput, { countries: ["Japan"] }, "countries.0");
+    assertRefusedAt(searchEsimsInput, { countries: ["JP", "JP"] }, "countries.1");
+    assertRefusedAt(searchEsimsInput, { countries: ["JP"], days: 181 }, "days");
   });
 
   it("takes the contact's name as one field, in any script, trimmed", () => {
@@ -914,7 +952,7 @@ describe("createOrderInput", () => {
     assertAccepted(createOrderInput, withContact({ name: ` ${longest}  ` }));
     assertRefusedAt(createOrderInput, withContact({ name: `${longest}c` }), "contact.name");
     const json = z.toJSONSchema(createOrderInput, { io: "input" }) as Json;
-    assert.deepEqual(json.properties?.contact?.required, ["name", "email", "phone"]);
+    assert.deepEqual(json.properties?.contact?.required, ["name", "email"]);
     assert.equal(
       json.properties?.contact?.properties?.name?.description,
       "Contact person's full name, in any script, at most 119 characters.",
@@ -1007,7 +1045,7 @@ describe("createOrderInput", () => {
     for (const value of [
       { ...order, note: 1 },
       withContact({ nationality: "CN" }),
-      { ...order, items: [{ ...item, quantity: 1 }] },
+      { ...order, items: [{ ...item, count: 1 }] },
       withItem({ breakfast: true }),
       withItem({ rooms: [{ guests: [guest], adults: 2 }] }),
       withItem({ rooms: [{ guests: [{ ...guest, roomNo: 1 }] }] }),
@@ -1026,7 +1064,7 @@ describe("getOrderInput and listOrdersInput", () => {
     for (const orderId of ["FT-", "FT 7KQ2MX9P", "FT-7KQ2-MX9P", "XFT-7KQ2MX9P", "ORD_aaaa", "7KQ2MX9P"]) {
       assert.deepEqual(
         refusalOf(getOrderInput, { orderId }).map((i) => i.message),
-        ["orderId must be ord_ followed by letters or digits, or an order's reference, FT- followed by letters or digits"],
+        ["orderId must be ord_ or itm_ followed by letters or digits, or an order's reference, FT- followed by letters or digits"],
         orderId,
       );
     }
@@ -1115,12 +1153,12 @@ describe("cancelOrderInput", () => {
 
   it("describes the penalty by where the order gives it", () => {
     const json = z.toJSONSchema(cancelOrderInput, { io: "input" }) as Json;
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "expectedStatus", "maximumPenalty"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["orderId", "items", "expectedStatus", "maximumPenalty"]);
     assert.equal(
       json.properties?.maximumPenalty?.description,
       // The concept first, for a model that reads the order as text; the
       // path in parentheses, for a reader of the JSON.
-      "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
+      "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty; with items, the sum of theirs): 0 in the order's currency for an order not paid.",
     );
     assert.deepEqual(json.required, ["orderId", "expectedStatus", "maximumPenalty"]);
   });

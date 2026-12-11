@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
-import { hotelId, offerId, orderId, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -479,6 +479,7 @@ const contactName = z
   });
 
 const emailError = "email must be an email address";
+const itemsError = `items must list 1 to ${LIMITS.orderItems} items, each item's quantity counted`;
 const guestsError =
   "guests must list at least one guest per room, and rooms one entry per room of the offer, not one per adult";
 const maxGuestsPerRoom = LIMITS.adultsPerRoom + LIMITS.childrenPerRoom;
@@ -529,14 +530,19 @@ export const createOrderInput = strictInput({
           specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
             .optional()
             .describe("Requests for the hotel, in English. Not guaranteed."),
-        }).describe("What the hotel needs to know."),
+        })
+          .optional()
+          .describe("What the hotel needs to know: only in a hotel's item."),
+        quantity: wholeNumber("quantity", 1, LIMITS.orderItems)
+          .optional()
+          .describe("How many of this offer: for eSIMs, one per phone. Leave it out for a hotel."),
       }),
-      { error: "items must list exactly one offer" },
+      { error: itemsError },
     )
-    .min(1, { error: "items must list exactly one offer" })
-    .max(1, { error: "items must list exactly one offer" })
+    .min(1, { error: itemsError })
+    .max(LIMITS.orderItems, { error: itemsError })
     .describe(
-      "What to order: exactly one item, which holds the offer's offerId and what its hotel needs to know. The offerId goes inside the item, not beside items.",
+      "What to order: every offer the user wants, hotels and eSIMs, in one call; they make one order, paid once. A hotel's item also holds what its hotel needs to know. The offerId goes inside the item, not beside items.",
     ),
   contact: strictInput({
     name: contactName.describe(
@@ -547,22 +553,51 @@ export const createOrderInput = strictInput({
       .trim()
       .pipe(z.email({ error: emailError }))
       .describe("Contact email; the confirmation is sent here."),
-    phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax).describe(
-      "Contact phone number, with country code.",
-    ),
-  }).describe("Who the hotel and the confirmation reach."),
+    phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax)
+      .optional()
+      .describe("Contact phone number, with country code; required when the order has a hotel."),
+  }).describe("Who the suppliers and the confirmation reach."),
   couponCode: text("couponCode", 1, LIMITS.couponCode)
     .optional()
     .describe(
       "The code of a coupon the user gave for this order. Leave it out otherwise: the best coupon in the user's account is applied by itself. A code that can't be used doesn't stop the order; the answer says why.",
     ),
+}).superRefine((input, ctx) => {
+  const items = input.items;
+  const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
+  if (count > LIMITS.orderItems) {
+    ctx.addIssue({ code: "custom", path: ["items"], message: itemsError });
+  }
+  const seen = new Set<string>();
+  items.forEach((item, i) => {
+    if (seen.has(item.offerId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["items", i, "offerId"],
+        message: "An offer is listed once: for several eSIMs of one offer, give quantity.",
+      });
+    }
+    seen.add(item.offerId);
+    if (item.hotel && (item.quantity ?? 1) !== 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["items", i, "quantity"],
+        message: "A hotel's rooms are in its offer: leave out quantity.",
+      });
+    }
+  });
+  if (input.contact.phone === undefined && items.some((i) => i.hotel)) {
+    ctx.addIssue({ code: "custom", path: ["contact", "phone"], message: "phone is required when the order has a hotel" });
+  }
 });
 
 export type CreateOrderInput = z.input<typeof createOrderInput>;
 
 /** `GET /v1/orders/{orderId}` and the MCP `get_order` arguments. */
 export const getOrderInput = strictInput({
-  orderId: orderIdOrReference.describe("The order's orderId, or the reference the user quotes for it, such as FT-7KQ2MX9P."),
+  orderId: orderIdOrItemOrReference.describe(
+    "The order's orderId, one of its items' id (itemId), or the reference the user quotes for it, such as FT-7KQ2MX9P.",
+  ),
   locale: locale.optional(),
 });
 
@@ -591,23 +626,72 @@ export const listOrdersInput = strictInput({
 export type ListOrdersInput = z.input<typeof listOrdersInput>;
 
 /** `POST /v1/orders/{orderId}/cancel` and the MCP `cancel_order` arguments:
- *  the order, and the penalty the user agreed to as a ceiling. The server
- *  computes the refund; a higher penalty now answers `cancellation_changed`.
- *  An order not paid is cancelled the same way, its penalty 0: it is closed. */
+ *  the order, the items to cancel when only some, and the penalty the user
+ *  agreed to as a ceiling. The server computes the refund; a higher penalty
+ *  now answers `cancellation_changed`. An order not paid is cancelled whole,
+ *  its penalty 0: it is closed. */
+const cancelOrderIdError =
+  "orderId must be the order's ord_ id. To cancel one item, pass its order's id and list the item's itm_ id in items.";
+const cancelItemsError = `items must list 1 to ${LIMITS.orderItems} itemIds`;
+
 export const cancelOrderInput = strictInput({
-  orderId: orderId.describe("The orderId of the order to cancel."),
-  expectedStatus: z.enum(["awaiting_payment", "confirmed"], {
+  orderId: z
+    .string({ error: cancelOrderIdError })
+    .regex(/^ord_[0-9A-Za-z]+$/, { error: cancelOrderIdError })
+    .describe("The orderId of the order to cancel."),
+  items: z
+    .array(itemId, { error: cancelItemsError })
+    .min(1, { error: cancelItemsError })
+    .max(LIMITS.orderItems, { error: cancelItemsError })
+    .optional()
+    .describe("To cancel only some items of a paid order: their itemIds. Leave it out to cancel every item that still stands."),
+  expectedStatus: z.enum(["awaiting_payment", "confirmed", "partial"], {
     error: "Read the order and use the status shown to the user when they agreed to cancel. Refresh the tool or upgrade the CLI if this field is missing.",
   }).describe("The order status shown when the user agreed to cancel. Send the same status on retries."),
   maximumPenalty: echoedMoney(
     "maximumPenalty",
     "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency",
   ).describe(
-    "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty): 0 in the order's currency for an order not paid.",
+    "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty; with items, the sum of theirs): 0 in the order's currency for an order not paid.",
   ),
+}).superRefine((input, ctx) => {
+  if (!input.items) return;
+  const seen = new Set<string>();
+  input.items.forEach((id, i) => {
+    if (seen.has(id)) ctx.addIssue({ code: "custom", path: ["items", i], message: "items lists each itemId once" });
+    seen.add(id);
+  });
+  if (input.expectedStatus === "awaiting_payment") {
+    ctx.addIssue({ code: "custom", path: ["items"], message: "An unpaid order is closed whole: leave out items." });
+  }
 });
 
 export type CancelOrderInput = z.input<typeof cancelOrderInput>;
+
+const esimCountriesError = `countries must list 1 to ${LIMITS.esimCountries} ISO 3166-1 alpha-2 codes`;
+
+/** `POST /v1/esims/search` and the MCP `search_esims` arguments. */
+export const searchEsimsInput = strictInput({
+  countries: z
+    .array(
+      z.string({ error: "a country must be 2 uppercase letters (ISO 3166-1 alpha-2), such as JP" }).regex(/^[A-Z]{2}$/, {
+        error: "a country must be 2 uppercase letters (ISO 3166-1 alpha-2), such as JP",
+      }),
+      { error: esimCountriesError },
+    )
+    .min(1, { error: esimCountriesError })
+    .max(LIMITS.esimCountries, { error: esimCountriesError })
+    .superRefine((codes, ctx) => {
+      codes.forEach((code, i) => {
+        if (codes.indexOf(code) !== i) ctx.addIssue({ code: "custom", path: [i], message: "countries lists each country once" });
+      });
+    })
+    .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR)."),
+  days: wholeNumber("days", 1, LIMITS.esimDays).optional().describe("The trip's length in days."),
+  locale: locale.optional(),
+});
+
+export type SearchEsimsInput = z.input<typeof searchEsimsInput>;
 
 /** The longest shared payment token taken. Its format is Stripe's, so it is
  *  not pinned here: the service and Stripe judge the token. */
