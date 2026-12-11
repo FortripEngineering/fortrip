@@ -13,6 +13,7 @@ import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import {
   CANCEL_BLOCKERS,
+  COUPON_REFUSALS,
   FAILURE_REASONS,
   ITEM_STATUSES,
   ORDER_STATUSES,
@@ -638,6 +639,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.ok(CANCEL_BLOCKERS.includes("service_ended"));
     assert.equal(CANCEL_BLOCKERS.includes("stay_over" as never), false);
     assert.equal(LIMITS.orderItems, 10);
+    assert.ok(COUPON_REFUSALS.includes("category_unsupported"));
   });
 
   // Contract 8: a blocker that only repeated the order's status is `order_status`.

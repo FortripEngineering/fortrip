@@ -77,11 +77,12 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   used_up: "the coupon has been used as many times as it can be",
   already_used: "the user has used it before, and it is once per account",
   held: "another unpaid order of the user's holds it; the user can remove it on that order's payment page",
-  below_min_spend: "the order's total is under the coupon's minimum spend",
+  below_min_spend: "the items the coupon covers come to less than its minimum spend",
   currency_unsupported: "the coupon can't be used in the order's currency",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
   price_matched: "an order at a matched price takes no coupon",
   merchant_order: "a merchant account's order takes no coupon",
+  category_unsupported: "the coupon covers none of the order's items",
   unavailable: "the coupon couldn't be applied now",
 };
 

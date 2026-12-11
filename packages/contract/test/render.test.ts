@@ -7,7 +7,7 @@ import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
-import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
+import { CANCEL_BLOCKERS, COUPON_REFUSALS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
 import { SEARCH_NOTE_CODES } from "../src/outputs/search.ts";
 import {
   CANCEL_NEXT_STEP,
@@ -1600,6 +1600,21 @@ describe("orders and the consent rule", () => {
     assert.match(render(load("order-confirmed")), /^Total: USD 366\.00 · payment paid$/m);
     assert.match(render(load("order-made-on-website")), /^Total: EUR 410\.00 · payment unpaid$/m);
     assert.match(render(load("order-awaiting-payment")), /^Total: USD 365\.00 · payment unpaid$/m);
+  });
+
+  it("words every coupon refusal", () => {
+    const fixture = copy(load("order-coupon")) as ToolFixture;
+    const data = fixture.data as Record<string, any>;
+    const worded = new Set<string>();
+    for (const reason of COUPON_REFUSALS) {
+      data.couponRefused.reason = reason;
+      const line = render(fixture).split("\n").find((l) => l.startsWith(`Coupon "${data.couponRefused.code}" not applied: `));
+      assert.ok(line && !line.includes("the reason is not recognized"), reason);
+      worded.add(line);
+    }
+    assert.equal(worded.size, COUPON_REFUSALS.length);
+    data.couponRefused.reason = "category_unsupported";
+    assert.ok(render(fixture).includes("not applied: the coupon covers none of the order's items."));
   });
 
   it("a failed order says why, and words every reason", () => {
