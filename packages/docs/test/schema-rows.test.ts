@@ -104,7 +104,7 @@ test("an open union in an output lists its known branches", () => {
   const items = rows.filter((row) => row.variant && row.path === "items[]");
   assert.deepEqual(
     items.map((row) => row.type),
-    ['type: "hotel"'],
+    ['type: "hotel"', 'type: "esim"'],
   );
   assert.ok(
     rows.some((row) => row.key === "items[]<hotel>.hotel.confirmationNumber"),

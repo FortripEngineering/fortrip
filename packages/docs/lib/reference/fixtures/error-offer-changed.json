@@ -4,6 +4,7 @@
     "message": "The supplier's price or terms changed: show the user every change, and order the new offer only if they agree.",
     "retryable": false,
     "details": {
+      "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
       "changes": [
         {
           "field": "total",

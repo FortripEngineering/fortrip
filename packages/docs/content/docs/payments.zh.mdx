@@ -1,15 +1,15 @@
 ---
 title: 订单与支付
-description: 从实时报价到酒店确认的预订。创建订单、和用户确认、选一种方式付款，然后跟踪订单直到酒店确认。订单无论是否已付款都可以取消。
+description: 酒店和 eSIM 可以一起下单、一次付款。订单可以整单取消，也可以按项取消。
 ---
 
 ## 流程 [#flow]
 
-1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。
-2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 为一个报价创建未付款的订单。不会扣款。
+1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。[搜索 eSIM](/reference/search_esims) 返回覆盖旅行国家的固定流量套餐。
+2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 创建包含最多 <Fact path="LIMITS.orderItems" /> 项的未付款订单。不会扣款。
 3. **和用户确认**（[要展示什么](#confirm)），等用户明确同意。
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。
-5. **跟踪。** 用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，直到酒店确认。
+5. **跟踪。** 用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，直到每一项都有结果。
 
 [商户账户](/merchants)跳过付款这一步：每张订单计入它的授信额度，并在同一次调用里提交预订。
 
@@ -17,14 +17,13 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ## 下单 [#order]
 
-发送 `items`（只包含一项）和 `contact`；用户给了优惠券时，再加上 `couponCode`：
+一张订单的 `items` 可包含 1 至 <Fact path="LIMITS.orderItems" /> 项，只付一次。所有报价必须使用同一币种。下面的示例同时预订一间酒店和一个 eSIM。
 
-```text
-{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
-```
+<Example name="order" />
 
-- `hotel.rooms` 按报价中的房间顺序，每个房间一项，每项至少一位住客，姓名用拉丁字母书写，与护照一致。
-- `contact` 是酒店和确认邮件要联系的人：一个 `name`（任何文字均可）、一个 `email`，以及带国家区号的 `phone`。
+- 酒店项包含 `offerId` 和 `hotel.rooms`。按报价中的房间顺序填写，每间房至少一位住客，姓名用护照上的拉丁字母书写。
+- eSIM 项包含 `offerId`。同一报价只列一次，购买多个相同 eSIM 时用 `quantity`。每个 eSIM 各计一项。
+- `contact` 包含姓名和邮箱。订单含酒店时，还需要带国家区号的电话。
 - 不传 `couponCode` 时，会自动用上用户账户里最划算的优惠券。优惠券用不了不会挡住下单：订单照常创建，改用账户里最划算的优惠券（有的话），`couponRefused` 说明原因。同一请求再发一次，回答里不再有 `couponRefused`。
 - 绝不要收集银行卡信息。
 
@@ -32,11 +31,11 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 需要预先考虑的情况（所有错误码见[错误码](/errors#codes)）：
 
-- **报价变了。** Fortrip 会先向酒店核对报价。如果价格或任何条款变了，返回 `409 offer_changed`，不会创建订单（[见下文](#offer-changed)）。
+- **报价变了。** Fortrip 会先核对各项报价。如果价格或任何条款变了，返回 `409 offer_changed`，不会创建订单（[见下文](#offer-changed)）。
 - **住客姓名被拒。** 如果酒店预订系统会拒绝某个住客姓名，在创建订单之前就会返回 `invalid_request`，并指向这个姓名。如果这确实是住客护照上的真实姓名，不要为了通过检查去改它：预订会以这个姓名办理。请用户改为发邮件到 <Fact path="SUPPORT_EMAIL" />。
 - **调用超时。** 用同样的内容[可以安全地重发](/api#retries)。
 
-一个报价只能下单一次。同一住处的另一笔订单（给另一批住客，或修正了姓名）需要新的报价：重新获取报价。如果新订单要替代一笔未付款的订单，告诉用户只付新订单。
+要修改未付款订单，用用户想保留或添加的报价创建替代订单。响应的 `replaces` 标明旧订单。请使用新的支付链接。
 
 ### 报价变了的时候 [#offer-changed]
 
@@ -44,20 +43,20 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 <ErrorExample code="offer_changed" part="details" />
 
-每项变化的 `field` 是报价中发生变化的键：`total`、`meals`、`cancellation`、`confirmation` 或 `payAtProperty`。逐项展示 `previous` → `current`；`worse: true` 表示这项变化对用户更不利。用户同意后，为 `details.offer.offerId` 下单；不需要重新获取报价。通过 HTTP 时，它在错误信封里，是 `error.details.offer.offerId`。
+HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项展示 `previous` 和 `current`，`worse: true` 表示变化对用户更不利。酒店的新报价会放在 `details.offer` 中；如果 `offer` 为 null，需要重新搜索。下单前与用户确认更新后的条款。
 
 ### 订单 [#the-order]
 
-订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是实际收取的金额，覆盖整个入住期间和所有房间；到店支付的费用不包含在内。`coupon` 是用上的优惠券及减掉的金额（没有时为 `null`），`subtotal` 是用券前的总价。
+订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是各项金额之和，`subtotal` 是用券前的总价，`coupon` 显示已使用的优惠券和折扣。到店费用单独支付。
 
-`items[0].hotel` 记录下单时的住宿信息。`cancellation`、`confirmation` 和 `payAtProperty` 适用于整个入住期间，与报价一致。`rooms` 的每一项都有住客组成、`guests`、`roomType` 和 `meals`：请逐个读取每个房间，因为在 Fortrip 网站上下的订单可能包含不同的房间。
+每一项都有自己的 `itemId`、状态、分摊优惠后的金额和取消条款。`hotel` 记录住宿及房间信息，`esim` 记录套餐状态、安装链接和可用的用量信息。`get_order` 可以用项的 ID 读取整张订单。
 
 ## 和用户确认 [#confirm]
 
 在任何付款之前，向用户展示：
 
 - 总价及币种；用了优惠券时，说明是哪张券、减了多少；
-- 住宿信息：酒店、房型、日期，以及每个房间的住客组成和住客姓名；
+- 酒店、房型、日期和住客，以及每个 eSIM 的覆盖范围、流量和有效期；
 - 联系人（姓名、邮箱、电话）和特殊要求，以订单中的为准；
 - 每一项条款：餐食、取消（是否免费、截止到什么时候、罚金多少），以及到店支付的费用；不确定的信息要明确说不确定。
 
@@ -87,35 +86,31 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 <OrderStatuses />
 
-它的 `payment.status` 说明钱在哪个阶段：
+支持预授权的付款方式会先冻结金额，等所有项都有结果后，再对确认的项扣款一次。失败的项不收费；如果已经扣款，会退回失败项的金额。订单为 `partial` 时，查看每一项的状态。
+
+`payment.status` 表示付款进度：
 
 <PaymentStatuses />
 
-- 酒店给出确认号后，`items[0].hotel.confirmationNumber` 就是酒店的确认号。
+- 酒店给出确认号后，酒店项的 `hotel.confirmationNumber` 就是酒店的确认号。
 - `manageUrl` 是订单在 fortrip.ai 上的页面，供登录了下单账号的用户使用；账号没有这个页面时为 `null`。
-- `history` 按时间先后列出订单经过的事：付款的冻结、扣款或释放，酒店确认，取消，退款，下单后找到的更低价格，以及 Fortrip 客服写给用户的备注。每个事件有 `type` 和时刻 `at`，金额用订单的币种。只列确实发生过的事：没有在途的退款不会列出。`get_order` 的文本里会显示它；`list_orders` 只在 JSON 里带它。读不到时为 `null`。
+- `history` 按时间先后列出订单经过的事：付款的冻结、扣款或释放，酒店确认，取消，退款，下单后找到的更低价格，以及 Fortrip 客服写给用户的备注。每个事件有 `type` 和时刻 `at`，金额用订单的币种。属于某一项的事件还会附上 `itemId`。只列确实发生过的事：没有在途的退款不会列出。`get_order` 的文本里会显示它；`list_orders` 只在 JSON 里带它。读不到时为 `null`。
 
 ### 预订失败时 [#failure]
 
-`failed` 的订单没有订到住处，付款会被释放或全额退款。它的 `failure.reason` 说明原因，避免智能体再次下同样的单：
+失败项的 `failure.reason` 说明原因。没有记录时为 `unknown`。其他项的 `failure` 为 null。
 
 <FailureReasons />
 
-每个 `failed` 订单都有 `failure`：没有记录原因时为 `unknown`。其他订单的 `failure` 为 `null`。
-
 ## 取消订单 [#cancel]
 
-订单不能通过 API 修改。[取消订单](/reference/cancel_order)（`cancel_order`、`fortrip orders cancel`、<code><Fact path="ROUTES.cancel_order" /></code>）用同一个请求取消任何订单，无论是否已付款：订单、用户同意时看到的 `expectedStatus`（CLI 的 `--expected-status`）和 `maximumPenalty`，即用户同意的罚金（CLI 中为 `--max-penalty <amount>`）。
+[取消订单](/reference/cancel_order) 需要订单 ID、用户确认时看到的 `expectedStatus`，以及用户同意的罚金上限 `maximumPenalty`。已付款的订单可在 `items` 中列出要取消的项（CLI 可重复使用 `--item`），罚金上限为所选项的罚金之和。省略 `items` 会取消整单。
 
-1. 读取订单的 `cancel`。
-2. 询问用户。已付款的订单：展示罚金和退款金额，等待明确的同意。未付款的订单：只有在用户表示不再需要时才取消。
-3. 原样发送用户确认时的订单状态（`expectedStatus`），重试保持此值。如果付款先完成，保留酒店预订，展示新状态和退款并重新征得同意。把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，与返回的完全一致。
-
-已付款的订单按其取消条款取消：取消酒店预订，扣除罚金，其余退款。未付款的订单，无论在哪里创建，取消时都不产生任何费用：它的 `cancel.penalty` 为 0，不扣款，订单变为 `closed`，之后不能再付款。再次发送相同的请求，会返回订单的当前状态；对已经 `expired` 的订单发送请求也是如此。现在不能取消的订单会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，并附上订单的 `status` 和 `cancel`，订单不会有任何变化。
+先向用户展示罚金及退款金额，并等用户同意。未付款的订单只能整单关闭，罚金为零。如果整单取消受阻，`order_not_cancellable` 会返回当前订单状态和各剩余项的取消条款。订单不会改变。
 
 ### `cancel` 显示什么 [#cancel-state]
 
-每个订单都在 `cancel` 中说明现在能否取消：`{ blockedBy, penalty, refund }`。
+订单和每一项都有 `cancel`，结构为 `{ blockedBy, penalty, refund }`。所有剩余项都能取消时，订单会汇总这些项的罚金和退款。
 
 - **`blockedBy: null`**：订单现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。
 - **`blockedBy` 有值**：订单现在不能取消，`penalty` 和 `refund` 为 `null`，`blockedBy` 说明原因：
@@ -124,14 +119,14 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 取消已付款的订单 [#cancel-paid]
 
-`maximumPenalty` 是上限：如果用户同意关闭待付款订单后，预订已经确认，或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何东西。向用户展示返回的 `status`、`cancel.penalty` 和 `cancel.refund`，再次取得同意。重试原请求时，保留原来的 `expectedStatus` 和 `maximumPenalty`。
+`maximumPenalty` 是罚金上限。如果订单状态变化或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何项。向用户展示当前条款并重新确认。重试时保留原来的状态、罚金上限和项 ID。
 
-酒店处理取消期间，订单为 `cancelling`；完成后为 `cancelled`。已取消订单的 `cancelled` 记录了取消扣除和退回的金额：`{ at, penalty, refund }`。退款会原路退回到付款方式，`payment.status` 说明是否已到账。如果酒店拒绝取消，订单会重新变为 `confirmed`，`cancel.blockedBy` 为 `cancellation_refused`。
+在安装期限内，eSIM 安装前取消可全额退款。已取消项的 `cancelled` 记录 `{ at, penalty, refund }`。退款原路退回。
 
 ### 取消未付款的订单 [#close]
 
 未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`）。订单随后变为 `closed`。
 
-- 如果订单有一笔付款正在进行，它的 `cancel` 中 `blockedBy` 为 `"payment_in_progress"`，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable) 并附上它：稍后再读取订单。
+付款处理中，或预授权尚未扣款时，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，阻塞原因为 `payment_in_progress`。等用户再次询问时读取订单。
 
-如需修改订单，或进行上述方式无法完成的取消，请用户发邮件到 <Fact path="SUPPORT_EMAIL" />，并附上订单的 `reference`。
+如需协助，请发邮件到 <Fact path="SUPPORT_EMAIL" /> 并附上订单的 `reference`。

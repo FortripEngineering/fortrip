@@ -9,7 +9,7 @@ import {
 /** `https://api.fortrip.ai/v1`: the contract's paths all start with `/v1`. */
 export const API_BASE_URL = `${PUBLIC_ORIGINS.api}/v1`;
 
-export type EndpointGroup = "hotels" | "orders" | "price_match" | "account";
+export type EndpointGroup = "hotels" | "esims" | "orders" | "price_match" | "account";
 
 export interface Endpoint {
   method: HttpRoute["method"];
@@ -36,6 +36,7 @@ const TOOL_ENDPOINTS: Record<ToolName, Docs> = {
   search_hotels: { title: "Search hotels", group: "hotels", cliSlug: "hotels-search", input: "body", auth: true },
   get_hotel: { title: "Hotel details", group: "hotels", cliSlug: "hotels-get", input: "query", auth: true },
   get_hotel_offers: { title: "Live offers", group: "hotels", cliSlug: "hotels-offers", input: "body", auth: true },
+  search_esims: { title: "Search eSIMs", group: "esims", cliSlug: "esims-search", input: "body", auth: true },
   create_order: { title: "Create order", group: "orders", cliSlug: "orders-create", input: "body", auth: true },
   get_order: { title: "Get order", group: "orders", cliSlug: "orders-get", input: "query", auth: true },
   list_orders: { title: "List orders", group: "orders", cliSlug: "orders-list", input: "query", auth: true },

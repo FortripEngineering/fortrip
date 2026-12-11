@@ -7,6 +7,40 @@ description: What changed for callers of the API, the MCP tools and the CLI, rel
 
 The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract), and the CLI, [`fortrip`](https://www.npmjs.com/package/fortrip), share one version number.
 
+## 9.0.0
+
+Not released yet.
+
+9.0 is incompatible with 8.x. Fortrip CLI 8.x receives `426 client_outdated` and an instruction to upgrade. Other clients that parse orders with the 8.x package fail on 9.0 orders because `cancelled` and `failure` moved from the order to each item.
+
+### Orders
+
+- **One order holds up to 10 items.** Hotels and eSIMs in the same currency share one payment. List each offer once and use `quantity` for several eSIMs of one offer. A contact phone is required when there is a hotel. A merchant order holds one hotel item.
+- **Every item has its own status and terms.** Each item has an ID, display, total after its coupon share, cancellation terms and outcome, and a failure reason. An order is `partial` when its items end differently. Read an order by its order ID, reference or any item ID.
+- **One charge for the confirmed items.** A payment hold is charged once every item has an outcome. Failed items cost nothing. If the payment was charged up front, their shares are refunded.
+- **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole or can be replaced by a new order.
+- **Category-neutral reasons.** `service_ended` is the cancellation blocker for a service that has ended. `offer_unavailable` and `supplier_refused` are the failure reasons for an unavailable offer and a provider refusal.
+- **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
+- **`category_unsupported`.** The coupon covers none of the order's items.
+- **`below_min_spend`.** The minimum spend is calculated from the items the coupon covers.
+
+### eSIMs
+
+- **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window.
+- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available. An eSIM can be cancelled for a full refund before installation, within its install window.
+
+### CLI
+
+- **`fortrip esims search`.** Repeat `--country` and optionally give `--days`.
+- **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
+- **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `partial`.
+
+### Package
+
+- **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
+- **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
+- **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
+
 ## 8.3.0
 
 Not released yet.

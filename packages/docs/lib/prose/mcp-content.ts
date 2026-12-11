@@ -19,6 +19,7 @@ export const META_KEY_DOCS: Record<keyof typeof META_KEYS, { on: string; value: 
 type Rule =
   /** The contract's `PRESENTATION_HINT`: how to show hotels to the user. */
   | "presentation"
+  | "esimReadiness"
   /** The contract's `ORDER_NEXT_STEP`: consent before the payment link. */
   | "consent"
   /** The contract's `PAY_NEXT_STEP`: how to pay with a token. */
@@ -36,6 +37,7 @@ type Rule =
  */
 export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   search_hotels: ["presentation"],
+  search_esims: ["esimReadiness"],
   get_hotel: ["presentation"],
   get_hotel_offers: ["presentation"],
   request_price_match: [],
@@ -53,6 +55,11 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
     name: "the presentation hint",
     when: "the answer shows at least one hotel",
     says: "it asks the model to show only what Fortrip returned, as cards where the client can draw them",
+  },
+  esimReadiness: {
+    name: "the eSIM ordering rules",
+    when: "the answer shows eSIM offers",
+    says: "check device compatibility and carrier lock, use quantity for multiple eSIMs, and explain the full refund before installation",
   },
   consent: {
     name: "the consent rule",
@@ -100,5 +107,6 @@ const BY_ACCESS: ReadonlySet<ToolName> = new Set(["request_price_match", "get_pr
 export function toolSentence(name: ToolName, access: string): string {
   const where = HOSTED.has(name) ? "" : " It is offered through the CLI's `fortrip mcp` alone.";
   const listed = BY_ACCESS.has(name) ? " It is listed only for an account that price match is open to." : "";
-  return `\`${name}\` · ${access}. It takes the input above as one object.${where}${listed}`;
+  const available = name === "search_esims" ? " It is listed when eSIM sales are open." : "";
+  return `\`${name}\` · ${access}. It takes the input above as one object.${where}${listed}${available}`;
 }

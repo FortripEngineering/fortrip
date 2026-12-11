@@ -13,9 +13,9 @@ describe("ways to pay", () => {
   });
 
   it("says when each way charges", () => {
-    assert.match(PAY_WAY_DOCS.stripe_shared_payment_token.charge, /held until the hotel confirms/);
+    assert.match(PAY_WAY_DOCS.stripe_shared_payment_token.charge, /held until all items have an outcome/);
     assert.match(PAY_WAY_DOCS.payment_link.charge, /at once/);
-    assert.match(PAY_WAY_DOCS.payment_link.charge, /refunded in full/);
+    assert.match(PAY_WAY_DOCS.payment_link.charge, /failed items refunded/);
     assert.match(PAY_WAY_DOCS.payment_link.charge, /Stripe/);
   });
 

@@ -1,15 +1,15 @@
 ---
 title: Orders and payment
-description: From a live offer to a confirmed booking. Create the order, confirm it with the user, take payment one way, then follow the order until the hotel confirms. Cancel an order, paid or not.
+description: Order hotels and eSIMs together, pay once, and cancel an order or selected items.
 ---
 
 ## The flow [#flow]
 
-1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms.
-2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order for one offer. Nothing is charged.
+1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms. [Search eSIMs](/reference/search_esims) returns fixed-data plans for the countries of a trip.
+2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order with up to <Fact path="LIMITS.orderItems" /> items. Nothing is charged.
 3. **Confirm with the user** ([what to show](#confirm)), and wait for a yes.
 4. **Pay.** The user pays on the order's payment link, or an agent pays with a token the user approved.
-5. **Follow.** Read the order with <code><Fact path="ROUTES.get_order" /></code> until the hotel confirms.
+5. **Follow.** Read the order with <code><Fact path="ROUTES.get_order" /></code> until its items have settled.
 
 A [merchant account](/merchants) skips the payment: each order is billed to its credit line and booked in the same call.
 
@@ -17,14 +17,13 @@ The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `cre
 
 ## Order [#order]
 
-Send `items`, which holds exactly one item, and `contact`, and `couponCode` when the user gives a coupon:
+Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for the order. All offers must use one currency. The example orders one hotel stay and one eSIM together.
 
-```text
-{ items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
-```
+<Example name="order" />
 
-- `hotel.rooms` has one entry per room of the offer, in order, each with at least one guest, named in Latin letters as on their passport.
-- `contact` is who the hotel and the confirmation email reach: one `name`, in any script, an `email` and a `phone` with its country code.
+- Each hotel item gives the offer's `offerId` and `hotel.rooms` in the offer's order. Each room has at least one guest, named in Latin letters as on their passport.
+- An eSIM item gives its `offerId`. Use `quantity` for several eSIMs of the same offer. Each unit counts toward the order limit. List each offer once.
+- `contact` holds a name and email. A phone with its country code is required when the order has a hotel.
 - Without `couponCode`, the best coupon in the user's account is applied by itself. A coupon that can't be used doesn't stop the order: the order is made with the account's best coupon instead, when one applies, and `couponRefused` says why. The same request sent again answers without `couponRefused`.
 - Never collect card details.
 
@@ -32,11 +31,11 @@ The guests' names, the contact and any special requests go to the hotel to make 
 
 The cases to plan for (every code is in the [error codes](/errors#codes)):
 
-- **The offer changed.** Fortrip checks the offer with the hotel first. If the price or any term changed, the answer is `409 offer_changed` and no order is made ([below](#offer-changed)).
+- **The offer changed.** Fortrip checks the offers first. If the price or any term changed, the answer is `409 offer_changed` and no order is made ([below](#offer-changed)).
 - **A guest name is refused.** A guest name that the hotel's booking system would refuse answers `invalid_request` with a pointer to the name, before any order is made. If the name is the guest's real one, as on their passport, don't alter it to get past the check: the stay is booked under that name. The user emails <Fact path="SUPPORT_EMAIL" /> instead.
 - **The call timed out.** It is [safe to send again](/api#retries) with the same details.
 
-An offer is ordered once. Another order of the same stay, for another party or with a corrected name, needs a new offer: get offers again. When the new order replaces an unpaid one, tell the user to pay only the new one.
+To change an unpaid order, create its replacement with the offers the user wants to keep or add. The answer names the old order in `replaces`. Use the new payment link.
 
 ### When the offer changed [#offer-changed]
 
@@ -44,20 +43,20 @@ The `details` of a `409 offer_changed`:
 
 <ErrorExample code="offer_changed" part="details" />
 
-Each change's `field` is the offer's key that changed: `total`, `meals`, `cancellation`, `confirmation` or `payAtProperty`. Show each change's `previous` → `current`; `worse: true` marks a change that is worse for the user. After the user agrees, order `details.offer.offerId`; there is no need to fetch offers again. Over HTTP that is `error.details.offer.offerId`, inside the error envelope.
+Through HTTP, `error.details.offerId` identifies the original offer that changed. Show each change's `previous` and `current`. `worse: true` marks a change that is worse for the user. For a hotel, `details.offer` contains the replacement offer. If `offer` is null, search again for a new offer. Confirm the revised terms with the user before ordering.
 
 ### The order [#the-order]
 
-The order's `reference`, which starts with `FT-`, is the number the user quotes to support. `total` is what is charged, for the whole stay and every room; fees paid at the hotel are not in it. `coupon` is the coupon applied and what it takes off (`null` when none), and `subtotal` the total before it.
+The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon, and `coupon` shows the discount when applied. Fees paid at the hotel are separate.
 
-`items[0].hotel` holds the stay as ordered. `cancellation`, `confirmation` and `payAtProperty` hold for the whole stay, as on the offer. Each entry of `rooms` has its party, its `guests`, its `roomType` and its `meals`: read every room, because an order made on the Fortrip website can hold rooms that differ.
+Each item has an `itemId`, a status, its share of the total after any coupon, and its own cancellation terms. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 
 ## Confirm with the user [#confirm]
 
 Before any payment, show the user:
 
 - the total and its currency, with the coupon and what it takes off when one is applied;
-- the stay: hotel, room, dates, and each room's party and guests by name;
+- the items: hotel, room, dates and guests, and each eSIM's coverage, data and validity;
 - the contact (name, email, phone) and any special requests, as the order holds them;
 - every term: meals, cancellation (whether it's free, until when, and the penalties), and fees paid at the property, with what is unknown said as unknown.
 
@@ -87,51 +86,47 @@ Read the order ([`get_order`, `fortrip orders get`](/reference/get_order)) until
 
 <OrderStatuses />
 
+For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. Read each item's status on a `partial` order.
+
 Its `payment.status` says where the money is:
 
 <PaymentStatuses />
 
-- `items[0].hotel.confirmationNumber` is the hotel's confirmation number, once it gives one.
+- A hotel item’s `hotel.confirmationNumber` is the hotel's confirmation number, once it gives one.
 - `manageUrl` is the order's page on fortrip.ai, for the user signed in to the account that ordered it; it is `null` when the account has no such page.
-- `history` lists what happened to the order, oldest first: payments held, charged or released, the hotel's confirmation, a cancellation, refunds, a lower price found after booking, and notes from Fortrip's support to the user. Each event has a `type` and an `at` instant, and money in the order's currency. Only what happened is listed: a refund that is not on its way is not. `get_order` shows it in its text; `list_orders` has it in the JSON only. It is `null` when it can't be read.
+- `history` lists what happened to the order, oldest first: payments held, charged or released, the hotel's confirmation, a cancellation, refunds, a lower price found after booking, and notes from Fortrip's support to the user. Each event has a `type` and an `at` instant. An event about one item also gives its `itemId`. Only what happened is listed: a refund that is not on its way is not. `get_order` shows it in its text; `list_orders` has it in the JSON only. It is `null` when it can't be read.
 
 ### When a booking fails [#failure]
 
-A `failed` order booked no stay, and its payment is released or refunded in full. Its `failure.reason` says why, so that an agent doesn't order the same thing again:
+A failed item's `failure.reason` says why. It is `unknown` when the reason is unrecorded. Other items have `failure: null`.
 
 <FailureReasons />
 
-Every `failed` order has `failure`: a reason that isn't on record is `unknown`. On any other order `failure` is `null`.
-
 ## Cancel an order [#cancel]
 
-Orders can't be changed through the API. [Cancel order](/reference/cancel_order) (`cancel_order`, `fortrip orders cancel`, <code><Fact path="ROUTES.cancel_order" /></code>) cancels any order, paid or not, with one request: the order, `expectedStatus` as shown to the user (`--expected-status` on the CLI), and `maximumPenalty`, the penalty the user agreed to (`--max-penalty <amount>` on the CLI).
+[Cancel order](/reference/cancel_order) takes the order ID, `expectedStatus` shown to the user, and `maximumPenalty` they agreed to. For selected items of a paid order, send their IDs in `items` (repeat `--item` on the CLI) and sum their penalties. Leave `items` out to cancel the whole order.
 
-1. Read the order's `cancel`.
-2. Ask the user. For a paid order, show the penalty and the refund, and wait for a clear yes. An unpaid order: cancel it only once the user says they no longer want it.
-3. Send the status the user saw as `expectedStatus` and preserve it on retries. If payment completes first, the booking stands. Show the new status and refund and ask again. Send `maximumPenalty` set to the order's `cancel.penalty`, exactly as returned.
-
-A paid order is cancelled under its cancellation terms: the hotel booking is cancelled, the penalty is kept and the rest refunded. An unpaid order, wherever it was made, is cancelled for nothing: its `cancel.penalty` is 0, nothing is charged, and the order is `closed` and can no longer be paid. The same request sent again answers the order as it is now, and so does a request for an order that already `expired`. An order that can't be cancelled now answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with its `status` and its `cancel`, and nothing changes.
+Show the user the penalty and refund and wait for their agreement. An unpaid order is closed whole with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
 
 ### What `cancel` shows [#cancel-state]
 
-Every order says whether it can be cancelled now, in `cancel`: `{ blockedBy, penalty, refund }`.
+The order and each item give `cancel` as `{ blockedBy, penalty, refund }`. The order’s figures add up all remaining items when all can be cancelled.
 
-- **`blockedBy: null`**: the order can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0.
-- **`blockedBy` set**: the order can't be cancelled now, `penalty` and `refund` are `null`, and `blockedBy` says why:
+- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0.
+- **`blockedBy` set**: the cancellation is blocked, `penalty` and `refund` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
 
 ### Cancel a paid order [#cancel-paid]
 
-`maximumPenalty` is a ceiling: if the order became confirmed after the user agreed to close it, or the penalty has risen above the ceiling, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the user the returned `status`, `cancel.penalty` and `cancel.refund` and ask again. A retry of the original request must keep its original `expectedStatus` and `maximumPenalty`.
+`maximumPenalty` is a ceiling. If the status changes or the penalty rises above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the current terms and ask again. A retry keeps the original status, ceiling and item IDs.
 
-The order is `cancelling` while the hotel cancels, and `cancelled` once it has. A cancelled order's `cancelled` holds what the cancellation kept and returned: `{ at, penalty, refund }`. The refund goes back to the payment the order was paid with, and `payment.status` says whether it has arrived. If the hotel refuses the cancellation, the order is `confirmed` again, with `cancel.blockedBy` `cancellation_refused`.
+An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`. The refund goes back to the original payment method.
 
 ### Cancel an unpaid order [#close]
 
 An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
 
-- While a payment of the order is under way, its `cancel` reads `blockedBy: "payment_in_progress"`, and cancelling answers [`order_not_cancellable`](/errors#code-order_not_cancellable) with it: read the order again shortly.
+While payment is under way or a hold has yet to be charged, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`. Read the order again when the user next asks.
 
-For a change, or a cancellation these can't make, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.
+For help, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

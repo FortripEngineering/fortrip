@@ -21,16 +21,17 @@ export const ORDER_STATUS_DOCS: Record<OrderStatus, string> = {
   closed:
     "Not paid: the order was closed before its time to pay ran out, at the caller's request (`cancel_order` on an unpaid order) or by Fortrip, and nothing was charged. It can't be paid any more: get offers again and order anew.",
   confirming:
-    "Paid, or the amount held, and the booking is with the hotel. Next comes `confirmed` once the hotel confirms and the payment is charged, `failed` if the hotel can't confirm, or `needs_attention` if a person has to resolve it.",
+    "The amount is held or paid, and at least one item is still confirming.",
   confirmed:
-    "The hotel confirmed the booking and the payment is charged. `confirmationNumber` is the hotel's number, `null` until the hotel gives one.",
+    "Every item is confirmed. Read `payment.status` for the charge.",
   failed:
-    "No stay was booked. `failure.reason` says why, and `payment.status` what became of the money.",
+    "Every item failed. Each item's `failure.reason` says why.",
   cancelling:
-    "A cancellation is under way with the hotel. If the hotel refuses it, the order reads as it did before, with `cancel.blockedBy` `cancellation_refused`.",
+    "At least one item is being cancelled.",
   cancelled:
-    "Cancelled under its terms. `cancelled` holds what the cancellation kept (`penalty`) and returned (`refund`): `payment.status` is `refund_pending` then `refunded`, `released` when the amount was only held, or stays `paid` when the penalty takes the whole amount.",
+    "Every item was cancelled. Each item's cancellation record shows its penalty and refund.",
   needs_attention: `Something needs a person to resolve, and Fortrip is looking into it. The user can email ${SUPPORT_LINK} with the order's \`reference\`.`,
+  partial: "The items ended differently. Read each item's status.",
 };
 
 /**
@@ -47,7 +48,7 @@ export const PAYMENT_STATUS_DOCS: Record<PaymentStatus, string> = {
   released: "A hold was let go; nothing was charged.",
   refund_pending: "A refund is under way and hasn't completed yet.",
   refunded:
-    "Refunded: in full when no stay was booked, or what was paid less the penalty when the order was cancelled.",
+    "Refunded. Failed items are refunded in full; a cancelled item's refund is its paid share less its penalty.",
 };
 
 const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``;
@@ -58,22 +59,22 @@ const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``
  * renames fails the typecheck until it is described.
  */
 export const CANCEL_BLOCKER_DOCS: Record<CancelBlocker, string> = {
-  payment_in_progress: "Unpaid, with a payment under way. Read the order again shortly.",
-  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: no stay was booked. \`confirming\`: paid or held, and the booking is still with the hotel; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and \`cancelled\` says what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}.`,
-  stay_over: `The stay is over. For help, ${SUPPORT}.`,
-  cancellation_not_allowed: `The hotel takes no cancellation for this order at all, even one that keeps the whole total, and the booking stands. A non-refundable rate may read this, when the hotel takes no cancellation of the rate, or \`blockedBy: null\` with a \`penalty\` equal to the total: the order's \`cancel\` says which. For help, ${SUPPORT}.`,
-  cancellation_refused: `The hotel refused a cancellation, and the booking stands. For help, ${SUPPORT}.`,
+  payment_in_progress: "A payment is under way, or the amount is held while an item is still confirming. Read the order again when the user next asks.",
+  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: all items failed. \`confirming\`: paid or held, and an item is still confirming; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and each item records what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}.`,
+  service_ended: `The service has ended. For help, ${SUPPORT}.`,
+  cancellation_not_allowed: `The item cannot be cancelled under its terms. An installed eSIM has this blocker. A hotel rate that allows cancellation with no refund has \`blockedBy: null\` and a penalty equal to its total. For help, ${SUPPORT}.`,
+  cancellation_refused: `The supplier refused a cancellation, and the item stands. For help, ${SUPPORT}.`,
   terms_unknown: `The cancellation terms are not on record. For help, ${SUPPORT}.`,
   support_only: `The booking stands, and it can't be cancelled here. To cancel it, ${SUPPORT}.`,
 };
 
 /**
- * What each value of a failed order's `failure.reason` means and what to do,
+ * What each value of a failed item's `failure.reason` means and what to do,
  * keyed by the contract's `FailureReason`.
  */
 export const FAILURE_REASON_DOCS: Record<FailureReason, string> = {
-  rate_unavailable:
-    "The rate could no longer be booked when the hotel was asked. Get offers again and let the user choose again.",
-  hotel_refused: `The hotel's booking system refused this order, and would refuse the same order again. Some guest names are not accepted by it, which may be the cause. If the names are as on the passport, don't change them: for help, ${SUPPORT}.`,
-  unknown: `The reason is not on record. To book the stay, get offers again and let the user choose again; for help, ${SUPPORT}.`,
+  offer_unavailable:
+    "The offer was no longer available when the item was ordered. Get offers again and let the user choose.",
+  supplier_refused: `The supplier refused the item. For help, ${SUPPORT}.`,
+  unknown: `The reason is not on record. To try again, get new offers; for help, ${SUPPORT}.`,
 };

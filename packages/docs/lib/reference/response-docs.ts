@@ -1,4 +1,5 @@
 import {
+  esimSearchResult,
   hotel,
   hotelOffersResult,
   meResult,
@@ -69,6 +70,13 @@ export const RESPONSE_DOCS: ResponseDoc[] = [
     tools: ["request_price_match", "get_price_match"],
     cliSlugs: ["hotels-price-match", "hotels-price-match-status"],
     schema: priceMatch,
+  }),
+  doc({
+    id: "esim-search-result",
+    title: "eSIM search result",
+    tools: ["search_esims"],
+    cliSlugs: ["esims-search"],
+    schema: esimSearchResult,
   }),
   doc({
     id: "order",

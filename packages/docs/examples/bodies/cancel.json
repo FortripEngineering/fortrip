@@ -1,4 +1,7 @@
 {
+  "items": [
+    "itm_JapanEsim03GB0000000"
+  ],
   "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",

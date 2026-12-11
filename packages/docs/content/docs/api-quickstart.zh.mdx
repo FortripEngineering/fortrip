@@ -47,9 +47,15 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="offers" />
 
+## 搜索 eSIM [#search-esims]
+
+按国家代码搜索。结果覆盖所填的所有国家，且套餐天数至少为请求的天数。
+
+<Example name="search-esims" />
+
 ## 下单 [#order]
 
-下单不会扣款；在任何人付款之前，先[和用户确认订单](/payments#confirm)。这个调用可能需要几分钟，超时后[可以安全地重发](/api#retries)。
+下面的请求同时订一间酒店和一个 eSIM，只付一次。下单不会扣款；在任何人付款之前，先[和用户确认订单](/payments#confirm)。这个调用可能需要几分钟，超时后[可以安全地重发](/api#retries)。
 
 <Example name="order" />
 
@@ -89,7 +95,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 取消 [#cancel]
 
-订单的 `cancel.blockedBy` 为 `null` 时，现在可以取消：把用户确认时的订单状态作为 `expectedStatus` 原样回传，并把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，未付款的订单为 0。参见[取消订单](/payments#cancel)。
+这个示例只取消已付款订单里的 eSIM。在 `items` 中填入它的 `itemId`，并发送用户同意时的订单状态和所选项的罚金之和。整单取消时省略 `items`。见[取消订单](/payments#cancel)。
 
 <Example name="cancel" />
 

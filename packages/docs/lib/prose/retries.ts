@@ -27,17 +27,16 @@ export const RETRY_WAYS = {
 /**
  * What a repeated call answers, for the HTTP API and the MCP tools alike.
  * Checked against the server's behaviour: an order's request is matched by
- * its offer and the canonical contact, guests per room and special requests
+ * its items and the canonical contact, guests per room and special requests
  * (names with spacing and apostrophes normalized, the email lowercased, the
- * phone as its digits and a leading `+`); an offer is ordered once, and its
- * order answers it whatever its status; a token pays once and its replay answers
+ * phone as its digits and a leading `+`). A token pays once and its replay answers
  * the first call's outcome; a cancel repeated on an order it already
  * cancelled or closed answers that order.
  */
 export const RETRY_DOCS: readonly RetryDoc[] = [
   {
     tools: ["create_order"],
-    again: `Safe. The same details answer the same order: HTTP ${ORDER_HTTP.replayedStatus} with \`${ORDER_HTTP.replayedHeader}: true\`, or \`_meta["ai.fortrip/replayed"]\` over MCP. The same details are the same \`offerId\`, contact, guests in each room and special requests; spacing in a name, the email's letter case, and spaces and punctuation in the phone don't count (a leading \`+\` does). Other details answer \`offer_already_ordered\`. A call with the same details made while the first is still running answers the same order too.`,
+    again: `Safe. The same details answer the same order: HTTP ${ORDER_HTTP.replayedStatus} with \`${ORDER_HTTP.replayedHeader}: true\`, or \`_meta["ai.fortrip/replayed"]\` over MCP. The same details are the same offers and quantities, contact, guests in each room and special requests; spacing in a name, the email's letter case, and spaces and punctuation in the phone don't count (a leading \`+\` does). An unpaid order can be replaced with a new selection. A reused offer that cannot be ordered again answers \`offer_already_ordered\`. A call with the same details made while the first is still running answers the same order too.`,
   },
   {
     tools: ["pay_order"],
@@ -49,10 +48,10 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["cancel_order"],
-    again: "Keep the original `expectedStatus` and `maximumPenalty`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`, or `closed` for an order that was unpaid. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
+    again: "Keep the original `expectedStatus`, `maximumPenalty` and `items`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now. Selected items can reach `cancelled` while other items stand. An unpaid order is `closed`. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
   },
   {
-    tools: ["search_hotels", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],
+    tools: ["search_hotels", "search_esims", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],
     reads: true,
     again: "Safe. They change nothing; each call counts against its [rate limit](/errors#rate-limits).",
   },

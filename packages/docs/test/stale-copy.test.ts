@@ -132,7 +132,7 @@ describe("stale statements stay fixed", () => {
     }
     assert.match(pageText("/api"), /The access token is short-lived: its lifetime, in seconds, is the token response's expires_in\./);
     assert.match(pageText("/cli"), /An API key works until it is revoked; an access token is short-lived\./);
-    assert.match(pageText("/payments"), /The order's reference, which starts with FT-, is the number the user quotes to support\./);
+    assert.match(pageText("/payments"), /The order's reference starts with FT-\. The user quotes it to support\./);
   });
 
   it("no page types a CLI exit code", () => {

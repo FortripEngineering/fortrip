@@ -1,6 +1,6 @@
 ---
 title: API quickstart
-description: Book a stay over HTTP in five steps, then each call in curl, TypeScript and Python.
+description: Order a hotel and an eSIM over HTTP in five steps, then each call in curl, TypeScript and Python.
 ---
 
 Every call sends `FORTRIP_TOKEN`: your [API key](/api#api-keys), or an access token from [signing in](#sign-in). There is no test environment: any payment is real. See [Testing your integration](/faq#testing).
@@ -47,9 +47,15 @@ Get a new access token with the refresh token, at the same token endpoint. Each 
 
 <Example name="offers" />
 
+## Search eSIMs [#search-esims]
+
+Search by country code. The result covers every country given and lasts at least as many days as requested.
+
+<Example name="search-esims" />
+
 ## Order [#order]
 
-Ordering charges nothing; [confirm the order with the user](/payments#confirm) before anyone pays. The call can take a couple of minutes, and is [safe to send again](/api#retries) after a timeout.
+This request orders one hotel stay and one eSIM with one payment. Ordering charges nothing; [confirm the order with the user](/payments#confirm) before anyone pays. The call can take a couple of minutes, and is [safe to send again](/api#retries) after a timeout.
 
 <Example name="order" />
 
@@ -89,7 +95,7 @@ The answer, abridged:
 
 ## Cancel [#cancel]
 
-When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send the status the user approved as `expectedStatus` and `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
+This example cancels only the eSIM on a paid order. Send its `itemId` in `items`, the approved order status, and the sum of the selected items' penalties. Leave out `items` for the whole order. See [Cancel an order](/payments#cancel).
 
 <Example name="cancel" />
 

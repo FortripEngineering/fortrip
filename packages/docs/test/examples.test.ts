@@ -30,6 +30,7 @@ const read = (file: string) => readFileSync(join(root, file), "utf8");
 // takes any length after the prefix).
 const HOTEL = "htl_Qm3xK9vT2pLw7Hn4Rb8Z";
 const OFFER = "off_Bz6yN1cD5fGh8JkM2pQs";
+const ESIM = "off_JapanEsim03GB0000000";
 const ORDER = "ord_Wr4tY7uI0oPa3SdF6gHj";
 const CLAIM = "clm_Hk5vN8cR2xTq6Wm9Lp3Z";
 
@@ -50,6 +51,7 @@ const EXAMPLES: Example[] = [
   { name: "device-login", route: ACCOUNT_ROUTES.authConfig },
   { name: "search", route: HTTP_ROUTES.search_hotels, tool: "search_hotels", body: true },
   { name: "offers", route: HTTP_ROUTES.get_hotel_offers, tool: "get_hotel_offers", body: true },
+  { name: "search-esims", route: HTTP_ROUTES.search_esims, tool: "search_esims", body: true },
   { name: "order", route: HTTP_ROUTES.create_order, tool: "create_order", body: true },
   { name: "price-match", route: HTTP_ROUTES.request_price_match, tool: "request_price_match", body: true },
   { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { priceMatchId: CLAIM } },
@@ -143,7 +145,7 @@ describe("examples", () => {
       assert.deepEqual(sent.params ?? {}, example.fromUrl ?? {}, example.name);
       assert.deepEqual(sent.body, example.body ? bodyOf(example.name) : undefined, example.name);
     }
-    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ORDER, CLAIM].sort());
+    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ESIM, ORDER, CLAIM].sort());
   });
 
   it("the requests without a body are valid input too", () => {
@@ -161,7 +163,7 @@ describe("examples", () => {
     }
     // Every id-shaped string in an example is one of the four samples.
     const used = new Set(text.match(/\b(?:htl|off|ord|clm)_[0-9A-Za-z]+/g));
-    assert.deepEqual([...used].sort(), [HOTEL, OFFER, ORDER, CLAIM].sort());
+    assert.deepEqual([...used].sort(), [HOTEL, OFFER, ESIM, ORDER, CLAIM].sort());
   });
 
   it("the pay example covers the one way that has a pay request, and payment_link has none", () => {
@@ -271,11 +273,11 @@ describe("the API quickstart", () => {
   const mdxOf = (page: string) => readFileSync(new URL(`../content/docs/${page}.mdx`, import.meta.url), "utf8");
   const pageOf = (example: Example) => example.page ?? "api-quickstart";
 
-  it("shows every example once, by name, on its page and no other", () => {
+  it("shows every example once on its quickstart or reference page", () => {
     for (const example of EXAMPLES) {
-      for (const page of ["api-quickstart", "api"]) {
+      for (const page of ["api-quickstart", "api", "payments"]) {
         const count = mdxOf(page).split(`<Example name="${example.name}" />`).length - 1;
-        assert.equal(count, page === pageOf(example) ? 1 : 0, `${example.name} on ${page}`);
+        assert.equal(count, page === pageOf(example) || (page === "payments" && example.name === "order") ? 1 : 0, `${example.name} on ${page}`);
       }
     }
     assert.ok(existsSync(new URL("../components/example.tsx", import.meta.url)));
@@ -299,10 +301,10 @@ describe("the API quickstart", () => {
   it("runs end to end in curl: each call parses, sends its example body, and takes the next id where the answer has it", (t) => {
     const block = BLOCKS.EndToEnd?.({}) ?? [];
     const scripts = block.flatMap((node) => (node.type === "code" && node.lang === "sh" ? [node.value] : []));
-    assert.equal(scripts.length, 5);
-    for (const [name, script] of [["search", scripts[1]], ["offers", scripts[2]], ["order", scripts[3]]] as const) {
+    assert.equal(scripts.length, 6);
+    for (const [name, script] of [["search", scripts[1]], ["offers", scripts[2]], ["search-esims", scripts[3]], ["order", scripts[4]]] as const) {
       const body = /<<JSON\n([\s\S]*?)\nJSON/.exec(script ?? "")?.[1] ?? "";
-      const sent = JSON.parse(body.replace(/"\$\{hotel:\?[^}]*\}"/g, `"${HOTEL}"`).replace(/"\$\{offer:\?[^}]*\}"/g, `"${OFFER}"`));
+      const sent = JSON.parse(body.replace(/"\$\{hotel:\?[^}]*\}"/g, `"${HOTEL}"`).replace(/"\$\{offer:\?[^}]*\}"/g, `"${OFFER}"`).replace(/"\$\{esim:\?[^}]*\}"/g, `"${ESIM}"`));
       assert.deepEqual(sent, bodyOf(name), name);
       assert.ok(script?.includes(`--max-time ${SLOW.has(name) ? 180 : 60} `), name);
     }
@@ -321,8 +323,8 @@ describe("the API quickstart", () => {
     // A call whose id an earlier step didn't find sends nothing.
     const cwd = mkdtempSync(join(tmpdir(), "end-to-end-"));
     try {
-      for (const script of [scripts[2], scripts[3]]) {
-        const run = spawnSync("bash", ["-c", `curl() { echo sent; }\nunset hotel offer\n${script}`], { cwd, encoding: "utf8" });
+      for (const script of [scripts[2], scripts[4]]) {
+        const run = spawnSync("bash", ["-c", `curl() { echo sent; }\nunset hotel offer esim\n${script}`], { cwd, encoding: "utf8" });
         assert.notEqual(run.status, 0, script);
         assert.doesNotMatch(run.stdout, /sent/, script);
       }
@@ -334,6 +336,8 @@ describe("the API quickstart", () => {
     const jq = (filter: string, value: unknown) => spawnSync("jq", ["-re", filter], { input: JSON.stringify(value), encoding: "utf8" });
     assert.equal(jq(END_TO_END_IDS.hotel.path, RESPONSES.search_hotels).stdout.trim(), HOTEL);
     assert.equal(jq(END_TO_END_IDS.offer.path, RESPONSES.get_hotel_offers).stdout.trim(), OFFER);
+    assert.equal(jq(END_TO_END_IDS.esim.path, RESPONSES.search_esims).stdout.trim(), ESIM);
+    assert.notEqual(jq(END_TO_END_IDS.esim.path, { offers: [] }).status, 0);
     assert.notEqual(jq(END_TO_END_IDS.offer.path, { ...RESPONSES.get_hotel_offers, hotels: [] }).status, 0);
   });
 });

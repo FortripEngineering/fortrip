@@ -8,6 +8,9 @@ const n = (value: number) => value.toLocaleString("en-US");
  *  it applies; `null` for a limit shown in another's row. Keyed by limit, so
  *  a limit the contract gains fails the typecheck until it has a place. */
 const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | null> = {
+  orderItems: (l) => ["Items per order", `1–${l.orderItems}`, "Counts each unit ordered."],
+  esimCountries: (l) => ["Countries per eSIM search", `1–${l.esimCountries}`, "Distinct two-letter country codes."],
+  esimDays: (l) => ["Days per eSIM search", `1–${l.esimDays}`, "Minimum length of the plan, when given."],
   rooms: (l) => ["Rooms", `1–${l.rooms}`, "Per search, offers call or order."],
   adultsPerRoom: (l) => ["Adults per room", `1–${l.adultsPerRoom}`, "Per room."],
   childrenPerRoom: (l) => [
@@ -140,6 +143,7 @@ export function limitRows(limits: Limits): Array<[string, string, string]> {
  *  fails the typecheck until it has a name. */
 export const OPERATION_NAMES: Record<ToolName, string> = {
   search_hotels: "search",
+  search_esims: "eSIM search",
   get_hotel: "hotel details",
   get_hotel_offers: "offers",
   request_price_match: "price match requests",
@@ -159,6 +163,7 @@ type Scope = RateLimitName extends infer S ? (S extends string ? (string extends
  *  fails the typecheck until it is described. */
 const SCOPES: Record<Scope, { operations: ToolName[] }> = {
   hotels_search: { operations: ["search_hotels"] },
+  esims_search: { operations: ["search_esims"] },
   hotels_offers: { operations: ["get_hotel_offers"] },
   hotels_read: { operations: ["get_hotel"] },
   orders_create: { operations: ["create_order"] },

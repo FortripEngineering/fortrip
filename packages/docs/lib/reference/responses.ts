@@ -12,6 +12,7 @@ import priceMatchNotLower from "./fixtures/price-match-declined-not-lower.json" 
 import priceMatchNotOffered from "./fixtures/price-match-declined-not-offered.json" with { type: "json" };
 import priceMatchPartial from "./fixtures/price-match-partial.json" with { type: "json" };
 import priceMatchUnreadable from "./fixtures/price-match-declined-unreadable.json" with { type: "json" };
+import esimSearch from "./fixtures/esim-search.json" with { type: "json" };
 import search from "./fixtures/search-hotels.json" with { type: "json" };
 
 /*
@@ -26,6 +27,7 @@ import search from "./fixtures/search-hotels.json" with { type: "json" };
 export const EXAMPLE_IDS = {
   hotelId: search.data[0]!.hotelId,
   offerId: offers.hotels[0]!.offers[0]!.offerId,
+  esimOfferId: esimSearch.offers[0]!.offerId,
   orderId: order.orderId,
   priceMatchId: priceMatchChecking.priceMatchId,
 } as const;
@@ -33,6 +35,7 @@ export const EXAMPLE_IDS = {
 /** The answer of each operation (by its OpenAPI id) to its example request. */
 export const RESPONSES = {
   search_hotels: search,
+  search_esims: esimSearch,
   get_hotel: hotel,
   get_hotel_offers: offers,
   request_price_match: priceMatchChecking,
@@ -92,21 +95,31 @@ export const ME_RESPONSES = {
  *  confirms, and cancelled with its refund back on the line. */
 const MERCHANT_CONFIRMED_AT = "2027-08-28T08:04:15Z";
 const MERCHANT_CANCELLED_AT = "2027-09-01T03:16:02Z";
-const merchantReserved = [...order.history, { type: "payment_held", at: order.createdAt, amount: order.total }];
+const merchantHotel = order.items[0]!;
+const merchantTotal = merchantHotel.total;
+const merchantOrder = { ...order, subtotal: merchantTotal, total: merchantTotal };
+const blockedCancel = { blockedBy: "order_status", penalty: null, refund: null } as const;
+const merchantReserved = [...order.history, { type: "payment_held", at: order.createdAt, amount: merchantTotal }];
 const merchantConfirmed = [
   ...merchantReserved,
-  { type: "confirmed", at: MERCHANT_CONFIRMED_AT },
-  { type: "paid", at: MERCHANT_CONFIRMED_AT, amount: order.total },
+  { type: "confirmed", at: MERCHANT_CONFIRMED_AT, itemId: merchantHotel.itemId },
+  { type: "paid", at: MERCHANT_CONFIRMED_AT, amount: merchantTotal },
 ];
-const merchantCancelling = [...merchantConfirmed, { type: "cancellation_requested", at: cancelling.updatedAt, by: "assistant" }];
+const merchantFreeCancel = {
+  blockedBy: null,
+  penalty: { amount: "0.00", currency: "USD" },
+  refund: merchantTotal,
+} as const;
+const merchantCancelling = [...merchantConfirmed, { type: "cancellation_requested", at: cancelling.updatedAt, by: "assistant", itemId: merchantHotel.itemId }];
 
 /** Merchant order responses across the credit-line lifecycle: `billing` is
  *  always `"merchant"`, and `payment.url`, `expiresAt`, and `tokenRequest`
  *  are always `null`. */
 export const MERCHANT_ORDER_RESPONSES = {
   confirming: {
-    ...order,
+    ...merchantOrder,
     status: "confirming",
+    items: [{ ...merchantHotel, status: "confirming", cancel: blockedCancel }],
     billing: "merchant",
     payment: { status: "authorized", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
@@ -114,65 +127,71 @@ export const MERCHANT_ORDER_RESPONSES = {
   },
   confirmed: {
     ...cancelling,
+    ...merchantOrder,
     status: "confirmed",
+    items: [{ ...cancelling.items[0]!, status: "confirmed", cancel: merchantFreeCancel }],
     updatedAt: MERCHANT_CONFIRMED_AT,
     billing: "merchant",
     payment: { status: "paid", url: null, expiresAt: null, tokenRequest: null },
-    cancel: {
-      blockedBy: null,
-      penalty: { amount: "0.00", currency: "USD" },
-      refund: { amount: "132.40", currency: "USD" },
-    },
+    cancel: merchantFreeCancel,
     history: merchantConfirmed,
   },
   failed: {
-    ...order,
+    ...merchantOrder,
     status: "failed",
+    items: [{ ...merchantHotel, status: "failed", cancel: blockedCancel, failure: { reason: "offer_unavailable" } }],
     updatedAt: "2027-08-28T08:04:15Z",
     billing: "merchant",
     payment: { status: "released", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
-    failure: { reason: "rate_unavailable" },
     history: [
       ...merchantReserved,
-      { type: "failed", at: "2027-08-28T08:04:14Z", reason: "rate_unavailable" },
-      { type: "hold_released", at: "2027-08-28T08:04:15Z", amount: order.total },
+      { type: "failed", at: "2027-08-28T08:04:14Z", reason: "offer_unavailable", itemId: merchantHotel.itemId },
+      { type: "hold_released", at: "2027-08-28T08:04:15Z", amount: merchantTotal },
     ],
   },
   closed: {
-    ...order,
+    ...merchantOrder,
     status: "closed",
+    items: [{ ...merchantHotel, status: "closed", cancel: blockedCancel }],
     billing: "merchant",
     payment: { status: "unpaid", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
     history: [...order.history, { type: "closed", at: order.createdAt }],
   },
   cancelling: {
-    ...cancelling,
+    ...merchantOrder,
+    updatedAt: cancelling.updatedAt,
+    status: "cancelling",
+    items: [{ ...cancelling.items[0]!, status: "cancelling", cancel: blockedCancel }],
+    payment: cancelling.payment,
+    cancel: blockedCancel,
     billing: "merchant",
     history: merchantCancelling,
   },
   cancelled: {
-    ...cancelling,
+    ...merchantOrder,
     status: "cancelled",
+    items: [{
+      ...cancelling.items[0]!,
+      status: "cancelled",
+      cancel: blockedCancel,
+      cancelled: { at: MERCHANT_CANCELLED_AT, penalty: merchantFreeCancel.penalty, refund: merchantTotal },
+    }],
     updatedAt: MERCHANT_CANCELLED_AT,
     billing: "merchant",
     payment: { status: "refunded", url: null, expiresAt: null, tokenRequest: null },
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
-    cancelled: {
-      at: MERCHANT_CANCELLED_AT,
-      penalty: { amount: "0.00", currency: "USD" },
-      refund: { amount: "132.40", currency: "USD" },
-    },
     history: [
       ...merchantCancelling,
       {
         type: "cancelled",
+        itemId: merchantHotel.itemId,
         at: MERCHANT_CANCELLED_AT,
         penalty: { amount: "0.00", currency: "USD" },
         refund: { amount: "132.40", currency: "USD" },
       },
-      { type: "refund", at: MERCHANT_CANCELLED_AT, amount: order.total, status: "succeeded", succeededAt: MERCHANT_CANCELLED_AT },
+      { type: "refund", at: MERCHANT_CANCELLED_AT, amount: merchantTotal, status: "succeeded", succeededAt: MERCHANT_CANCELLED_AT },
     ],
   },
 } as const;

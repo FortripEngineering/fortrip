@@ -1,4 +1,4 @@
-# Cancel an order under its terms, accepting no penalty.
+# Cancel only the eSIM in a paid order, accepting no penalty.
 # Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above), and httpx.
 import json
 import os
@@ -8,6 +8,9 @@ import httpx
 token = os.environ["FORTRIP_TOKEN"]
 
 body = {
+  "items": [
+    "itm_JapanEsim03GB0000000"
+  ],
   "expectedStatus": "confirmed",
   "maximumPenalty": {
     "amount": "0.00",

@@ -17,8 +17,8 @@ const PAY = `\`${HTTP_ROUTES.pay_order.method} ${HTTP_ROUTES.pay_order.path}\``;
 /**
  * The ways an order is paid, keyed by the contract's `PayWay`, so a way the
  * contract gains fails the typecheck until it is described. Checked against
- * the server's behaviour: a token's payment is held, charged when the hotel
- * confirms and released when it can't.
+ * the server's behaviour: a token's payment is held, charged once for confirmed items,
+ * or released when every item fails.
  */
 export const PAY_WAY_DOCS: Record<PayWay, PayWayDoc> = {
   payment_link: {
@@ -26,7 +26,7 @@ export const PAY_WAY_DOCS: Record<PayWay, PayWayDoc> = {
     short: "payment link",
     when: "Every order awaiting payment has one: `payment.url`.",
     charge:
-      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. On a USD order, a card is entered on that page, in Stripe's form, and is held until the hotel confirms, then charged; Alipay and WeChat Pay continue to the provider, and are charged at once and refunded in full if the hotel can't confirm. A CNY order continues to a cashier in mainland China, charged at once and refunded in full if the hotel can't confirm.",
+      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. On a USD order, a card is entered on that page, in Stripe's form, and is held while items confirm, then charged once for the confirmed items; Alipay and WeChat Pay continue to the provider, and are charged at once, with failed items refunded. A CNY order continues to a cashier in mainland China, charged at once, with failed items refunded.",
     body: "Give the user `payment.url` once they have confirmed.",
   },
   stripe_shared_payment_token: {
@@ -34,7 +34,7 @@ export const PAY_WAY_DOCS: Record<PayWay, PayWayDoc> = {
     short: "Link token",
     when: "Only for agents that can request a shared payment token from the user's Stripe Link wallet (US and Canadian Link accounts). Otherwise use the payment link. A token can pay only while the order's `payment.tokenRequest` is set; that field says when it is `null`. Never ask the user to type or paste a token.",
     charge:
-      "The amount is held until the hotel confirms, then charged; if the hotel can't confirm, the hold is released.",
+      "The amount is held until all items have an outcome, then charged once for the confirmed items. If all items fail, the hold is released.",
     body: `Request the token from the user's Link wallet with \`payment.tokenRequest.handler.config.business_profile\` and \`payment.tokenRequest.usageLimits\`, copied as they are. Then call ${PAY} (MCP \`pay_order\`, CLI \`fortrip orders pay --token\`) with \`sharedPaymentToken\` and \`total\`, the order's \`total\`. A token pays one order only.`,
   },
 };

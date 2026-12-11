@@ -109,6 +109,7 @@ test("a command's page slug and invocation come from its group and name", () => 
     "/reference/list_orders#mcp",
     "/reference/pay_order#mcp",
     "/reference/request_price_match#mcp",
+    "/reference/search_esims#mcp",
     "/reference/search_hotels#mcp",
   ]);
 });
@@ -122,9 +123,10 @@ test("a usage line lists the positionals and the flags of required fields", () =
     /^fortrip hotels offers --hotel \S+\.\.\. .*\[options\]$/,
   );
   assert.equal(usage("hotels-get"), "fortrip hotels get <hotelId> [options]");
+  assert.equal(usage("esims-search"), "fortrip esims search --country <code>... [options]");
   assert.equal(usage("orders-get"), "fortrip orders get <orderId> [options]");
   // --max-penalty cancels any order, an unpaid one for 0; without it the command changes nothing.
-  assert.equal(usage("orders-cancel"), "fortrip orders cancel <orderId> --expected-status awaiting_payment|confirmed --max-penalty <amount>");
+  assert.equal(usage("orders-cancel"), "fortrip orders cancel <orderId> --expected-status awaiting_payment|confirmed|partial --max-penalty <amount> [options]");
   assert.equal(usage("logout"), "fortrip logout");
 });
 

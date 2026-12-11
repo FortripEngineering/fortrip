@@ -68,17 +68,22 @@ const DOCS: Record<
     human:
       "Shows where a price-match check stands: still checking, matched, partly matched or declined, with the new offer when there is one. It only reads.",
   },
+  search_esims: {
+    group: "eSIMs",
+    access: "Read-only",
+    human: "Finds fixed-data eSIM offers that cover every country named and last at least the number of days given.",
+  },
   create_order: {
     group: "Orders",
     access: "Creates an unpaid order",
     human:
-      "Creates an unpaid order from one offer, with the guests and a contact. Nothing is charged: the order waits for the user to pay it, on the page its payment link opens.",
+      "Creates an unpaid order for hotel stays and eSIMs with one payment link.",
   },
   get_order: {
     group: "Orders",
     access: "Read-only",
     human:
-      "Shows one of the user's orders: its status, payment, stay and terms, and what can be done to it now: pay or cancel. It only reads.",
+      "Shows one of the user's orders: its status, payment, items and terms, and what can be paid or cancelled now. It only reads.",
   },
   list_orders: {
     group: "Orders",
@@ -89,7 +94,7 @@ const DOCS: Record<
     group: "Orders",
     access: "Cancels an order",
     human:
-      "Cancels a paid order under its cancellation terms, once the user agrees to the penalty and the refund. An unpaid order the user no longer wants is cancelled for nothing, which closes it.",
+      "Cancels selected items or all remaining items of a paid order under their terms. An unpaid order is closed whole with no charge.",
   },
   pay_order: {
     group: "Orders",

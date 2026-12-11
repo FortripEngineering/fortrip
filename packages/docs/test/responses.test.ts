@@ -107,8 +107,16 @@ describe("example responses", () => {
     const first = offers.hotels[0]?.offers[0];
     assert.equal(body("order").items[0].offerId, EXAMPLE_IDS.offerId);
     assert.equal(first?.offerId, EXAMPLE_IDS.offerId);
-    assert.deepEqual(created.total, first?.total);
-    assert.equal(created.items[0]?.hotel.hotelId, EXAMPLE_IDS.hotelId);
+    const [hotel, esim] = created.items;
+    assert.ok(hotel?.hotel && esim?.esim);
+    assert.equal(hotel.hotel.hotelId, EXAMPLE_IDS.hotelId);
+    assert.deepEqual(hotel.total, first?.total);
+    const esimOffer = RESPONSES.search_esims.offers[0]!;
+    assert.equal(body("order").items[1].offerId, esimOffer.offerId);
+    assert.deepEqual(esim.total, esimOffer.price);
+    const cents = ({ amount }: { amount: string }) => Math.round(Number(amount) * 100);
+    assert.equal(cents(created.total), cents(hotel.total) + cents(esim.total));
+    assert.deepEqual(body("cancel").items, [esim.itemId]);
     // Every answer about the order is about the same order, at the total the pay requests send.
     for (const answer of [RESPONSES.get_order, RESPONSES.cancel_order, ...Object.values(PAY_RESPONSES)]) {
       assert.equal(answer.orderId, EXAMPLE_IDS.orderId);
@@ -119,6 +127,7 @@ describe("example responses", () => {
     assert.ok(created.payment.url?.includes(EXAMPLE_IDS.orderId));
     // The changed offer is a new offer of the same hotel.
     const changed = ERRORS.offer_changed.envelope.error.details;
+    assert.equal(changed.offerId, EXAMPLE_IDS.offerId);
     assert.equal(changed.offer.hotelId, EXAMPLE_IDS.hotelId);
     assert.notEqual(changed.offer.offerId, EXAMPLE_IDS.offerId);
     assert.deepEqual(changed.changes[0]?.previous, first?.total);

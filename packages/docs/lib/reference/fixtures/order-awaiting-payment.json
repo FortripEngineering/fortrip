@@ -12,6 +12,33 @@
   "items": [
     {
       "type": "hotel",
+      "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
+      "status": "awaiting_payment",
+      "display": {
+        "title": "Kamo Lantern Hotel",
+        "subtitle": "Standard Double Room · 2 nights",
+        "startsAt": "2027-09-15T15:00",
+        "endsAt": "2027-09-17T11:00",
+        "timeZone": "Asia/Tokyo",
+        "place": "Kyoto, Japan"
+      },
+      "total": {
+        "amount": "132.40",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": null,
+        "penalty": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "refund": {
+          "amount": "0.00",
+          "currency": "USD"
+        }
+      },
+      "cancelled": null,
+      "failure": null,
       "hotel": {
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "name": "Kamo Lantern Hotel",
@@ -94,17 +121,54 @@
             }
           ]
         },
-        "confirmationNumber": null
+        "confirmationNumber": null,
+        "priceMatch": null
+      }
+    },
+    {
+      "type": "esim",
+      "itemId": "itm_JapanEsim03GB0000000",
+      "status": "awaiting_payment",
+      "display": {
+        "title": "Japan 3 GB · 7 days",
+        "subtitle": "7 days from the first connection",
+        "startsAt": null,
+        "endsAt": null,
+        "timeZone": null,
+        "place": "Japan"
+      },
+      "total": {
+        "amount": "5.99",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": null,
+        "penalty": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "refund": {
+          "amount": "0.00",
+          "currency": "USD"
+        }
+      },
+      "cancelled": null,
+      "failure": null,
+      "esim": {
+        "state": "preparing",
+        "installUrl": null,
+        "installBy": null,
+        "usage": null
       }
     }
   ],
   "subtotal": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "coupon": null,
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "billing": "guest",
@@ -136,7 +200,7 @@
         }
       },
       "usageLimits": {
-        "max_amount": 13240,
+        "max_amount": 13839,
         "currency": "usd",
         "expires_at": 1819453752
       }
@@ -153,15 +217,12 @@
       "currency": "USD"
     }
   },
-  "cancelled": null,
-  "failure": null,
   "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj",
   "history": [
     {
       "type": "ordered",
       "at": "2027-08-28T08:04:12Z",
-      "by": "assistant",
-      "priceMatch": null
+      "by": "assistant"
     }
   ]
 }

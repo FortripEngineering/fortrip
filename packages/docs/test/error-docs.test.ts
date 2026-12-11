@@ -37,17 +37,19 @@ test("details are listed field by field, as the contract's shapes", () => {
   assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId: string; name: string; localName: string \| null \} \| null; localityTotal: number \| null \}`$/);
   // offer_changed: each change's fields, and the new offer linked to its schema.
   assert.deepEqual(details("offer_changed"), [
+    "`offerId`: `string`",
     '`changes[]`: `{ field: "total" | "meals" | "cancellation" | "confirmation" | "payAtProperty"; previous; current; worse: boolean }`',
-    "`offer`: [Offer](/schemas#offers)",
+    "`offer`: [Offer](/schemas#offers) or `null`",
   ]);
+  assert.deepEqual(details("offer_already_ordered"), ["`orderId`: `string | null`", "`reference`: `string | null`"]);
   // Objects the schemas page describes link there; other nested objects name their fields.
   assert.ok(details("search_too_broad")?.includes("`localities`: [`coverage.localities`](/schemas#search-result)"));
   assert.ok(details("search_too_broad")?.includes("`center`: [`destination.center`](/schemas#search-result) or `null`"));
   assert.match(details("destination_ambiguous")?.find((line) => line.startsWith("`candidates[]`")) ?? "", /\{ placeId; name; localName; .*; hotels \}/);
   assert.deepEqual(details("invalid_request"), ["`issues[]`: `{ pointer: string; message: string }`"]);
   // order_not_cancellable carries the order's cancel, by its fields' names.
-  const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention"';
-  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`"]);
+  const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention" | "partial"';
+  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`", "`items[]`: `{ itemId; cancel }`"]);
   // cancellation_changed carries it too: the penalty and the refund now.
   assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`"]);
   // Every error of a payment names its order.
@@ -77,7 +79,7 @@ test("the meanings say what the contract and its guide say", () => {
     new RegExp(`lists up to ${LIMITS.candidatesShown} with`),
   );
   // One offer, one order (the guide's offer_already_ordered row).
-  assert.match(meaning("offer_already_ordered"), /An offer is ordered once, even when its order failed, expired or was closed/);
+  assert.match(meaning("offer_already_ordered"), /An unpaid order can be replaced with a new selection/);
   // No order_in_progress: an order still being confirmed answers cancel_order
   // with order_not_cancellable, and a repeated create_order its order.
   assert.deepEqual(ERROR_ROWS.filter((row) => row.code === ("order_in_progress" as string)), []);

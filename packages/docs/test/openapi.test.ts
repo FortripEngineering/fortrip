@@ -88,8 +88,8 @@ describe("OpenAPI document", () => {
   });
 
   it("has an operation per route, named by its tool", () => {
-    assert.equal(operations.length, 12);
-    assert.equal(Object.keys(doc.paths ?? {}).length, 11);
+    assert.equal(operations.length, 13);
+    assert.equal(Object.keys(doc.paths ?? {}).length, 12);
     const ids = operations.map(([, , op]) => op.operationId).sort();
     assert.deepEqual(ids, [...Object.keys(HTTP_ROUTES), "auth_config", "me"].sort());
     for (const [name, route] of Object.entries(HTTP_ROUTES)) {

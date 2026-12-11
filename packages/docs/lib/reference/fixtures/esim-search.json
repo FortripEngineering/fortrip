@@ -1,0 +1,79 @@
+{
+  "offers": [
+    {
+      "offerId": "off_JapanEsim03GB0000000",
+      "title": "Japan 3 GB · 7 days",
+      "countries": [
+        {
+          "code": "JP",
+          "name": "Japan"
+        }
+      ],
+      "dataGb": 3,
+      "days": 7,
+      "daysFrom": "first_connection",
+      "networks": [
+        {
+          "operator": "Docomo",
+          "generation": "5G"
+        },
+        {
+          "operator": "SoftBank",
+          "generation": "4G"
+        }
+      ],
+      "price": {
+        "amount": "5.99",
+        "currency": "USD"
+      },
+      "installWithinDays": 30
+    },
+    {
+      "offerId": "off_JapanEsim10GB0000000",
+      "title": "Japan 10 GB · 7 days",
+      "countries": [
+        {
+          "code": "JP",
+          "name": "Japan"
+        }
+      ],
+      "dataGb": 10,
+      "days": 7,
+      "daysFrom": "first_connection",
+      "networks": [
+        {
+          "operator": "Docomo",
+          "generation": "5G"
+        },
+        {
+          "operator": "SoftBank",
+          "generation": "4G"
+        }
+      ],
+      "price": {
+        "amount": "12.99",
+        "currency": "USD"
+      },
+      "installWithinDays": 30
+    },
+    {
+      "offerId": "off_JapanEsim20GB0000000",
+      "title": "Japan 20 GB · 15 days",
+      "countries": [
+        {
+          "code": "JP",
+          "name": "Japan"
+        }
+      ],
+      "dataGb": 20,
+      "days": 15,
+      "daysFrom": "installation",
+      "networks": null,
+      "price": {
+        "amount": "19.99",
+        "currency": "USD"
+      },
+      "installWithinDays": 30
+    }
+  ]
+}
