@@ -32,6 +32,6 @@ What happened, oldest first:
 
 Each install link installs one eSIM: give each traveller their own.
 
-The items ended differently: "Lakeside Garden Resort" could not be booked, and the user doesn't pay for it. "Japan 10 GB · 7 days" can be cancelled for a full refund until it is installed, by 2027-01-09. Ask the user whether to keep it. "Japan 10 GB · 7 days" can be cancelled for a full refund until it is installed, by 2027-01-09. Ask the user whether to keep it.
+The items ended differently: "Lakeside Garden Resort" could not be booked, and the user doesn't pay for it. 2 × "Japan 10 GB · 7 days" can be cancelled for a full refund until installed, by 2027-01-09. Ask the user whether to keep them.
 
 Before you call cancel_order with maximumPenalty, show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.

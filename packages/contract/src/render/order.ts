@@ -707,14 +707,25 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
     (i) => i.status === "confirmed" && i.cancel.blockedBy === null && Number(i.cancel.penalty?.amount) === 0,
   );
   if (failed.length && known.length > failed.length) {
+    // Items that read alike (two eSIMs of one offer) are one sentence.
+    const alike = new Map<string, { item: Item; n: number }>();
+    for (const i of kept) {
+      const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
+      const key = `${titleOf(i)}\u0000${by ?? ""}`;
+      const seen = alike.get(key);
+      if (seen) seen.n += 1;
+      else alike.set(key, { item: i, n: 1 });
+    }
     const sentences = [
       ...failed.map((i) => ours`${titleOf(i)} could not be booked, and the user doesn't pay for it.`),
-      ...kept.map((i) => {
+      ...[...alike.values()].map(({ item: i, n }) => {
+        const what = n > 1 ? ours`${num(n)} × ${titleOf(i)}` : titleOf(i);
         const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
         return by
-          ? ours`${titleOf(i)} can be cancelled for a full refund until it is installed, by ${token("date", by)}. Ask the user whether to keep it.`
-          : ours`${titleOf(i)} can be cancelled for a full refund. Ask the user whether to keep it.`;
+          ? ours`${what} can be cancelled for a full refund until installed, by ${token("date", by)}.`
+          : ours`${what} can be cancelled for a full refund.`;
       }),
+      ...(kept.length ? [ours`Ask the user whether to keep ${kept.length === 1 ? ours`it` : ours`them`}.`] : []),
     ];
     rules.push(ours`The items ended differently: ${joined(sentences, " ")}`);
   }

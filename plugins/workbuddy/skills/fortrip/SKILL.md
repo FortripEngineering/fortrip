@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿，从搜索酒店到拿到订单的付款链接。用户想找酒店、比价、订房或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。
+description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、search_esims、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿与旅行 eSIM，从搜索到拿到订单的付款链接。用户想找酒店、买出行流量、比价、下单或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。
 ---
 
 Fortrip: hotels and travel eSIMs, ordered together with one payment link.

@@ -3176,7 +3176,8 @@ describe("orders of several items, and eSIMs", () => {
   it("asks whether to keep what stands when an item failed", () => {
     const text = render(load("order-mixed-outcome"));
     assert.match(text, /could not be booked, and the user doesn't pay for it/);
-    assert.match(text, /can be cancelled for a full refund until it is installed, by 2027-01-09\. Ask the user whether to keep it\./);
+    assert.match(text, /2 × "Japan 10 GB · 7 days" can be cancelled for a full refund until installed, by 2027-01-09\. Ask the user whether to keep them\./);
+    assert.equal(text.match(/Ask the user whether to keep/g)?.length, 1);
   });
 
   it("offers to add an eSIM from canAdd", () => {

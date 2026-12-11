@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: Finds, compares, prices, orders and cancels hotel stays with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, create_order, get_order, list_orders, cancel_order), from hotel search to an order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.
+description: Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.
 ---
 
 Fortrip: hotels and travel eSIMs, ordered together with one payment link.

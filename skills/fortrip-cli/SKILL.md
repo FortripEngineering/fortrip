@@ -1,6 +1,6 @@
 ---
 name: fortrip-cli
-description: Searches hotels, compares live offers, creates a hotel order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, get_hotel_offers, create_order) aren't available. Not for flights, activities or changing an existing booking.
+description: Searches hotels and travel eSIMs, compares live offers, creates an order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, search_esims, create_order) aren't available. Not for flights, activities or changing an existing booking.
 ---
 
 # Fortrip
