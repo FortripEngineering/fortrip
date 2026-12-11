@@ -252,6 +252,7 @@ const TOOL_NAMES = [
   "search_hotels",
   "get_hotel",
   "get_hotel_offers",
+  "search_esims",
   "request_price_match",
   "get_price_match",
   "create_order",
@@ -286,7 +287,7 @@ describe("TOOLS", () => {
     assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
   });
 
-  it("lists the ten tools in call order", () => {
+  it("lists the eleven tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),
       [...TOOL_NAMES],
@@ -301,6 +302,7 @@ describe("TOOLS", () => {
         search_hotels: "Search hotels",
         get_hotel: "Hotel details",
         get_hotel_offers: "Live offers",
+        search_esims: "Search eSIMs",
         request_price_match: "Request price match",
         get_price_match: "Get price match",
         create_order: "Create order",
@@ -312,14 +314,13 @@ describe("TOOLS", () => {
     );
   });
 
-  // Which link the user then pays is said here too: the server instructions
-  // no longer say it, and the offer_already_ordered error (render.test.ts)
-  // is read only when the same offer is ordered again.
-  it("create_order says another order of a stay takes a new offer, and to pay only the new link", () => {
+  // Which link the user then pays is said by create_order's answer that
+  // replaced an order (render.test.ts).
+  it("create_order says an offer of an unpaid order sent again replaces that order", () => {
     const create = TOOLS.find((t) => t.name === "create_order");
     assert.match(
       create?.description ?? "",
-      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link\./,
+      /An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again\./,
     );
   });
 
@@ -451,6 +452,7 @@ describe("TOOLS", () => {
         search_hotels: true,
         get_hotel: true,
         get_hotel_offers: true,
+        search_esims: true,
         request_price_match: true,
         get_price_match: false,
         create_order: true,
@@ -631,12 +633,13 @@ describe("TOOLS", () => {
     const { data } = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8"));
     const offer = data.hotels[0].offers[0];
     const changed = errorText("offer_changed", 409, {
+      offerId: offer.offerId,
       changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
       offer,
     });
     assert.match(changed, /^Error offer_changed \(HTTP 409\): the price or terms changed since the offer, and nothing was ordered\.$/m);
     assert.match(changed, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
-    assert.match(description, /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
+    assert.match(description, /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
     assert.match(description, /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./);
     assert.match(description, /payment link/);
     assert.ok(description.includes(SUPPORT_EMAIL), description);
@@ -654,7 +657,7 @@ describe("TOOLS", () => {
     assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode"]);
     assert.match(
       tool("create_order").description,
-      /It takes items, one item with the offer's offerId inside it \(nowhere else in the arguments\) and hotel\.rooms, and contact\./,
+      /Every offer goes in one call, each in its own item with its offerId \(nowhere else in the arguments\), a hotel's with hotel\.rooms, and contact;/,
     );
     assert.match(json.properties?.items?.description ?? "", /The offerId goes inside the item, not beside items\.$/);
     assert.match(
@@ -667,9 +670,9 @@ describe("TOOLS", () => {
     const { description } = tool("cancel_order");
     // It names the order's Cancel line, which the model reads, not a field
     // of the JSON it doesn't.
-    assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved\./);
+    assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some\./);
     assert.doesNotMatch(description, /clear yes|only after the user/);
-    assert.match(description, /A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses\./);
+    assert.match(description, /A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the supplier refuses\./);
     assert.match(description, /The same call again answers the order as it is\.$/);
     assert.match(
       errorText("cancellation_changed", 409, {
@@ -683,7 +686,7 @@ describe("TOOLS", () => {
 
   it("cancel_order has one mode: an unpaid order's Cancel line and the maximumPenalty field say it is cancelled for nothing, which closes it", () => {
     const { description, annotations } = tool("cancel_order");
-    assert.match(description, /^Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet\. /);
+    assert.match(description, /^Use this when the user asks to cancel an order or some of its items, or says they no longer want one that is not paid yet\. /);
     assert.match(
       textOf("order-awaiting-payment"),
       /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", expectedStatus: "awaiting_payment", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
@@ -696,6 +699,7 @@ describe("TOOLS", () => {
         orderId: "ord_LakeConfirmed0000000",
         status: "confirmed",
         cancel: { blockedBy: "service_ended", penalty: null, refund: null },
+        items: [],
       }),
       /^Error order_not_cancellable \(HTTP 409\): the order can't be cancelled now, and nothing changed\.\nWhat blocks it: the service is over \(for a hotel, from the day after check-out\); /,
     );
@@ -826,6 +830,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
       "orders cancel": { "expected-status": "always", "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
+      "esims search": { country: "always" },
     });
     for (const spec of COMMANDS) {
       for (const flag of spec.flags) {
@@ -850,10 +855,10 @@ describe("META_KEYS", () => {
 });
 
 describe("COMMAND_GROUPS", () => {
-  it("is the hotels and the orders group", () => {
+  it("is the hotels, the eSIMs and the orders group", () => {
     assert.deepEqual(
       COMMAND_GROUPS.map((group) => group.name),
-      ["hotels", "orders"],
+      ["hotels", "esims", "orders"],
     );
     for (const group of COMMAND_GROUPS) {
       assert.ok(group.summary.trim(), `${group.name} summary`);
@@ -888,13 +893,14 @@ describe("COMMAND_GROUPS", () => {
 });
 
 describe("COMMANDS", () => {
-  it("lists the fourteen commands, as typed, each with the tool it mirrors", () => {
+  it("lists the fifteen commands, as typed, each with the tool it mirrors", () => {
     const tools: Record<string, ToolName | null> = {
       "hotels search": "search_hotels",
       "hotels get": "get_hotel",
       "hotels offers": "get_hotel_offers",
       "hotels price-match": "request_price_match",
       "hotels price-match-status": "get_price_match",
+      "esims search": "search_esims",
       "orders create": "create_order",
       "orders get": "get_order",
       "orders list": "list_orders",
@@ -1022,6 +1028,7 @@ describe("COMMANDS", () => {
       "hotels offers": [],
       "hotels price-match": ["<offerId> offerId"],
       "hotels price-match-status": ["<priceMatchId> priceMatchId"],
+      "esims search": [],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
       "orders list": [],
@@ -1049,6 +1056,7 @@ describe("COMMANDS", () => {
       "hotels offers hotel",
       "hotels offers room",
       "hotels offers room-type",
+      "esims search country",
       "orders create guest",
       "orders cancel item",
     ]);
@@ -1221,6 +1229,7 @@ describe("COMMANDS", () => {
       "hotels offers --locale",
       "hotels offers --currency",
       "hotels price-match --locale",
+      "esims search --locale",
       "orders get --locale",
       "orders list --locale",
       "orders cancel --expected-status",
@@ -1325,6 +1334,7 @@ describe("CLI-only options", () => {
       "hotels offers": ["body"],
       "hotels price-match": [],
       "hotels price-match-status": [],
+      "esims search": [],
       "orders create": ["body"],
       "orders get": [],
       "orders list": [],
@@ -1476,5 +1486,24 @@ describe("offers by room type", () => {
       (d: ReturnType<typeof fixture>) => delete d.hotels[0].omitted.byRoomTypes,
     ])
       assert.ok(!strict.safeParse(without(drop)).success);
+  });
+});
+
+describe("orders of several items, and eSIMs", () => {
+  it("lists search_esims, read-only, under 1,024 characters", () => {
+    const spec = TOOLS.find((t) => t.name === "search_esims");
+    assert.ok(spec);
+    assert.equal(spec.annotations.readOnlyHint, true);
+    assert.match(spec.description, /^Use this when the user /);
+    assert.ok(spec.description.length <= 1024);
+  });
+
+  it("describes create_order for every category, several offers at once", () => {
+    const d = TOOLS.find((t) => t.name === "create_order")?.description ?? "";
+    assert.match(d, /^Create an unpaid order when the user asks /);
+    assert.match(d, /search_esims/);
+    assert.match(d, /one call/);
+    assert.match(d, /replaces/);
+    assert.doesNotMatch(d, /exactly one|one offer/);
   });
 });

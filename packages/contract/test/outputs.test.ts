@@ -315,10 +315,10 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   cursor_invalid: { reason: "expired" },
   unauthenticated: undefined,
   not_found: undefined,
-  offer_changed: { changes: [totalChange], offer: offerFixture },
-  offer_already_ordered: { orderId: ORD },
+  offer_changed: { changes: [totalChange], offer: offerFixture, offerId: "off_Changed0000000000000" },
+  offer_already_ordered: { orderId: ORD, reference: "FT-7KQ2MX" },
   cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow },
-  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("service_ended") },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("service_ended"), items: [] },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
@@ -676,7 +676,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
       assert.equal(order.safeParse({ ...orderFixture, cancel }).success, false, JSON.stringify(cancel));
       assert.equal(
-        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success,
+        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel, items: [] })).success,
         false,
         JSON.stringify(cancel),
       );
@@ -733,16 +733,16 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", details)).success, false);
     }
     // A blocker this build does not know is still a blocker.
-    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later") }).success);
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later"), items: [] }).success);
     for (const cancel of [blockedBy("service_ended"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
-      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
+      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel, items: [] }));
       // It names its order: the call it leads to is that order's.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel, items: [] })).success, false);
       // And says the order's status, which words the blocker order_status.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel, items: [] })).success, false);
     }
-    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status") }));
-    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "service_ended" })).success, false);
+    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status"), items: [] }));
+    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "service_ended", items: [] })).success, false);
   });
 
   it("cancellation_changed carries the order's id and its cancel as it is now", () => {
@@ -901,7 +901,7 @@ describe("shape rules", () => {
 
   it("an offer change list is never empty", () => {
     assert.equal(
-      errorEnvelope.safeParse(envelope("offer_changed", { changes: [], offer: offerFixture })).success,
+      errorEnvelope.safeParse(envelope("offer_changed", { changes: [], offer: offerFixture, offerId: "off_Changed0000000000000" })).success,
       false,
     );
   });
@@ -975,6 +975,7 @@ const PUBLIC_KEYS = new Set([
   // Orders of several items, and eSIMs, in 9.0.
   "itemId", "display", "title", "subtitle", "endsAt", "esim", "state", "installUrl", "installBy",
   "usage", "dataLeftGb", "measuredAt", "canAdd", "countries", "days", "replaces",
+  "dataGb", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1346,5 +1347,17 @@ describe("the 9.0 order", () => {
     assert.ok(order.safeParse(orderFixture).success);
     assert.ok(order.safeParse({ ...orderFixture, canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] }).success);
     assert.ok(order.safeParse({ ...orderFixture, replaces: { orderId: "ord_old1", reference: "FT-7KQ2MX9P" } }).success);
+  });
+});
+
+describe("the error details of an order of several items", () => {
+  const esimChanges = [{ field: "total", previous: usd("12.99"), current: usd("13.49"), worse: true }];
+  const notCancellable = { orderId: "ord_1", status: "confirmed", cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null } };
+  const free = { blockedBy: null, penalty: usd("0.00"), refund: usd("12.99") };
+
+  it("gives the error details of an order of several items", () => {
+    assert.ok(ERROR_DETAILS.offer_changed.safeParse({ offerId: "off_e1", changes: esimChanges, offer: null }).success);
+    assert.ok(ERROR_DETAILS.offer_already_ordered.safeParse({ orderId: null, reference: null }).success);
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ ...notCancellable, items: [{ itemId: "itm_1", cancel: free }] }).success);
   });
 });

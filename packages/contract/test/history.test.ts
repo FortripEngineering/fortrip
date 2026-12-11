@@ -166,7 +166,7 @@ describe("an order's history", () => {
   it("get_order says it returns what happened; list_orders says its text leaves it out", () => {
     const description = (name: string) => TOOLS.find((t) => t.name === name)!.description;
     assert.match(description("get_order"), /what happened to the order, dated/);
-    assert.match(description("list_orders"), /each as get_order shows it, without what happened to it\./);
+    assert.match(description("list_orders"), /each with one line per item; get_order shows an order in full\./);
     assert.ok(description("get_order").length <= 1024);
   });
 });

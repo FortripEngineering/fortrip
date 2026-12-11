@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { offerId, orderId, placeId } from "../conventions/ids.ts";
+import { itemId, offerId, orderId, placeId } from "../conventions/ids.ts";
 import {
   openEnum,
   openObject,
@@ -17,6 +17,7 @@ import {
   ORDER_STATUSES,
   offerChange,
   orderCancel,
+  orderReference,
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
 } from "./order.ts";
 import { center, place, placeRef } from "./place.ts";
@@ -38,8 +39,15 @@ export const ERROR_DETAILS = {
   }),
   unauthenticated: null,
   not_found: null,
-  offer_changed: openObject({ changes: z.array(offerChange).min(1), offer }),
-  offer_already_ordered: openObject({ orderId }),
+  offer_changed: openObject({
+    offerId: offerId.describe("The item's offer that changed."),
+    changes: z.array(offerChange).min(1),
+    offer: offer.nullable().describe("The hotel offer as it is now; null for another category: search again."),
+  }),
+  offer_already_ordered: openObject({
+    orderId: orderId.nullable().describe("The user's order that has the offer; null when it is another account's."),
+    reference: orderReference.nullable(),
+  }),
   cancellation_changed: openObject({
     orderId,
     status: openEnum(ORDER_STATUSES),
@@ -53,6 +61,9 @@ export const ERROR_DETAILS = {
     cancel: orderCancel.describe(
       "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
     ),
+    items: z
+      .array(openObject({ itemId, cancel: orderCancel }))
+      .describe("Each item still standing, with its own cancel; empty for an unpaid order."),
   }).refine((d) => d.cancel.blockedBy !== null, {
     error: "order_not_cancellable comes with a blocker: cancel.blockedBy is never null",
   }),
@@ -141,6 +152,7 @@ export const ERROR_DETAILS = {
   rate_limited: openObject({
     rateLimit: openEnum([
       "hotels_search",
+      "esims_search",
       "hotels_offers",
       "hotels_read",
       "orders_read",

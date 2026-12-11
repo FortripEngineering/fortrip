@@ -72,7 +72,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   unauthenticated: "the user is not signed in to Fortrip, or the sign-in is no longer accepted.",
   not_found: "no such hotel, or no such order for this user.",
   offer_changed: "the price or terms changed since the offer, and nothing was ordered.",
-  offer_already_ordered: "this offer was already ordered, with other details; no new order was made.",
+  offer_already_ordered: "this offer is in another order; no new order was made.",
   cancellation_changed: "the status or cancellation terms changed since consent; nothing was cancelled.",
   order_not_cancellable: "the order can't be cancelled now, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
@@ -124,6 +124,7 @@ const CURSOR_WORDS: Record<string, string> = {
 /** What each rate limit counts. */
 const RATE_LIMIT_WORDS: Record<string, string> = {
   hotels_search: "hotel searches",
+  esims_search: "eSIM searches",
   hotels_offers: "calls for offers",
   hotels_read: "reads of a hotel's details",
   orders_read: "reads of orders",
@@ -284,8 +285,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         ours`Changes:`,
         ...e.details.changes.map(changeLine),
-        ours`New offer:`,
-        offerLine(e.details.offer),
+        ...(e.details.offer ? [ours`New offer:`, offerLine(e.details.offer)] : []),
         // A price-match request asks again on the new offer; nothing is ordered.
         tool === "request_price_match"
           ? surface === "cli"
@@ -295,7 +295,9 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "offer_already_ordered":
       return [
-        ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))}. An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer. When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.`,
+        e.details.orderId === null
+          ? ours`Another account's order has this offer. Search again and order a new offer.`
+          : ours`Order ${token("id", e.details.orderId)} has this offer and is paid or being paid: read it with ${getOrder(token("id", e.details.orderId))}. For another booking, search again and order a new offer.`,
       ];
     case "cancellation_changed":
       // The figures are the order's own, as the error carries them, and the

@@ -7,6 +7,7 @@ import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import type { Hotel } from "../src/outputs/hotel.ts";
+import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
@@ -14,6 +15,7 @@ import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
+import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
@@ -366,8 +368,9 @@ describe("the helpers", () => {
     assert.deepEqual(uses, {
       // What happened, by code; the cancel rule.
       "errors.ts": 2,
-      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text.
-      "format.ts": 7,
+      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
+      // a country's English name from its code.
+      "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
       // What an omitted count is of.
@@ -1041,8 +1044,8 @@ describe("a value of an open enum the package does not know", () => {
       ["no-token reason", (v) => sample("payment_method_unavailable", { orderId: "ord_BundTokenPay00000000", reason: v }), "\nThis order takes no token now (reason not recognized): "],
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
-      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { blockedBy: v, penalty: null, refund: null } }), "\nWhat blocks it: reason not recognized.\n"],
-      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0] }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
+      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { blockedBy: v, penalty: null, refund: null }, items: [] }), "\nWhat blocks it: reason not recognized.\n"],
+      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0], offerId: "off_Changed0000000000000" }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
     ];
     for (const [what, render, unknown] of cases) {
       assert.ok(render(shown).includes(shown), `${what}: ${shown}\n${render(shown)}`);
@@ -1417,6 +1420,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     search_hotels: (data, surface) => renderSearch(data as SearchResult, surface),
     get_hotel: (data) => renderHotel(data as Hotel),
     get_hotel_offers: (data, surface) => renderOffers(data as HotelOffersResult, surface),
+    search_esims: (data, surface) => renderEsimSearch(data as EsimSearchResult, surface),
     create_order: order,
     get_order: order,
     cancel_order: order,
@@ -1531,11 +1535,12 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("offer_changed", {
       changes: ["total", "meals", "cancellation", "confirmation", "payAtProperty"].map(changed),
       offer: otherOffer,
+      offerId: "off_Changed0000000000000",
     }),
-    sample("offer_already_ordered", { orderId: ORDER_ID }),
+    sample("offer_already_ordered", { orderId: ORDER_ID, reference: "FT-7KQ2MX" }),
     sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
-    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "service_ended", penalty: null, refund: null } }, "blocked"),
-    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null } }, "blocked by its status"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "service_ended", penalty: null, refund: null }, items: [] }, "blocked"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null }, items: [] }, "blocked by its status"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),
     sample("payment_in_progress", { orderId: ORDER_ID }),
     sample("payment_credential_invalid", { orderId: ORDER_ID, reason: "expired" }),

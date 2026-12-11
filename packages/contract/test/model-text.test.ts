@@ -108,6 +108,7 @@ const PLAIN_ENGLISH = new Set([
   "city", "given",
   // Orders of several items, and eSIMs.
   "display", "title", "subtitle", "esim", "state", "usage", "countries", "days", "replaces",
+  "networks", "operator", "generation", "price",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
@@ -299,7 +300,7 @@ describe("the three pinned rules are in the result they govern", () => {
       message: SERVER_MESSAGE,
       retryable: false,
       requestId: "req_1",
-      details: { changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer },
+      details: { changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer, offerId: "off_Changed0000000000000" },
     };
     for (const surface of RENDER_SURFACES) {
       const lines = renderError({ error }, 409, surface).split("\n");
@@ -313,7 +314,7 @@ describe("the three pinned rules are in the result they govern", () => {
   // eval rerun on 6.0.0-rc.1 measures whether it holds there alone.
   it("consent before cancelling: the cancel paragraph of the order's text, and not cancel_order's description", () => {
     assert.doesNotMatch(description("cancel_order"), /clear yes|only after the user/);
-    assert.ok(description("cancel_order").includes("Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved."));
+    assert.ok(description("cancel_order").includes("Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some."));
     const RULE = "show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
     const confirmed = fixture("order-confirmed").data;
     for (const surface of RENDER_SURFACES) {
@@ -474,11 +475,15 @@ describe("the rules that moved out of descriptions are in the text that governs 
     return lines[0]!;
   };
 
-  it("offer_already_ordered: pay only the new link", () => {
+  // An offer of an unpaid order sent again replaces that order (create_order's
+  // answer says which); this error is for an offer in a paid order, or in
+  // another account's, which it does not name.
+  it("offer_already_ordered: names the user's own order only, and to search again", () => {
     for (const surface of RENDER_SURFACES) {
-      const line = lineWith(error("offer_already_ordered", { orderId: ORDER }, surface), "pay only the new link");
-      assert.ok(line.endsWith("When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid."), line);
-      assert.ok(line.includes("for another order of the stay (another party, or a corrected guest name or contact), get offers again and order the new offer."), line);
+      const own = lineWith(error("offer_already_ordered", { orderId: ORDER, reference: "FT-7KQ2MX" }, surface), "search again");
+      assert.ok(own.startsWith(`Order ${ORDER} has this offer and is paid or being paid`), own);
+      const other = lineWith(error("offer_already_ordered", { orderId: null, reference: null }, surface), "Search again");
+      assert.equal(other, "Another account's order has this offer. Search again and order a new offer.");
     }
   });
 

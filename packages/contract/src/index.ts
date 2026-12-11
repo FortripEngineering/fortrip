@@ -31,6 +31,7 @@ export {
   payOrderInput,
   type PayWay,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
   stay,
   type CancelOrderInput,
@@ -43,6 +44,7 @@ export {
   type ListOrdersInput,
   type PayOrderInput,
   type RequestPriceMatchInput,
+  type SearchEsimsInput,
   type SearchHotelsInput,
   type Stay,
 } from "./inputs.ts";
@@ -99,6 +101,16 @@ export {
   type OffersRoomType,
   type Omitted,
 } from "./outputs/offer.ts";
+export {
+  ESIM_DAYS_FROM,
+  ESIM_STATES,
+  esimOffer,
+  esimSearchResult,
+  NETWORK_GENERATIONS,
+  type EsimOffer,
+  type EsimSearchResult,
+  type EsimState,
+} from "./outputs/esim.ts";
 export {
   CANCEL_BLOCKERS,
   CREDENTIAL_INVALID_REASONS,

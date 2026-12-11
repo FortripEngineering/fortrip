@@ -32,7 +32,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   data: ["searchResult.data", "orderList.data"],
   notes: ["searchResult.notes"],
   "notes.details.places": ["searchResult.notes.details.places"],
-  offers: ["hotelOffersResult.hotels.offers"],
+  offers: ["hotelOffersResult.hotels.offers", "esimSearchResult.offers"],
   items: [
     "order.items",
     "orderList.data.items",
@@ -81,6 +81,8 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   known: [], // the flag itself: its own sibling
   canAdd: ["order.canAdd", "orderList.data.canAdd"],
   "canAdd.countries": ["order.canAdd.countries", "orderList.data.canAdd.countries"],
+  "details.items": ["errorEnvelope.error.details.items"],
+  "offers.countries": ["esimSearchResult.offers.countries"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -198,6 +200,8 @@ describe("the exemption list", () => {
       "known",
       "canAdd",
       "canAdd.countries",
+      "details.items",
+      "offers.countries",
     ]);
   });
 

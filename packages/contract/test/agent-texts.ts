@@ -74,8 +74,9 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
       },
     ],
     offer: OFFER,
+    offerId: "off_Changed0000000000000",
   },
-  offer_already_ordered: { orderId: ORDER },
+  offer_already_ordered: { orderId: ORDER, reference: "FT-7KQ2MX" },
   cancellation_changed: {
     orderId: "ord_BundTokenPay00000000",
     status: "confirmed",
@@ -85,6 +86,7 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
     orderId: "ord_BundTokenPay00000000",
     status: "confirming",
     cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    items: [],
   },
   order_not_payable: { orderId: ORDER, status: "confirmed" },
   payment_in_progress: { orderId: ORDER },

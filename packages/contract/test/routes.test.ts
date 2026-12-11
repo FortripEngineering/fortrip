@@ -28,6 +28,7 @@ describe("HTTP routes", () => {
     assert.equal(p("search_hotels", {}), "/v1/hotels/search");
     assert.equal(p("get_hotel_offers", {}), "/v1/hotels/offers");
     assert.equal(p("create_order", {}), "/v1/orders");
+    assert.deepEqual(HTTP_ROUTES.search_esims, { method: "POST", path: "/v1/esims/search", pathFields: [], queryFields: [] });
     assert.equal(p("get_hotel", { hotelId: id }), "/v1/hotels/a%2Fb%20c");
     assert.equal(
       p("get_hotel", { hotelId: id, include: "roomTypes", locale: "zh" }),

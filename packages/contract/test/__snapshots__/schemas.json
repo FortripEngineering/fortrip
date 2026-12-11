@@ -253,6 +253,11 @@
               "details": {
                 "type": "object",
                 "properties": {
+                  "offerId": {
+                    "type": "string",
+                    "pattern": "^off_[0-9A-Za-z]+$",
+                    "description": "The item's offer that changed."
+                  },
                   "changes": {
                     "minItems": 1,
                     "type": "array",
@@ -1073,470 +1078,354 @@
                     }
                   },
                   "offer": {
-                    "type": "object",
-                    "properties": {
-                      "offerId": {
-                        "type": "string",
-                        "pattern": "^off_[0-9A-Za-z]+$"
-                      },
-                      "hotelId": {
-                        "type": "string",
-                        "pattern": "^htl_[0-9A-Za-z]+$"
-                      },
-                      "roomTypeId": {
-                        "type": "string",
-                        "pattern": "^rmt_[0-9A-Za-z]+$"
-                      },
-                      "roomType": {
+                    "anyOf": [
+                      {
                         "type": "object",
                         "properties": {
-                          "name": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "text": {
-                                    "type": "string"
-                                  },
-                                  "locale": {
-                                    "anyOf": [
-                                      {
+                          "offerId": {
+                            "type": "string",
+                            "pattern": "^off_[0-9A-Za-z]+$"
+                          },
+                          "hotelId": {
+                            "type": "string",
+                            "pattern": "^htl_[0-9A-Za-z]+$"
+                          },
+                          "roomTypeId": {
+                            "type": "string",
+                            "pattern": "^rmt_[0-9A-Za-z]+$"
+                          },
+                          "roomType": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "locale": {
                                         "anyOf": [
                                           {
-                                            "type": "string",
-                                            "enum": [
-                                              "en",
-                                              "zh"
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "en",
+                                                  "zh"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
                                             ]
                                           },
                                           {
-                                            "type": "string"
+                                            "type": "null"
                                           }
                                         ]
-                                      },
-                                      {
-                                        "type": "null"
                                       }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "text",
-                                  "locale"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "beds": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "text": {
-                                    "type": "string"
+                                    },
+                                    "required": [
+                                      "text",
+                                      "locale"
+                                    ],
+                                    "additionalProperties": {}
                                   },
-                                  "locale": {
-                                    "anyOf": [
-                                      {
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "beds": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "locale": {
                                         "anyOf": [
                                           {
-                                            "type": "string",
-                                            "enum": [
-                                              "en",
-                                              "zh"
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "en",
+                                                  "zh"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
                                             ]
                                           },
                                           {
-                                            "type": "string"
+                                            "type": "null"
                                           }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "locale"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "areaSqm": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "number"
+                                      },
+                                      "max": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "maxOccupancy": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "window": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "yes",
+                                          "no",
+                                          "partial"
                                         ]
                                       },
                                       {
-                                        "type": "null"
+                                        "type": "string"
                                       }
                                     ]
-                                  }
-                                },
-                                "required": [
-                                  "text",
-                                  "locale"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "areaSqm": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "min": {
-                                    "type": "number"
                                   },
-                                  "max": {
-                                    "type": "number"
+                                  {
+                                    "type": "null"
                                   }
-                                },
-                                "required": [
-                                  "min",
-                                  "max"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "beds",
+                              "areaSqm",
+                              "maxOccupancy",
+                              "window"
+                            ],
+                            "additionalProperties": {},
+                            "description": "A room type: its name and facts, each null when not on record."
+                          },
+                          "roomCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "meals": {
+                            "type": "object",
+                            "properties": {
+                              "known": {
+                                "type": "boolean"
+                              },
+                              "included": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "breakfast",
+                                            "lunch",
+                                            "dinner"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "unspecifiedMainMeals": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
                                 ],
-                                "additionalProperties": {}
+                                "description": "Main meals a day beyond included that the rate doesn't name (e.g. 1 when a half-board rate doesn't say lunch or dinner); null when known is false."
                               },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "maxOccupancy": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                              "allInclusive": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
-                              {
-                                "type": "null"
+                              "guestsCoveredPerRoom": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "How many guests in each room the meals are for; fewer than the guests in the room means not everyone gets them. null when not stated."
+                              },
+                              "label": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "locale": {
+                                        "anyOf": [
+                                          {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "en",
+                                                  "zh"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "locale"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
-                            ]
+                            },
+                            "required": [
+                              "known",
+                              "included",
+                              "unspecifiedMainMeals",
+                              "allInclusive",
+                              "guestsCoveredPerRoom",
+                              "label"
+                            ],
+                            "additionalProperties": {},
+                            "description": "What the rate includes to eat. known false: the meals are unknown, not none, and included, unspecifiedMainMeals and allInclusive are null."
                           },
-                          "window": {
-                            "anyOf": [
-                              {
+                          "cancellation": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
                                 "anyOf": [
                                   {
                                     "type": "string",
                                     "enum": [
-                                      "yes",
-                                      "no",
-                                      "partial"
+                                      "free",
+                                      "partial_penalty",
+                                      "non_refundable",
+                                      "unknown"
                                     ]
                                   },
                                   {
                                     "type": "string"
                                   }
-                                ]
+                                ],
+                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                               },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "name",
-                          "beds",
-                          "areaSqm",
-                          "maxOccupancy",
-                          "window"
-                        ],
-                        "additionalProperties": {},
-                        "description": "A room type: its name and facts, each null when not on record."
-                      },
-                      "roomCount": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "meals": {
-                        "type": "object",
-                        "properties": {
-                          "known": {
-                            "type": "boolean"
-                          },
-                          "included": {
-                            "anyOf": [
-                              {
+                              "readAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                                "description": "When these terms were read: status and penalties are as of this time."
+                              },
+                              "freeCancellationEndsAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
+                              },
+                              "penalties": {
                                 "type": "array",
                                 "items": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string",
-                                      "enum": [
-                                        "breakfast",
-                                        "lunch",
-                                        "dinner"
-                                      ]
-                                    },
-                                    {
-                                      "type": "string"
-                                    }
-                                  ]
-                                }
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "unspecifiedMainMeals": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "Main meals a day beyond included that the rate doesn't name (e.g. 1 when a half-board rate doesn't say lunch or dinner); null when known is false."
-                          },
-                          "allInclusive": {
-                            "anyOf": [
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "guestsCoveredPerRoom": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "How many guests in each room the meals are for; fewer than the guests in the room means not everyone gets them. null when not stated."
-                          },
-                          "label": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "text": {
-                                    "type": "string"
-                                  },
-                                  "locale": {
-                                    "anyOf": [
-                                      {
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "enum": [
-                                              "en",
-                                              "zh"
-                                            ]
-                                          },
-                                          {
-                                            "type": "string"
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "text",
-                                  "locale"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "known",
-                          "included",
-                          "unspecifiedMainMeals",
-                          "allInclusive",
-                          "guestsCoveredPerRoom",
-                          "label"
-                        ],
-                        "additionalProperties": {},
-                        "description": "What the rate includes to eat. known false: the meals are unknown, not none, and included, unspecifiedMainMeals and allInclusive are null."
-                      },
-                      "cancellation": {
-                        "type": "object",
-                        "properties": {
-                          "status": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "free",
-                                  "partial_penalty",
-                                  "non_refundable",
-                                  "unknown"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ],
-                            "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
-                          },
-                          "readAt": {
-                            "type": "string",
-                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                            "description": "When these terms were read: status and penalties are as of this time."
-                          },
-                          "freeCancellationEndsAt": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "While status is free: until when a cancellation costs nothing; null means until check-in. null for any other status."
-                          },
-                          "penalties": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "startsAt": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string",
-                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "amount": {
                                   "type": "object",
                                   "properties": {
-                                    "amount": {
-                                      "type": "string",
-                                      "pattern": "^\\d+(\\.\\d+)?$"
-                                    },
-                                    "currency": {
-                                      "type": "string",
-                                      "pattern": "^[A-Z]{3}$"
-                                    }
-                                  },
-                                  "required": [
-                                    "amount",
-                                    "currency"
-                                  ],
-                                  "additionalProperties": {}
-                                }
-                              },
-                              "required": [
-                                "startsAt",
-                                "amount"
-                              ],
-                              "additionalProperties": {}
-                            },
-                            "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
-                          }
-                        },
-                        "required": [
-                          "status",
-                          "readAt",
-                          "freeCancellationEndsAt",
-                          "penalties"
-                        ],
-                        "additionalProperties": {},
-                        "description": "The cancellation terms, read at readAt."
-                      },
-                      "confirmation": {
-                        "type": "object",
-                        "properties": {
-                          "mode": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "instant",
-                                  "on_request",
-                                  "unknown"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ],
-                            "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
-                          },
-                          "withinMinutes": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
-                          }
-                        },
-                        "required": [
-                          "mode",
-                          "withinMinutes"
-                        ],
-                        "additionalProperties": {},
-                        "description": "How the hotel confirms a booking of this offer."
-                      },
-                      "payAtProperty": {
-                        "type": "object",
-                        "properties": {
-                          "disclosure": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "complete",
-                                  "incomplete"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          "items": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string",
-                                      "enum": [
-                                        "tax",
-                                        "resort_fee",
-                                        "other",
-                                        "unknown"
+                                    "startsAt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
                                       ]
                                     },
-                                    {
-                                      "type": "string"
-                                    }
-                                  ],
-                                  "description": "What the fee is for: tax (a city, tourist or other tax the property collects), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated)."
-                                },
-                                "amount": {
-                                  "anyOf": [
-                                    {
+                                    "amount": {
                                       "type": "object",
                                       "properties": {
                                         "amount": {
@@ -1553,88 +1442,213 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {}
-                                    },
-                                    {
-                                      "type": "null"
                                     }
-                                  ]
+                                  },
+                                  "required": [
+                                    "startsAt",
+                                    "amount"
+                                  ],
+                                  "additionalProperties": {}
                                 },
-                                "mandatory": {
-                                  "type": "boolean"
-                                }
+                                "description": "What a cancellation keeps, step by step from the first penalty: each amount from its startsAt on, a null startsAt meaning from the booking."
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "readAt",
+                              "freeCancellationEndsAt",
+                              "penalties"
+                            ],
+                            "additionalProperties": {},
+                            "description": "The cancellation terms, read at readAt."
+                          },
+                          "confirmation": {
+                            "type": "object",
+                            "properties": {
+                              "mode": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "instant",
+                                      "on_request",
+                                      "unknown"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
                               },
-                              "required": [
-                                "kind",
-                                "amount",
-                                "mandatory"
-                              ],
-                              "additionalProperties": {}
-                            }
-                          }
-                        },
-                        "required": [
-                          "disclosure",
-                          "items"
-                        ],
-                        "additionalProperties": {},
-                        "description": "Fees paid at the property, on top of the total, in the property's currency, not converted. disclosure incomplete: there may be fees not listed."
-                      },
-                      "total": {
-                        "type": "object",
-                        "properties": {
-                          "amount": {
-                            "type": "string",
-                            "pattern": "^\\d+(\\.\\d+)?$"
+                              "withinMinutes": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                              }
+                            },
+                            "required": [
+                              "mode",
+                              "withinMinutes"
+                            ],
+                            "additionalProperties": {},
+                            "description": "How the hotel confirms a booking of this offer."
                           },
-                          "currency": {
-                            "type": "string",
-                            "pattern": "^[A-Z]{3}$"
-                          }
-                        },
-                        "required": [
-                          "amount",
-                          "currency"
-                        ],
-                        "additionalProperties": {},
-                        "description": "The whole stay for all rooms: what is charged. Fees payable at the property are not in it."
-                      },
-                      "perRoomNight": {
-                        "type": "object",
-                        "properties": {
-                          "amount": {
-                            "type": "string",
-                            "pattern": "^\\d+(\\.\\d+)?$"
+                          "payAtProperty": {
+                            "type": "object",
+                            "properties": {
+                              "disclosure": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "complete",
+                                      "incomplete"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "tax",
+                                            "resort_fee",
+                                            "other",
+                                            "unknown"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ],
+                                      "description": "What the fee is for: tax (a city, tourist or other tax the property collects), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated)."
+                                    },
+                                    "amount": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "amount": {
+                                              "type": "string",
+                                              "pattern": "^\\d+(\\.\\d+)?$"
+                                            },
+                                            "currency": {
+                                              "type": "string",
+                                              "pattern": "^[A-Z]{3}$"
+                                            }
+                                          },
+                                          "required": [
+                                            "amount",
+                                            "currency"
+                                          ],
+                                          "additionalProperties": {}
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "mandatory": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "amount",
+                                    "mandatory"
+                                  ],
+                                  "additionalProperties": {}
+                                }
+                              }
+                            },
+                            "required": [
+                              "disclosure",
+                              "items"
+                            ],
+                            "additionalProperties": {},
+                            "description": "Fees paid at the property, on top of the total, in the property's currency, not converted. disclosure incomplete: there may be fees not listed."
                           },
-                          "currency": {
-                            "type": "string",
-                            "pattern": "^[A-Z]{3}$"
+                          "total": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "The whole stay for all rooms: what is charged. Fees payable at the property are not in it."
+                          },
+                          "perRoomNight": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
                           }
                         },
                         "required": [
-                          "amount",
-                          "currency"
+                          "offerId",
+                          "hotelId",
+                          "roomTypeId",
+                          "roomType",
+                          "roomCount",
+                          "meals",
+                          "cancellation",
+                          "confirmation",
+                          "payAtProperty",
+                          "total",
+                          "perRoomNight"
                         ],
-                        "additionalProperties": {},
-                        "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
                       }
-                    },
-                    "required": [
-                      "offerId",
-                      "hotelId",
-                      "roomTypeId",
-                      "roomType",
-                      "roomCount",
-                      "meals",
-                      "cancellation",
-                      "confirmation",
-                      "payAtProperty",
-                      "total",
-                      "perRoomNight"
                     ],
-                    "additionalProperties": {}
+                    "description": "The hotel offer as it is now; null for another category: search again."
                   }
                 },
                 "required": [
+                  "offerId",
                   "changes",
                   "offer"
                 ],
@@ -1679,12 +1693,32 @@
                 "type": "object",
                 "properties": {
                   "orderId": {
-                    "type": "string",
-                    "pattern": "^ord_[0-9A-Za-z]+$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^ord_[0-9A-Za-z]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The user's order that has the offer; null when it is another account's."
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
-                  "orderId"
+                  "orderId",
+                  "reference"
                 ],
                 "additionalProperties": {}
               },
@@ -2005,12 +2039,122 @@
                     ],
                     "additionalProperties": {},
                     "description": "The order's cancel as it is now: blockedBy says what blocks a cancellation."
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "pattern": "^itm_[0-9A-Za-z]+$"
+                        },
+                        "cancel": {
+                          "type": "object",
+                          "properties": {
+                            "blockedBy": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "payment_in_progress",
+                                        "order_status",
+                                        "service_ended",
+                                        "cancellation_not_allowed",
+                                        "cancellation_refused",
+                                        "terms_unknown",
+                                        "support_only"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                            },
+                            "penalty": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string",
+                                      "pattern": "^\\d+(\\.\\d+)?$"
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{3}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "currency"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                            },
+                            "refund": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string",
+                                      "pattern": "^\\d+(\\.\\d+)?$"
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{3}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "currency"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                            }
+                          },
+                          "required": [
+                            "blockedBy",
+                            "penalty",
+                            "refund"
+                          ],
+                          "additionalProperties": {},
+                          "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
+                        }
+                      },
+                      "required": [
+                        "itemId",
+                        "cancel"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "description": "Each item still standing, with its own cancel; empty for an unpaid order."
                   }
                 },
                 "required": [
                   "orderId",
                   "status",
-                  "cancel"
+                  "cancel",
+                  "items"
                 ],
                 "additionalProperties": {}
               },
@@ -3502,6 +3646,7 @@
                         "type": "string",
                         "enum": [
                           "hotels_search",
+                          "esims_search",
                           "hotels_offers",
                           "hotels_read",
                           "orders_read",
@@ -3689,6 +3834,151 @@
     },
     "required": [
       "error"
+    ],
+    "additionalProperties": {}
+  },
+  "esimSearchResult": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "offers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "offerId": {
+              "type": "string",
+              "pattern": "^off_[0-9A-Za-z]+$",
+              "description": "The offer's id, for create_order."
+            },
+            "title": {
+              "type": "string"
+            },
+            "countries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "additionalProperties": {}
+              },
+              "description": "The countries it covers."
+            },
+            "dataGb": {
+              "type": "number",
+              "description": "Its data, in GB."
+            },
+            "days": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "How many days it lasts."
+            },
+            "daysFrom": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "installation",
+                    "first_connection"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "When its days start counting: at installation or at the first connection."
+            },
+            "networks": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "operator": {
+                        "type": "string"
+                      },
+                      "generation": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "4G",
+                              "5G"
+                            ]
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "operator",
+                      "generation"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The networks it uses; null when not stated."
+            },
+            "price": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
+              ],
+              "additionalProperties": {}
+            },
+            "installWithinDays": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Days from purchase to install it; until then it can be cancelled for a full refund."
+            }
+          },
+          "required": [
+            "offerId",
+            "title",
+            "countries",
+            "dataGb",
+            "days",
+            "daysFrom",
+            "networks",
+            "price",
+            "installWithinDays"
+          ],
+          "additionalProperties": {}
+        }
+      }
+    },
+    "required": [
+      "offers"
     ],
     "additionalProperties": {}
   },

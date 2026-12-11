@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { COMMANDS, commandInvocation } from "../commands.ts";
 import { openObject, parseOpen } from "../conventions/open.ts";
+import type { EsimSearchResult } from "../outputs/esim.ts";
 import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
 import { type Order, order as orderSchema } from "../outputs/order.ts";
@@ -16,6 +17,7 @@ import {
   TOOLS,
   type ToolName,
 } from "../tools.ts";
+import { renderEsimSearch } from "./esim.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { renderOffers } from "./offers.ts";
@@ -136,6 +138,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderHotel(parsed as Hotel);
     case "get_hotel_offers":
       return renderOffers(parsed as HotelOffersResult, surface, after);
+    case "search_esims":
+      return renderEsimSearch(parsed as EsimSearchResult, surface);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;

@@ -280,7 +280,7 @@ describe("requests", () => {
         message: "This order can't be cancelled now.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null } },
+        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null }, items: [] },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);

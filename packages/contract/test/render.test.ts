@@ -885,7 +885,7 @@ describe("other errors", () => {
   describe("order_not_cancellable says what blocks the cancellation", () => {
     const refusal = (cancel: unknown, surface: "mcp" | "cli" = "mcp", status = "confirmed") =>
       renderError(
-        envelope({ code: "order_not_cancellable", retryable: false, details: { orderId: "ord_LakeConfirmed0000000", status, cancel } }),
+        envelope({ code: "order_not_cancellable", retryable: false, details: { orderId: "ord_LakeConfirmed0000000", status, cancel, items: [] } }),
         409,
         surface,
       );
@@ -1001,6 +1001,7 @@ describe("other errors", () => {
             { field: "parking", previous: 1, current: 2, worse: false },
           ],
           offer,
+          offerId: "off_Changed0000000000000",
         },
       }),
       409,
@@ -2934,7 +2935,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
     const changed = error({
       code: "offer_changed",
-      details: { changes: [{ field: "cancellation", previous: was.cancellation, current: now.cancellation, worse: false }], offer: now },
+      details: { changes: [{ field: "cancellation", previous: was.cancellation, current: now.cancellation, worse: false }], offer: now, offerId: "off_Changed0000000000000" },
     });
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderError(changed, 409, surface, { tool: "create_order" });
@@ -2955,7 +2956,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
     const moved = error({
       code: "offer_changed",
-      details: { changes: [{ field: "total", previous: was.total, current: now.total, worse: true }], offer: now },
+      details: { changes: [{ field: "total", previous: was.total, current: now.total, worse: true }], offer: now, offerId: "off_Changed0000000000000" },
     });
     strictOutput(errorEnvelope).parse(moved);
     const last = {
@@ -3018,7 +3019,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // order still being confirmed, its blocker.
   it("cancelling an order still being confirmed answers order_not_cancellable, with its blocker", () => {
     const cancel = { blockedBy: "order_status", penalty: null, refund: null };
-    const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "confirming", cancel } });
+    const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "confirming", cancel, items: [] } });
     strictOutput(errorEnvelope).parse(confirming);
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
@@ -3033,7 +3034,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // under way answers order_not_cancellable with that blocker.
   it("cancelling an order while a payment is under way answers order_not_cancellable, with its blocker", () => {
     const cancel = { blockedBy: "payment_in_progress", penalty: null, refund: null };
-    const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "awaiting_payment", cancel } });
+    const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "awaiting_payment", cancel, items: [] } });
     strictOutput(errorEnvelope).parse(paying);
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [

@@ -10,9 +10,11 @@ import {
   listOrdersInput,
   payOrderInput,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
 } from "./inputs.ts";
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { esimSearchResult } from "./outputs/esim.ts";
 import { hotel } from "./outputs/hotel.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
@@ -34,6 +36,7 @@ export type ToolName =
   | "search_hotels"
   | "get_hotel"
   | "get_hotel_offers"
+  | "search_esims"
   | "request_price_match"
   | "get_price_match"
   | "create_order"
@@ -229,6 +232,15 @@ const SPECS: readonly WrittenSpec[] = [
     output: hotelOffersResult,
   },
   {
+    name: "search_esims",
+    title: "Search eSIMs",
+    description:
+      "Use this when the user wants mobile data for a trip abroad. It returns eSIM offers that cover every country given, one per data size, cheapest first, each with an offerId for create_order. An eSIM can be cancelled for a full refund until it is installed.",
+    annotations: READ,
+    input: searchEsimsInput,
+    output: esimSearchResult,
+  },
+  {
     name: "request_price_match",
     title: "Request price match",
     description:
@@ -261,7 +273,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The best coupon in the user's account is applied by itself; the code of a coupon the user gives goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; the code of a coupon the user gives goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -279,7 +291,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; the hotel's confirmation number once there is one; and what happened to the order, dated: payments, confirmation, cancellation, refunds, a lower price found after booking, and notes from Fortrip's support.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It takes the order's id, an item's id or the reference. It returns the order: its status, the payment status and, while it awaits payment, its payment link; each item with its status and terms, whether it can be cancelled now, and for which penalty and refund; why a failed item booked nothing and what a cancellation kept; the hotel's confirmation number once there is one; and what happened to the order, dated: payments, confirmation, cancellation, refunds, a lower price found after booking, and notes from Fortrip's support.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,
@@ -288,7 +300,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it, without what happened to it. Expired and closed orders older than 7 days are left out; get_order still returns them.",
+      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,
@@ -297,7 +309,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved. Keep those values on a retry. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order or some of its items, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some. Keep those values on a retry. A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the supplier refuses. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
@@ -311,7 +323,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,

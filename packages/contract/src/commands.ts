@@ -10,6 +10,7 @@ import {
   hotelOffersInput,
   listOrdersInput,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
 } from "./inputs.ts";
 import { CURRENCIES, LIMITS } from "./limits.ts";
@@ -94,7 +95,7 @@ export interface OptionSpec {
 
 /** A group of commands, typed after its name: `fortrip hotels`. */
 export interface CommandGroupSpec {
-  name: "hotels" | "orders";
+  name: "hotels" | "esims" | "orders";
   summary: string;
 }
 
@@ -461,6 +462,20 @@ const createFlags = flagsOf(createOrderInput, [
   },
 ]);
 
+const esimsSearchFlags = flagsOf(searchEsimsInput, [
+  {
+    flag: "country",
+    field: "countries",
+    type: "string",
+    multiple: true,
+    placeholder: "<code>",
+    required: "always",
+    description: "A country of the trip, as an ISO 3166-1 alpha-2 code such as JP; repeat for each.",
+  },
+  { flag: "days", field: "days", type: "number", placeholder: COUNT },
+  localeFlag,
+]);
+
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);
 
 const ordersListFlags = flagsOf(listOrdersInput, [
@@ -528,6 +543,7 @@ const BODY_OPTION: OptionSpec = {
 
 export const COMMAND_GROUPS: readonly CommandGroupSpec[] = [
   { name: "hotels", summary: "Search hotels, read one's details, get live offers and ask for a price match" },
+  { name: "esims", summary: "Search travel eSIMs" },
   { name: "orders", summary: "Create an order from an offer; your orders, their status, paying and cancelling one" },
 ];
 
@@ -571,6 +587,13 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: "get_price_match",
     flags: [],
     positionals: [positional(getPriceMatchInput, "priceMatchId")],
+  },
+  {
+    group: "esims",
+    name: "search",
+    summary: "Find travel eSIMs for the countries of a trip, one per data size",
+    tool: "search_esims",
+    flags: esimsSearchFlags,
   },
   {
     group: "orders",

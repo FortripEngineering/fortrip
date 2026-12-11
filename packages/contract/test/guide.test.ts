@@ -238,6 +238,7 @@ describe("the settled rules (design §3.4)", () => {
       errorOverMcp("offer_changed", 409, {
         changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
         offer,
+        offerId: "off_Changed0000000000000",
       }).endsWith(
         "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.",
       ),
@@ -257,7 +258,7 @@ describe("the settled rules (design §3.4)", () => {
     );
     assert.match(
       tools,
-      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
     );
   });
 
@@ -323,7 +324,7 @@ describe("the settled rules (design §3.4)", () => {
 
   it("offer changed: the error's text says to show every change and ask again, for an order and for a price match", () => {
     const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
-    const details = { changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
+    const details = { offerId: offer.offerId, changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
     for (const surface of ["mcp", "cli"] as const) {
       const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");
       assert.match(ordered, /^Changes:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
@@ -463,7 +464,7 @@ describe("consent before the payment link, on every surface", () => {
 
 describe("consent over MCP: the rules that end a result, and the tools' own words", () => {
   it("order only the offer the user asked to book; show the charge and terms, ask, wait, then give the link", () => {
-    assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
+    assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
     assert.match(
       ORDER_NEXT_STEP,
       /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
@@ -481,12 +482,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     assert.match(descriptionOf("create_order"), /anyone holding the link can pay\./);
     assert.match(
       descriptionOf("create_order"),
-      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link\./,
-    );
-    assert.ok(
-      errorOverMcp("offer_already_ordered", 409, { orderId: "ord_BundAwaiting00000000" }).includes(
-        "When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.",
-      ),
+      /An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again\./,
     );
   });
 
@@ -547,6 +543,7 @@ describe("consent before cancelling an order", () => {
           orderId: "ord_BundAwaiting00000000",
           status: "confirmed",
           cancel: { blockedBy: "service_ended", penalty: null, refund: null },
+          items: [],
         }).startsWith("Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.\nWhat blocks it: the service is over (for a hotel, from the day after check-out); "),
       );
     });
@@ -802,8 +799,8 @@ describe("the full guides", () => {
       assert.match(textOn(on, "search-shanghai-area"), /^Localities: pass one back as (?:destination \{ kind: "locality", placeId \}|--locality <placeId>), never the name\./m);
       // Purchases the protocol blocks (§10.1).
       assert.match(
-        errorOn(on, "offer_already_ordered", 409, { orderId: order }),
-        /An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay \(another party, or a corrected guest name or contact\), get offers again and order the new offer\./,
+        errorOn(on, "offer_already_ordered", 409, { orderId: order, reference: "FT-7KQ2MX" }),
+        /has this offer and is paid or being paid: read it with [^.]*\. For another booking, search again and order a new offer\./,
       );
       assert.ok(errorOn(on, "ordering_paused", 503).includes("\nTell the user, and try again later."));
       // After payment (§4): the order's own lines say its status and what to do.
@@ -1046,7 +1043,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
   // What blocks it says whether waiting helps, in the error's own words.
   it("order_not_cancellable's text says what blocks the cancellation, and whether to read the order again", () => {
     const blocked = (surface: RenderSurface, status: string, blockedBy: string) =>
-      errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null } }).split("\n")[1];
+      errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null }, items: [] }).split("\n")[1];
     for (const surface of ["mcp", "cli"] as const) {
       assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.");
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");

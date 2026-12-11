@@ -1,9 +1,11 @@
 import { z } from "zod";
 
+import { offerId } from "../conventions/ids.ts";
+import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant, localDate } from "../conventions/time.ts";
 
-/* eSIMs: an order's eSIM item. */
+/* eSIMs: an order's eSIM item, and the offers `search_esims` answers. */
 
 /** Where an eSIM stands. `preparing`: its supplier is making it. `ready`:
  *  it can be installed. */
@@ -31,3 +33,38 @@ export const esimFields = openObject({
     .nullable()
     .describe("Data left and when it expires; null until it is installed, and in list_orders."),
 });
+
+/** When an eSIM's days start counting. */
+export const ESIM_DAYS_FROM = ["installation", "first_connection"] as const;
+
+/** The mobile generation a network offers. */
+export const NETWORK_GENERATIONS = ["4G", "5G"] as const;
+
+/** An eSIM offer: what `search_esims` answers, and what `create_order` takes
+ *  by its offerId. */
+export const esimOffer = openObject({
+  offerId: offerId.describe("The offer's id, for create_order."),
+  title: z.string(),
+  countries: z.array(openObject({ code: z.string(), name: z.string() })).describe("The countries it covers."),
+  dataGb: z.number().describe("Its data, in GB."),
+  days: z.number().int().describe("How many days it lasts."),
+  daysFrom: openEnum(ESIM_DAYS_FROM).describe("When its days start counting: at installation or at the first connection."),
+  networks: z
+    .array(openObject({ operator: z.string(), generation: openEnum(NETWORK_GENERATIONS) }))
+    .nullable()
+    .describe("The networks it uses; null when not stated."),
+  price: money,
+  installWithinDays: z
+    .number()
+    .int()
+    .describe("Days from purchase to install it; until then it can be cancelled for a full refund."),
+});
+
+export type EsimOffer = z.infer<typeof esimOffer>;
+
+/** `POST /v1/esims/search`: one offer per data size, smallest first. */
+export const esimSearchResult = openObject({
+  offers: z.array(esimOffer),
+});
+
+export type EsimSearchResult = z.infer<typeof esimSearchResult>;
