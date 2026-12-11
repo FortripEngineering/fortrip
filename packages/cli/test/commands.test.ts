@@ -523,7 +523,8 @@ describe("a request the contract refuses is not sent", () => {
         { pointer: "/contact", message: "--name and --email are required" },
       ]);
       assert.deepEqual(issuesOf(() => parse("orders create", [...CONTACT])), [
-        { pointer: "/items", message: "--offer and --guest are required" },
+        // Only a hotel's offer takes guests.
+        { pointer: "/items", message: "--offer is required" },
       ]);
       assert.deepEqual(issuesOf(() => parse("orders create", ["--offer", OFFER, "--guest", "1:A:B", "--name", "A B", "--email", "a@b.co"])), [
         { pointer: "/contact/phone", message: "phone is required when the order has a hotel" },

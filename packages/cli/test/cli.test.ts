@@ -262,7 +262,7 @@ describe("requests", () => {
     assert.equal(requests.length, 0);
     replies = [{ status: 200, body: data }, { status: 409, body: { error: {
       code: "cancellation_changed", message: "The order was confirmed.", retryable: false, requestId: "req_1",
-      details: { orderId: ORDER, status: "confirmed", cancel: (data as Record<string, any>).cancel },
+      details: { orderId: ORDER, status: "confirmed", cancel: (data as Record<string, any>).cancel, items: [] },
     } } }];
     const result = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(result.code, 1);
@@ -289,7 +289,7 @@ describe("requests", () => {
     assert.equal(code, 1);
     assert.equal(stdout, "");
     assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
-    assert.ok(stderr.includes("\nWhat blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.\n"), stderr);
+    assert.ok(stderr.includes("\nWhat blocks it: a payment is under way; read the order again shortly.\n"), stderr);
     assert.equal(requests.length, 2);
   });
 
