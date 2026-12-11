@@ -31,13 +31,13 @@ export interface ApiRequest {
 }
 
 /** Fields the API takes in upper case, which a user may type in lower. */
-const UPPER_CASE = new Set(["currency", "destination.countryCode", "seenTotal.currency"]);
+const UPPER_CASE = new Set(["currency", "destination.countryCode", "seenTotal.currency", "countries"]);
 
 /** Fields an environment variable sets when neither a flag nor `--body` does. */
 const FROM_ENV: Record<string, string> = { currency: "FORTRIP_CURRENCY" };
 
-/** Lists a dot steps into the one item of: a v1 order holds one item. */
-const ONE_ITEM_LISTS = new Set(["items"]);
+/** Flags that apply to the preceding --offer in orders create. */
+const ORDER_ITEM_FLAGS = new Set(["offer", "guest", "special-requests", "quantity"]);
 
 /** `--guest room:first:last` sets this field of its room, one of these. */
 const GUEST_FIELD = "items.hotel.rooms.guests";
@@ -75,11 +75,12 @@ const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, Readonly<Re
  */
 export function parseOptions(spec: CommandSpec, argv: string[]) {
   const options: ParseArgsOptionsConfig = {};
+  const isItemFlag = (name: string) => spec.tool === "create_order" && ORDER_ITEM_FLAGS.has(name);
   for (const option of [...spec.flags, ...(spec.options ?? [])]) {
     options[option.flag] = {
       type: option.type === "boolean" ? "boolean" : "string",
       ...("short" in option && option.short ? { short: option.short } : {}),
-      ...("multiple" in option && option.multiple ? { multiple: true } : {}),
+      ...(isItemFlag(option.flag) || ("multiple" in option && option.multiple) ? { multiple: true } : {}),
     };
   }
   for (const arg of argv) {
@@ -115,7 +116,34 @@ export function parseOptions(spec: CommandSpec, argv: string[]) {
       `${commandInvocation(spec)} takes no arguments, got "${parsed.positionals[0]}"`,
     );
   }
-  return { values: parsed.values as Values, positionals: parsed.positionals };
+  const values: Values = { ...parsed.values };
+  const itemFlags: Values[] = [];
+  const guestsWithoutOffer: string[] = [];
+  for (const token of parsed.tokens) {
+    if (token.kind !== "option" || !isItemFlag(token.name) || token.value === undefined) continue;
+    const { name, value } = token;
+    if (name === "offer") {
+      itemFlags.push({ offer: value });
+      continue;
+    }
+    const item = itemFlags.at(-1);
+    if (!item) {
+      // Preserve guest overrides on a single hotel supplied entirely in --body.
+      if (name === "guest" && values.body !== undefined && values.offer === undefined) {
+        guestsWithoutOffer.push(value);
+        continue;
+      }
+      throw usageError(`--${name} must come after --offer`);
+    }
+    if (name === "guest") {
+      const guests = (item.guest ??= []) as string[];
+      guests.push(value);
+    } else {
+      if (item[name] !== undefined) throw usageError(`--${name} was given more than once`);
+      item[name] = value;
+    }
+  }
+  return { values, positionals: parsed.positionals, itemFlags, guestsWithoutOffer };
 }
 
 /**
@@ -133,7 +161,7 @@ export function parseCommand(
 ): ApiRequest {
   const route = spec.tool ? HTTP_ROUTES[spec.tool] : undefined;
   if (!route) throw new Error(`${commandInvocation(spec)} sends no request`);
-  const { values, positionals } = parseOptions(spec, argv);
+  const { values, positionals, itemFlags, guestsWithoutOffer } = parseOptions(spec, argv);
   const input = baseBody(values.body);
 
   const wanted = spec.positionals ?? [];
@@ -142,7 +170,20 @@ export function parseCommand(
     input[positional.field] = positionals[index];
   });
 
-  setFlags(spec, values, input, requestCurrency(spec, values, input, env));
+  const currency = requestCurrency(spec, values, input, env);
+  if (spec.tool === "create_order") {
+    const overall = Object.fromEntries(Object.entries(values).filter(([flag]) => !ORDER_ITEM_FLAGS.has(flag)));
+    setFlags(spec, overall, input, currency);
+    itemFlags.forEach((item, index) => setFlags(spec, item, input, currency, index));
+    if (guestsWithoutOffer.length) {
+      if (!Array.isArray(input.items) || input.items.length !== 1) {
+        throw usageError("--guest must come after --offer");
+      }
+      setFlags(spec, { guest: guestsWithoutOffer }, input, currency, 0);
+    }
+  } else {
+    setFlags(spec, values, input, currency);
+  }
 
   /** Fields the environment set, and the variable that did. */
   const fromEnv = new Map<string, string>();
@@ -284,7 +325,7 @@ export function check(
       .filter((flag) => source.given.has(flag.flag) && (field === flag.field || field.startsWith(`${flag.field}.`)))
       .sort((a, b) => b.field.length - a.field.length)[0];
     if (given) return { flag: `--${given.flag}`, missing: false };
-    if (source.body || valueAt(input, path) !== undefined) return undefined;
+    if (source.body || valueAt(input, path) !== undefined || field === "contact.phone") return undefined;
     const gives = spec.flags.filter(
       (flag) => flag.field === field || (flag.required && flag.field.startsWith(`${field}.`)),
     );
@@ -323,7 +364,7 @@ export function check(
  * different variants of one union can't be given together, and a variant
  * from `--body` other than the one picked is replaced, not merged into.
  */
-function setFlags(spec: CommandSpec, values: Values, input: Body, currency: string): void {
+function setFlags(spec: CommandSpec, values: Values, input: Body, currency: string, itemIndex = 0): void {
   const given = spec.flags.filter((flag) => values[flag.flag] !== undefined);
   const picked = new Map<string, { value: string; flag: string }>();
   for (const flag of given) {
@@ -349,9 +390,9 @@ function setFlags(spec: CommandSpec, values: Values, input: Body, currency: stri
   for (const flag of given) {
     const raw = values[flag.flag] as NonNullable<Values[string]>;
     if (flag.field === GUEST_FIELD) {
-      setField(input, ROOMS_FIELD, withGuests(getField(input, ROOMS_FIELD), parseGuests(raw as string[])));
+      setField(input, ROOMS_FIELD, withGuests(getField(input, ROOMS_FIELD, itemIndex), parseGuests(raw as string[])), itemIndex);
     } else {
-      setField(input, flag.field, readFlag(flag, raw, currency));
+      setField(input, flag.field, readFlag(flag, raw, currency), itemIndex);
     }
   }
 }
@@ -378,22 +419,20 @@ function isObject(value: unknown): value is Body {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The object a part of a dotted field steps into: the item of a one-item
- *  list, or the object at that key. Created (or replacing a value that
- *  isn't one) when `create`. */
-function step(node: Body, part: string, create: boolean): Body | undefined {
-  if (ONE_ITEM_LISTS.has(part)) {
+/** Follow a dotted field into an object or the indexed order item. */
+function step(node: Body, part: string, create: boolean, itemIndex: number): Body | undefined {
+  if (part === "items") {
     let list = node[part];
     if (!Array.isArray(list)) {
       if (!create) return undefined;
       list = node[part] = [];
     }
     const items = list as unknown[];
-    if (!isObject(items[0])) {
+    if (!isObject(items[itemIndex])) {
       if (!create) return undefined;
-      items[0] = {};
+      items[itemIndex] = {};
     }
-    return items[0] as Body;
+    return items[itemIndex] as Body;
   }
   if (!isObject(node[part])) {
     if (!create) return undefined;
@@ -402,22 +441,22 @@ function step(node: Body, part: string, create: boolean): Body | undefined {
   return node[part] as Body;
 }
 
-function getField(body: Body, field: string): unknown {
+function getField(body: Body, field: string, itemIndex = 0): unknown {
   let node: Body | undefined = body;
   const path = field.split(".");
   const last = path.pop() as string;
   for (const part of path) {
-    node = node && step(node, part, false);
+    node = node && step(node, part, false, itemIndex);
   }
   return node?.[last];
 }
 
-/** Sets a field; dots step into objects and one-item lists. */
-function setField(body: Body, field: string, value: unknown): void {
+/** Sets a field; dots step into objects and the indexed order item. */
+function setField(body: Body, field: string, value: unknown, itemIndex = 0): void {
   const path = field.split(".");
   const last = path.pop() as string;
   let node = body;
-  for (const part of path) node = step(node, part, true) as Body;
+  for (const part of path) node = step(node, part, true, itemIndex) as Body;
   node[last] = value;
 }
 

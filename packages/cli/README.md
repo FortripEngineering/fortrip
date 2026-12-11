@@ -74,6 +74,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
+| `esims search` | Find travel eSIMs for the countries of a trip, one per data size |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |
@@ -87,6 +88,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 ```bash
 fortrip hotels search --place-name Tokyo --country JP --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2
 fortrip hotels offers --hotel <hotelId> --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2 --room 2
+fortrip esims search --country JP --country KR --days 7
 ```
 
 `hotels search`, `hotels offers` and `orders create` also accept `--body '<json>'`
@@ -99,6 +101,8 @@ differ; `hotels offers` takes one party per call, so every room must be the
 same.
 
 `orders create` creates an unpaid order and prints a payment link for it.
+Start each item with `--offer`. Its `--guest`, `--special-requests` and
+`--quantity` flags follow that offer. Hotel items require a contact phone.
 Nothing is charged until the person pays on the page the link opens, or
 approves a shared payment token for `orders pay` in their wallet. Orders
 are paid in the currency of the offers they come from (`--currency`).
@@ -111,7 +115,10 @@ now and, if so, the penalty under its terms and the refund.
 `orders cancel <orderId> --max-penalty <amount> --expected-status confirmed` cancels it, with the penalty
 the person agreed to exactly as shown; if the order status changed or the penalty went up,
 nothing changes and the command exits 1 with `cancellation_changed`, which
-shows the penalty and the refund now. An unpaid order costs nothing to cancel.
+shows the penalty and the refund now. To cancel selected items on a paid
+order, repeat `--item <itemId>` and use the sum of their penalties. Use
+`--expected-status partial` when the order has that status. An unpaid order
+costs nothing to cancel.
 Only once the person says they no longer want it,
 `orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment` closes it: nothing is charged, and it
 becomes `closed`. Keep the approved status and ceiling on a retry. Without either required flag the command is
@@ -132,7 +139,7 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 ## MCP server
 
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
-`search_hotels`, `get_hotel`, `get_hotel_offers`, `request_price_match`,
+`search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
 `get_price_match`, `create_order`, `get_order`, `list_orders` and
 `cancel_order`; `request_price_match` and `get_price_match` are listed only for
 an account that price match is open to. The user pays on the page an order's

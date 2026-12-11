@@ -318,7 +318,7 @@ describe("requests", () => {
       for (const id of ["ao_1", "FT-7KQ2MX9P"]) {
         const bad = await cli(["orders", "cancel", id, ...flags]);
         assert.equal(bad.code, 2, flags.join(" "));
-        assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
+        assert.match(bad.stderr, /^- <orderId>: orderId must be the order's ord_ id\. To cancel one item, pass its order's id and list the item's itm_ id in items\.$/m, flags.join(" "));
         assert.equal(requests.length, 0);
       }
     }
@@ -976,7 +976,7 @@ describe("help", () => {
 describe("unknown commands", () => {
   it("a group's command typed without its group names the command", async () => {
     for (const [typed, meant] of [
-      ["search", "`fortrip hotels search`"],
+      ["search", "`fortrip hotels search` or `fortrip esims search`"],
       ["create", "`fortrip orders create`"],
       ["get", "`fortrip hotels get` or `fortrip orders get`"],
       ["list", "`fortrip orders list`"],

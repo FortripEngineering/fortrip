@@ -278,6 +278,28 @@ const CASES: {
     method: "GET",
     path: "/v1/orders",
   },
+  {
+    name: "orders create",
+    argv: ["--offer", "off_e1", "--quantity", "2", "--name", "Ada Lovelace", "--email", "ada@example.com"],
+    method: "POST",
+    path: "/v1/orders",
+    body: { items: [{ offerId: "off_e1", quantity: 2 }], contact: { name: "Ada Lovelace", email: "ada@example.com" } },
+  },
+  {
+    name: "esims search",
+    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en"],
+    method: "POST",
+    path: "/v1/esims/search",
+    body: { countries: ["JP", "KR"], days: 7, locale: "en" },
+  },
+  {
+    name: "orders cancel",
+    argv: [ORDER, "--item", "itm_1", "--item", "itm_2", "--max-penalty", "0.00", "--expected-status", "partial"],
+    method: "POST",
+    path: `/v1/orders/${ORDER}/cancel`,
+    body: { items: ["itm_1", "itm_2"], expectedStatus: "partial", maximumPenalty: { amount: "0.00", currency: "USD" } },
+    inPath: { orderId: ORDER },
+  },
   // The penalty's currency is the order's, which the CLI reads first: USD
   // stands in for it here.
   {
@@ -363,6 +385,7 @@ describe("every command builds the request the contract accepts", () => {
       "hotels offers",
       "hotels price-match",
       "hotels price-match-status",
+      "esims search",
       "orders create",
       "orders get",
       "orders list",
@@ -497,13 +520,13 @@ describe("a request the contract refuses is not sent", () => {
       ]);
       // A whole object no flag gave: every required flag under it.
       assert.deepEqual(issuesOf(() => parse("orders create", ["--offer", OFFER, "--guest", "1:A:B"])), [
-        { pointer: "/contact", message: "--name, --email and --phone are required" },
+        { pointer: "/contact", message: "--name and --email are required" },
       ]);
       assert.deepEqual(issuesOf(() => parse("orders create", [...CONTACT])), [
         { pointer: "/items", message: "--offer and --guest are required" },
       ]);
       assert.deepEqual(issuesOf(() => parse("orders create", ["--offer", OFFER, "--guest", "1:A:B", "--name", "A B", "--email", "a@b.co"])), [
-        { pointer: "/contact/phone", message: "--phone is required" },
+        { pointer: "/contact/phone", message: "phone is required when the order has a hotel" },
       ]);
     });
 
@@ -643,6 +666,41 @@ describe("flags", () => {
       { guests: [{ firstName: "A", lastName: "B" }] },
       { guests: [{ firstName: "Mary Ann", lastName: "Lee" }] },
     ]);
+  });
+
+  it("attaches guests, requests and quantity to the preceding offer", () => {
+    const sent = body("orders create", [
+      "--offer", "off_h1", "--guest", "1:Wei:Zhang", "--special-requests", "Late arrival",
+      "--offer=off_h2", "--guest", "1:Ann:Wu", "--special-requests=High floor",
+      "--offer", "off_e1", "--quantity", "2", "--offer", "off_e2", "--quantity=3", ...CONTACT,
+    ]);
+    assert.deepEqual(sent.items, [
+      { offerId: "off_h1", hotel: { rooms: [{ guests: [{ firstName: "Wei", lastName: "Zhang" }] }], specialRequests: "Late arrival" } },
+      { offerId: "off_h2", hotel: { rooms: [{ guests: [{ firstName: "Ann", lastName: "Wu" }] }], specialRequests: "High floor" } },
+      { offerId: "off_e1", quantity: 2 },
+      { offerId: "off_e2", quantity: 3 },
+    ]);
+  });
+
+  it("refuses item flags before the first --offer", () => {
+    for (const [flag, value] of [["--guest", "1:A:B"], ["--special-requests", "High floor"], ["--quantity", "2"]]) {
+      assert.throws(
+        () => parse("orders create", [flag as string, value as string, "--offer", OFFER, ...CONTACT]),
+        (error) => isUsage(error) && /after --offer/.test((error as Error).message),
+      );
+    }
+  });
+
+  it("refuses a singleton flag repeated on one offer", () => {
+    assert.throws(
+      () => parse("orders create", ["--offer", OFFER, "--quantity", "2", "--quantity", "3", ...CONTACT]),
+      (error) => isUsage(error) && /--quantity was given more than once/.test((error as Error).message),
+    );
+  });
+
+  it("creates an eSIM order without a phone", () => {
+    const sent = body("orders create", ["--offer", "off_e1", "--name", "A B", "--email", "a@b.co"]);
+    assert.deepEqual(sent, { items: [{ offerId: "off_e1" }], contact: { name: "A B", email: "a@b.co" } });
   });
 
   it("--guest merges into --body's rooms by room number", () => {
