@@ -27,6 +27,9 @@ import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 type Item = Order["items"][number];
 type HotelItem = Extract<Item, { type: "hotel" }>;
+type EsimItem = Extract<Item, { type: "esim" }>;
+type KnownItem = HotelItem | EsimItem;
+const isKnown = (i: Item): i is KnownItem => i.type === "hotel" || i.type === "esim";
 type Room = HotelItem["hotel"]["rooms"][number];
 
 /** What an unpaid order that is over says after its status: the same call
@@ -214,8 +217,9 @@ function outcomeLines(o: Order): Ours[] {
         : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`,
     );
   }
-  if (o.failure) {
-    lines.push(ours`Why it failed: ${label(FAILURE_WORDS, o.failure.reason, ours`the reason is not recognized`)}`);
+  const first = o.items.find(isKnown);
+  if (first?.failure) {
+    lines.push(ours`Why it failed: ${label(FAILURE_WORDS, first.failure.reason, ours`the reason is not recognized`)}`);
     // A status not recognized says nothing here: the Total line shows it.
     const words = o.billing === "merchant" ? FAILED_CREDIT_WORDS : FAILED_MONEY_WORDS;
     if (Object.hasOwn(words, o.payment.status)) {
@@ -224,8 +228,8 @@ function outcomeLines(o: Order): Ours[] {
   }
   if (o.status === "cancelled") {
     lines.push(
-      o.cancelled
-        ? ours`Cancelled ${when(o.cancelled.at)}: penalty kept ${money(o.cancelled.penalty)}, refund ${money(o.cancelled.refund)}`
+      first?.cancelled
+        ? ours`Cancelled ${when(first.cancelled.at)}: penalty kept ${money(first.cancelled.penalty)}, refund ${money(first.cancelled.refund)}`
         : ours`Cancelled: the penalty kept and the refund are not on record`,
     );
   }
@@ -380,9 +384,16 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
   const order = { ...value };
-  if (!orderCancelled.nullable().safeParse(order.cancelled).success) order.cancelled = null;
-  if (!orderFailure.nullable().safeParse(order.failure).success) {
-    order.failure = order.status === "failed" ? { reason: "unknown" } : null;
+  if (Array.isArray(order.items)) {
+    order.items = order.items.map((item) => {
+      if (!isObject(item)) return item;
+      const read = { ...item };
+      if (!orderCancelled.nullable().safeParse(read.cancelled).success) read.cancelled = null;
+      if (!orderFailure.nullable().safeParse(read.failure).success) {
+        read.failure = read.status === "failed" ? { reason: "unknown" } : null;
+      }
+      return read;
+    });
   }
   if (isObject(order.payment) && !paymentTokenRequest.nullable().safeParse(order.payment.tokenRequest).success) {
     order.payment = { ...order.payment, tokenRequest: null };
@@ -419,12 +430,14 @@ function actorText(by: unknown): Ours {
   return label(ACTOR_WORDS, typeof by === "string" ? by : "", ours`someone not recognized`);
 }
 
-/** What one event says, after its time. */
-function eventText(e: HistoryEvent): Ours {
+/** What one event says, after its time. `o` is its order: the price match
+ *  an order was made at is on its hotel item. */
+function eventText(e: HistoryEvent, o: Order): Ours {
   switch (e.type) {
     case "ordered": {
       const ordered = ours`ordered by ${actorText(e.by)}`;
-      const pm = (e as Extract<HistoryEvent, { type: "ordered" }>).priceMatch;
+      const hotel = o.items.find((i): i is HotelItem => i.type === "hotel");
+      const pm = hotel?.hotel.priceMatch;
       return pm
         ? ours`${ordered}, at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`
         : ordered;
@@ -485,7 +498,7 @@ export function historyLines(o: Order): Ours[] {
     ours`What happened, oldest first:`,
     ...o.history.map((e) => {
       const at = instant.safeParse(e.at).success ? when(e.at as string) : ours`time not readable`;
-      return ours`- ${at}: ${eventText(e)}`;
+      return ours`- ${at}: ${eventText(e, o)}`;
     }),
   ];
 }

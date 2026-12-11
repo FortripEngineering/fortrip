@@ -18,6 +18,7 @@ import {
   ORDER_STATUSES,
   offerChange,
   order,
+  orderEvent,
   orderCancel,
   orderList,
 } from "../src/outputs/order.ts";
@@ -223,7 +224,21 @@ const orderFixture = {
   contact: { name: "Mary Smith", email: "mary.smith@example.com", phone: "+1 415 555 0134" },
   items: [
     {
+      itemId: "itm_0123456789abcdefABCD",
       type: "hotel",
+      status: "awaiting_payment",
+      display: {
+        title: "Hotel A",
+        subtitle: "Deluxe King · 2 nights",
+        startsAt: "2026-11-10T15:00",
+        endsAt: "2026-11-12T11:00",
+        timeZone: "Asia/Shanghai",
+        place: null,
+      },
+      total: usd("132.40"),
+      cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") },
+      cancelled: null,
+      failure: null,
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
@@ -254,6 +269,7 @@ const orderFixture = {
         confirmation,
         payAtProperty,
         confirmationNumber: null,
+        priceMatch: null,
       },
     },
   ],
@@ -265,10 +281,25 @@ const orderFixture = {
     tokenRequest: null,
   },
   cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") },
-  cancelled: null,
-  failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
+
+/** A v1 fixture's `data`. */
+const fixture = (name: string): any =>
+  JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data;
+const hotelItemFixture = orderFixture.items[0]!;
+const esimItemFixture = fixture("order-hotel-and-esims").items[1];
+/** The price match the 8.2 fixture's `ordered` event carried. */
+const priceMatchFixture = {
+  priceMatchId: "clm_LakeMatch0000000000",
+  site: "Booking.com",
+  saved: { amount: "12.40", currency: "USD" },
+};
+/** A copy of `o` whose first item's hotel has `fields` merged in. */
+function withHotel(o: typeof orderFixture, fields: Record<string, unknown>) {
+  const [first, ...rest] = o.items;
+  return { ...o, items: [{ ...first!, hotel: { ...first!.hotel, ...fields } }, ...rest] };
+}
 
 const cancelNow = { blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
 /** An order not paid: cancelling keeps nothing and returns nothing. */
@@ -652,35 +683,42 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
 
-  it("a cancelled order's figures, and a failed order's reason", () => {
+  it("a cancelled item's figures, and a failed item's reason", () => {
+    // An order of one item whose fields are `fields`, the order reading the item's status.
+    const one = (fields: Record<string, unknown>) => ({
+      ...orderFixture,
+      status: (fields.status as string | undefined) ?? orderFixture.status,
+      items: [{ ...hotelItemFixture, ...fields }],
+    });
     const cancelled = { at: "2026-10-26T09:41:00Z", penalty: usd("66.20"), refund: usd("66.20") };
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled });
+    parsesBoth(order, one({ status: "cancelled", cancel: blockedBy("order_status"), cancelled }));
     // Not on record: null, never figures of zero.
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled: null });
+    parsesBoth(order, one({ status: "cancelled", cancel: blockedBy("order_status"), cancelled: null }));
     for (const field of ["at", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelled;
-      assert.equal(order.safeParse({ ...orderFixture, cancelled: without }).success, false, field);
+      assert.equal(order.safeParse(one({ cancelled: without })).success, false, field);
     }
     for (const reason of FAILURE_REASONS) {
-      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason } });
+      parsesBoth(order, one({ status: "failed", cancel: blockedBy("order_status"), failure: { reason } }));
     }
-    const later = { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } };
+    const later = one({ status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } });
     assert.ok(order.safeParse(later).success);
     assert.equal(strictOutput(order).safeParse(later).success, false);
-    assert.equal(order.safeParse({ ...orderFixture, failure: {} }).success, false);
-    // A failed order always says why: a reason not on record is `unknown`, never a null failure.
-    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("order_status") };
-    assert.equal(order.safeParse({ ...failed, failure: null }).success, false);
-    assert.equal(strictOutput(order).safeParse({ ...failed, failure: null }).success, false);
-    assert.equal(orderList.safeParse({ data: [{ ...failed, failure: null }], nextCursor: null }).success, false);
-    parsesBoth(order, { ...failed, failure: { reason: "unknown" } });
+    assert.equal(order.safeParse(one({ failure: {} })).success, false);
+    // A failed item always says why: a reason not on record is `unknown`, never a null failure.
+    const failed = { status: "failed", cancel: blockedBy("order_status") };
+    assert.equal(order.safeParse(one({ ...failed, failure: null })).success, false);
+    assert.equal(strictOutput(order).safeParse(one({ ...failed, failure: null })).success, false);
+    assert.equal(orderList.safeParse({ data: [one({ ...failed, failure: null })], nextCursor: null }).success, false);
+    parsesBoth(order, one({ ...failed, failure: { reason: "unknown" } }));
     // Every other status has none, and a status this build does not know is not held to the rule.
-    parsesBoth(order, { ...orderFixture, failure: null });
-    assert.ok(order.safeParse({ ...orderFixture, status: "later", failure: null }).success);
-    // An order always says both, null when they don't apply.
+    parsesBoth(order, one({ failure: null }));
+    assert.ok(order.safeParse(one({ status: "later", failure: null })).success);
+    // An item always says both, null when they don't apply; the order says neither.
     for (const field of ["cancelled", "failure"] as const) {
-      const { [field]: _gone, ...without } = orderFixture;
-      assert.equal(order.safeParse(without).success, false, field);
+      const { [field]: _gone, ...without } = hotelItemFixture;
+      assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false, field);
+      assert.equal(strictOutput(order).safeParse({ ...orderFixture, [field]: null }).success, false, field);
     }
   });
 
@@ -934,6 +972,9 @@ const PUBLIC_KEYS = new Set([
   "available", "billing", "credit", "limit", "merchant", "tier", "used",
   // A coupon on an order in 8.2.
   "coupon", "couponRefused", "discount", "subtotal",
+  // Orders of several items, and eSIMs, in 9.0.
+  "itemId", "display", "title", "subtitle", "endsAt", "esim", "state", "installUrl", "installBy",
+  "usage", "dataLeftGb", "measuredAt", "canAdd", "countries", "days", "replaces",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1015,7 +1056,7 @@ describe("field descriptions", () => {
     for (const field of ["cancel.penalty", "cancel.refund"]) assert.doesNotMatch(descriptionAt(order, field) ?? "", /not paid|blockedBy/, field);
     const blocked = descriptionAt(order, "cancel.blockedBy") ?? "";
     for (const value of CANCEL_BLOCKERS) assert.ok(blocked.includes(value), value);
-    const reason = descriptionAt(order, "failure.reason") ?? "";
+    const reason = descriptionAt(order, "items.failure.reason") ?? "";
     for (const value of FAILURE_REASONS) assert.ok(reason.includes(`${value}: `), value);
   });
 
@@ -1068,8 +1109,20 @@ describe("field descriptions", () => {
         "cancel",
         "cancel.penalty",
         "cancel.refund",
-        "cancelled",
-        "failure",
+        "items",
+        "items.itemId",
+        "items.status",
+        "items.display",
+        "items.total",
+        "items.cancel",
+        "items.cancelled",
+        "items.failure",
+        "items.esim.state",
+        "items.esim.installUrl",
+        "items.esim.installBy",
+        "items.esim.usage",
+        "canAdd",
+        "replaces",
       ],
     ],
     [
@@ -1260,5 +1313,38 @@ describe("a non-refundable rate reads either way", () => {
       ),
       description,
     );
+  });
+});
+
+describe("the 9.0 order", () => {
+  it("reads an order of a hotel and two eSIMs", () => {
+    const o = strictOutput(order).parse(fixture("order-hotel-and-esims")) as any;
+    assert.equal(o.items.length, 3);
+    assert.deepEqual(o.items.map((i: any) => i.type), ["hotel", "esim", "esim"]);
+    assert.equal(o.items[1].esim.state, "ready");
+    assert.equal(o.items[1].display.title, "Japan 10 GB · 7 days");
+    assert.equal("failure" in o, false);
+  });
+
+  it("holds an item's failure to its status", () => {
+    const failed = { ...hotelItemFixture, status: "failed", failure: null };
+    assert.equal(order.safeParse({ ...orderFixture, items: [failed] }).success, false);
+  });
+
+  it("takes at most ten items", () => {
+    const many = Array.from({ length: 11 }, () => esimItemFixture);
+    assert.equal(order.safeParse({ ...orderFixture, items: many }).success, false);
+  });
+
+  it("puts price match on the hotel item, not on the ordered event", () => {
+    assert.ok(strictOutput(order).safeParse(withHotel(orderFixture, { priceMatch: priceMatchFixture })).success);
+    const ordered = { type: "ordered", at: "2026-12-10T08:00:00Z", by: "assistant", priceMatch: priceMatchFixture };
+    assert.equal(strictOutput(orderEvent).safeParse(ordered).success, false);
+  });
+
+  it("keeps canAdd and replaces optional", () => {
+    assert.ok(order.safeParse(orderFixture).success);
+    assert.ok(order.safeParse({ ...orderFixture, canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] }).success);
+    assert.ok(order.safeParse({ ...orderFixture, replaces: { orderId: "ord_old1", reference: "FT-7KQ2MX9P" } }).success);
   });
 });

@@ -23,7 +23,7 @@ const AT = "2026-10-20T03:12:00Z";
 
 /** One event of every type, as the server sends it. */
 const EVERY_EVENT = [
-  { type: "ordered", at: AT, by: "user", priceMatch: null },
+  { type: "ordered", at: AT, by: "user" },
   { type: "payment_held", at: AT, amount: usd("10.00") },
   { type: "awaiting_confirmation", at: AT },
   { type: "confirmed", at: AT },

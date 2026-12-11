@@ -1,0 +1,282 @@
+{
+  "tool": "get_order",
+  "data": {
+    "orderId": "ord_TokyoMixed0000000000",
+    "reference": "FT-M1XD9Q",
+    "status": "partial",
+    "createdAt": "2026-10-20T03:12:00Z",
+    "updatedAt": "2026-10-20T03:40:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": "+351 912 345 678"
+    },
+    "items": [
+      {
+        "itemId": "itm_TokyoMixedHotel00000",
+        "type": "hotel",
+        "status": "failed",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-11-20T15:00",
+          "endsAt": "2026-11-23T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": "Hangzhou, China"
+        },
+        "total": {
+          "amount": "361.28",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null
+        },
+        "cancelled": null,
+        "failure": {
+          "reason": "offer_unavailable"
+        },
+        "hotel": {
+          "hotelId": "htl_LakesideGarden000000",
+          "name": "Lakeside Garden Resort",
+          "localName": "湖畔花园度假酒店",
+          "checkIn": "2026-11-20",
+          "checkOut": "2026-11-23",
+          "timeZone": "Asia/Shanghai",
+          "rooms": [
+            {
+              "adults": 2,
+              "childrenAges": [
+                5,
+                9
+              ],
+              "guests": [
+                {
+                  "firstName": "Ana",
+                  "lastName": "Costa"
+                },
+                {
+                  "firstName": "Tom",
+                  "lastName": "Costa"
+                }
+              ],
+              "roomType": {
+                "name": {
+                  "text": "Deluxe King Room",
+                  "locale": "en"
+                },
+                "beds": null,
+                "areaSqm": null,
+                "maxOccupancy": null,
+                "window": null
+              },
+              "meals": {
+                "known": true,
+                "included": [],
+                "unspecifiedMainMeals": 0,
+                "allInclusive": false,
+                "guestsCoveredPerRoom": null,
+                "label": null
+              }
+            }
+          ],
+          "specialRequests": "Late arrival, around 23:00. A quiet room if possible.",
+          "cancellation": {
+            "status": "partial_penalty",
+            "readAt": "2026-10-24T08:00:00Z",
+            "freeCancellationEndsAt": null,
+            "penalties": [
+              {
+                "startsAt": null,
+                "amount": {
+                  "amount": "120.00",
+                  "currency": "USD"
+                }
+              },
+              {
+                "startsAt": "2026-11-18T16:00:00Z",
+                "amount": {
+                  "amount": "366.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "on_request",
+            "withinMinutes": 60
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": [
+              {
+                "kind": "resort_fee",
+                "amount": {
+                  "amount": "80.00",
+                  "currency": "CNY"
+                },
+                "mandatory": true
+              }
+            ]
+          },
+          "confirmationNumber": null,
+          "priceMatch": null
+        }
+      },
+      {
+        "itemId": "itm_JapanEsim30000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Japan 10 GB · 7 days",
+          "subtitle": "7 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Japan"
+        },
+        "total": {
+          "amount": "12.35",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "12.35",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_JapanEsim30000000000?k=Qx83",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_JapanEsim40000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Japan 10 GB · 7 days",
+          "subtitle": "7 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Japan"
+        },
+        "total": {
+          "amount": "12.35",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "12.35",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_JapanEsim40000000000?k=Qx84",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      }
+    ],
+    "total": {
+      "amount": "385.98",
+      "currency": "USD"
+    },
+    "subtotal": {
+      "amount": "405.98",
+      "currency": "USD"
+    },
+    "coupon": {
+      "code": "SPRING20",
+      "name": "Spring coupon",
+      "discount": {
+        "amount": "20.00",
+        "currency": "USD"
+      }
+    },
+    "payment": {
+      "status": "paid",
+      "url": null,
+      "expiresAt": null,
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": null,
+      "penalty": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "refund": {
+        "amount": "24.70",
+        "currency": "USD"
+      }
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_TokyoMixed0000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-10-20T03:12:00Z",
+        "by": "assistant"
+      },
+      {
+        "type": "payment_held",
+        "at": "2026-10-20T03:20:00Z",
+        "amount": {
+          "amount": "385.98",
+          "currency": "USD"
+        }
+      },
+      {
+        "type": "confirmed",
+        "at": "2026-10-20T03:21:00Z",
+        "itemId": "itm_JapanEsim30000000000"
+      },
+      {
+        "type": "confirmed",
+        "at": "2026-10-20T03:21:00Z",
+        "itemId": "itm_JapanEsim40000000000"
+      },
+      {
+        "type": "failed",
+        "at": "2026-10-20T03:30:00Z",
+        "itemId": "itm_TokyoMixedHotel00000",
+        "reason": "offer_unavailable"
+      },
+      {
+        "type": "paid",
+        "at": "2026-10-20T03:30:00Z",
+        "amount": {
+          "amount": "24.70",
+          "currency": "USD"
+        }
+      },
+      {
+        "type": "hold_released",
+        "at": "2026-10-20T03:30:00Z",
+        "amount": {
+          "amount": "361.28",
+          "currency": "USD"
+        }
+      }
+    ]
+  }
+}

@@ -13,7 +13,38 @@
     },
     "items": [
       {
+        "itemId": "itm_LakeMatched000000000",
         "type": "hotel",
+        "status": "cancelled",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-11-20T15:00",
+          "endsAt": "2026-11-23T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": null
+        },
+        "total": {
+          "amount": "366.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null
+        },
+        "cancelled": {
+          "at": "2026-11-02T09:41:00Z",
+          "penalty": {
+            "amount": "120.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "246.00",
+            "currency": "USD"
+          }
+        },
+        "failure": null,
         "hotel": {
           "hotelId": "htl_LakesideGarden000000",
           "name": "Lakeside Garden Resort",
@@ -97,7 +128,15 @@
               }
             ]
           },
-          "confirmationNumber": "LGR-449120"
+          "confirmationNumber": "LGR-449120",
+          "priceMatch": {
+            "priceMatchId": "clm_LakeMatch0000000000",
+            "site": "Booking.com",
+            "saved": {
+              "amount": "12.40",
+              "currency": "USD"
+            }
+          }
         }
       }
     ],
@@ -116,32 +155,12 @@
       "penalty": null,
       "refund": null
     },
-    "cancelled": {
-      "at": "2026-11-02T09:41:00Z",
-      "penalty": {
-        "amount": "120.00",
-        "currency": "USD"
-      },
-      "refund": {
-        "amount": "246.00",
-        "currency": "USD"
-      }
-    },
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_LakeMatched000000000",
     "history": [
       {
         "type": "ordered",
         "at": "2026-10-20T03:12:00Z",
-        "by": "assistant",
-        "priceMatch": {
-          "priceMatchId": "clm_LakeMatch0000000000",
-          "site": "Booking.com",
-          "saved": {
-            "amount": "12.40",
-            "currency": "USD"
-          }
-        }
+        "by": "assistant"
       },
       {
         "type": "paid",
@@ -153,16 +172,19 @@
       },
       {
         "type": "confirmed",
-        "at": "2026-10-20T03:40:00Z"
+        "at": "2026-10-20T03:40:00Z",
+        "itemId": "itm_LakeMatched000000000"
       },
       {
         "type": "cancellation_requested",
         "at": "2026-11-02T09:30:00Z",
+        "itemId": "itm_LakeMatched000000000",
         "by": "assistant"
       },
       {
         "type": "cancelled",
         "at": "2026-11-02T09:41:00Z",
+        "itemId": "itm_LakeMatched000000000",
         "penalty": {
           "amount": "120.00",
           "currency": "USD"

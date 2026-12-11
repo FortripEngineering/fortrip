@@ -106,6 +106,8 @@ const PLAIN_ENGLISH = new Set([
   "coupon", "discount", "subtotal",
   // A corrected search text.
   "city", "given",
+  // Orders of several items, and eSIMs.
+  "display", "title", "subtitle", "esim", "state", "usage", "countries", "days", "replaces",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

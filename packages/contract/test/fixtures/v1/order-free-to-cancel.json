@@ -13,7 +13,34 @@
     },
     "items": [
       {
+        "itemId": "itm_BundFreeCancel000000",
         "type": "hotel",
+        "status": "confirmed",
+        "display": {
+          "title": "The Bund Riverside Hotel",
+          "subtitle": "Deluxe King Room · 2 nights",
+          "startsAt": "2026-11-14T15:00",
+          "endsAt": "2026-11-16T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": null
+        },
+        "total": {
+          "amount": "365.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "365.00",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
         "hotel": {
           "hotelId": "htl_BundRiverside0000000",
           "name": "The Bund Riverside Hotel",
@@ -89,7 +116,8 @@
             "disclosure": "complete",
             "items": []
           },
-          "confirmationNumber": "BRH-771045"
+          "confirmationNumber": "BRH-771045",
+          "priceMatch": null
         }
       }
     ],
@@ -114,8 +142,6 @@
         "currency": "USD"
       }
     },
-    "cancelled": null,
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_BundFreeCancel000000"
   }
 }

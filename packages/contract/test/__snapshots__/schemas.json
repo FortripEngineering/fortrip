@@ -5973,7 +5973,7 @@
             "type": "string"
           }
         ],
-        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+        "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, and an item is still with its supplier. cancelling: an item is being cancelled. confirmed, failed, cancelled: every item has that status; an item's failure says why and payment.status what became of the money. needs_attention: a person at Fortrip has to resolve it. partial: the items ended differently; read each item's status."
       },
       "createdAt": {
         "type": "string",
@@ -6019,19 +6019,321 @@
           "phone"
         ],
         "additionalProperties": {},
-        "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
+        "description": "Who the suppliers reach, and on a guest order the confirmation too, as given when ordering."
       },
       "items": {
         "minItems": 1,
+        "maxItems": 10,
         "type": "array",
         "items": {
           "anyOf": [
             {
               "type": "object",
               "properties": {
+                "itemId": {
+                  "type": "string",
+                  "pattern": "^itm_[0-9A-Za-z]+$",
+                  "description": "This item's id; get_order takes it, and cancel_order lists it in items."
+                },
                 "type": {
                   "type": "string",
                   "const": "hotel"
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "awaiting_payment",
+                        "expired",
+                        "closed",
+                        "confirming",
+                        "confirmed",
+                        "failed",
+                        "cancelling",
+                        "cancelled",
+                        "needs_attention"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken."
+                },
+                "display": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "subtitle": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "place": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "subtitle",
+                    "startsAt",
+                    "endsAt",
+                    "timeZone",
+                    "place"
+                  ],
+                  "additionalProperties": {},
+                  "description": "What the item is, for any type: its title, and when known a subtitle, local start and end in timeZone, and place."
+                },
+                "total": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "The item's share of the order's total, after its part of the coupon."
+                },
+                "cancel": {
+                  "type": "object",
+                  "properties": {
+                    "blockedBy": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "payment_in_progress",
+                                "order_status",
+                                "service_ended",
+                                "cancellation_not_allowed",
+                                "cancellation_refused",
+                                "terms_unknown",
+                                "support_only"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                    },
+                    "penalty": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                    }
+                  },
+                  "required": [
+                    "blockedBy",
+                    "penalty",
+                    "refund"
+                  ],
+                  "additionalProperties": {},
+                  "description": "Whether cancel_order can cancel this item now (listed in items), and for which penalty and refund."
+                },
+                "cancelled": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                        },
+                        "penalty": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What the cancellation kept, in the total's currency."
+                        },
+                        "refund": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What the cancellation returned; payment.status says whether it has been."
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "penalty",
+                        "refund"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "null unless status is cancelled, and on a cancelled item whose figures are not on record."
+                },
+                "failure": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "offer_unavailable",
+                                "supplier_refused",
+                                "unknown"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                        }
+                      },
+                      "required": [
+                        "reason"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Why nothing was booked: always set on a failed item. null unless status is failed."
                 },
                 "hotel": {
                   "type": "object",
@@ -6507,7 +6809,7 @@
                         "penalties"
                       ],
                       "additionalProperties": {},
-                      "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
+                      "description": "The cancellation terms the item was ordered on, read at readAt; cancel says what can be done now."
                     },
                     "confirmation": {
                       "type": "object",
@@ -6547,7 +6849,7 @@
                         "withinMinutes"
                       ],
                       "additionalProperties": {},
-                      "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
+                      "description": "How the hotel confirms the booking, as the offer gave it; its mode is unknown when that is not on record."
                     },
                     "payAtProperty": {
                       "type": "object",
@@ -6642,6 +6944,53 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "priceMatch": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "priceMatchId": {
+                              "type": "string",
+                              "pattern": "^clm_[0-9A-Za-z]+$",
+                              "description": "The price match the order was made from; get_price_match shows it."
+                            },
+                            "site": {
+                              "type": "string",
+                              "description": "The name of the site the price was matched against."
+                            },
+                            "saved": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {},
+                              "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
+                            }
+                          },
+                          "required": [
+                            "priceMatchId",
+                            "site",
+                            "saved"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                     }
                   },
                   "required": [
@@ -6656,14 +7005,436 @@
                     "cancellation",
                     "confirmation",
                     "payAtProperty",
-                    "confirmationNumber"
+                    "confirmationNumber",
+                    "priceMatch"
                   ],
                   "additionalProperties": {}
                 }
               },
               "required": [
+                "itemId",
                 "type",
+                "status",
+                "display",
+                "total",
+                "cancel",
+                "cancelled",
+                "failure",
                 "hotel"
+              ],
+              "additionalProperties": {}
+            },
+            {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "pattern": "^itm_[0-9A-Za-z]+$",
+                  "description": "This item's id; get_order takes it, and cancel_order lists it in items."
+                },
+                "type": {
+                  "type": "string",
+                  "const": "esim"
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "awaiting_payment",
+                        "expired",
+                        "closed",
+                        "confirming",
+                        "confirmed",
+                        "failed",
+                        "cancelling",
+                        "cancelled",
+                        "needs_attention"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken."
+                },
+                "display": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "subtitle": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "timeZone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "place": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "subtitle",
+                    "startsAt",
+                    "endsAt",
+                    "timeZone",
+                    "place"
+                  ],
+                  "additionalProperties": {},
+                  "description": "What the item is, for any type: its title, and when known a subtitle, local start and end in timeZone, and place."
+                },
+                "total": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "The item's share of the order's total, after its part of the coupon."
+                },
+                "cancel": {
+                  "type": "object",
+                  "properties": {
+                    "blockedBy": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "payment_in_progress",
+                                "order_status",
+                                "service_ended",
+                                "cancellation_not_allowed",
+                                "cancellation_refused",
+                                "terms_unknown",
+                                "support_only"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                    },
+                    "penalty": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                    },
+                    "refund": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                    }
+                  },
+                  "required": [
+                    "blockedBy",
+                    "penalty",
+                    "refund"
+                  ],
+                  "additionalProperties": {},
+                  "description": "Whether cancel_order can cancel this item now (listed in items), and for which penalty and refund."
+                },
+                "cancelled": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                        },
+                        "penalty": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What the cancellation kept, in the total's currency."
+                        },
+                        "refund": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What the cancellation returned; payment.status says whether it has been."
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "penalty",
+                        "refund"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "null unless status is cancelled, and on a cancelled item whose figures are not on record."
+                },
+                "failure": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "offer_unavailable",
+                                "supplier_refused",
+                                "unknown"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                        }
+                      },
+                      "required": [
+                        "reason"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Why nothing was booked: always set on a failed item. null unless status is failed."
+                },
+                "esim": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "preparing",
+                            "ready",
+                            "installed",
+                            "in_use",
+                            "used_up",
+                            "expired",
+                            "cancelled"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ],
+                      "description": "preparing: being made. ready: can be installed. installed, in_use, used_up, expired, cancelled."
+                    },
+                    "installUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, and once it is cancelled."
+                    },
+                    "installBy": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The last day it can be installed, and the last day of its full refund; null until it is ready."
+                    },
+                    "usage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "dataLeftGb": {
+                              "type": "number"
+                            },
+                            "expiresAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "measuredAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                              "description": "When the supplier measured it; its figures lag by one to three hours."
+                            }
+                          },
+                          "required": [
+                            "dataLeftGb",
+                            "expiresAt",
+                            "measuredAt"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Data left and when it expires; null until it is installed, and in list_orders."
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "installUrl",
+                    "installBy",
+                    "usage"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "itemId",
+                "type",
+                "status",
+                "display",
+                "total",
+                "cancel",
+                "cancelled",
+                "failure",
+                "esim"
               ],
               "additionalProperties": {}
             },
@@ -6680,7 +7451,8 @@
               "additionalProperties": {}
             }
           ]
-        }
+        },
+        "description": "What the order holds, each item with its own status, total and cancellation; paid once."
       },
       "total": {
         "type": "object",
@@ -6699,7 +7471,7 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+        "description": "What paying charges for every item, after the coupon, or once paid what was charged. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "subtotal": {
         "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
@@ -6798,6 +7570,7 @@
                   "not_first_order",
                   "price_matched",
                   "merchant_order",
+                  "category_unsupported",
                   "unavailable"
                 ]
               },
@@ -6805,7 +7578,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. category_unsupported: the coupon covers none of the order's items. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -7098,101 +7871,55 @@
           "refund"
         ],
         "additionalProperties": {},
-        "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
+        "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
       },
-      "cancelled": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "at": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-              },
-              "penalty": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d+)?$"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ],
-                "additionalProperties": {},
-                "description": "What the cancellation kept, in the total's currency."
-              },
-              "refund": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d+)?$"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ],
-                "additionalProperties": {},
-                "description": "What the cancellation returned; payment.status says whether it has been."
+      "canAdd": {
+        "description": "Only on an unpaid order: what the user can still add before paying. Search for it, then call create_order with this order's offers and the new ones; the new order replaces this one.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "countries": {
+              "type": "array",
+              "items": {
+                "type": "string"
               }
             },
-            "required": [
-              "at",
-              "penalty",
-              "refund"
-            ],
-            "additionalProperties": {}
+            "days": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
+          "required": [
+            "type",
+            "countries",
+            "days"
+          ],
+          "additionalProperties": {}
+        }
       },
-      "failure": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "offer_unavailable",
-                      "supplier_refused",
-                      "unknown"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
-              }
-            },
-            "required": [
-              "reason"
-            ],
-            "additionalProperties": {}
+      "replaces": {
+        "description": "Only in create_order's answer that replaced the user's unpaid order: that order. Its payment link no longer works.",
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^ord_[0-9A-Za-z]+$"
           },
-          {
-            "type": "null"
+          "reference": {
+            "type": "string",
+            "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
           }
+        },
+        "required": [
+          "orderId",
+          "reference"
         ],
-        "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
+        "additionalProperties": {}
       },
       "manageUrl": {
         "anyOf": [
@@ -7223,6 +7950,11 @@
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
+                    },
                     "by": {
                       "anyOf": [
                         {
@@ -7238,60 +7970,12 @@
                         }
                       ],
                       "description": "Who acted. user: on the Fortrip website. assistant: through the API, the MCP server or the CLI, on the user's account. fortrip: Fortrip's support."
-                    },
-                    "priceMatch": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "priceMatchId": {
-                              "type": "string",
-                              "pattern": "^clm_[0-9A-Za-z]+$",
-                              "description": "The price match the order was made from; get_price_match shows it."
-                            },
-                            "site": {
-                              "type": "string",
-                              "description": "The name of the site the price was matched against."
-                            },
-                            "saved": {
-                              "type": "object",
-                              "properties": {
-                                "amount": {
-                                  "type": "string",
-                                  "pattern": "^\\d+(\\.\\d+)?$"
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "pattern": "^[A-Z]{3}$"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "currency"
-                              ],
-                              "additionalProperties": {},
-                              "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                            }
-                          },
-                          "required": [
-                            "priceMatchId",
-                            "site",
-                            "saved"
-                          ],
-                          "additionalProperties": {}
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The price match the order was made at; null when it was made at Fortrip's own price."
                     }
                   },
                   "required": [
                     "type",
                     "at",
-                    "by",
-                    "priceMatch"
+                    "by"
                   ],
                   "additionalProperties": {}
                 },
@@ -7305,6 +7989,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "amount": {
                       "type": "object",
@@ -7343,6 +8032,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7361,6 +8055,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7379,6 +8078,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "amount": {
                       "type": "object",
@@ -7418,6 +8122,11 @@
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
+                    },
                     "amount": {
                       "type": "object",
                       "properties": {
@@ -7455,6 +8164,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7473,6 +8187,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7491,6 +8210,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "reason": {
                       "anyOf": [
@@ -7527,6 +8251,11 @@
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
+                    },
                     "by": {
                       "anyOf": [
                         {
@@ -7561,6 +8290,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7579,6 +8313,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "penalty": {
                       "type": "object",
@@ -7637,6 +8376,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "amount": {
                       "type": "object",
@@ -7704,6 +8448,11 @@
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                     },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
+                    },
                     "saved": {
                       "type": "object",
                       "properties": {
@@ -7741,6 +8490,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     }
                   },
                   "required": [
@@ -7759,6 +8513,11 @@
                     "at": {
                       "type": "string",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "itemId": {
+                      "description": "The item the event is about; absent when it is about the order or its money.",
+                      "type": "string",
+                      "pattern": "^itm_[0-9A-Za-z]+$"
                     },
                     "text": {
                       "type": "string",
@@ -7804,8 +8563,6 @@
       "total",
       "payment",
       "cancel",
-      "cancelled",
-      "failure",
       "manageUrl"
     ],
     "additionalProperties": {}
@@ -7848,7 +8605,7 @@
                   "type": "string"
                 }
               ],
-              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it."
+              "description": "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, and an item is still with its supplier. cancelling: an item is being cancelled. confirmed, failed, cancelled: every item has that status; an item's failure says why and payment.status what became of the money. needs_attention: a person at Fortrip has to resolve it. partial: the items ended differently; read each item's status."
             },
             "createdAt": {
               "type": "string",
@@ -7894,19 +8651,321 @@
                 "phone"
               ],
               "additionalProperties": {},
-              "description": "Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."
+              "description": "Who the suppliers reach, and on a guest order the confirmation too, as given when ordering."
             },
             "items": {
               "minItems": 1,
+              "maxItems": 10,
               "type": "array",
               "items": {
                 "anyOf": [
                   {
                     "type": "object",
                     "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^itm_[0-9A-Za-z]+$",
+                        "description": "This item's id; get_order takes it, and cancel_order lists it in items."
+                      },
                       "type": {
                         "type": "string",
                         "const": "hotel"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "awaiting_payment",
+                              "expired",
+                              "closed",
+                              "confirming",
+                              "confirmed",
+                              "failed",
+                              "cancelling",
+                              "cancelled",
+                              "needs_attention"
+                            ]
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "description": "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken."
+                      },
+                      "display": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "subtitle": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "startsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "timeZone": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "place": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "subtitle",
+                          "startsAt",
+                          "endsAt",
+                          "timeZone",
+                          "place"
+                        ],
+                        "additionalProperties": {},
+                        "description": "What the item is, for any type: its title, and when known a subtitle, local start and end in timeZone, and place."
+                      },
+                      "total": {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?$"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": {},
+                        "description": "The item's share of the order's total, after its part of the coupon."
+                      },
+                      "cancel": {
+                        "type": "object",
+                        "properties": {
+                          "blockedBy": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "payment_in_progress",
+                                      "order_status",
+                                      "service_ended",
+                                      "cancellation_not_allowed",
+                                      "cancellation_refused",
+                                      "terms_unknown",
+                                      "support_only"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                          },
+                          "penalty": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                          },
+                          "refund": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                          }
+                        },
+                        "required": [
+                          "blockedBy",
+                          "penalty",
+                          "refund"
+                        ],
+                        "additionalProperties": {},
+                        "description": "Whether cancel_order can cancel this item now (listed in items), and for which penalty and refund."
+                      },
+                      "cancelled": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                              },
+                              "penalty": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What the cancellation kept, in the total's currency."
+                              },
+                              "refund": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What the cancellation returned; payment.status says whether it has been."
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "penalty",
+                              "refund"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "null unless status is cancelled, and on a cancelled item whose figures are not on record."
+                      },
+                      "failure": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "reason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "offer_unavailable",
+                                      "supplier_refused",
+                                      "unknown"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                              }
+                            },
+                            "required": [
+                              "reason"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why nothing was booked: always set on a failed item. null unless status is failed."
                       },
                       "hotel": {
                         "type": "object",
@@ -8382,7 +9441,7 @@
                               "penalties"
                             ],
                             "additionalProperties": {},
-                            "description": "The cancellation terms the order was made on, read at readAt; cancel says what can be done now."
+                            "description": "The cancellation terms the item was ordered on, read at readAt; cancel says what can be done now."
                           },
                           "confirmation": {
                             "type": "object",
@@ -8422,7 +9481,7 @@
                               "withinMinutes"
                             ],
                             "additionalProperties": {},
-                            "description": "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record."
+                            "description": "How the hotel confirms the booking, as the offer gave it; its mode is unknown when that is not on record."
                           },
                           "payAtProperty": {
                             "type": "object",
@@ -8517,6 +9576,53 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "priceMatch": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "priceMatchId": {
+                                    "type": "string",
+                                    "pattern": "^clm_[0-9A-Za-z]+$",
+                                    "description": "The price match the order was made from; get_price_match shows it."
+                                  },
+                                  "site": {
+                                    "type": "string",
+                                    "description": "The name of the site the price was matched against."
+                                  },
+                                  "saved": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {},
+                                    "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
+                                  }
+                                },
+                                "required": [
+                                  "priceMatchId",
+                                  "site",
+                                  "saved"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                           }
                         },
                         "required": [
@@ -8531,14 +9637,436 @@
                           "cancellation",
                           "confirmation",
                           "payAtProperty",
-                          "confirmationNumber"
+                          "confirmationNumber",
+                          "priceMatch"
                         ],
                         "additionalProperties": {}
                       }
                     },
                     "required": [
+                      "itemId",
                       "type",
+                      "status",
+                      "display",
+                      "total",
+                      "cancel",
+                      "cancelled",
+                      "failure",
                       "hotel"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "pattern": "^itm_[0-9A-Za-z]+$",
+                        "description": "This item's id; get_order takes it, and cancel_order lists it in items."
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "esim"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "awaiting_payment",
+                              "expired",
+                              "closed",
+                              "confirming",
+                              "confirmed",
+                              "failed",
+                              "cancelling",
+                              "cancelled",
+                              "needs_attention"
+                            ]
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "description": "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken."
+                      },
+                      "display": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "subtitle": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "startsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "timeZone": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "place": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "subtitle",
+                          "startsAt",
+                          "endsAt",
+                          "timeZone",
+                          "place"
+                        ],
+                        "additionalProperties": {},
+                        "description": "What the item is, for any type: its title, and when known a subtitle, local start and end in timeZone, and place."
+                      },
+                      "total": {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?$"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": {},
+                        "description": "The item's share of the order's total, after its part of the coupon."
+                      },
+                      "cancel": {
+                        "type": "object",
+                        "properties": {
+                          "blockedBy": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "payment_in_progress",
+                                      "order_status",
+                                      "service_ended",
+                                      "cancellation_not_allowed",
+                                      "cancellation_refused",
+                                      "terms_unknown",
+                                      "support_only"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                          },
+                          "penalty": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What a cancellation now keeps, under the accepted terms, in the total's currency; past the free deadline it can be the whole total. cancel_order takes it as maximumPenalty."
+                          },
+                          "refund": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                          }
+                        },
+                        "required": [
+                          "blockedBy",
+                          "penalty",
+                          "refund"
+                        ],
+                        "additionalProperties": {},
+                        "description": "Whether cancel_order can cancel this item now (listed in items), and for which penalty and refund."
+                      },
+                      "cancelled": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                              },
+                              "penalty": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What the cancellation kept, in the total's currency."
+                              },
+                              "refund": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What the cancellation returned; payment.status says whether it has been."
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "penalty",
+                              "refund"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "null unless status is cancelled, and on a cancelled item whose figures are not on record."
+                      },
+                      "failure": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "reason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "offer_unavailable",
+                                      "supplier_refused",
+                                      "unknown"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
+                              }
+                            },
+                            "required": [
+                              "reason"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why nothing was booked: always set on a failed item. null unless status is failed."
+                      },
+                      "esim": {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "preparing",
+                                  "ready",
+                                  "installed",
+                                  "in_use",
+                                  "used_up",
+                                  "expired",
+                                  "cancelled"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "description": "preparing: being made. ready: can be installed. installed, in_use, used_up, expired, cancelled."
+                          },
+                          "installUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, and once it is cancelled."
+                          },
+                          "installBy": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The last day it can be installed, and the last day of its full refund; null until it is ready."
+                          },
+                          "usage": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "dataLeftGb": {
+                                    "type": "number"
+                                  },
+                                  "expiresAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "measuredAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                                    "description": "When the supplier measured it; its figures lag by one to three hours."
+                                  }
+                                },
+                                "required": [
+                                  "dataLeftGb",
+                                  "expiresAt",
+                                  "measuredAt"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Data left and when it expires; null until it is installed, and in list_orders."
+                          }
+                        },
+                        "required": [
+                          "state",
+                          "installUrl",
+                          "installBy",
+                          "usage"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "itemId",
+                      "type",
+                      "status",
+                      "display",
+                      "total",
+                      "cancel",
+                      "cancelled",
+                      "failure",
+                      "esim"
                     ],
                     "additionalProperties": {}
                   },
@@ -8555,7 +10083,8 @@
                     "additionalProperties": {}
                   }
                 ]
-              }
+              },
+              "description": "What the order holds, each item with its own status, total and cancellation; paid once."
             },
             "total": {
               "type": "object",
@@ -8574,7 +10103,7 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+              "description": "What paying charges for every item, after the coupon, or once paid what was charged. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "subtotal": {
               "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
@@ -8673,6 +10202,7 @@
                         "not_first_order",
                         "price_matched",
                         "merchant_order",
+                        "category_unsupported",
                         "unavailable"
                       ]
                     },
@@ -8680,7 +10210,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. category_unsupported: the coupon covers none of the order's items. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -8973,101 +10503,55 @@
                 "refund"
               ],
               "additionalProperties": {},
-              "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
+              "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
             },
-            "cancelled": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "at": {
-                      "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                    },
-                    "penalty": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^\\d+(\\.\\d+)?$"
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": {},
-                      "description": "What the cancellation kept, in the total's currency."
-                    },
-                    "refund": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^\\d+(\\.\\d+)?$"
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": {},
-                      "description": "What the cancellation returned; payment.status says whether it has been."
+            "canAdd": {
+              "description": "Only on an unpaid order: what the user can still add before paying. Search for it, then call create_order with this order's offers and the new ones; the new order replaces this one.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   },
-                  "required": [
-                    "at",
-                    "penalty",
-                    "refund"
-                  ],
-                  "additionalProperties": {}
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
                 },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "null unless status is cancelled, and on a cancelled order whose figures are not on record."
+                "required": [
+                  "type",
+                  "countries",
+                  "days"
+                ],
+                "additionalProperties": {}
+              }
             },
-            "failure": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "reason": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "offer_unavailable",
-                            "supplier_refused",
-                            "unknown"
-                          ]
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ],
-                      "description": "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available."
-                    }
-                  },
-                  "required": [
-                    "reason"
-                  ],
-                  "additionalProperties": {}
+            "replaces": {
+              "description": "Only in create_order's answer that replaced the user's unpaid order: that order. Its payment link no longer works.",
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
                 },
-                {
-                  "type": "null"
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                 }
+              },
+              "required": [
+                "orderId",
+                "reference"
               ],
-              "description": "Why no stay was booked: always set on a failed order. null unless status is failed."
+              "additionalProperties": {}
             },
             "manageUrl": {
               "anyOf": [
@@ -9098,6 +10582,11 @@
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                           },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
+                          },
                           "by": {
                             "anyOf": [
                               {
@@ -9113,60 +10602,12 @@
                               }
                             ],
                             "description": "Who acted. user: on the Fortrip website. assistant: through the API, the MCP server or the CLI, on the user's account. fortrip: Fortrip's support."
-                          },
-                          "priceMatch": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "priceMatchId": {
-                                    "type": "string",
-                                    "pattern": "^clm_[0-9A-Za-z]+$",
-                                    "description": "The price match the order was made from; get_price_match shows it."
-                                  },
-                                  "site": {
-                                    "type": "string",
-                                    "description": "The name of the site the price was matched against."
-                                  },
-                                  "saved": {
-                                    "type": "object",
-                                    "properties": {
-                                      "amount": {
-                                        "type": "string",
-                                        "pattern": "^\\d+(\\.\\d+)?$"
-                                      },
-                                      "currency": {
-                                        "type": "string",
-                                        "pattern": "^[A-Z]{3}$"
-                                      }
-                                    },
-                                    "required": [
-                                      "amount",
-                                      "currency"
-                                    ],
-                                    "additionalProperties": {},
-                                    "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                                  }
-                                },
-                                "required": [
-                                  "priceMatchId",
-                                  "site",
-                                  "saved"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The price match the order was made at; null when it was made at Fortrip's own price."
                           }
                         },
                         "required": [
                           "type",
                           "at",
-                          "by",
-                          "priceMatch"
+                          "by"
                         ],
                         "additionalProperties": {}
                       },
@@ -9180,6 +10621,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "amount": {
                             "type": "object",
@@ -9218,6 +10664,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9236,6 +10687,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9254,6 +10710,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "amount": {
                             "type": "object",
@@ -9293,6 +10754,11 @@
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                           },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
+                          },
                           "amount": {
                             "type": "object",
                             "properties": {
@@ -9330,6 +10796,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9348,6 +10819,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9366,6 +10842,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "reason": {
                             "anyOf": [
@@ -9402,6 +10883,11 @@
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                           },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
+                          },
                           "by": {
                             "anyOf": [
                               {
@@ -9436,6 +10922,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9454,6 +10945,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "penalty": {
                             "type": "object",
@@ -9512,6 +11008,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "amount": {
                             "type": "object",
@@ -9579,6 +11080,11 @@
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
                           },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
+                          },
                           "saved": {
                             "type": "object",
                             "properties": {
@@ -9616,6 +11122,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           }
                         },
                         "required": [
@@ -9634,6 +11145,11 @@
                           "at": {
                             "type": "string",
                             "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                          },
+                          "itemId": {
+                            "description": "The item the event is about; absent when it is about the order or its money.",
+                            "type": "string",
+                            "pattern": "^itm_[0-9A-Za-z]+$"
                           },
                           "text": {
                             "type": "string",
@@ -9679,8 +11195,6 @@
             "total",
             "payment",
             "cancel",
-            "cancelled",
-            "failure",
             "manageUrl"
           ],
           "additionalProperties": {}

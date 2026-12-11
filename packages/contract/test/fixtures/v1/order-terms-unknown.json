@@ -13,7 +13,28 @@
     },
     "items": [
       {
+        "itemId": "itm_CanalTermsUnknown000",
         "type": "hotel",
+        "status": "confirmed",
+        "display": {
+          "title": "Canal House Lisbon",
+          "subtitle": "Classic Double · 2 nights",
+          "startsAt": "2026-12-03T15:00",
+          "endsAt": "2026-12-05T11:00",
+          "timeZone": "Europe/Lisbon",
+          "place": null
+        },
+        "total": {
+          "amount": "236.00",
+          "currency": "EUR"
+        },
+        "cancel": {
+          "blockedBy": "terms_unknown",
+          "penalty": null,
+          "refund": null
+        },
+        "cancelled": null,
+        "failure": null,
         "hotel": {
           "hotelId": null,
           "name": "Canal House Lisbon",
@@ -81,7 +102,8 @@
             "disclosure": "incomplete",
             "items": []
           },
-          "confirmationNumber": "CHL-20944"
+          "confirmationNumber": "CHL-20944",
+          "priceMatch": null
         }
       }
     ],
@@ -100,8 +122,6 @@
       "penalty": null,
       "refund": null
     },
-    "cancelled": null,
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_CanalTermsUnknown000"
   }
 }

@@ -79,6 +79,8 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   bookable: ["hotel.bookable"],
   cityLike: [], // nullable wherever it appears
   known: [], // the flag itself: its own sibling
+  canAdd: ["order.canAdd", "orderList.data.canAdd"],
+  "canAdd.countries": ["order.canAdd.countries", "orderList.data.canAdd.countries"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -194,6 +196,8 @@ describe("the exemption list", () => {
       "bookable",
       "cityLike",
       "known",
+      "canAdd",
+      "canAdd.countries",
     ]);
   });
 

@@ -13,7 +13,28 @@
     },
     "items": [
       {
+        "itemId": "itm_LakeAttention0000000",
         "type": "hotel",
+        "status": "needs_attention",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-11-20T15:00",
+          "endsAt": "2026-11-23T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": null
+        },
+        "total": {
+          "amount": "366.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null
+        },
+        "cancelled": null,
+        "failure": null,
         "hotel": {
           "hotelId": "htl_LakesideGarden000000",
           "name": "Lakeside Garden Resort",
@@ -93,7 +114,8 @@
               }
             ]
           },
-          "confirmationNumber": null
+          "confirmationNumber": null,
+          "priceMatch": null
         }
       }
     ],
@@ -112,8 +134,6 @@
       "penalty": null,
       "refund": null
     },
-    "cancelled": null,
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_LakeAttention0000000"
   }
 }

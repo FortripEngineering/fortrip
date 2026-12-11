@@ -13,7 +13,38 @@
     },
     "items": [
       {
+        "itemId": "itm_LakeCancelled0000000",
         "type": "hotel",
+        "status": "cancelled",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-11-20T15:00",
+          "endsAt": "2026-11-23T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": null
+        },
+        "total": {
+          "amount": "366.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null
+        },
+        "cancelled": {
+          "at": "2026-11-02T09:41:00Z",
+          "penalty": {
+            "amount": "120.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "246.00",
+            "currency": "USD"
+          }
+        },
+        "failure": null,
         "hotel": {
           "hotelId": "htl_LakesideGarden000000",
           "name": "Lakeside Garden Resort",
@@ -97,7 +128,8 @@
               }
             ]
           },
-          "confirmationNumber": "LGR-449120"
+          "confirmationNumber": "LGR-449120",
+          "priceMatch": null
         }
       }
     ],
@@ -116,18 +148,6 @@
       "penalty": null,
       "refund": null
     },
-    "cancelled": {
-      "at": "2026-11-02T09:41:00Z",
-      "penalty": {
-        "amount": "120.00",
-        "currency": "USD"
-      },
-      "refund": {
-        "amount": "246.00",
-        "currency": "USD"
-      }
-    },
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_LakeCancelled0000000"
   }
 }

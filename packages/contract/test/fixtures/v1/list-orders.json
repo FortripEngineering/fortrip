@@ -15,7 +15,34 @@
         },
         "items": [
           {
+            "itemId": "itm_OtherStore0000000000",
             "type": "hotel",
+            "status": "awaiting_payment",
+            "display": {
+              "title": "Canal House Lisbon",
+              "subtitle": "Classic Double · 2 nights",
+              "startsAt": "2026-12-03T15:00",
+              "endsAt": "2026-12-05T11:00",
+              "timeZone": null,
+              "place": null
+            },
+            "total": {
+              "amount": "410.00",
+              "currency": "EUR"
+            },
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "0.00",
+                "currency": "EUR"
+              },
+              "refund": {
+                "amount": "0.00",
+                "currency": "EUR"
+              }
+            },
+            "cancelled": null,
+            "failure": null,
             "hotel": {
               "hotelId": null,
               "name": "Canal House Lisbon",
@@ -72,7 +99,8 @@
                 "disclosure": "incomplete",
                 "items": []
               },
-              "confirmationNumber": null
+              "confirmationNumber": null,
+              "priceMatch": null
             }
           }
         ],
@@ -97,8 +125,6 @@
             "currency": "EUR"
           }
         },
-        "cancelled": null,
-        "failure": null,
         "manageUrl": "https://fortrip.ai/orders/ord_OtherStore0000000000"
       },
       {
@@ -114,7 +140,28 @@
         },
         "items": [
           {
+            "itemId": "itm_KataNoLink0000000000",
             "type": "hotel",
+            "status": "awaiting_payment",
+            "display": {
+              "title": "Kata Beach Resort",
+              "subtitle": "Deluxe King Room · 7 nights",
+              "startsAt": "2026-12-20T15:00",
+              "endsAt": "2026-12-27T11:00",
+              "timeZone": "Asia/Bangkok",
+              "place": null
+            },
+            "total": {
+              "amount": "1235.50",
+              "currency": "USD"
+            },
+            "cancel": {
+              "blockedBy": "payment_in_progress",
+              "penalty": null,
+              "refund": null
+            },
+            "cancelled": null,
+            "failure": null,
             "hotel": {
               "hotelId": "htl_KataBeach00000000000",
               "name": "Kata Beach Resort",
@@ -233,7 +280,8 @@
                 "disclosure": "complete",
                 "items": []
               },
-              "confirmationNumber": null
+              "confirmationNumber": null,
+              "priceMatch": null
             }
           }
         ],
@@ -252,8 +300,6 @@
           "penalty": null,
           "refund": null
         },
-        "cancelled": null,
-        "failure": null,
         "manageUrl": "https://fortrip.ai/orders/ord_KataNoLink0000000000"
       },
       {
@@ -269,7 +315,34 @@
         },
         "items": [
           {
+            "itemId": "itm_BundAwaiting00000000",
             "type": "hotel",
+            "status": "awaiting_payment",
+            "display": {
+              "title": "The Bund Riverside Hotel",
+              "subtitle": "Deluxe King Room · 2 nights",
+              "startsAt": "2026-11-14T15:00",
+              "endsAt": "2026-11-16T11:00",
+              "timeZone": "Asia/Shanghai",
+              "place": null
+            },
+            "total": {
+              "amount": "365.00",
+              "currency": "USD"
+            },
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "refund": {
+                "amount": "0.00",
+                "currency": "USD"
+              }
+            },
+            "cancelled": null,
+            "failure": null,
             "hotel": {
               "hotelId": "htl_BundRiverside0000000",
               "name": "The Bund Riverside Hotel",
@@ -345,7 +418,8 @@
                 "disclosure": "complete",
                 "items": []
               },
-              "confirmationNumber": null
+              "confirmationNumber": null,
+              "priceMatch": null
             }
           }
         ],
@@ -370,8 +444,6 @@
             "currency": "USD"
           }
         },
-        "cancelled": null,
-        "failure": null,
         "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000"
       },
       {
@@ -387,7 +459,34 @@
         },
         "items": [
           {
+            "itemId": "itm_LakeConfirmed0000000",
             "type": "hotel",
+            "status": "confirmed",
+            "display": {
+              "title": "Lakeside Garden Resort",
+              "subtitle": "Deluxe King Room · 3 nights",
+              "startsAt": "2026-11-20T15:00",
+              "endsAt": "2026-11-23T11:00",
+              "timeZone": "Asia/Shanghai",
+              "place": null
+            },
+            "total": {
+              "amount": "366.00",
+              "currency": "USD"
+            },
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "91.50",
+                "currency": "USD"
+              },
+              "refund": {
+                "amount": "274.50",
+                "currency": "USD"
+              }
+            },
+            "cancelled": null,
+            "failure": null,
             "hotel": {
               "hotelId": "htl_LakesideGarden000000",
               "name": "Lakeside Garden Resort",
@@ -471,7 +570,8 @@
                   }
                 ]
               },
-              "confirmationNumber": "LGR-449120"
+              "confirmationNumber": "LGR-449120",
+              "priceMatch": null
             }
           }
         ],
@@ -496,8 +596,6 @@
             "currency": "USD"
           }
         },
-        "cancelled": null,
-        "failure": null,
         "manageUrl": "https://fortrip.ai/orders/ord_LakeConfirmed0000000"
       }
     ],

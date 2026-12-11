@@ -1,0 +1,414 @@
+{
+  "tool": "get_order",
+  "data": {
+    "orderId": "ord_TenEsims000000000000",
+    "reference": "FT-T3N9ES",
+    "status": "confirmed",
+    "createdAt": "2026-10-20T03:12:00Z",
+    "updatedAt": "2026-10-20T03:40:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": null
+    },
+    "items": [
+      {
+        "itemId": "itm_TenEsims000000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims000000000000?k=Lk90",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims010000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims010000000000?k=Lk91",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims020000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims020000000000?k=Lk92",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims030000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims030000000000?k=Lk93",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims040000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims040000000000?k=Lk94",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims050000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims050000000000?k=Lk95",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims060000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims060000000000?k=Lk96",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims070000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims070000000000?k=Lk97",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims080000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims080000000000?k=Lk98",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      },
+      {
+        "itemId": "itm_TenEsims090000000000",
+        "type": "esim",
+        "status": "confirmed",
+        "display": {
+          "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
+          "subtitle": "30 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Europe"
+        },
+        "total": {
+          "amount": "48.99",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "48.99",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "ready",
+          "installUrl": "https://fortrip.ai/esims/itm_TenEsims090000000000?k=Lk99",
+          "installBy": "2027-01-09",
+          "usage": null
+        }
+      }
+    ],
+    "total": {
+      "amount": "489.90",
+      "currency": "USD"
+    },
+    "payment": {
+      "status": "paid",
+      "url": null,
+      "expiresAt": null,
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": null,
+      "penalty": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "refund": {
+        "amount": "489.90",
+        "currency": "USD"
+      }
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_TenEsims000000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-10-20T03:12:00Z",
+        "by": "assistant"
+      },
+      {
+        "type": "paid",
+        "at": "2026-10-20T03:20:00Z",
+        "amount": {
+          "amount": "489.90",
+          "currency": "USD"
+        }
+      }
+    ]
+  }
+}

@@ -13,7 +13,34 @@
     },
     "items": [
       {
+        "itemId": "itm_LakeRebooked00000000",
         "type": "hotel",
+        "status": "confirmed",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-11-20T15:00",
+          "endsAt": "2026-11-23T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": null
+        },
+        "total": {
+          "amount": "366.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "120.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "246.00",
+            "currency": "USD"
+          }
+        },
+        "cancelled": null,
+        "failure": null,
         "hotel": {
           "hotelId": "htl_LakesideGarden000000",
           "name": "Lakeside Garden Resort",
@@ -97,7 +124,8 @@
               }
             ]
           },
-          "confirmationNumber": "LGR-449120"
+          "confirmationNumber": "LGR-449120",
+          "priceMatch": null
         }
       }
     ],
@@ -122,15 +150,12 @@
         "currency": "USD"
       }
     },
-    "cancelled": null,
-    "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_LakeRebooked00000000",
     "history": [
       {
         "type": "ordered",
         "at": "2026-10-20T03:12:00Z",
-        "by": "user",
-        "priceMatch": null
+        "by": "user"
       },
       {
         "type": "payment_held",
@@ -142,7 +167,8 @@
       },
       {
         "type": "confirmed",
-        "at": "2026-10-20T03:40:00Z"
+        "at": "2026-10-20T03:40:00Z",
+        "itemId": "itm_LakeRebooked00000000"
       },
       {
         "type": "paid",
@@ -155,6 +181,7 @@
       {
         "type": "price_lowered",
         "at": "2026-10-24T08:00:00Z",
+        "itemId": "itm_LakeRebooked00000000",
         "saved": {
           "amount": "18.20",
           "currency": "USD"
