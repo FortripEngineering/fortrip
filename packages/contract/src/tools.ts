@@ -111,7 +111,7 @@ export const META_KEYS = {
  * paragraph, when there is one, comes before both.
  */
 export const ORDER_NEXT_STEP =
-  "Before you give the user an order's payment link, show them its total and currency (with the coupon and what it took off, when one is applied), the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.";
+  "Before you give the user an order's payment link, show them its total and currency (with the coupon and what it took off, when one is applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.";
 
 /** Where a rendered result is read: an MCP client, which calls tools with
  *  JSON arguments, or the CLI, which runs commands with flags. */
@@ -155,7 +155,7 @@ export const CALLS = {
  */
 export function cancelNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
+  return `Before you ${c.cancel}, show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
 }
 
 /** `cancelNextStep` over MCP. */
@@ -169,7 +169,7 @@ export const CANCEL_NEXT_STEP = cancelNextStep("mcp");
  */
 export function payNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `To pay without the link: only if you have a tool that can request a Stripe shared payment token from the user's Link wallet (US and Canadian Link accounts), and the order's text has a "Pay without the link" line. Otherwise give the payment link, and never ask the user to create, type or paste a token. Before you ${c.pay}, show the user the order's total and currency (with the coupon and what it took off, when one is applied), the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Then request the token for this order from the user's Link wallet with the business_profile and the usage limits on that line (max_amount in cents, currency, expires_at), and ${c.payWith}. A payment by token with ${c.paid} is charged in USD: a card in another currency may add a foreign transaction fee. Pay one way only: either give the payment link or ${c.pay}. Once ${c.paid} succeeds, the payment link stops working; a failed payment leaves it open.`;
+  return `To pay without the link: only if you have a tool that can request a Stripe shared payment token from the user's Link wallet (US and Canadian Link accounts), and the order's text has a "Pay without the link" line. Otherwise give the payment link, and never ask the user to create, type or paste a token. Before you ${c.pay}, show the user the order's total and currency (with the coupon and what it took off, when one is applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Then request the token for this order from the user's Link wallet with the business_profile and the usage limits on that line (max_amount in cents, currency, expires_at), and ${c.payWith}. A payment by token with ${c.paid} is charged in USD: a card in another currency may add a foreign transaction fee. Pay one way only: either give the payment link or ${c.pay}. Once ${c.paid} succeeds, the payment link stops working; a failed payment leaves it open.`;
 }
 
 /** `payNextStep` over MCP. */

@@ -10,7 +10,7 @@ import {
   tokenUsageLimits,
 } from "../outputs/order.ts";
 import type { RenderSurface } from "../tools.ts";
-import { label, money, named, party, raw, stayLine, when } from "./format.ts";
+import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
 import { cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -34,7 +34,7 @@ type Room = HotelItem["hotel"]["rooms"][number];
 
 /** What an unpaid order that is over says after its status: the same call
  *  answers this order again, so the way to the stay is a new offer. */
-const UNPAYABLE = "it can't be paid any more: to book the stay, get offers again and order a new offer";
+const UNPAYABLE = "it can't be paid any more: to book, search again and order a new offer";
 
 export const ORDER_STATUS_WORDS: Record<string, string> = {
   awaiting_payment: "awaiting payment",
@@ -92,11 +92,12 @@ const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's ref
  *  blocker `order_status` is worded from the order's status
  *  (`STATUS_BLOCKER_WORDS`). */
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
-  payment_in_progress: "a payment is under way; read the order again shortly",
+  payment_in_progress:
+    "a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks",
   service_ended: `the service is over (for a hotel, from the day after check-out); ${SUPPORT}`,
   cancellation_not_allowed:
-    "the hotel takes no cancellation for this order, even one that keeps the whole total; the booking stands",
-  cancellation_refused: "the hotel refused the cancellation; the booking stands",
+    "the supplier takes no cancellation, even one that keeps the whole total; the booking stands",
+  cancellation_refused: "the supplier refused the cancellation; the booking stands",
   terms_unknown: `its cancellation terms are not on record; ${SUPPORT}`,
   support_only: `the booking stands, and it can't be cancelled here; to cancel it, the user emails ${SUPPORT_EMAIL} with the order's reference`,
 };
@@ -106,9 +107,9 @@ const CANCEL_BLOCKER_WORDS: Record<string, string> = {
 const STATUS_BLOCKER_WORDS: Record<string, string> = {
   expired: "its time to pay ran out, so there is nothing to cancel",
   closed: "it was closed unpaid, so there is nothing to cancel",
-  failed: "no stay was booked, so there is nothing to cancel",
+  failed: "nothing was booked, so there is nothing to cancel",
   confirming:
-    "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
+    "it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
   cancelling: "a cancellation is already under way; read the order again later",
   cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
@@ -121,7 +122,7 @@ const FAILURE_WORDS: Record<string, string> = {
   // A cause is offered, never asserted, and a real name is never to be
   // altered to get past the supplier's system: that is for support.
   supplier_refused: `the supplier refused this order, and would refuse the same order again. For a hotel, some guest names are not accepted, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
-  unknown: `no more specific reason is available. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or ${SUPPORT}`,
+  unknown: `no more specific reason is available. Nothing was booked, and the Money line says what became of the payment; to book it, search again and let the user choose again, or ${SUPPORT}`,
 };
 
 /** What became of a failed order's money, by its payment status. */
@@ -143,6 +144,81 @@ const FAILED_CREDIT_WORDS: Record<string, string> = {
   refund_pending: "the total was billed to the credit line, and its refund is under way",
   refunded: "the total was billed to the credit line, and refunded to it",
 };
+
+/** Where an eSIM stands, in words. */
+const ESIM_STATE_WORDS: Record<string, string> = {
+  preparing: "being prepared",
+  ready: "ready to install",
+  installed: "installed",
+  in_use: "in use",
+  used_up: "its data is used up",
+  expired: "expired",
+  cancelled: "cancelled",
+};
+
+/** The statuses of an item that no longer stands: nothing of it can be
+ *  cancelled or kept. */
+const OVER = new Set(["failed", "cancelled", "closed", "expired"]);
+
+const isObjectValue = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** An item's title in quotes: its display's, else its type's words. */
+function titleOf(item: Item): Ours {
+  const display = (item as { display?: unknown }).display;
+  if (isObjectValue(display) && typeof display.title === "string") return theirs(display.title);
+  return ours`Item of type ${code(String(item.type), ours`not recognized`)}`;
+}
+
+/** "title · subtitle · place · 2027-03-14T15:00 → 2027-03-16T11:00 (Asia/Tokyo)":
+ *  what an item's display says, for a type this text has no words for. */
+function displayLine(item: Item): Ours {
+  const d = (item as { display?: unknown }).display;
+  if (!isObjectValue(d)) return titleOf(item);
+  const str = (v: unknown) => (typeof v === "string" ? v : null);
+  const [subtitle, place, startsAt, endsAt, timeZone] = [d.subtitle, d.place, d.startsAt, d.endsAt, d.timeZone].map(str);
+  // A local date and time, `2027-03-14T15:00`, shown as `2027-03-14 15:00`.
+  const at = (v: string) =>
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? ours`${token("date", v.slice(0, 10))} ${token("time", v.slice(11))}` : theirs(v);
+  const dates = startsAt && endsAt ? ours`${at(startsAt)} → ${at(endsAt)}` : startsAt ? ours`from ${at(startsAt)}` : null;
+  return joined(
+    [
+      titleOf(item),
+      subtitle && theirs(subtitle),
+      place && theirs(place),
+      dates && (timeZone ? ours`${dates} (${token("timeZone", timeZone)})` : dates),
+    ],
+    " · ",
+  );
+}
+
+function esimLines(item: EsimItem): Ours[] {
+  const e = item.esim;
+  const lines = [
+    joined(
+      [
+        ours`eSIM: ${displayLine(item)}`,
+        label(ESIM_STATE_WORDS, e.state, ours`state not recognized`),
+        e.installBy && ours`install by ${token("date", e.installBy)}`,
+      ],
+      " · ",
+    ),
+  ];
+  if (e.installUrl) lines.push(ours`Install link: ${token("url", e.installUrl)}`);
+  if (e.usage) {
+    lines.push(
+      joined(
+        [
+          ours`Usage: ${num(e.usage.dataLeftGb)} GB left`,
+          e.usage.expiresAt && ours`expires ${when(e.usage.expiresAt)}`,
+          ours`measured ${when(e.usage.measuredAt)}`,
+        ],
+        ", ",
+      ),
+    );
+  }
+  return lines;
+}
 
 /** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
 function guestsText(room: Room): Ours {
@@ -168,8 +244,10 @@ function roomLines(rooms: Room[]): Ours[] {
 }
 
 function itemLines(item: Item): Ours[] {
+  if (item.type === "esim") return esimLines(item as EsimItem);
   if (item.type !== "hotel") {
-    return [ours`Item of type ${code(item.type, ours`not recognized`)}: not shown in this text. ${raw(item)}`];
+    const line = displayLine(item);
+    return [isObjectValue((item as { display?: unknown }).display) && typeof ((item as { display: Record<string, unknown> }).display.title) === "string" ? ours`Item: ${line}` : line];
   }
   const h = (item as HotelItem).hotel;
   return [
@@ -203,37 +281,102 @@ function contactLine(c: Order["contact"]): Ours {
   );
 }
 
-/** What an order still with the hotel waits for and what to tell the user
- *  meanwhile, and what became of an order that is over: why a failed one
- *  booked nothing (a failed order always says), and what a cancelled one
- *  kept and returned. The last is a cancelled order's line alone: on an
- *  order of any other status, figures of a cancellation are not its outcome. */
+/** What an order still with its suppliers waits for and what to tell the
+ *  user meanwhile, and what became of an order of one item that is over:
+ *  why a failed one booked nothing (a failed item always says), and what a
+ *  cancelled one kept and returned. An order of several items says these of
+ *  each item, under it; when every item failed, it says here what became of
+ *  the money. */
 function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
   if (o.status === "confirming") {
     lines.push(
       o.billing === "merchant"
-        ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
-        : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`,
+        ? ours`Next: each item is confirmed by its supplier, most within a minute; the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : ours`Next: each item is confirmed by its supplier, most within a minute; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`,
     );
   }
-  const first = o.items.find(isKnown);
-  if (first?.failure) {
-    lines.push(ours`Why it failed: ${label(FAILURE_WORDS, first.failure.reason, ours`the reason is not recognized`)}`);
+  const single = o.items.length === 1 && isKnown(o.items[0]!) ? (o.items[0] as KnownItem) : null;
+  if (single) lines.push(...endLines(single));
+  if ((single?.failure || (!single && o.status === "failed"))) {
     // A status not recognized says nothing here: the Total line shows it.
     const words = o.billing === "merchant" ? FAILED_CREDIT_WORDS : FAILED_MONEY_WORDS;
     if (Object.hasOwn(words, o.payment.status)) {
       lines.push(ours`Money: ${label(words, o.payment.status)}`);
     }
   }
-  if (o.status === "cancelled") {
+  return lines;
+}
+
+/** Why a failed item booked nothing, and what a cancelled item kept and
+ *  returned: a cancelled item's line alone, since on any other status
+ *  figures of a cancellation are not its outcome. */
+function endLines(item: KnownItem): Ours[] {
+  const lines: Ours[] = [];
+  if (item.failure) {
+    lines.push(ours`Why it failed: ${label(FAILURE_WORDS, item.failure.reason, ours`the reason is not recognized`)}`);
+  }
+  if (item.status === "cancelled") {
     lines.push(
-      first?.cancelled
-        ? ours`Cancelled ${when(first.cancelled.at)}: penalty kept ${money(first.cancelled.penalty)}, refund ${money(first.cancelled.refund)}`
+      item.cancelled
+        ? ours`Cancelled ${when(item.cancelled.at)}: penalty kept ${money(item.cancelled.penalty)}, refund ${money(item.cancelled.refund)}`
         : ours`Cancelled: the penalty kept and the refund are not on record`,
     );
   }
   return lines;
+}
+
+/** Whether an order is paid and holds two or more items still standing:
+ *  then each standing item has its own Cancel line. */
+function cancelsByItem(o: Order): boolean {
+  if (o.status !== "confirmed" && o.status !== "partial") return false;
+  return o.items.filter((i) => isKnown(i) && !OVER.has(i.status)).length >= 2;
+}
+
+/** An item of an order of several: a line naming it, then what it is, why
+ *  it failed or what its cancellation kept, and its own Cancel line when
+ *  items are cancelled one by one. */
+function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface): Ours[] {
+  const head = ours`Item ${index + 1} of ${o.items.length}`;
+  if (!isKnown(item)) {
+    const id = (item as { itemId?: unknown }).itemId;
+    const status = (item as { status?: unknown }).status;
+    return [
+      joined(
+        [
+          head,
+          typeof id === "string" && token("id", id),
+          typeof status === "string" && label(ORDER_STATUS_WORDS, status, ours`status not recognized`),
+        ],
+        " · ",
+      ),
+      ...itemLines(item),
+    ];
+  }
+  const lines = [
+    ours`${head}: ${token("id", item.itemId)} · ${label(ORDER_STATUS_WORDS, item.status, ours`status not recognized`)} · ${money(item.total)}`,
+    ...itemLines(item),
+    ...endLines(item),
+  ];
+  if (cancelsByItem(o) && !OVER.has(item.status)) {
+    lines.push(cancelLine(item.cancel, o.orderId, surface, o.status, item.itemId));
+  }
+  return lines;
+}
+
+/** An item as one line, for a page of orders: its title, status and total. */
+function itemSummary(item: Item): Ours {
+  const status = (item as { status?: unknown }).status;
+  const total = (item as { total?: unknown }).total;
+  return joined(
+    [
+      ours`  - ${titleOf(item)}`,
+      typeof status === "string" && label(ORDER_STATUS_WORDS, status, ours`status not recognized`),
+      isKnown(item) && money(item.total as Order["total"]),
+      !isKnown(item) && total === undefined && ours`total not shown`,
+    ],
+    " · ",
+  );
 }
 
 function paymentLines(o: Order, surface: RenderSurface): Ours[] {
@@ -324,17 +467,34 @@ function cancelFigures(c: OpenCancel): Ours {
   return ours`penalty ${money(c.penalty)}, refund ${money(c.refund)}`;
 }
 
+/** The statuses a cancel call can expect: an order not paid, or a paid one. */
+type CancelStatus = "awaiting_payment" | "confirmed" | "partial";
+
+const CANCEL_STATUSES = new Set<string>(["awaiting_payment", "confirmed", "partial"]);
+
 /** The call that cancels an order for `penalty`, as `surface` makes it,
  *  whole: the order's own id and penalty are in it, so on a page of orders
- *  it can be made for no other. */
-function cancelCall(orderId: string, status: "awaiting_payment" | "confirmed", penalty: NonNullable<OrderCancel["penalty"]>, surface: RenderSurface): Ours {
-  return surface === "cli"
-    ? ours`run \`fortrip orders cancel ${token("id", orderId)} --max-penalty ${token("amount", penalty.amount)} --expected-status ${token("id", status)}\``
-    : ours`call cancel_order { orderId: ${theirs(orderId)}, expectedStatus: ${theirs(status)}, maximumPenalty: { amount: ${theirs(penalty.amount)}, currency: ${theirs(penalty.currency)} } }`;
+ *  it can be made for no other. With `items`, it cancels those items only. */
+export function cancelCall(
+  orderId: string,
+  status: CancelStatus,
+  penalty: NonNullable<OrderCancel["penalty"]>,
+  surface: RenderSurface,
+  items: readonly string[] = [],
+): Ours {
+  if (surface === "cli") {
+    const flags = joined(items.map((id) => ours`--item ${token("id", id)}`), " ");
+    return items.length
+      ? ours`run \`fortrip orders cancel ${token("id", orderId)} ${flags} --max-penalty ${token("amount", penalty.amount)} --expected-status ${token("id", status)}\``
+      : ours`run \`fortrip orders cancel ${token("id", orderId)} --max-penalty ${token("amount", penalty.amount)} --expected-status ${token("id", status)}\``;
+  }
+  const list = items.length ? ours`, items: [${joined(items.map((id) => theirs(id)), ", ")}]` : ours``;
+  return ours`call cancel_order { orderId: ${theirs(orderId)}, expectedStatus: ${theirs(status)}${list}, maximumPenalty: { amount: ${theirs(penalty.amount)}, currency: ${theirs(penalty.currency)} } }`;
 }
 
 /**
- * The "Cancel: …" line: whether `cancel_order` can cancel an order now.
+ * The "Cancel: …" line: whether `cancel_order` can cancel an order now, or,
+ * with `itemId`, one item of it ("Cancel this item: …").
  * When it can: the penalty, the refund and the call that passes that
  * penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
@@ -344,16 +504,18 @@ function cancelCall(orderId: string, status: "awaiting_payment" | "confirmed", p
  * `status` is the order's: it says whether the order is paid, and words the
  * blocker `order_status`.
  */
-export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string): Ours {
-  if (c.blockedBy !== null) return ours`Cancel: not available: ${blockerText(c, status)}`;
-  if (status !== "awaiting_payment" && status !== "confirmed")
-    return ours`Cancel: read the order again before cancelling; its status does not support this command.`;
+export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string, itemId?: string): Ours {
+  const name = itemId === undefined ? ours`Cancel` : ours`Cancel this item`;
+  if (c.blockedBy !== null) return ours`${name}: not available: ${blockerText(c, status)}`;
+  if (status === undefined || !CANCEL_STATUSES.has(status))
+    return ours`${name}: read the order again before cancelling; its status does not support this command.`;
   const open = c as OpenCancel;
+  const call = cancelCall(orderId, status as CancelStatus, open.penalty, surface, itemId === undefined ? [] : [itemId]);
   // An unpaid order's yes is the one its payment link waits for, so its
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
-    ? ours`Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${cancelCall(orderId, status, open.penalty, surface)})`
-    : ours`Cancel: can cancel now: ${cancelFigures(open)} (only after the user's yes: ${cancelCall(orderId, status, open.penalty, surface)})`;
+    ? ours`${name}: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`
+    : ours`${name}: can cancel now: ${cancelFigures(open)} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the
@@ -445,9 +607,9 @@ function eventText(e: HistoryEvent, o: Order): Ours {
     case "payment_held":
       return ours`payment of ${money((e as Extract<HistoryEvent, { type: "payment_held" }>).amount)} held, not charged yet`;
     case "awaiting_confirmation":
-      return ours`the hotel took the booking; its confirmation was pending`;
+      return ours`the supplier took the booking; its confirmation was pending`;
     case "confirmed":
-      return ours`confirmed by the hotel`;
+      return ours`confirmed by the supplier`;
     case "paid":
       return ours`paid ${money((e as Extract<HistoryEvent, { type: "paid" }>).amount)}`;
     case "hold_released":
@@ -461,10 +623,10 @@ function eventText(e: HistoryEvent, o: Order): Ours {
     case "cancellation_requested":
       return ours`cancellation requested by ${actorText(e.by)}`;
     case "cancellation_refused":
-      return ours`the hotel refused the cancellation; the booking stood`;
+      return ours`the supplier refused the cancellation; the booking stood`;
     case "cancelled": {
       const c = e as Extract<HistoryEvent, { type: "cancelled" }>;
-      return ours`cancelled by the hotel: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
+      return ours`cancelled: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
     }
     case "refund": {
       const r = e as Extract<HistoryEvent, { type: "refund" }>;
@@ -494,23 +656,81 @@ function eventText(e: HistoryEvent, o: Order): Ours {
  *  shown. */
 export function historyLines(o: Order): Ours[] {
   if (!o.history?.length) return [];
+  // On an order of several items, an event about one names it first.
+  const named = new Map(
+    o.items.length > 1 ? o.items.filter(isKnown).map((i) => [i.itemId, ours`${titleOf(i)} (${token("id", i.itemId)})`] as const) : [],
+  );
   return [
     ours`What happened, oldest first:`,
     ...o.history.map((e) => {
       const at = instant.safeParse(e.at).success ? when(e.at as string) : ours`time not readable`;
-      return ours`- ${at}: ${eventText(e, o)}`;
+      const item = typeof e.itemId === "string" ? named.get(e.itemId) : undefined;
+      return item ? ours`- ${at}: ${item}: ${eventText(e, o)}` : ours`- ${at}: ${eventText(e, o)}`;
     }),
   ];
 }
 
-export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {
+/** An order's text. On a page of orders (`list`), each item is one line. */
+export function orderLines(o: Order, surface: RenderSurface = "mcp", list = false): Ours[] {
+  const items =
+    list ? o.items.map(itemSummary)
+    : o.items.length === 1 ? itemLines(o.items[0]!)
+    : o.items.flatMap((item, i) => itemBlock(item, i, o, surface));
   return [
     ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt)} · updated ${when(o.updatedAt)}`,
     ...outcomeLines(o),
-    ...o.items.flatMap(itemLines),
+    ...items,
     contactLine(o.contact),
     ...paymentLines(o, surface),
   ];
+}
+
+/**
+ * The rules that end an order's own text, each only when it applies: which
+ * order this one replaced, one eSIM per traveller, what still stands when
+ * the items ended differently, and what the user can still add before
+ * paying. They name no output field.
+ */
+export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
+  const rules: Ours[] = [];
+  if (o.replaces) {
+    rules.push(
+      ours`This order replaces ${token("id", o.replaces.reference)}, whose payment link no longer works: give the user only this order's payment link.`,
+    );
+  }
+  const known = o.items.filter(isKnown);
+  if (known.some((i) => i.type === "esim" && (i as EsimItem).esim.installUrl !== null && !OVER.has(i.status))) {
+    rules.push(ours`Each install link installs one eSIM: give each traveller their own.`);
+  }
+  const failed = known.filter((i) => i.status === "failed");
+  const kept = known.filter(
+    (i) => i.status === "confirmed" && i.cancel.blockedBy === null && Number(i.cancel.penalty?.amount) === 0,
+  );
+  if (failed.length && known.length > failed.length) {
+    const sentences = [
+      ...failed.map((i) => ours`${titleOf(i)} could not be booked, and the user doesn't pay for it.`),
+      ...kept.map((i) => {
+        const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
+        return by
+          ? ours`${titleOf(i)} can be cancelled for a full refund until it is installed, by ${token("date", by)}. Ask the user whether to keep it.`
+          : ours`${titleOf(i)} can be cancelled for a full refund. Ask the user whether to keep it.`;
+      }),
+    ];
+    rules.push(ours`The items ended differently: ${joined(sentences, " ")}`);
+  }
+  if (o.status === "awaiting_payment") {
+    for (const add of o.canAdd ?? []) {
+      if (add.type !== "esim" || add.countries.length === 0) continue;
+      const where = joined(add.countries.map(countryName), ", ");
+      const stay = add.days > 0 ? ours`, for this ${num(add.days)}-day stay` : ours``;
+      rules.push(
+        surface === "cli"
+          ? ours`Before paying, the user can add a travel eSIM for ${where}${stay}: \`fortrip esims search\`, then \`fortrip orders create\` with this order's offers and the eSIM's; it replaces this order.`
+          : ours`Before paying, the user can add a travel eSIM for ${where}${stay}: search_esims, then create_order with this order's offers and the eSIM's; it replaces this order.`,
+      );
+    }
+  }
+  return rules;
 }
 
 export function renderOrder(o: Order, surface: RenderSurface = "mcp"): string {
@@ -531,7 +751,7 @@ export function renderOrderList(
       ours``,
       ...(o instanceof UnreadableOrder
         ? [ours`This order is not in the expected shape; as JSON: ${raw(o.value)}`]
-        : orderLines(o, surface)),
+        : orderLines(o, surface, true)),
     );
   }
   lines.push(

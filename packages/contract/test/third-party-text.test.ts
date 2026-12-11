@@ -1017,18 +1017,18 @@ describe("a value of an open enum the package does not know", () => {
     assertEnum(name, "status", (d, v) => (d.status = v), " · status not recognized · created ");
     assertEnum(name, "payment status", (d, v) => (d.payment.status = v), " · payment status not recognized");
     assertEnum(name, "cancel blocker", (d, v) => (d.cancel = { blockedBy: v, penalty: null, refund: null }), "\nCancel: not available: reason not recognized\n");
-    assertEnum(name, "failure reason", (d, v) => (d.failure = { reason: v }), "\nWhy it failed: the reason is not recognized\n");
+    assertEnum(name, "failure reason", (d, v) => (d.items[0].failure = { reason: v }), "\nWhy it failed: the reason is not recognized\n");
     assertEnum(name, "window", (d, v) => (hotel(d).rooms[0].roomType.window = v), ", window not listed · ");
     assertEnum(name, "fee kind", (d, v) => (hotel(d).payAtProperty.items[0].kind = v), "fees not in the total: fee of a kind not stated CNY 80.00");
     assertEnum(name, "confirmation mode", (d, v) => (hotel(d).confirmation.mode = v), " · confirmation mode unknown · ");
-    // An item of a type the package does not know is its JSON, on one line after our words.
+    // An item of a type the package does not know is shown by what it says of itself, never as JSON.
     const item = (type: string) => {
       const fixture = load(name);
       fixture.data.items[0] = { type, note: `x\n${HOSTILE[0]}` };
       return render(fixture).split("\n")[1];
     };
-    assert.equal(item(shown), `Item of type ${shown}: not shown in this text. {"type":"${shown}","note":"x\\n${HOSTILE[0]}"}`);
-    assert.ok(item(`flight\n${HOSTILE[1]}`)!.startsWith('Item of type not recognized: not shown in this text. {"type":"flight\\n'));
+    assert.equal(item(shown), `Item of type ${shown}`);
+    assert.equal(item(`flight\n${HOSTILE[1]}`), "Item of type not recognized");
   });
 
   it("is shown in an error only when it reads as a code", () => {
@@ -1153,6 +1153,13 @@ describe("every string of a result, replaced by a hostile one", () => {
   const OWN = [
     /^$/,
     NOT_IN_SHAPE,
+    // search_esims
+    /^eSIM offers: /,
+    /^- Offer /,
+    /^No eSIM offers cover /,
+    /^Before ordering, check the user's phone supports eSIM/,
+    /^One eSIM per phone: /,
+    /^An eSIM can be cancelled for a full refund until it is installed\.$/,
     // search_hotels
     /^Place: /,
     /^Text "/,
@@ -1238,12 +1245,18 @@ describe("every string of a result, replaced by a hostile one", () => {
     ORDER_NOT_IN_SHAPE,
     // The order
     /^Order /,
-    /^Next: expect the hotel's answer /,
+    /^Next: each item is confirmed by its supplier, /,
     /^Why it failed: /,
     /^Money: /,
     /^Cancelled(?: |: the penalty kept and the refund are not on record$)/,
     /^Hotel: /,
     /^Item of type /,
+    /^Item: /,
+    /^Item \d+ of \d+(?:: | · |$)/,
+    /^eSIM: /,
+    /^Install link: /,
+    /^Usage: /,
+    /^ {2}- (?:"|Item of type )/,
     /^Room: /,
     /^Each room: /,
     /^Room \d+: /,
@@ -1257,6 +1270,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     /^Pay without the link: /,
     /^Cancel: /,
+    /^Cancel this item: /,
     /^Manage: /,
     // get_order: what happened to the order
     /^What happened, oldest first:$/,
@@ -1270,6 +1284,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Before you give the user an order's payment link, show them /,
     /^To pay without the link: only if you have a tool /,
     CANCEL_RULE,
+    /^This order replaces /,
+    /^Each install link installs one eSIM: give each traveller their own\.$/,
+    /^The items ended differently: /,
+    /^Before paying, the user can add a travel eSIM for /,
   ];
 
   /*
@@ -1279,9 +1297,9 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed)", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+ --expected-status (?:awaiting_payment|confirmed)`)\)$/,
-    /^Cancel: read the order again before cancelling; its status does not support this command\.$/,
-    /^Cancel: not available: \S.*$/,
+    /^Cancel(?: this item)?: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirmed|partial)`)\)$/,
+    /^Cancel(?: this item)?: read the order again before cancelling; its status does not support this command\.$/,
+    /^Cancel(?: this item)?: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
     /^Payment link: none while a payment is being processed; read this order again shortly\.$/,

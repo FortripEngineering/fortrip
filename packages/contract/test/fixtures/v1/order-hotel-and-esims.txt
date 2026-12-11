@@ -1,0 +1,27 @@
+Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · confirming · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
+Next: each item is confirmed by its supplier, most within a minute; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.
+Item 1 of 3: itm_TokyoHotel0000000000 · confirmed · USD 361.28
+Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-11-20 → 2026-11-23 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
+Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
+Guests: "Ana Costa", "Tom Costa"
+Special requests: "Late arrival, around 23:00. A quiet room if possible."
+Terms: partial penalty now: USD 120.00 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
+Hotel confirmation number: "LGR-449120"
+Item 2 of 3: itm_JapanEsim10000000000 · confirmed · USD 12.35
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · ready to install · install by 2027-01-09
+Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
+Item 3 of 3: itm_JapanEsim20000000000 · confirming · USD 12.35
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · being prepared
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 385.98 · payment authorized (held, not yet charged)
+Coupon: USD 20.00 off USD 405.98, code "SPRING20", named "Spring coupon"
+Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks
+Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
+
+What happened, oldest first:
+- 2026-10-20 03:12 UTC: ordered by the assistant
+- 2026-10-20 03:20 UTC: payment of USD 385.98 held, not charged yet
+- 2026-10-20 03:21 UTC: "Japan 10 GB · 7 days" (itm_JapanEsim10000000000): confirmed by the supplier
+- 2026-10-20 03:40 UTC: "Lakeside Garden Resort" (itm_TokyoHotel0000000000): confirmed by the supplier
+
+Each install link installs one eSIM: give each traveller their own.

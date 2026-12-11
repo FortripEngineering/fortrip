@@ -467,7 +467,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
+      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), each item [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
     );
     // It is the last thing a model reads of an order with a payment link,
     // unless the order can be paid by token: then the pay rule, which
@@ -489,7 +489,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
   it("cancel a paid order only after a yes to the penalty and the refund (the cancel rule), an unpaid one on the user's word (its own Cancel line)", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+      /^Before you call cancel_order with maximumPenalty, show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
     );
     assert.ok(overMcp("order-confirmed").endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     assert.match(
@@ -537,7 +537,7 @@ describe("consent before cancelling an order", () => {
       assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
       assert.equal(changed[3], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
-      assert.match(changed[4]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
+      assert.match(changed[4]!, /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
       assert.ok(
         errorOn(RENDERED[surface], "order_not_cancellable", 409, {
           orderId: "ord_BundAwaiting00000000",
@@ -804,7 +804,7 @@ describe("the full guides", () => {
       );
       assert.ok(errorOn(on, "ordering_paused", 503).includes("\nTell the user, and try again later."));
       // After payment (§4): the order's own lines say its status and what to do.
-      assert.match(textOn(on, "order-confirming"), /the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop/);
+      assert.match(textOn(on, "order-confirming"), /it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop/);
       assert.match(textOn(on, "order-failed"), /^Why it failed: /m);
     });
 
@@ -1045,9 +1045,9 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     const blocked = (surface: RenderSurface, status: string, blockedBy: string) =>
       errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null }, items: [] }).split("\n")[1];
     for (const surface of ["mcp", "cli"] as const) {
-      assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.");
+      assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.");
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
-      assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
+      assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.");
       assert.equal(blocked(surface, "confirmed", "service_ended"), `What blocks it: the service is over (for a hotel, from the day after check-out); for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
     }
   });

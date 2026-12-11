@@ -9,5 +9,5 @@ Terms: free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-1
 Hotel confirmation number: none yet
 Contact: "Priya Nair" · "priya.nair@example.com" · "+91 98200 12345"
 Total: USD 365.00 · payment released (the hold was let go)
-Cancel: not available: no stay was booked, so there is nothing to cancel
+Cancel: not available: nothing was booked, so there is nothing to cancel
 Manage: https://fortrip.ai/orders/ord_BundFailed0000000000

@@ -21,7 +21,7 @@ import { renderEsimSearch } from "./esim.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { renderOffers } from "./offers.ts";
-import { historyLines, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
@@ -144,13 +144,13 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;
       const history = historyLines(order).join("\n");
-      return withConsent(tool, surface, [renderOrder(order, surface), history].filter(Boolean).join("\n\n"), [order]);
+      return withConsent(tool, surface, [renderOrder(order, surface), history, ...orderRules(order, surface)].filter(Boolean).join("\n\n"), [order]);
     }
     case "create_order":
     case "cancel_order":
     case "pay_order": {
       const order = parsed as Order;
-      return withConsent(tool, surface, renderOrder(order, surface), [order]);
+      return withConsent(tool, surface, [renderOrder(order, surface), ...orderRules(order, surface)].join("\n\n"), [order]);
     }
     case "list_orders": {
       const page = parsed as z.output<typeof orderPage>;

@@ -18,7 +18,7 @@ import {
   mealsText,
   offerLine,
 } from "./offers.ts";
-import { blockerText, cancelLine, ORDER_STATUS_WORDS } from "./order.ts";
+import { blockerText, cancelCall, cancelLine, ORDER_STATUS_WORDS } from "./order.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -136,6 +136,21 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
 
 type DetailSchemas = typeof ERROR_DETAILS;
 type Details<C extends ErrorCode> = z.output<Exclude<DetailSchemas[C], null>>;
+
+/** Amounts of one currency added up exactly, in the most decimals any of
+ *  them has; null when there are none, or when they differ in currency. */
+function sum(amounts: { amount: string; currency: string }[]): { amount: string; currency: string } | null {
+  const first = amounts[0];
+  if (!first || amounts.some((a) => a.currency !== first.currency || !/^\d+(?:\.\d+)?$/.test(a.amount))) return null;
+  const places = Math.max(...amounts.map((a) => a.amount.split(".")[1]?.length ?? 0));
+  const scaled = amounts.reduce((total, a) => {
+    const [whole, fraction = ""] = a.amount.split(".");
+    return total + BigInt(`${whole}${fraction.padEnd(places, "0")}`);
+  }, 0n);
+  const digits = scaled.toString().padStart(places + 1, "0");
+  const amount = places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits;
+  return { amount, currency: first.currency };
+}
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -315,8 +330,22 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         : [
             ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel, e.details.status)}.`,
           ];
-    case "order_not_cancellable":
-      return [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];
+    case "order_not_cancellable": {
+      const lines = [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];
+      // The items that can be cancelled now, in one call: their penalties
+      // and refunds added up. Only of a paid order: an unpaid one is closed whole.
+      const open = e.details.items.filter((i) => i.cancel.blockedBy === null && i.cancel.penalty && i.cancel.refund);
+      const status = e.details.status === "confirmed" ? "confirmed" : e.details.status === "partial" ? "partial" : null;
+      const penalty = sum(open.map((i) => i.cancel.penalty!));
+      const refund = sum(open.map((i) => i.cancel.refund!));
+      if (open.length && penalty && refund && status) {
+        const call = cancelCall(e.details.orderId, status, penalty, surface, open.map((i) => i.itemId));
+        lines.push(
+          ours`These items can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
+        );
+      }
+      return lines;
+    }
     case "order_not_payable":
       return [
         ours`Order ${token("id", e.details.orderId)}, ${label(ORDER_STATUS_WORDS, e.details.status, ours`status not recognized`)}: read it with ${getOrder(token("id", e.details.orderId))}; this call charged nothing.`,

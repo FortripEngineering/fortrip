@@ -289,7 +289,7 @@ describe("requests", () => {
     assert.equal(code, 1);
     assert.equal(stdout, "");
     assert.equal(stderr, `${renderError(envelope, undefined, "cli")}\n`);
-    assert.ok(stderr.includes("\nWhat blocks it: a payment is under way; read the order again shortly.\n"), stderr);
+    assert.ok(stderr.includes("\nWhat blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.\n"), stderr);
     assert.equal(requests.length, 2);
   });
 

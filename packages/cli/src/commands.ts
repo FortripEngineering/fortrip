@@ -16,7 +16,7 @@ import {
   unknownFieldsMessage,
 } from "@fortrip/agent-contract";
 
-import type { z } from "zod";
+import { z } from "zod";
 import { CliError, EXIT, usageError } from "./errors.ts";
 import { usageLine } from "./help.ts";
 
@@ -201,7 +201,7 @@ export function cancelRequest(
   const orderId = positionals[0] as string;
   if (values[flag.flag] === undefined) {
     // The order id alone, as the cancel call will check it.
-    check(spec, { orderId }, HTTP_ROUTES.cancel_order, { given: new Set() }, cancelOrderInput.pick({ orderId: true }));
+    check(spec, { orderId }, HTTP_ROUTES.cancel_order, { given: new Set() }, z.object({ orderId: cancelOrderInput.shape.orderId }));
     const read = `${commandInvocation({ group: "orders", name: "get" })} ${orderId}`;
     throw usageError(
       `${commandInvocation(spec)} needs --${flag.flag} ${flag.placeholder}, the penalty the user agreed to. Nothing was sent. \`${read}\` shows it, on the order's Cancel line, with the command to run.`,

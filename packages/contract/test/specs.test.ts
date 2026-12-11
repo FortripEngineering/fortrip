@@ -748,7 +748,7 @@ describe("ORDER_NEXT_STEP", () => {
   it("tells the model to show the order, ask, and give the link only after a yes", () => {
     assert.match(
       ORDER_NEXT_STEP,
-      /[Ss]how them [^.]*total[^.]*currency[^.]*stay[^.]*every term/,
+      /[Ss]how them [^.]*total[^.]*currency[^.]*each item[^.]*every term/,
     );
     assert.match(ORDER_NEXT_STEP, /end your reply by asking them to confirm, and wait for a clear yes/);
     assert.match(
@@ -770,7 +770,7 @@ describe("CANCEL_NEXT_STEP", () => {
   it("tells the model to show the stay, the penalty and the refund, ask, and wait for a yes", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user [^.]*stay[^.]*the penalty and the refund on its Cancel line \(amount and currency\)/,
+      /^Before you call cancel_order with maximumPenalty, show the user [^.]*hotel, dates[^.]*the penalty and the refund on its Cancel line \(amount and currency\)/,
     );
     assert.match(CANCEL_NEXT_STEP, /end your reply by asking them to confirm the cancellation, and wait for a clear yes/);
     // The penalty is the order's own, by the call on its Cancel line: the

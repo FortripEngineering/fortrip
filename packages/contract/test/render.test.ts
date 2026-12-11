@@ -65,6 +65,10 @@ const GOLDENS = [
   "order-needs-attention",
   "order-terms-unknown",
   "order-confirming",
+  "order-hotel-and-esims",
+  "order-mixed-outcome",
+  "order-ten-items",
+  "esim-search",
   "list-orders",
   "cancel-order",
   "error-payment-total-mismatch",
@@ -132,12 +136,30 @@ function outputOf(tool: ToolName) {
   return schema;
 }
 
-const ID = /^(?:(?:htl|off|ord|clm)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
+const ID = /^(?:(?:htl|off|ord|itm|clm)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
 
 /**
  * Every id in a value, except a hotel's `address.region`: the region's name
  * is shown on each hotel line, its id only on the hotel's own page.
  */
+/** The item ids of the orders of one item in a value: such an order reads
+ *  as it did before items had ids, so its item's id is not shown. */
+function singleItemIds(value: unknown): Set<string> {
+  const out = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== "object") return;
+    const { items } = v as { items?: unknown };
+    if (Array.isArray(items) && items.length === 1) {
+      const id = (items[0] as { itemId?: unknown } | null)?.itemId;
+      if (typeof id === "string") out.add(id);
+    }
+    Object.values(v).forEach(walk);
+  };
+  walk(value);
+  return out;
+}
+
 function idsIn(value: unknown, path: string[] = []): string[] {
   if (typeof value === "string") return ID.test(value) ? [value] : [];
   if (Array.isArray(value)) return value.flatMap((v) => idsIn(v, path));
@@ -178,7 +200,11 @@ describe("render fixtures", () => {
 
       it("renders every id verbatim and no undefined, null or [object", () => {
         const text = render(fixture);
-        const ids = idsIn("tool" in fixture ? fixture.data : fixture.envelope);
+        const value = "tool" in fixture ? fixture.data : fixture.envelope;
+        const single = singleItemIds(value);
+        // A page of orders lists each item on one line: only the orders' ids are on it.
+        const listed = "tool" in fixture && fixture.tool === "list_orders";
+        const ids = idsIn(value).filter((id) => !single.has(id) && (!listed || id.startsWith("ord_")));
         assert.ok(ids.length > 0);
         for (const id of ids) assert.ok(text.includes(id), `${id} missing`);
         assertClean(text);
@@ -875,8 +901,8 @@ describe("other errors", () => {
   const STATUS_BLOCKER_SENTENCES: Record<string, string> = {
     expired: "its time to pay ran out, so there is nothing to cancel",
     closed: "it was closed unpaid, so there is nothing to cancel",
-    failed: "no stay was booked, so there is nothing to cancel",
-    confirming: "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
+    failed: "nothing was booked, so there is nothing to cancel",
+    confirming: "it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
     cancelling: "a cancellation is already under way; read the order again later",
     cancelled: "it is already cancelled",
     needs_attention: "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
@@ -1241,7 +1267,9 @@ describe("unknowns carry their own negation inline", () => {
     const line = offerLines(offers).find((l) => l.includes("off_BundNonRefundable000"))!;
     assert.ok(line.includes(MEALS_UNKNOWN), line);
     assert.doesNotMatch(offers, /meals unknown/);
-    const orders = render(load("list-orders"));
+    // A page of orders lists each item on one line: an order's own text has its rooms.
+    const order = ((load("list-orders") as ToolFixture).data.data as Record<string, any>[])[0];
+    const orders = renderToolResult("get_order", order);
     const room = orders.split("\n").find((l) => l.startsWith("Room:") && l.includes("not stated by the supplier"));
     assert.ok(room?.includes(MEALS_UNKNOWN), orders);
   });
@@ -1456,7 +1484,7 @@ describe("orders and the consent rule", () => {
   it("asks for the guests, the contact and the requests before the link", () => {
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
+      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
     );
   });
 
@@ -1583,10 +1611,10 @@ describe("orders and the consent rule", () => {
       lines[1],
       "Why it failed: the offer could no longer be booked when the supplier was asked; search again and let the user choose again",
     );
-    assert.ok(lines.includes("Cancel: not available: no stay was booked, so there is nothing to cancel"));
+    assert.ok(lines.includes("Cancel: not available: nothing was booked, so there is nothing to cancel"));
     const worded = new Set<string>();
     for (const reason of FAILURE_REASONS) {
-      data.failure = { reason };
+      data.items[0].failure = { reason };
       const line = render(fixture).split("\n")[1]!;
       assert.ok(line.startsWith("Why it failed: ") && !line.includes(reason), reason);
       worded.add(line);
@@ -1594,7 +1622,7 @@ describe("orders and the consent rule", () => {
     assert.equal(worded.size, FAILURE_REASONS.length);
     // Each reason says what to do next, so the same order is not made again.
     const why = (reason: string) => {
-      data.failure = { reason };
+      data.items[0].failure = { reason };
       return render(fixture).split("\n")[1]!;
     };
     assert.match(why("offer_unavailable"), /; search again and let the user choose again$/);
@@ -1607,16 +1635,16 @@ describe("orders and the consent rule", () => {
     // A reason not on record never changes: reading the order again would not help.
     assert.equal(
       why("unknown"),
-      "Why it failed: no more specific reason is available. No stay was booked, and the Money line says what became of the payment; to book the stay, get offers again and let the user choose again, or for help, the user emails support@fortrip.ai with the order's reference",
+      "Why it failed: no more specific reason is available. Nothing was booked, and the Money line says what became of the payment; to book it, search again and let the user choose again, or for help, the user emails support@fortrip.ai with the order's reference",
     );
     assert.doesNotMatch(why("unknown"), /read the order again/);
-    data.failure = { reason: "struck_by_lightning" };
+    data.items[0].failure = { reason: "struck_by_lightning" };
     assert.equal(render(fixture).split("\n")[1], "Why it failed: struck_by_lightning");
     // One encoding: a failed order with no more specific reason says `unknown`. One with no
     // failure at all is not an order this build reads.
-    data.failure = null;
+    data.items[0].failure = null;
     assert.match(render(fixture), /^This get_order result is not in the expected shape; as JSON: /);
-    data.failure = { reason: "unknown" };
+    data.items[0].failure = { reason: "unknown" };
     assertClean(render(fixture));
     // An order that didn't fail has no such line.
     assert.doesNotMatch(render(load("order-confirmed")), /Why it failed/);
@@ -1658,15 +1686,15 @@ describe("orders and the consent rule", () => {
     assert.ok(lines.some((l) => l.startsWith("Total: USD 366.00 · payment refunded")));
     assert.ok(lines.includes("Cancel: not available: it is already cancelled"));
     assert.ok(!render(fixture).includes(CANCEL_NEXT_STEP));
-    (fixture.data as Record<string, any>).cancelled = null;
+    (fixture.data as Record<string, any>).items[0].cancelled = null;
     assert.equal(render(fixture).split("\n")[1], "Cancelled: the penalty kept and the refund are not on record");
     assertClean(render(fixture));
     assert.doesNotMatch(render(load("order-confirmed")), /^Cancelled/m);
     // The line is a cancelled order's: figures on an order of any other status are not shown as its outcome.
-    const cancelled = (load("order-cancelled") as ToolFixture).data.cancelled;
+    const cancelled = ((load("order-cancelled") as ToolFixture).data as Record<string, any>).items[0].cancelled;
     for (const name of ["order-confirmed", "cancel-order", "order-needs-attention"] as const) {
       const other = copy(load(name)) as ToolFixture;
-      (other.data as Record<string, any>).cancelled = cancelled;
+      (other.data as Record<string, any>).items[0].cancelled = cancelled;
       strictOutput(outputOf(other.tool)).parse(other.data);
       assert.doesNotMatch(render(other), /^Cancelled/m, name);
     }
@@ -1740,7 +1768,7 @@ describe("orders and the consent rule", () => {
   it("each order that can't be cancelled says the one thing that blocks it", () => {
     const support = "for help, the user emails support@fortrip.ai with the order's reference";
     // The same details answer an order that is over again: its status says the way to the stay.
-    const unpayable = "it can't be paid any more: to book the stay, get offers again and order a new offer";
+    const unpayable = "it can't be paid any more: to book, search again and order a new offer";
     const cases: [Golden, string, string][] = [
       // Two statuses, as two blockers: the time ran out, or the caller closed it.
       ["order-expired", `not paid: the time to pay ran out (${unpayable})`, "its time to pay ran out, so there is nothing to cancel"],
@@ -1748,7 +1776,7 @@ describe("orders and the consent rule", () => {
       ["order-service-ended", "confirmed", `the service is over (for a hotel, from the day after check-out); ${support}`],
       ["order-needs-attention", "needs attention from Fortrip", `Fortrip is looking into this order; ${support}`],
       ["order-terms-unknown", "confirmed", `its cancellation terms are not on record; ${support}`],
-      ["order-confirming", "confirming", "the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop"],
+      ["order-confirming", "confirming", "it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop"],
     ];
     for (const [name, status, why] of cases) {
       const text = render(load(name));
@@ -1855,7 +1883,7 @@ describe("orders and the consent rule", () => {
     data.cancel = blocked("payment_in_progress");
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_order", data, surface);
-      assert.match(text, /^Cancel: not available: a payment is under way; read the order again shortly$/m, surface);
+      assert.match(text, /^Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks$/m, surface);
       assert.doesNotMatch(text, /expires unpaid/, surface);
     }
   });
@@ -1910,8 +1938,8 @@ describe("orders and the consent rule", () => {
     };
     assert.equal(new Set(ORDER_STATUSES.map(head)).size, ORDER_STATUSES.length);
     for (const status of ORDER_STATUSES) assert.notEqual(head(status), "status not recognized", status);
-    assert.equal(head("expired"), "not paid: the time to pay ran out (it can't be paid any more: to book the stay, get offers again and order a new offer)");
-    assert.equal(head("closed"), "closed unpaid (it can't be paid any more: to book the stay, get offers again and order a new offer)");
+    assert.equal(head("expired"), "not paid: the time to pay ran out (it can't be paid any more: to book, search again and order a new offer)");
+    assert.equal(head("closed"), "closed unpaid (it can't be paid any more: to book, search again and order a new offer)");
     assert.equal(head("teleported"), "teleported");
     // The fixtures say each once, as the status: what blocks a cancellation is that status.
     for (const way of ["expired", "closed"] as const) {
@@ -1941,7 +1969,7 @@ describe("orders and the consent rule", () => {
     // No cancellation at all, which is not a cancellation that keeps the whole total.
     assert.equal(
       line("cancellation_not_allowed"),
-      "Cancel: not available: the hotel takes no cancellation for this order, even one that keeps the whole total; the booking stands",
+      "Cancel: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands",
     );
     // A sound booking only support can cancel is not an order Fortrip is looking into.
     assert.equal(
@@ -1952,10 +1980,10 @@ describe("orders and the consent rule", () => {
       line("order_status", "needs_attention"),
       "Cancel: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
     );
-    assert.equal(line("cancellation_refused"), "Cancel: not available: the hotel refused the cancellation; the booking stands");
+    assert.equal(line("cancellation_refused"), "Cancel: not available: the supplier refused the cancellation; the booking stands");
     assert.equal(
       line("order_status", "confirming"),
-      "Cancel: not available: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop",
+      "Cancel: not available: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
     );
     // A status with no sentence of its own says only that the status is why: no figure, no guess.
     assert.equal(line("order_status", "confirmed"), "Cancel: not available: the order's status does not allow it");
@@ -2022,7 +2050,7 @@ describe("orders and the consent rule", () => {
     data.payment.tokenRequest.usageLimits.currency = "eur";
     assert.match(renderToolResult("get_order", data), /max_amount 36500 \(the currency's minor unit\), currency eur, expires_at /);
     assert.match(PAY_NEXT_STEP, /^To pay without the link: only if you have a tool that can request a Stripe shared payment token /);
-    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with the coupon and what it took off, when one is applied\), the stay \(hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
+    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with the coupon and what it took off, when one is applied\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
     assert.match(PAY_NEXT_STEP, /Pay one way only: either give the payment link or call pay_order\./);
     // The paragraph names what the order's text shows: the line, and Stripe's
     // own names on it, which go into the token request as they are.
@@ -2119,21 +2147,23 @@ describe("orders and the consent rule", () => {
   });
 
   // An item of a type this build does not know is one line, and the order around it is whole.
-  it("an item of an unknown type is one line of the order, which is shown in full around it", () => {
+  it("an item of an unknown type is shown by what it says of itself, the order in full around it", () => {
     for (const surface of ["mcp", "cli"] as const) {
       const whole = renderToolResult("get_order", (load("order-confirmed") as ToolFixture).data, surface).split("\n");
-      const car = { type: "car", car: { model: "x", pickUp: "PVG" } };
-      const line = `Item of type car: not shown in this text. ${JSON.stringify(car)}`;
+      const car = { itemId: "itm_CarRental00000000000", type: "car", status: "confirmed", car: { model: "x", pickUp: "PVG" } };
       const added = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
       added.items.push(car);
-      const text = renderToolResult("get_order", added, surface).split("\n");
-      assert.deepEqual(text.filter((l) => l !== line), whole);
-      assert.equal(text.indexOf(line), whole.findIndex((l) => l.startsWith("Contact: ")));
+      const text = renderToolResult("get_order", added, surface);
+      const lines = text.split("\n");
+      assert.ok(lines.includes("Item 2 of 2 · itm_CarRental00000000000 · confirmed"), text);
+      assert.equal(lines[lines.indexOf("Item 2 of 2 · itm_CarRental00000000000 · confirmed") + 1], "Item of type car");
+      assert.ok(lines.some((l) => l.startsWith("Hotel: ")), text);
+      assert.doesNotMatch(text, /\{"|not shown in this text/);
       // An order of that item alone still has every line of its own.
       const only = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
       only.items = [car];
       const alone = renderToolResult("get_order", only, surface).split("\n");
-      assert.deepEqual(alone.slice(0, 2), [whole[0], line]);
+      assert.deepEqual(alone.slice(0, 2), [whole[0], "Item of type car"]);
       assert.deepEqual(alone.slice(2), whole.slice(whole.findIndex((l) => l.startsWith("Contact: "))));
     }
   });
@@ -2174,21 +2204,25 @@ describe("orders and the consent rule", () => {
         "kept 120.00",
         7,
       ]) {
-        assertReadAs("order-cancelled", (o) => (o.cancelled = cancelled), (o) => (o.cancelled = null));
+        assertReadAs("order-cancelled", (o) => (o.items[0].cancelled = cancelled), (o) => (o.items[0].cancelled = null));
       }
-      const text = renderToolResult("get_order", { ...(load("order-cancelled") as ToolFixture).data, cancelled: 7 });
+      const broken = copy((load("order-cancelled") as ToolFixture).data) as Record<string, any>;
+      broken.items[0].cancelled = 7;
+      const text = renderToolResult("get_order", broken);
       assert.match(text, /^Cancelled: the penalty kept and the refund are not on record$/m);
       assert.match(text, /^Order ord_/);
       // On an order that is not cancelled, they are nothing at all.
-      assertReadAs("order-confirmed", (o) => (o.cancelled = { at: 1 }), () => {});
+      assertReadAs("order-confirmed", (o) => (o.items[0].cancelled = { at: 1 }), () => {});
     });
 
     it("why an order failed: the reason is then unknown, and on an order that did not fail there is none", () => {
       for (const failure of ["sold out", { reason: 5 }, { why: "offer_unavailable" }, [], 0]) {
-        assertReadAs("order-failed", (o) => (o.failure = failure), (o) => (o.failure = { reason: "unknown" }));
-        assertReadAs("order-confirmed", (o) => (o.failure = failure), () => {});
+        assertReadAs("order-failed", (o) => (o.items[0].failure = failure), (o) => (o.items[0].failure = { reason: "unknown" }));
+        assertReadAs("order-confirmed", (o) => (o.items[0].failure = failure), () => {});
       }
-      const text = renderToolResult("get_order", { ...(load("order-failed") as ToolFixture).data, failure: "sold out" });
+      const broken = copy((load("order-failed") as ToolFixture).data) as Record<string, any>;
+      broken.items[0].failure = "sold out";
+      const text = renderToolResult("get_order", broken);
       assert.match(text, /^Why it failed: no more specific reason is available\. /m);
     });
 
@@ -2219,8 +2253,8 @@ describe("orders and the consent rule", () => {
         (o: Record<string, any>) => (o.cancel = { blockedBy: null }),
         (o: Record<string, any>) => (o.payment = "unpaid"),
         (o: Record<string, any>) => (o.items[0].hotel.checkIn = "tomorrow"),
-        // A failed order that says nothing of why: there is no part to read around.
-        (o: Record<string, any>) => Object.assign(o, { status: "failed", failure: null }),
+        // A failed item that says nothing of why: there is no part to read around.
+        (o: Record<string, any>) => Object.assign(o.items[0], { status: "failed", failure: null }),
       ]) {
         const data = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
         change(data);
@@ -2268,7 +2302,9 @@ describe("renderToolResult on malformed data", () => {
       assert.ok(renderToolResult(tool, order.data).endsWith(`\n\n${CANCEL_NEXT_STEP}`), tool);
     }
     assert.ok(!renderToolResult("create_order", order.data).includes(CANCEL_NEXT_STEP));
+    // An order of one item: the item's cancel is the order's.
     (order.data as Record<string, any>).cancel = blocked("service_ended");
+    (order.data as Record<string, any>).items[0].cancel = blocked("service_ended");
     assert.ok(!renderToolResult("get_order", order.data).includes(CANCEL_NEXT_STEP));
   });
 
@@ -2285,7 +2321,7 @@ describe("renderToolResult on malformed data", () => {
     for (const surface of ["mcp", "cli"] as const) {
       for (const at of [0, 1, 2, 3]) {
         const list = page((orders) => {
-          orders[at] = { ...orders[at]!, status: "failed", failure: null };
+          orders[at] = { ...orders[at]!, items: [{ ...orders[at]!.items[0], status: "failed", failure: null }] };
         });
         const text = renderToolResult("list_orders", list, surface);
         const lines = text.split("\n");
@@ -2569,7 +2605,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const result = renderToolResult(fixture.tool, fixture.data, surface);
         if (!result.includes(cancelNextStep(surface))) continue;
         withRule++;
-        const call = surface === "mcp" ? /^Cancel: can cancel now: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "confirmed", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status confirmed`\)$/m;
+        const call = surface === "mcp" ? /^Cancel: can cancel now: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirmed|partial)", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status (?:confirmed|partial)`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
         // Every amount in the text is one the data holds.
         const held = new Set(stringsAt(fixture.data, "amount"));
@@ -2732,7 +2768,7 @@ describe("the goldens show the lines the rules name", () => {
   it("an order with no payment link while a payment is processed", () => {
     const text = golden("order-payment-processing");
     assert.match(text, /^Payment link: none while a payment is being processed; read this order again shortly\.$/m);
-    assert.match(text, /^Cancel: not available: a payment is under way; read the order again shortly$/m);
+    assert.match(text, /^Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks$/m);
     for (const rule of [ORDER_NEXT_STEP, PAY_NEXT_STEP, CANCEL_NEXT_STEP]) assert.ok(!text.includes(rule));
   });
 });
@@ -3024,7 +3060,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(confirming, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.",
-        "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.",
+        "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
     }
@@ -3039,7 +3075,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.",
-        "What blocks it: a payment is under way; read the order again shortly.",
+        "What blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
     }
@@ -3102,7 +3138,7 @@ describe("a merchant order (billing merchant)", () => {
 
   it("while confirming, the total is reserved on the line and the account is emailed, not the contact", () => {
     const text = merchant("order-confirming", { status: "authorized" });
-    assert.match(text, /The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't\./);
+    assert.match(text, /the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account\./);
     assert.doesNotMatch(text, /A held payment|emails the contact/);
   });
 
@@ -3118,5 +3154,80 @@ describe("a merchant order (billing merchant)", () => {
       assert.match(text, /^Money: .*(billed|credit line)/m, status);
       assert.doesNotMatch(text, /held|charged|charge|the user was/, status);
     }
+  });
+});
+
+describe("orders of several items, and eSIMs", () => {
+  it("renders an unknown item from its display, never as JSON", () => {
+    const order = unpaidOrder();
+    const known = order.items[0];
+    order.items.push({ ...known, itemId: "itm_pass1", type: "pass", hotel: undefined, display: { ...known.display, title: "Tokyo city pass" } });
+    order.items.push({ itemId: "itm_pass2", type: "pass" });
+    const text = renderToolResult("get_order", order);
+    assert.match(text, /Tokyo city pass/);
+    assert.match(text, /Item of type pass/);
+    assert.doesNotMatch(text, /not shown in this text|\{"/);
+  });
+
+  it("tells the agent to give each traveller their own eSIM", () => {
+    assert.match(render(load("order-hotel-and-esims")), /Each install link installs one eSIM: give each traveller their own\./);
+  });
+
+  it("asks whether to keep what stands when an item failed", () => {
+    const text = render(load("order-mixed-outcome"));
+    assert.match(text, /could not be booked, and the user doesn't pay for it/);
+    assert.match(text, /can be cancelled for a full refund until it is installed, by 2027-01-09\. Ask the user whether to keep it\./);
+  });
+
+  it("offers to add an eSIM from canAdd", () => {
+    const unpaid = { ...unpaidOrder(), canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] };
+    assert.match(renderToolResult("get_order", unpaid), /Before paying, the user can add a travel eSIM for Japan, for this 3-day stay: search_esims, then create_order with this order's offers and the eSIM's; it replaces this order\./);
+  });
+
+  it("says which order was replaced", () => {
+    const made = { ...unpaidOrder(), replaces: { orderId: "ord_old1", reference: "FT-7KQ2MX9P" } };
+    assert.match(renderToolResult("create_order", made), /This order replaces FT-7KQ2MX9P, whose payment link no longer works: give the user only this order's payment link\./);
+  });
+
+  it("ends an eSIM search with the device and quantity rules", () => {
+    const text = render(load("esim-search"));
+    assert.match(text, /check the user's phone supports eSIM and isn't locked to a carrier/);
+    assert.match(text, /One eSIM per phone: for several travellers, order the offer with quantity\./);
+    assert.match(text, /cancelled for a full refund until it is installed/);
+  });
+
+  it("writes each standing item's own cancel call on a partial order", () => {
+    const text = render(load("order-mixed-outcome"));
+    assert.match(text, /cancel_order \{ orderId: .*expectedStatus: .*partial.*items: .*itm_/);
+  });
+
+  it("writes one cancel call for the items that can be cancelled when one blocks", () => {
+    const usd = (amount: string) => ({ amount, currency: "USD" });
+    const notCancellableEnvelope = {
+      error: {
+        code: "order_not_cancellable",
+        message: "The order can't be cancelled.",
+        retryable: false,
+        requestId: "req_1",
+        details: {
+          orderId: "ord_TwoEsims000000000000",
+          status: "confirmed",
+          cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null },
+          items: [
+            { itemId: "itm_esim1", cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null } },
+            { itemId: "itm_esim2", cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("12.35") } },
+          ],
+        },
+      },
+    };
+    const text = renderError(notCancellableEnvelope, 409);
+    assert.match(text, /cancel_order \{ orderId: .*items: .*itm_esim2/);
+    assert.doesNotMatch(text, /items: .*itm_esim1/);
+  });
+
+  it("lists an item per line in list_orders", () => {
+    const order = (load("order-hotel-and-esims") as ToolFixture).data;
+    const text = renderToolResult("list_orders", { data: [order], nextCursor: null });
+    assert.equal(text.split("\n").filter((l) => /^ {2}- /.test(l)).length, 3);
   });
 });

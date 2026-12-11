@@ -8,5 +8,5 @@ Hotel confirmation number: none yet
 Contact: "Mary Smith" · "mary.smith@example.com" · "+1 415 555 0134"
 Total: USD 365.00 · payment unpaid
 Payment link: none while a payment is being processed; read this order again shortly.
-Cancel: not available: a payment is under way; read the order again shortly
+Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks
 Manage: https://fortrip.ai/orders/ord_BundProcessing000000
