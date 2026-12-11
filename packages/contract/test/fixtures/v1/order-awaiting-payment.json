@@ -15,6 +15,7 @@
       {
         "itemId": "itm_BundAwaiting00000000",
         "type": "hotel",
+        "offerId": "off_BundAwaiting00000000",
         "status": "awaiting_payment",
         "display": {
           "title": "The Bund Riverside Hotel",
@@ -29,15 +30,9 @@
           "currency": "USD"
         },
         "cancel": {
-          "blockedBy": null,
-          "penalty": {
-            "amount": "0.00",
-            "currency": "USD"
-          },
-          "refund": {
-            "amount": "0.00",
-            "currency": "USD"
-          }
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null
         },
         "cancelled": null,
         "failure": null,
@@ -127,6 +122,7 @@
     },
     "payment": {
       "status": "unpaid",
+      "charged": null,
       "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
       "expiresAt": "2026-11-01T12:50:00Z",
       "tokenRequest": null

@@ -23,6 +23,16 @@ export const localDateTime = z
   })
   .refine((s) => isIsoDate(s.slice(0, 10)), { error: "must be a real date" });
 
+/** A local date and time, or a local date alone when the time is not on
+ *  record (`YYYY-MM-DD`): a time is never made up. One string, not a union:
+ *  an output keeps no union without a fallback. */
+export const localDateOrDateTime = z
+  .string({ error: "must be a local date such as 2027-03-14, or a date and time such as 2027-03-14T15:00" })
+  .regex(/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d)?$/, {
+    error: "must be a local date such as 2027-03-14, or a date and time such as 2027-03-14T15:00",
+  })
+  .refine((s) => isIsoDate(s.slice(0, 10)), { error: "must be a real date" });
+
 /** A local time of day. */
 export const localTime = z
   .string({ error: "must be a local time such as 14:00" })

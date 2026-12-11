@@ -20,7 +20,7 @@ function offerLine(o: EsimOffer): Ours {
   const networks = o.networks?.length
     ? joined(o.networks.map((n) => ours`${theirs(n.operator)} ${label(GENERATION_WORDS, n.generation, ours`generation not recognized`)}`), ", ")
     : ours`networks not stated`;
-  return ours`- Offer ${token("id", o.offerId)} · ${theirs(o.title)} · ${num(o.dataGb)} GB · ${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)} · ${joined(o.countries.map((c) => countryName(c.code)), ", ")} · ${networks} · ${money(o.price)} · install within ${plural(o.installWithinDays, "day")}`;
+  return ours`- Offer ${token("id", o.offerId)} · ${theirs(o.title)} · ${num(o.dataGb)} GB · ${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)} · ${joined(o.countries.map((c) => countryName(c.code)), ", ")} · ${networks} · ${money(o.price)} · install within ${plural(o.installWithinDays, "day")} of ordering`;
 }
 
 /** The rules at the end of an eSIM search that found offers. */
@@ -34,9 +34,9 @@ export function esimSearchRules(surface: RenderSurface): string {
 }
 
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
-  if (result.offers.length === 0) return ours`No eSIM offers cover all of these countries.`;
+  if (result.offers.length === 0) return ours`No eSIM offers were found for these countries.`;
   return [
-    [ours`eSIM offers: one per data size, the cheapest of each.`, ...result.offers.map(offerLine)].join("\n"),
+    [ours`eSIM offers: one per data size, the cheapest of each, smallest first.`, ...result.offers.map(offerLine)].join("\n"),
     esimSearchRules(surface),
   ].join("\n\n");
 }

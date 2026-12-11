@@ -1,30 +1,30 @@
 Orders, newest first: 4 on this page.
 
 Order ord_OtherStore0000000000 · reference FT-R8ZK4C · awaiting payment · created 2026-11-02 10:00 UTC · updated 2026-11-02 10:00 UTC
-  - "Canal House Lisbon" · awaiting payment · EUR 410.00
+  - "Canal House Lisbon" · 2026-12-03 → 2026-12-05 · awaiting payment · EUR 410.00
 Contact: "Ana Ferreira" · "ana.ferreira@example.com" · "+351 21 555 0142"
 Total: EUR 410.00 · payment unpaid
-Payment link (expires 2026-11-02 10:30 UTC): https://fortrip.ai/orders/ord_OtherStore0000000000/pay
+Payment link: get_order shows it, with the order in full.
 Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: call cancel_order { orderId: "ord_OtherStore0000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "EUR" } })
 Manage: https://fortrip.ai/orders/ord_OtherStore0000000000
 
 Order ord_KataNoLink0000000000 · reference FT-N4V6TB · awaiting payment · created 2026-11-01 11:00 UTC · updated 2026-11-01 11:00 UTC
-  - "Kata Beach Resort" · awaiting payment · USD 1235.50
+  - "Kata Beach Resort" · 2026-12-20 → 2026-12-27 · awaiting payment · USD 1235.50
 Contact: "Mary Smith" · "mary.smith@example.com" · "+1 415 555 0134"
 Total: USD 1235.50 · payment authorized (held, not yet charged)
-Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks
+Cancel: not available: a payment is under way; read the order again shortly
 Manage: https://fortrip.ai/orders/ord_KataNoLink0000000000
 
 Order ord_BundAwaiting00000000 · reference FT-7KQ2MX · awaiting payment · created 2026-11-01 09:05 UTC · updated 2026-11-01 09:05 UTC
-  - "The Bund Riverside Hotel" · awaiting payment · USD 365.00
+  - "The Bund Riverside Hotel" · 2026-11-14 → 2026-11-16 · awaiting payment · USD 365.00
 Contact: "Kenji Sato" · "kenji.sato@example.com" · "+81 90 1234 5678"
 Total: USD 365.00 · payment unpaid
-Payment link (expires 2026-11-01 12:50 UTC): https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4
+Payment link: get_order shows it, with the order in full.
 Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: call cancel_order { orderId: "ord_BundAwaiting00000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_BundAwaiting00000000
 
 Order ord_LakeConfirmed0000000 · reference FT-H3W9PA · confirmed · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
-  - "Lakeside Garden Resort" · confirmed · USD 366.00
+  - "Lakeside Garden Resort" · 2026-11-20 → 2026-11-23 · confirmed · USD 366.00
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 366.00 · payment paid
 Cancel: can cancel now: penalty USD 91.50, refund USD 274.50 (only after the user's yes: call cancel_order { orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: { amount: "91.50", currency: "USD" } })
@@ -33,5 +33,3 @@ Manage: https://fortrip.ai/orders/ord_LakeConfirmed0000000
 Next page: call again with { cursor: "c_orders_page_2" }.
 
 Before you call cancel_order with maximumPenalty, show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.
-
-Before you give the user an order's payment link, show them its total and currency (with the coupon and what it took off, when one is applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.

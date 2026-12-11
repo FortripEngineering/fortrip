@@ -3,7 +3,7 @@ import { z } from "zod";
 import { offerId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
-import { instant, localDate } from "../conventions/time.ts";
+import { instant } from "../conventions/time.ts";
 
 /* eSIMs: an order's eSIM item, and the offers `search_esims` answers. */
 
@@ -22,9 +22,9 @@ export const esimFields = openObject({
     .string()
     .nullable()
     .describe("The page that installs this one eSIM, on fortrip.ai; null until it is ready, and once it is cancelled."),
-  installBy: localDate
+  installBy: instant
     .nullable()
-    .describe("The last day it can be installed, and the last day of its full refund; null until it is ready."),
+    .describe("When the time to install it ends, and with it the full refund; null until it is ready."),
   usage: openObject({
     dataLeftGb: z.number(),
     expiresAt: instant.nullable(),

@@ -15,6 +15,7 @@
       {
         "itemId": "itm_TokyoHotel0000000000",
         "type": "hotel",
+        "offerId": "off_TokyoHotel0000000000",
         "status": "confirmed",
         "display": {
           "title": "Lakeside Garden Resort",
@@ -125,6 +126,7 @@
       {
         "itemId": "itm_JapanEsim10000000000",
         "type": "esim",
+        "offerId": "off_JapanEsim10000000000",
         "status": "confirmed",
         "display": {
           "title": "Japan 10 GB · 7 days",
@@ -148,13 +150,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_JapanEsim20000000000",
         "type": "esim",
+        "offerId": "off_JapanEsim20000000000",
         "status": "confirming",
         "display": {
           "title": "Japan 10 GB · 7 days",
@@ -201,6 +204,7 @@
     },
     "payment": {
       "status": "authorized",
+      "charged": null,
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

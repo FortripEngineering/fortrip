@@ -1,47 +1,47 @@
 Order ord_TenEsims000000000000 · reference FT-T3N9ES · confirmed · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
 Item 1 of 10: itm_TenEsims000000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims000000000000?k=Lk90
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims000000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 2 of 10: itm_TenEsims010000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims010000000000?k=Lk91
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims010000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 3 of 10: itm_TenEsims020000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims020000000000?k=Lk92
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims020000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 4 of 10: itm_TenEsims030000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims030000000000?k=Lk93
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims030000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 5 of 10: itm_TenEsims040000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims040000000000?k=Lk94
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims040000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 6 of 10: itm_TenEsims050000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims050000000000?k=Lk95
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims050000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 7 of 10: itm_TenEsims060000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims060000000000?k=Lk96
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims060000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 8 of 10: itm_TenEsims070000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims070000000000?k=Lk97
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims070000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 9 of 10: itm_TenEsims080000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims080000000000?k=Lk98
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims080000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 10 of 10: itm_TenEsims090000000000 · confirmed · USD 48.99
-eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09
+eSIM: "Europe, 42 countries and regions 50 GB · 30 days from the first connection" · "30 days from the first connection" · "Europe" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_TenEsims090000000000?k=Lk99
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims090000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Contact: "Ana Costa" · "ana.costa@example.com" · no phone on record
 Total: USD 489.90 · payment paid
-Cancel: can cancel now: penalty USD 0.00, refund USD 489.90 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } })
+Cancel: can cancel now, every item still standing: penalty USD 0.00, refund USD 489.90 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_TenEsims000000000000
 
 What happened, oldest first:

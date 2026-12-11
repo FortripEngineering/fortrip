@@ -327,7 +327,7 @@ describe("the settled rules (design §3.4)", () => {
     const details = { offerId: offer.offerId, changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
     for (const surface of ["mcp", "cli"] as const) {
       const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");
-      assert.match(ordered, /^Changes:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
+      assert.match(ordered, /^Offer \S+ changed:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
       assert.ok(
         ordered.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."),
         surface,
@@ -340,11 +340,11 @@ describe("the settled rules (design §3.4)", () => {
     }
   });
 
-  it("one party per call: one order per party", () => {
+  it("one party per call: offers once per party, then one order", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       assert.match(
         flat(renderGuide(surface, "main")),
-        /one party per call[^.]*order once per party/,
+        /one party per call[^.]*get offers once per party, then order them together/,
         surface,
       );
     }
@@ -356,7 +356,7 @@ describe("the settled rules (design §3.4)", () => {
     }
     assert.match(
       flagHelp("orders create", "guest"),
-      /at least one per room of the offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
+      /at least one per room of the hotel's offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
     );
     // The fields the rooms and the guests are given in say it.
     const rooms = inputOf("create_order").properties.items.items.properties.hotel.properties.rooms;
@@ -532,6 +532,7 @@ describe("consent before cancelling an order", () => {
         orderId: "ord_BundAwaiting00000000",
         status: "confirmed",
         cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+        items: [],
       }).split("\n");
       assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the status or cancellation terms changed since consent; nothing was cancelled.");
       assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
@@ -706,8 +707,8 @@ describe("the CLI guide", () => {
     assert.ok(main.includes("End that reply by asking the user to confirm, and wait for a clear yes."));
     assert.ok(!planning.includes("payment link only after"));
     // The one-party rule lives in SKILL.md, which planning.md points back to.
-    assert.ok(main.includes("Offers and orders take one party per call"));
-    assert.ok(!planning.includes("Offers and orders take one party per call"));
+    assert.ok(main.includes("Offers take one party per call"));
+    assert.ok(!planning.includes("Offers take one party per call"));
   });
 
   it("names only flags the CLI has", () => {
@@ -766,7 +767,7 @@ describe("the full guides", () => {
         // Indicative versus offer prices (§7.9).
         /indicative[^.]*not bookable/,
         // A different party per room (§4).
-        /one party per call, every room the same: for different parties, order once per party\./,
+        /one party per call, every room the same: for different parties, get offers once per party, then order them together\./,
         // Purchases the protocol blocks (§10.1).
         /change an unpaid order.{0,200}?again with its offers: the new order replaces it, and only the new link can be paid/,
       ]) {
@@ -1047,7 +1048,8 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
     for (const surface of ["mcp", "cli"] as const) {
       assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.");
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
-      assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.");
+      assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
+      assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.");
       assert.equal(blocked(surface, "confirmed", "service_ended"), `What blocks it: the service is over (for a hotel, from the day after check-out); for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
     }
   });

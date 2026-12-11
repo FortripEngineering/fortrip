@@ -15,6 +15,7 @@
       {
         "itemId": "itm_TenEsims000000000000",
         "type": "esim",
+        "offerId": "off_TenEsims000000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -44,13 +45,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims000000000000?k=Lk90",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims010000000000",
         "type": "esim",
+        "offerId": "off_TenEsims010000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -80,13 +82,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims010000000000?k=Lk91",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims020000000000",
         "type": "esim",
+        "offerId": "off_TenEsims020000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -116,13 +119,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims020000000000?k=Lk92",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims030000000000",
         "type": "esim",
+        "offerId": "off_TenEsims030000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -152,13 +156,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims030000000000?k=Lk93",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims040000000000",
         "type": "esim",
+        "offerId": "off_TenEsims040000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -188,13 +193,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims040000000000?k=Lk94",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims050000000000",
         "type": "esim",
+        "offerId": "off_TenEsims050000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -224,13 +230,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims050000000000?k=Lk95",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims060000000000",
         "type": "esim",
+        "offerId": "off_TenEsims060000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -260,13 +267,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims060000000000?k=Lk96",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims070000000000",
         "type": "esim",
+        "offerId": "off_TenEsims070000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -296,13 +304,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims070000000000?k=Lk97",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims080000000000",
         "type": "esim",
+        "offerId": "off_TenEsims080000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -332,13 +341,14 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims080000000000?k=Lk98",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       },
       {
         "itemId": "itm_TenEsims090000000000",
         "type": "esim",
+        "offerId": "off_TenEsims090000000000",
         "status": "confirmed",
         "display": {
           "title": "Europe, 42 countries and regions 50 GB · 30 days from the first connection",
@@ -368,7 +378,7 @@
         "esim": {
           "state": "ready",
           "installUrl": "https://fortrip.ai/esims/itm_TenEsims090000000000?k=Lk99",
-          "installBy": "2027-01-09",
+          "installBy": "2027-01-09T08:30:00Z",
           "usage": null
         }
       }
@@ -379,6 +389,10 @@
     },
     "payment": {
       "status": "paid",
+      "charged": {
+        "amount": "489.90",
+        "currency": "USD"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

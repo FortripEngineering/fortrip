@@ -15,6 +15,7 @@
       {
         "itemId": "itm_CanalTwoRooms0000000",
         "type": "hotel",
+        "offerId": "off_CanalTwoRooms0000000",
         "status": "confirmed",
         "display": {
           "title": "Canal House Lisbon",
@@ -152,6 +153,10 @@
     },
     "payment": {
       "status": "paid",
+      "charged": {
+        "amount": "410.00",
+        "currency": "EUR"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

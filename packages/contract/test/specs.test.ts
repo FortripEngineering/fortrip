@@ -679,6 +679,7 @@ describe("TOOLS", () => {
         orderId: "ord_LakeConfirmed0000000",
         status: "confirmed",
         cancel: { blockedBy: null, penalty: { amount: "150.00", currency: "USD" }, refund: { amount: "216.00", currency: "USD" } },
+        items: [],
       }),
       /^Error cancellation_changed \(HTTP 409\): the status or cancellation terms changed since consent; nothing was cancelled\.$/m,
     );
@@ -826,7 +827,8 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
     );
     assert.deepEqual(required, {
       // --body can give each of these instead.
-      "orders create": { offer: "unless-body", guest: "unless-body", name: "unless-body", email: "unless-body" },
+      // Only a hotel's offer takes guests: --guest is not required.
+      "orders create": { offer: "unless-body", name: "unless-body", email: "unless-body" },
       "orders cancel": { "expected-status": "always", "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
@@ -1429,6 +1431,32 @@ describe("the tools of a client not offered payment by token", () => {
     assert.equal(index.toolsFor(), index.TOOLS);
     assert.equal(index.toolsFor({ tokenPay: true }), index.TOOLS);
     assert.match(index.TOOLS.find((tool) => tool.name === "create_order")?.description ?? "", /paid, on that page or with pay_order;/);
+  });
+});
+
+describe("the tools while eSIMs are not sold", () => {
+  it("leave out search_esims, and none of them names an eSIM", () => {
+    for (const tokenPay of [true, false]) {
+      const tools = index.toolsFor({ tokenPay, esim: false });
+      assert.deepEqual(
+        tools.map((tool) => tool.name),
+        index.toolsFor({ tokenPay }).map((tool) => tool.name).filter((name) => name !== "search_esims"),
+      );
+      for (const tool of tools) {
+        const everything = JSON.stringify([tool.title, tool.description, z.toJSONSchema(tool.input, { io: "input" })]);
+        assert.doesNotMatch(everything, /eSIM|search_esims/i, tool.name);
+      }
+      const create = tools.find((tool) => tool.name === "create_order")!;
+      assert.match(create.description, /^Create an unpaid order when the user asks to book offers from get_hotel_offers\. /);
+      // The same input, described without eSIMs: it takes the same requests.
+      const body = { items: [{ offerId: "off_e1", quantity: 2 }], contact: { name: "Ana Costa", email: "ana@example.com" } };
+      assert.equal(create.input.safeParse(body).success, index.createOrderInput.safeParse(body).success);
+    }
+  });
+
+  it("are every tool by default", () => {
+    assert.equal(index.toolsFor({ esim: true }), index.TOOLS);
+    assert.ok(index.TOOLS.some((tool) => tool.name === "search_esims"));
   });
 });
 

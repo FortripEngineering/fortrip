@@ -15,6 +15,7 @@
       {
         "itemId": "itm_LakeAttention0000000",
         "type": "hotel",
+        "offerId": "off_LakeAttention0000000",
         "status": "needs_attention",
         "display": {
           "title": "Lakeside Garden Resort",
@@ -125,6 +126,10 @@
     },
     "payment": {
       "status": "paid",
+      "charged": {
+        "amount": "366.00",
+        "currency": "USD"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

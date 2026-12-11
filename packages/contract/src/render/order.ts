@@ -1,6 +1,8 @@
+import { money as moneyValue } from "../conventions/money.ts";
 import { instant } from "../conventions/time.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
 import {
+  ITEM_STATUSES,
   type Order,
   type OrderCancel,
   orderCancelled,
@@ -93,8 +95,7 @@ const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's ref
  *  blocker `order_status` is worded from the order's status
  *  (`STATUS_BLOCKER_WORDS`). */
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
-  payment_in_progress:
-    "a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks",
+  payment_in_progress: "a payment is under way; read the order again shortly",
   service_ended: `the service is over (for a hotel, from the day after check-out); ${SUPPORT}`,
   cancellation_not_allowed:
     "the supplier takes no cancellation, even one that keeps the whole total; the booking stands",
@@ -115,6 +116,15 @@ const STATUS_BLOCKER_WORDS: Record<string, string> = {
   cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
 };
+
+/** The blocker `order_status` of a `partial` order none of whose items
+ *  still stands: its own Cancel line says it. */
+const NOTHING_STANDS = "none of its items still stands, so there is nothing to cancel";
+
+/** `payment_in_progress` on an order still with its suppliers: the held
+ *  payment is charged once every item has its answer. */
+const PAYMENT_WAITS_FOR_ITEMS =
+  "a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks";
 
 /** Why a failed order booked nothing, and what to do next. */
 const FAILURE_WORDS: Record<string, string> = {
@@ -178,9 +188,14 @@ function displayLine(item: Item): Ours {
   if (!isObjectValue(d)) return titleOf(item);
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   const [subtitle, place, startsAt, endsAt, timeZone] = [d.subtitle, d.place, d.startsAt, d.endsAt, d.timeZone].map(str);
-  // A local date and time, `2027-03-14T15:00`, shown as `2027-03-14 15:00`.
+  // A local date and time, `2027-03-14T15:00`, shown as `2027-03-14 15:00`;
+  // a date alone, when the time is not on record, as it is.
   const at = (v: string) =>
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? ours`${token("date", v.slice(0, 10))} ${token("time", v.slice(11))}` : theirs(v);
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)
+      ? ours`${token("date", v.slice(0, 10))} ${token("time", v.slice(11))}`
+      : /^\d{4}-\d{2}-\d{2}$/.test(v)
+        ? token("date", v)
+        : theirs(v);
   const dates = startsAt && endsAt ? ours`${at(startsAt)} → ${at(endsAt)}` : startsAt ? ours`from ${at(startsAt)}` : null;
   return joined(
     [
@@ -193,14 +208,21 @@ function displayLine(item: Item): Ours {
   );
 }
 
-function esimLines(item: EsimItem): Ours[] {
+/** "offer off_…": the offer an item of an unpaid order was ordered from,
+ *  which `create_order` takes again to replace the order. */
+function offerOf(item: KnownItem): Ours {
+  return ours`offer ${token("id", item.offerId)}`;
+}
+
+function esimLines(item: EsimItem, offer = false): Ours[] {
   const e = item.esim;
   const lines = [
     joined(
       [
         ours`eSIM: ${displayLine(item)}`,
+        offer && offerOf(item),
         label(ESIM_STATE_WORDS, e.state, ours`state not recognized`),
-        e.installBy && ours`install by ${token("date", e.installBy)}`,
+        e.installBy && ours`install by ${when(e.installBy)}`,
       ],
       " · ",
     ),
@@ -244,8 +266,10 @@ function roomLines(rooms: Room[]): Ours[] {
   ];
 }
 
-function itemLines(item: Item): Ours[] {
-  if (item.type === "esim") return esimLines(item as EsimItem);
+/** What an item is. `offer`: on an unpaid order of one item, its offer
+ *  is on its first line. */
+function itemLines(item: Item, offer = false): Ours[] {
+  if (item.type === "esim") return esimLines(item as EsimItem, offer);
   if (item.type !== "hotel") {
     const line = displayLine(item);
     return [isObjectValue((item as { display?: unknown }).display) && typeof ((item as { display: Record<string, unknown> }).display.title) === "string" ? ours`Item: ${line}` : line];
@@ -255,6 +279,7 @@ function itemLines(item: Item): Ours[] {
     joined(
       [
         ours`Hotel: ${named(h.name, h.localName)}`,
+        offer && offerOf(item as HotelItem),
         h.hotelId === null ? ours`not in the hotel catalogue` : token("id", h.hotelId),
         stayLine(h.checkIn, h.checkOut),
         party(h.rooms),
@@ -291,10 +316,16 @@ function contactLine(c: Order["contact"]): Ours {
 function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
   if (o.status === "confirming") {
+    // An order of one hotel reads as it did before orders held several items.
+    const oneHotel = o.items.length === 1 && o.items[0]!.type === "hotel";
     lines.push(
-      o.billing === "merchant"
-        ? ours`Next: each item is confirmed by its supplier, most within a minute; the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account. Tell the user this, and read the order again when they next ask, not in a loop.`
-        : ours`Next: each item is confirmed by its supplier, most within a minute; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`,
+      oneHotel
+        ? o.billing === "merchant"
+          ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
+          : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : o.billing === "merchant"
+          ? ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account. Tell the user this, and read the order again when they next ask, not in a loop.`
+          : ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`,
     );
   }
   const single = o.items.length === 1 && isKnown(o.items[0]!) ? (o.items[0] as KnownItem) : null;
@@ -334,6 +365,15 @@ function cancelsByItem(o: Order): boolean {
   return o.items.filter((i) => isKnown(i) && !OVER.has(i.status)).length >= 2;
 }
 
+/** Whether an order's text has a Cancel line a paid order can be cancelled
+ *  by now, the order's or, outside a page of orders, an item's: the cancel
+ *  rule follows it. */
+export function hasOpenCancel(o: Order, list = false): boolean {
+  if (o.status === "awaiting_payment") return false;
+  if (o.cancel.blockedBy === null) return true;
+  return !list && cancelsByItem(o) && o.items.some((i) => isKnown(i) && !OVER.has(i.status) && i.cancel.blockedBy === null);
+}
+
 /** An item of an order of several: a line naming it, then what it is, why
  *  it failed or what its cancellation kept, and its own Cancel line when
  *  items are cancelled one by one. */
@@ -348,6 +388,7 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
           head,
           typeof id === "string" && token("id", id),
           typeof status === "string" && label(ORDER_STATUS_WORDS, status, ours`status not recognized`),
+          unknownTotal(item),
         ],
         " · ",
       ),
@@ -355,32 +396,84 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
     ];
   }
   const lines = [
-    ours`${head}: ${token("id", item.itemId)} · ${label(ORDER_STATUS_WORDS, item.status, ours`status not recognized`)} · ${money(item.total)}`,
+    joined(
+      [
+        ours`${head}: ${token("id", item.itemId)}`,
+        label(ORDER_STATUS_WORDS, item.status, ours`status not recognized`),
+        money(item.total),
+        o.status === "awaiting_payment" && offerOf(item),
+      ],
+      " · ",
+    ),
     ...itemLines(item),
     ...endLines(item),
   ];
   if (cancelsByItem(o) && !OVER.has(item.status)) {
-    lines.push(cancelLine(item.cancel, o.orderId, surface, o.status, item.itemId));
+    // An item's status, not the order's, is why its own cancel is blocked.
+    const why = item.cancel.blockedBy === "order_status" ? item.status : o.status;
+    lines.push(cancelLine(item.cancel, o.orderId, surface, why, item.itemId));
   }
   return lines;
 }
 
-/** An item as one line, for a page of orders: its title, status and total. */
+/** The total of an item of a type this build doesn't know: shown when it
+ *  reads as money. */
+function unknownTotal(item: Item): Ours {
+  const total = moneyValue.safeParse((item as { total?: unknown }).total);
+  return total.success ? money(total.data) : ours`total not shown`;
+}
+
+/** "2027-03-14 → 2027-03-16": the dates of an item's display, for a page
+ *  of orders; null when it has none. */
+function displayDates(item: Item): Ours | null {
+  const d = (item as { display?: unknown }).display;
+  if (!isObjectValue(d)) return null;
+  const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? token("date", v.slice(0, 10)) : null);
+  const [from, to] = [date(d.startsAt), date(d.endsAt)];
+  return from && to ? ours`${from} → ${to}` : from ? ours`from ${from}` : null;
+}
+
+/** An item as one line, for a page of orders: its title, dates, status
+ *  and total. */
 function itemSummary(item: Item): Ours {
   const status = (item as { status?: unknown }).status;
-  const total = (item as { total?: unknown }).total;
   return joined(
     [
       ours`  - ${titleOf(item)}`,
+      displayDates(item),
       typeof status === "string" && label(ORDER_STATUS_WORDS, status, ours`status not recognized`),
-      isKnown(item) && money(item.total as Order["total"]),
-      !isKnown(item) && total === undefined && ours`total not shown`,
+      isKnown(item) ? money(item.total) : unknownTotal(item),
     ],
     " · ",
   );
 }
 
-function paymentLines(o: Order, surface: RenderSurface): Ours[] {
+/** What an order's coupon became when an item failed: it went back to the
+ *  user's account, once every item had its answer (the charge). */
+function couponReturned(o: Order): Ours | null {
+  const known = o.items.filter(isKnown);
+  const failed = known.filter((i) => i.status === "failed").length;
+  if (!failed || known.some((i) => i.status === "confirming")) return null;
+  return failed === known.length && known.length === o.items.length
+    ? ours`nothing was booked, so the coupon went back to the user's account`
+    : ours`an item failed, so the coupon went back to the user's account; the items that went through keep their part of its discount`;
+}
+
+/** "Charged: …": what the user pays, once it differs from the total and
+ *  an item went through; when none did, the Money line says what became of
+ *  the payment. */
+function chargedLine(o: Order): Ours | null {
+  const charged = o.payment.charged;
+  if (!charged || Number(charged.amount) === Number(o.total.amount)) return null;
+  if (!o.items.some((i) => isKnown(i) && i.status !== "failed")) return null;
+  return o.billing === "merchant"
+    ? ours`Billed: ${money(charged)} to the credit line, for the items that went through`
+    : ours`Charged: ${money(charged)}, for the items that went through; the rest was never charged, or was refunded`;
+}
+
+/** The payment's lines. On a page of orders (`list`), no payment link and
+ *  no way to pay: the user is shown an order in full before paying it. */
+function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
   const p = o.payment;
   const lines = [
     joined(
@@ -391,26 +484,34 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
       " · ",
     ),
   ];
+  const charged = chargedLine(o);
+  if (charged) lines.push(charged);
   if (o.coupon) {
     const { name } = o.coupon;
-    lines.push(
-      joined(
-        [
-          o.subtotal
-            ? ours`Coupon: ${money(o.coupon.discount)} off ${money(o.subtotal)}, code ${theirs(o.coupon.code)}`
-            : ours`Coupon: ${money(o.coupon.discount)} off, code ${theirs(o.coupon.code)}`,
-          name && ours`named ${theirs(name)}`,
-        ],
-        ", ",
-      ),
+    const returned = couponReturned(o);
+    const coupon = joined(
+      [
+        o.subtotal
+          ? ours`Coupon: ${money(o.coupon.discount)} off ${money(o.subtotal)}, code ${theirs(o.coupon.code)}`
+          : ours`Coupon: ${money(o.coupon.discount)} off, code ${theirs(o.coupon.code)}`,
+        name && ours`named ${theirs(name)}`,
+      ],
+      ", ",
     );
+    lines.push(returned ? ours`${coupon}; ${returned}` : coupon);
   }
   if (o.couponRefused) {
     lines.push(
       ours`Coupon ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
     );
   }
-  if (p.url !== null) {
+  if (p.url !== null && list) {
+    lines.push(
+      surface === "cli"
+        ? ours`Payment link: \`fortrip orders get ${token("id", o.orderId)}\` shows it, with the order in full.`
+        : ours`Payment link: get_order shows it, with the order in full.`,
+    );
+  } else if (p.url !== null) {
     lines.push(
       p.expiresAt !== null
         ? ours`Payment link (expires ${when(p.expiresAt)}): ${token("url", p.url)}`
@@ -423,8 +524,14 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
         : ours`Payment link: none while a payment is being processed; read this order again shortly.`,
     );
   }
-  if (p.tokenRequest) lines.push(tokenLine(o, p.tokenRequest, surface));
-  lines.push(cancelLine(o.cancel, o.orderId, surface, o.status));
+  if (p.tokenRequest && !list) lines.push(tokenLine(o, p.tokenRequest, surface));
+  const nothingStands =
+    o.status === "partial" && o.cancel.blockedBy === "order_status" && !o.items.some((i) => isKnown(i) && !OVER.has(i.status));
+  lines.push(
+    nothingStands
+      ? ours`Cancel: not available: ${NOTHING_STANDS}`
+      : cancelLine(o.cancel, o.orderId, surface, o.status, undefined, cancelsByItem(o)),
+  );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
 }
@@ -505,8 +612,17 @@ export function cancelCall(
  * `status` is the order's: it says whether the order is paid, and words the
  * blocker `order_status`.
  */
-export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurface, status?: string, itemId?: string): Ours {
+export function cancelLine(
+  c: OrderCancel,
+  orderId: string,
+  surface: RenderSurface,
+  status?: string,
+  itemId?: string,
+  everyItem = false,
+): Ours {
   const name = itemId === undefined ? ours`Cancel` : ours`Cancel this item`;
+  // Beside each item's own line, the order's says what it cancels.
+  const now = everyItem ? ours`can cancel now, every item still standing` : ours`can cancel now`;
   if (c.blockedBy !== null) return ours`${name}: not available: ${blockerText(c, status)}`;
   if (status === undefined || !CANCEL_STATUSES.has(status))
     return ours`${name}: read the order again before cancelling; its status does not support this command.`;
@@ -515,14 +631,15 @@ export function cancelLine(c: OrderCancel, orderId: string, surface: RenderSurfa
   // An unpaid order's yes is the one its payment link waits for, so its
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
-    ? ours`${name}: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`
-    : ours`${name}: can cancel now: ${cancelFigures(open)} (only after the user's yes: ${call})`;
+    ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`
+    : ours`${name}: ${now}: ${cancelFigures(open)} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the
  *  blocker `order_status` is worded from it, and a status with no sentence
  *  of its own says only that the status is why. */
 export function blockerText(c: OrderCancel, status?: string): Ours {
+  if (c.blockedBy === "payment_in_progress" && status === "confirming") return ours`${PAYMENT_WAITS_FOR_ITEMS}`;
   if (c.blockedBy === "order_status") {
     return status !== undefined && Object.hasOwn(STATUS_BLOCKER_WORDS, status)
       ? label(STATUS_BLOCKER_WORDS, status)
@@ -538,7 +655,8 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  * An order as it came, each optional part of it that does not parse read as
  * not there, so that one such part does not cost the order its text: what a
  * cancellation kept is then not on record, why the order failed is unknown
- * (a failed order always says), and the order takes no token, which leaves
+ * (a failed order always says) and an item that did not fail has no reason
+ * for it, and the order takes no token, which leaves
  * the payment link, and what happened to the order is not shown. Each is
  * what the text says of the part when it is absent, and none is a fact about
  * the stay, the money or what can be done now: an order that does not parse
@@ -554,6 +672,11 @@ export function readableOrder(value: unknown): unknown {
       if (!orderCancelled.nullable().safeParse(read.cancelled).success) read.cancelled = null;
       if (!orderFailure.nullable().safeParse(read.failure).success) {
         read.failure = read.status === "failed" ? { reason: "unknown" } : null;
+      }
+      // Why an item failed belongs to a failed item: on one of a known
+      // other status it is not there.
+      if (read.failure !== null && typeof read.status === "string" && read.status !== "failed" && (ITEM_STATUSES as readonly string[]).includes(read.status)) {
+        read.failure = null;
       }
       return read;
     });
@@ -675,14 +798,14 @@ export function historyLines(o: Order): Ours[] {
 export function orderLines(o: Order, surface: RenderSurface = "mcp", list = false): Ours[] {
   const items =
     list ? o.items.map(itemSummary)
-    : o.items.length === 1 ? itemLines(o.items[0]!)
+    : o.items.length === 1 ? itemLines(o.items[0]!, o.status === "awaiting_payment")
     : o.items.flatMap((item, i) => itemBlock(item, i, o, surface));
   return [
     ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt)} · updated ${when(o.updatedAt)}`,
     ...outcomeLines(o),
     ...items,
     contactLine(o.contact),
-    ...paymentLines(o, surface),
+    ...paymentLines(o, surface, list),
   ];
 }
 
@@ -707,7 +830,8 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   const kept = known.filter(
     (i) => i.status === "confirmed" && i.cancel.blockedBy === null && Number(i.cancel.penalty?.amount) === 0,
   );
-  if (failed.length && known.length > failed.length) {
+  // Only once every item has its answer: until then "ended" is early.
+  if (failed.length && known.length > failed.length && !known.some((i) => i.status === "confirming")) {
     // Items that read alike (two eSIMs of one offer) are one sentence.
     const alike = new Map<string, { item: Item; n: number }>();
     for (const i of kept) {
@@ -723,7 +847,7 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
         const what = n > 1 ? ours`${num(n)} × ${titleOf(i)}` : titleOf(i);
         const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
         return by
-          ? ours`${what} can be cancelled for a full refund until installed, by ${token("date", by)}.`
+          ? ours`${what} can be cancelled for a full refund until installed, by ${when(by)}.`
           : ours`${what} can be cancelled for a full refund.`;
       }),
       ...(kept.length ? [ours`Ask the user whether to keep ${kept.length === 1 ? ours`it` : ours`them`}.`] : []),
@@ -731,8 +855,10 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
     rules.push(ours`The items ended differently: ${joined(sentences, " ")}`);
   }
   if (o.status === "awaiting_payment") {
-    for (const add of o.canAdd ?? []) {
-      if (add.type !== "esim" || add.countries.length === 0) continue;
+    for (const offered of o.canAdd ?? []) {
+      if (offered.type !== "esim") continue;
+      const add = offered as { countries: string[]; days: number };
+      if (add.countries.length === 0) continue;
       const where = joined(add.countries.map(countryName), ", ");
       const stay = add.days > 0 ? ours`, for this ${num(add.days)}-day stay` : ours``;
       rules.push(

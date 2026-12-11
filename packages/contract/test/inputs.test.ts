@@ -874,6 +874,15 @@ describe("createOrderInput", () => {
     assertRefusedAt(createOrderInput, { ...order, items: [] }, "items");
     assertRefusedAt(createOrderInput, { ...order, items: [item, { ...esim, quantity: 10 }] }, "items");
     assertRefusedAt(createOrderInput, { ...order, items: [{ ...item, offerId: "htl_1" }] }, "items.0.offerId");
+    // Exactly ten is taken, however the quantities add up to it.
+    assertAccepted(createOrderInput, { ...order, items: [item, { ...esim, quantity: 9 }] });
+    assertAccepted(createOrderInput, { ...order, items: [{ ...esim, quantity: 10 }] });
+  });
+
+  it("says once that there are too many items", () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ offerId: `off_e${i}` }));
+    const issues = createOrderInput.safeParse({ ...order, items: many }).error?.issues ?? [];
+    assert.equal(issues.filter((issue) => issue.path.join(".") === "items").length, 1);
   });
 
   it("refuses an offer listed twice, pointing to quantity", () => {
@@ -881,6 +890,13 @@ describe("createOrderInput", () => {
     assert.equal(out.success, false);
     assert.deepEqual(out.error?.issues[0]?.path, ["items", 1, "offerId"]);
     assert.match(out.error?.issues[0]?.message ?? "", /give quantity/);
+  });
+
+  it("refuses a hotel offer listed twice in a hotel's words, never pointing to quantity", () => {
+    const issues = createOrderInput.safeParse({ ...order, items: [item, item] }).error?.issues ?? [];
+    const twice = issues.find((issue) => issue.path.join(".") === "items.1.offerId");
+    assert.equal(twice?.message, "A hotel offer is listed once: its rooms are in the offer.");
+    assert.ok(!issues.some((issue) => /quantity/.test(issue.message)));
   });
 
   it("takes no quantity above 1 on a hotel item", () => {
@@ -907,6 +923,9 @@ describe("createOrderInput", () => {
     assertRefusedAt(cancelOrderInput, { ...cancel, items: ["itm_1", "itm_1"] }, "items.1");
     assertRefusedAt(cancelOrderInput, { ...cancel, items: [] }, "items");
     assertRefusedAt(cancelOrderInput, { ...cancel, expectedStatus: "awaiting_payment", items: ["itm_1"] }, "items");
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `itm_${i}`);
+    assertAccepted(cancelOrderInput, { ...cancel, items: ids(10) });
+    assertRefusedAt(cancelOrderInput, { ...cancel, items: ids(11) }, "items");
   });
 
   it("searches eSIMs by country codes and days", () => {
@@ -914,6 +933,13 @@ describe("createOrderInput", () => {
     assertRefusedAt(searchEsimsInput, { countries: ["Japan"] }, "countries.0");
     assertRefusedAt(searchEsimsInput, { countries: ["JP", "JP"] }, "countries.1");
     assertRefusedAt(searchEsimsInput, { countries: ["JP"], days: 181 }, "days");
+    // Up to 30 countries.
+    const two = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26)));
+    assertAccepted(searchEsimsInput, { countries: two(30) });
+    assertRefusedAt(searchEsimsInput, { countries: two(31) }, "countries");
+    // The one code a model is likely to guess wrong.
+    const uk = searchEsimsInput.safeParse({ countries: ["FR", "UK"] }).error?.issues ?? [];
+    assert.deepEqual(uk.map((issue) => [issue.path.join("."), issue.message]), [["countries.1", "the United Kingdom is GB"]]);
   });
 
   it("takes the contact's name as one field, in any script, trimmed", () => {

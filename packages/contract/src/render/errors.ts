@@ -137,6 +137,65 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
 type DetailSchemas = typeof ERROR_DETAILS;
 type Details<C extends ErrorCode> = z.output<Exclude<DetailSchemas[C], null>>;
 
+type ItemCancel = { itemId: string; cancel: z.output<NonNullable<(typeof ERROR_DETAILS)["order_not_cancellable"]>>["cancel"] };
+
+/** "Item itm_… can't be cancelled now: …", for each blocked item. An item's
+ *  status is not in the error, so `order_status` says only that it is why. */
+function blockedItemLines(items: readonly ItemCancel[], status: string): Ours[] {
+  return items
+    .filter((i) => i.cancel.blockedBy !== null)
+    .map((i) =>
+      i.cancel.blockedBy === "order_status"
+        ? ours`Item ${token("id", i.itemId)} can't be cancelled now: its status does not allow it.`
+        : ours`Item ${token("id", i.itemId)} can't be cancelled now: ${blockerText(i.cancel, status)}.`,
+    );
+}
+
+/** The items that can be cancelled now, in one call: their penalties and
+ *  refunds added up. Only of a paid order: an unpaid one is closed whole.
+ *  It is not what the user agreed to, so they are asked again. */
+function openItemsLines(
+  d: { orderId: string; status: string; items: readonly ItemCancel[] },
+  surface: RenderSurface,
+): Ours[] {
+  const open = d.items.filter((i) => i.cancel.blockedBy === null && i.cancel.penalty && i.cancel.refund);
+  const status = d.status === "confirmed" ? "confirmed" : d.status === "partial" ? "partial" : null;
+  const penalty = sum(open.map((i) => i.cancel.penalty!));
+  const refund = sum(open.map((i) => i.cancel.refund!));
+  if (!open.length || !penalty || !refund || !status) return [];
+  const call = cancelCall(d.orderId, status, penalty, surface, open.map((i) => i.itemId));
+  return [
+    ours`These items can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
+    ours`The user agreed to cancel another set: show them these items, the penalty and the refund, and ask again.`,
+  ];
+}
+
+/** `cancellation_changed` for a cancel of some items: when each can still
+ *  be cancelled, one line for them together and the cancel rule; otherwise
+ *  what blocks which, and the rest offered as `order_not_cancellable` does. */
+function itemsCancelLines(
+  d: { orderId: string; status: string; items: readonly ItemCancel[] },
+  surface: RenderSurface,
+): Ours[] {
+  const head = ours`Order ${token("id", d.orderId)} now reads ${code(d.status, ours`unknown`)}.`;
+  if (d.items.some((i) => i.cancel.blockedBy !== null)) {
+    return [head, ...blockedItemLines(d.items, d.status), ...openItemsLines(d, surface)];
+  }
+  const penalty = sum(d.items.map((i) => i.cancel.penalty!));
+  const refund = sum(d.items.map((i) => i.cancel.refund!));
+  const status = d.status === "confirmed" ? "confirmed" : d.status === "partial" ? "partial" : null;
+  if (!penalty || !refund || !status) {
+    return [head, ours`Read the order again before cancelling; its status does not support this command.`];
+  }
+  const call = cancelCall(d.orderId, status, penalty, surface, d.items.map((i) => i.itemId));
+  return [
+    ours`${head} The Cancel line of these items:`,
+    ours`Cancel these items: can cancel now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call})`,
+    ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+    own(cancelNextStep(surface)),
+  ];
+}
+
 /** Amounts of one currency added up exactly, in the most decimals any of
  *  them has; null when there are none, or when they differ in currency. */
 function sum(amounts: { amount: string; currency: string }[]): { amount: string; currency: string } | null {
@@ -296,9 +355,10 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? ours`Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.`
           : ours`Use an id an earlier answer showed, exactly as shown.`,
       ];
-    case "offer_changed":
+    case "offer_changed": {
+      const create = surface === "cli" ? ours`\`fortrip orders create\`` : ours`create_order`;
       return [
-        ours`Changes:`,
+        ours`Offer ${token("id", e.details.offerId)} changed:`,
         ...e.details.changes.map(changeLine),
         ...(e.details.offer ? [ours`New offer:`, offerLine(e.details.offer)] : []),
         // A price-match request asks again on the new offer; nothing is ordered.
@@ -306,15 +366,23 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? surface === "cli"
             ? ours`Show the user these changes, then request the price match on the new offer: run \`fortrip hotels price-match\` with its offer id and the same flags.`
             : ours`Show the user these changes, then request the price match on the new offer: call request_price_match with its offerId and the same site, link and total seen.`
-          : ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`,
+          : e.details.offer
+            ? ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`
+            : ours`Show the user these changes. This offer can't be ordered as it was: search again, let the user choose, then send ${create} again with every item, the new offer in this one's place.`,
       ];
+    }
     case "offer_already_ordered":
       return [
         e.details.orderId === null
           ? ours`Another account's order has this offer. Search again and order a new offer.`
-          : ours`Order ${token("id", e.details.orderId)} has this offer and is paid or being paid: read it with ${getOrder(token("id", e.details.orderId))}. For another booking, search again and order a new offer.`,
+          : e.details.reference
+            ? ours`Order ${token("id", e.details.orderId)} (reference ${token("id", e.details.reference)}) has this offer and is paid or being paid: read it with ${getOrder(token("id", e.details.orderId))}. For another booking, search again and order a new offer.`
+            : ours`Order ${token("id", e.details.orderId)} has this offer and is paid or being paid: read it with ${getOrder(token("id", e.details.orderId))}. For another booking, search again and order a new offer.`,
       ];
     case "cancellation_changed":
+      // A cancel of some items is answered for those items alone: never
+      // with the order's own line, whose call would cancel every item.
+      if (e.details.items.length) return itemsCancelLines(e.details, surface);
       // The figures are the order's own, as the error carries them, and the
       // cancel rule follows them as it follows an order's text. The line
       // between them repeats part of that rule on purpose: only it says the
@@ -330,22 +398,12 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         : [
             ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel, e.details.status)}.`,
           ];
-    case "order_not_cancellable": {
-      const lines = [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`];
-      // The items that can be cancelled now, in one call: their penalties
-      // and refunds added up. Only of a paid order: an unpaid one is closed whole.
-      const open = e.details.items.filter((i) => i.cancel.blockedBy === null && i.cancel.penalty && i.cancel.refund);
-      const status = e.details.status === "confirmed" ? "confirmed" : e.details.status === "partial" ? "partial" : null;
-      const penalty = sum(open.map((i) => i.cancel.penalty!));
-      const refund = sum(open.map((i) => i.cancel.refund!));
-      if (open.length && penalty && refund && status) {
-        const call = cancelCall(e.details.orderId, status, penalty, surface, open.map((i) => i.itemId));
-        lines.push(
-          ours`These items can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
-        );
-      }
-      return lines;
-    }
+    case "order_not_cancellable":
+      return [
+        ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`,
+        ...blockedItemLines(e.details.items, e.details.status),
+        ...openItemsLines(e.details, surface),
+      ];
     case "order_not_payable":
       return [
         ours`Order ${token("id", e.details.orderId)}, ${label(ORDER_STATUS_WORDS, e.details.status, ours`status not recognized`)}: read it with ${getOrder(token("id", e.details.orderId))}; this call charged nothing.`,
@@ -417,7 +475,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "offer_unavailable":
       return [
-        ours`Offer ${token("id", e.details.offerId)}: ${label({ sold_out: "sold out", refused: "can no longer be booked" }, e.details.reason, ours`unavailable, for a reason not recognized`)}. Other offers for the same room may be gone too: get offers again.`,
+        ours`Offer ${token("id", e.details.offerId)}: ${label({ sold_out: "sold out", refused: "can no longer be booked" }, e.details.reason, ours`unavailable, for a reason not recognized`)}. Offers like it may be gone too: get offers again, or search again.`,
       ];
     case "currency_unavailable":
       return [

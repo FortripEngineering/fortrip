@@ -1,5 +1,5 @@
 Order ord_CanalWebsite00000000 · reference FT-W5J7XA · awaiting payment · created 2026-11-02 10:00 UTC · updated 2026-11-02 10:00 UTC
-Hotel: "Canal House Lisbon" · not in the hotel catalogue · 2026-12-03 → 2026-12-05 (2 nights) · 1 room: 2 adults · time zone not listed
+Hotel: "Canal House Lisbon" · offer off_CanalWebsite00000000 · not in the hotel catalogue · 2026-12-03 → 2026-12-05 (2 nights) · 1 room: 2 adults · time zone not listed
 Room: "Classic Double", beds not listed, size not stated, max occupancy not listed, window not listed · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking
 Guests: "Ana Ferreira", "Rui Ferreira"
 Special requests: none

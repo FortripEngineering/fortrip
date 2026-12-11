@@ -60,7 +60,7 @@ If a tool says the user isn't signed in, ask them to reconnect.
 - `stay.rooms` lists each room's party as `{ adults, childrenAges }`: two rooms, each of 2 adults and a child of 6, is `[{ adults: 2, childrenAges: [6] }, { adults: 2, childrenAges: [6] }]`.
 - Ask each child's age; offers need it.
 - If the party doesn't split evenly across the rooms (3 adults in 2 rooms), ask the user how it splits.
-- Offers and orders take one party per call, every room the same: for different parties, order once per party.
+- Offers take one party per call, every room the same: for different parties, get offers once per party, then order them together.
 
 ## Prices and currency
 

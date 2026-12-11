@@ -54,16 +54,21 @@ export const ERROR_DETAILS = {
     cancel: orderCancel.describe(
       "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
     ),
+    items: z
+      .array(openObject({ itemId, cancel: orderCancel }))
+      .describe("The items the cancel listed, each with its own cancel as it is now; empty when it listed none."),
   }),
   order_not_cancellable: openObject({
     orderId,
     status: openEnum(ORDER_STATUSES),
     cancel: orderCancel.describe(
-      "The order's cancel as it is now: blockedBy says what blocks a cancellation.",
+      "The cancel asked for as it is now (the listed items' together, or the order's): blockedBy says what blocks it.",
     ),
     items: z
       .array(openObject({ itemId, cancel: orderCancel }))
-      .describe("Each item still standing, with its own cancel; empty for an unpaid order."),
+      .describe(
+        "The items the cancel listed, or without items each item still standing, each with its own cancel; empty for an unpaid order.",
+      ),
   }).refine((d) => d.cancel.blockedBy !== null, {
     error: "order_not_cancellable comes with a blocker: cancel.blockedBy is never null",
   }),

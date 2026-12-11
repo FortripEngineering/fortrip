@@ -142,17 +142,26 @@ const ID = /^(?:(?:htl|off|ord|itm|clm)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
  * Every id in a value, except a hotel's `address.region`: the region's name
  * is shown on each hotel line, its id only on the hotel's own page.
  */
-/** The item ids of the orders of one item in a value: such an order reads
- *  as it did before items had ids, so its item's id is not shown. */
+/** The ids an order's text leaves out: the item id of an order of one item,
+ *  which reads as it did before items had ids, and the offers of an order
+ *  that is not awaiting payment. */
 function singleItemIds(value: unknown): Set<string> {
   const out = new Set<string>();
   const walk = (v: unknown) => {
     if (Array.isArray(v)) return v.forEach(walk);
     if (!v || typeof v !== "object") return;
-    const { items } = v as { items?: unknown };
+    const { items, status } = v as { items?: unknown; status?: unknown };
     if (Array.isArray(items) && items.length === 1) {
       const id = (items[0] as { itemId?: unknown } | null)?.itemId;
       if (typeof id === "string") out.add(id);
+    }
+    // An item's offer is shown only while its order awaits payment, when
+    // create_order can take it again.
+    if (Array.isArray(items) && status !== "awaiting_payment") {
+      for (const item of items) {
+        const offer = (item as { offerId?: unknown } | null)?.offerId;
+        if (typeof offer === "string") out.add(offer);
+      }
     }
     Object.values(v).forEach(walk);
   };
@@ -537,7 +546,7 @@ describe("search results", () => {
     assert.ok(zh.some((l) => l.startsWith('3. Hotel: "卡塔海滩度假村" ("Kata Beach Resort") · 4★ · ')));
     // An order's hotel, an offers answer's and a hotel's details join the two the same way.
     assert.match(render(load("order-confirmed")), /^Hotel: "Lakeside Garden Resort" \("湖畔花园度假酒店"\) · htl_/m);
-    assert.match(render(load("order-made-on-website")), /^Hotel: "Canal House Lisbon" · not in the hotel catalogue · /m);
+    assert.match(render(load("order-made-on-website")), /^Hotel: "Canal House Lisbon" · offer off_\w+ · not in the hotel catalogue · /m);
     assert.match(render(load("offers-two-hotels-one-unavailable")), /^Hotel: "The Bund Riverside Hotel" \("外滩江畔酒店"\) · htl_/m);
     assert.match(render(load("hotel-long-description")), /^Hotel: "Lakeside Garden Resort" \("湖畔花园度假酒店"\) · /);
     assert.match(render(load("hotel-json-policy")), /^Hotel: "Harbour View Inn" · /);
@@ -959,17 +968,17 @@ describe("other errors", () => {
     assert.doesNotMatch(text, /method|Alipay|WeChat/);
   });
 
-  it("offer_unavailable says the room's other offers may be gone too, and to read offers again", () => {
+  it("offer_unavailable says offers like it may be gone too, and to read offers again", () => {
     const text = render(load("error-offer-unavailable"));
     assert.match(
       text,
-      /^Offer off_BundKingBreakfast000: sold out\. Other offers for the same room may be gone too: get offers again\.$/m,
+      /^Offer off_BundKingBreakfast000: sold out\. Offers like it may be gone too: get offers again, or search again\.$/m,
     );
     const refused = copy(load("error-offer-unavailable")) as ErrorFixture;
     (refused.envelope.error.details as Record<string, unknown>).reason = "refused";
     assert.match(
       renderError(refused.envelope, 422),
-      /^Offer off_BundKingBreakfast000: can no longer be booked\. Other offers for the same room may be gone too: get offers again\.$/m,
+      /^Offer off_BundKingBreakfast000: can no longer be booked\. Offers like it may be gone too: get offers again, or search again\.$/m,
     );
   });
 
@@ -1722,10 +1731,10 @@ describe("orders and the consent rule", () => {
   });
 
   // The consent rule is last whenever a link is there to give: the cancel rule comes before it.
-  it("puts CANCEL_NEXT_STEP before ORDER_NEXT_STEP when both apply, each once", () => {
+  it("ends a page of orders with CANCEL_NEXT_STEP alone: a page shows no payment link", () => {
     const text = render(load("list-orders"));
-    assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`));
-    assert.equal(text.split(ORDER_NEXT_STEP).length, 2);
+    assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
+    assert.ok(!text.includes(ORDER_NEXT_STEP));
     assert.equal(text.split(CANCEL_NEXT_STEP).length, 2);
   });
 
@@ -1898,7 +1907,7 @@ describe("orders and the consent rule", () => {
     data.cancel = blocked("payment_in_progress");
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_order", data, surface);
-      assert.match(text, /^Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks$/m, surface);
+      assert.match(text, /^Cancel: not available: a payment is under way; read the order again shortly$/m, surface);
       assert.doesNotMatch(text, /expires unpaid/, surface);
     }
   });
@@ -2082,13 +2091,16 @@ describe("orders and the consent rule", () => {
     // An order with no token: the link alone, and only its rule.
     const unpayable = load("order-awaiting-payment") as ToolFixture;
     assert.equal((unpayable.data as Record<string, any>).payment.tokenRequest, null);
-    for (const tool of ["create_order", "get_order", "list_orders"] as const) {
-      const data = tool === "list_orders" ? { data: [unpayable.data], nextCursor: null } : unpayable.data;
-      const plain = renderToolResult(tool, data);
+    for (const tool of ["create_order", "get_order"] as const) {
+      const plain = renderToolResult(tool, unpayable.data);
       assert.doesNotMatch(plain, /^Pay without the link/m, tool);
       assert.ok(!plain.includes(PAY_NEXT_STEP), tool);
       assert.ok(plain.endsWith(`\n\n${ORDER_NEXT_STEP}`), tool);
     }
+    // A page of orders gives no way to pay, with a token or by the link.
+    const page = renderToolResult("list_orders", { data: [withToken()], nextCursor: null });
+    assert.doesNotMatch(page, /^Pay without the link|^Payment link \(/m);
+    assert.ok(!page.includes(PAY_NEXT_STEP) && !page.includes(ORDER_NEXT_STEP));
   });
 
   // expires_at is Unix seconds. The schema refuses a value that can't be (so the order shows as
@@ -2170,8 +2182,12 @@ describe("orders and the consent rule", () => {
       added.items.push(car);
       const text = renderToolResult("get_order", added, surface);
       const lines = text.split("\n");
-      assert.ok(lines.includes("Item 2 of 2 · itm_CarRental00000000000 · confirmed"), text);
-      assert.equal(lines[lines.indexOf("Item 2 of 2 · itm_CarRental00000000000 · confirmed") + 1], "Item of type car");
+      assert.ok(lines.includes("Item 2 of 2 · itm_CarRental00000000000 · confirmed · total not shown"), text);
+      assert.equal(lines[lines.indexOf("Item 2 of 2 · itm_CarRental00000000000 · confirmed · total not shown") + 1], "Item of type car");
+      // A total that reads as money is shown.
+      const priced = copy(added) as Record<string, any>;
+      priced.items[1].total = { amount: "48.00", currency: "USD" };
+      assert.ok(renderToolResult("get_order", priced, surface).split("\n").includes("Item 2 of 2 · itm_CarRental00000000000 · confirmed · USD 48.00"));
       assert.ok(lines.some((l) => l.startsWith("Hotel: ")), text);
       assert.doesNotMatch(text, /\{"|not shown in this text/);
       // An order of that item alone still has every line of its own.
@@ -2299,8 +2315,9 @@ describe("renderToolResult on malformed data", () => {
       assert.ok(text.includes("https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4"));
       assert.ok(text.endsWith(`\n\n${ORDER_NEXT_STEP}`), tool);
     }
+    // A page shows no payment link, but an order of it shown as JSON may hold one.
     const list = copy(load("list-orders")) as ToolFixture;
-    (list.data.data as Record<string, any>[])[3]!.createdAt = "yesterday";
+    (list.data.data as Record<string, any>[])[2]!.createdAt = "yesterday";
     assert.ok(
       renderToolResult("list_orders", list.data).endsWith(`\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`),
     );
@@ -2345,17 +2362,19 @@ describe("renderToolResult on malformed data", () => {
         assert.equal(bad.length, 1, text);
         assert.equal(bad[0], `This order is not in the expected shape; as JSON: ${JSON.stringify(list.data[at])}`);
         assert.doesNotMatch(text, /^This (?:list_orders|fortrip orders list) result is not in the expected shape/m);
-        // Every other order is there whole, line for line as in the page that reads.
-        const full = renderToolResult("list_orders", page(() => {}), surface).split("\n\n");
-        const blocks = text.split("\n\n");
-        assert.equal(blocks.length, full.length, text);
+        // Every other order is there whole, line for line as in the page that
+        // reads. The rules after the page may differ: an order shown as JSON
+        // can hold a payment link.
+        const shown = 1 + list.data.length + 1;
+        const full = renderToolResult("list_orders", page(() => {}), surface).split("\n\n").slice(0, shown);
+        const blocks = text.split("\n\n").slice(0, shown);
         blocks.forEach((block, i) => {
           if (i === at + 1) assert.equal(block, bad[0]);
           else assert.equal(block, full[i], `order ${i - 1}`);
         });
       }
     }
-    assert.ok(whole.endsWith(`\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`));
+    assert.ok(whole.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     // The rules look at the unreadable order too: its link and its cancellation are in the JSON.
     const onlyBad = page((orders) => {
       orders.splice(0, 2);
@@ -2551,9 +2570,8 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website, one with a coupon, and a page of orders.
+    // An order awaiting payment, one payable by token, one made on the website and one with a coupon; a page of orders shows no link.
     assert.deepEqual([...new Set(holding)].sort(), [
-      "list-orders",
       "order-awaiting-payment",
       "order-coupon",
       "order-made-on-website",
@@ -2561,18 +2579,16 @@ describe("the order of the rules that end an order's text", () => {
     ]);
   });
 
-  it("a page with an order to pay and an order to cancel: the cancel rule, the consent rule, the pay rule", () => {
+  it("a page with an order to pay and an order to cancel: the cancel rule alone, since a page shows no way to pay", () => {
     const confirmed = (load("order-confirmed") as ToolFixture).data;
     for (const surface of SURFACES) {
-      const page = renderToolResult("list_orders", { data: [withToken(), confirmed], nextCursor: null }, surface);
-      assert.deepEqual(rules(page, surface), [cancelNextStep(surface), ORDER_NEXT_STEP, payNextStep(surface)], surface);
-      assert.ok(page.endsWith(`\n\n${cancelNextStep(surface)}\n\n${ORDER_NEXT_STEP}\n\n${payNextStep(surface)}`), surface);
-      // No token: the consent rule is the last paragraph.
-      const plain = renderToolResult("list_orders", { data: [unpaidOrder(), confirmed], nextCursor: null }, surface);
-      assert.ok(plain.endsWith(`\n\n${cancelNextStep(surface)}\n\n${ORDER_NEXT_STEP}`), surface);
+      for (const unpaid of [withToken(), unpaidOrder()]) {
+        const page = renderToolResult("list_orders", { data: [unpaid, confirmed], nextCursor: null }, surface);
+        assert.deepEqual(rules(page, surface), [cancelNextStep(surface)], surface);
+        assert.ok(page.endsWith(`\n\n${cancelNextStep(surface)}`), surface);
+      }
     }
-    // The golden page holds both: an order with a link, and one that can be cancelled.
-    assert.ok(render(load("list-orders")).endsWith(`\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`));
+    assert.ok(render(load("list-orders")).endsWith(`\n\n${CANCEL_NEXT_STEP}`));
   });
 
   it("a result that does not parse keeps the same order", () => {
@@ -2620,7 +2636,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const result = renderToolResult(fixture.tool, fixture.data, surface);
         if (!result.includes(cancelNextStep(surface))) continue;
         withRule++;
-        const call = surface === "mcp" ? /^Cancel: can cancel now: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirmed|partial)", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status (?:confirmed|partial)`\)$/m;
+        const call = surface === "mcp" ? /^Cancel: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirmed|partial)", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status (?:confirmed|partial)`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
         // Every amount in the text is one the data holds.
         const held = new Set(stringsAt(fixture.data, "amount"));
@@ -2736,7 +2752,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
     it("cancellation_changed: the call it gives is for the order it names", () => {
       const orderId = "ord_KataNoLink0000000000";
       const cancel = { blockedBy: null, penalty: { amount: "91.50", currency: "USD" }, refund: { amount: "274.50", currency: "USD" } };
-      const envelope = { error: { code: "cancellation_changed", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel } } };
+      const envelope = { error: { code: "cancellation_changed", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel, items: [] } } };
       strictOutput(errorEnvelope).parse(envelope);
       const [call, ...more] = calls(renderError(envelope, 409));
       assert.deepEqual(more, []);
@@ -2783,7 +2799,7 @@ describe("the goldens show the lines the rules name", () => {
   it("an order with no payment link while a payment is processed", () => {
     const text = golden("order-payment-processing");
     assert.match(text, /^Payment link: none while a payment is being processed; read this order again shortly\.$/m);
-    assert.match(text, /^Cancel: not available: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks$/m);
+    assert.match(text, /^Cancel: not available: a payment is under way; read the order again shortly$/m);
     for (const rule of [ORDER_NEXT_STEP, PAY_NEXT_STEP, CANCEL_NEXT_STEP]) assert.ok(!text.includes(rule));
   });
 });
@@ -3018,7 +3034,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       const lines = renderError(moved, 409, surface, { tool: "request_price_match" }).split("\n");
       assert.deepEqual(lines.slice(0, 4), [
         "Error offer_changed (HTTP 409): the price or terms changed since the offer, and no price check was started.",
-        "Changes:",
+        "Offer off_Changed0000000000000 changed:",
         `- total: ${was.total.currency} ${was.total.amount} → ${now.total.currency} ${now.total.amount} (worse)`,
         "New offer:",
       ], surface);
@@ -3034,7 +3050,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
 
   it("a price-match request on a sold-out offer has the tool's head, and an order of it the code's", () => {
     const gone = error({ code: "offer_unavailable", details: { offerId: "off_00000000000000000001", reason: "sold_out" } });
-    const line = "Offer off_00000000000000000001: sold out. Other offers for the same room may be gone too: get offers again.";
+    const line = "Offer off_00000000000000000001: sold out. Offers like it may be gone too: get offers again, or search again.";
     assert.deepEqual(renderError(gone, 422, "mcp", { tool: "request_price_match" }).split("\n"), [
       "Error offer_unavailable (HTTP 422): no price check was started.",
       line,
@@ -3090,7 +3106,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const surface of ["mcp", "cli"] as const) {
       assert.deepEqual(renderError(paying, 409, surface, { tool: "cancel_order" }).split("\n"), [
         "Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.",
-        "What blocks it: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.",
+        "What blocks it: a payment is under way; read the order again shortly.",
         ...(surface === "cli" ? ["Request id: req_1"] : []),
       ], surface);
     }
@@ -3153,7 +3169,8 @@ describe("a merchant order (billing merchant)", () => {
 
   it("while confirming, the total is reserved on the line and the account is emailed, not the contact", () => {
     const text = merchant("order-confirming", { status: "authorized" });
-    assert.match(text, /the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account\./);
+    // An order of one hotel reads as before orders held several items.
+    assert.match(text, /The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't\./);
     assert.doesNotMatch(text, /A held payment|emails the contact/);
   });
 
@@ -3191,7 +3208,7 @@ describe("orders of several items, and eSIMs", () => {
   it("asks whether to keep what stands when an item failed", () => {
     const text = render(load("order-mixed-outcome"));
     assert.match(text, /could not be booked, and the user doesn't pay for it/);
-    assert.match(text, /2 × "Japan 10 GB · 7 days" can be cancelled for a full refund until installed, by 2027-01-09\. Ask the user whether to keep them\./);
+    assert.match(text, /2 × "Japan 10 GB · 7 days" can be cancelled for a full refund until installed, by 2027-01-09 08:30 UTC\. Ask the user whether to keep them\./);
     assert.equal(text.match(/Ask the user whether to keep/g)?.length, 1);
   });
 
@@ -3245,5 +3262,163 @@ describe("orders of several items, and eSIMs", () => {
     const order = (load("order-hotel-and-esims") as ToolFixture).data;
     const text = renderToolResult("list_orders", { data: [order], nextCursor: null });
     assert.equal(text.split("\n").filter((l) => /^ {2}- /.test(l)).length, 3);
+  });
+});
+
+/* What the review of 9.0's first draft asked for. */
+describe("after the review of 9.0", () => {
+  const usd = (amount: string) => ({ amount, currency: "USD" });
+  const free = (refund: string) => ({ blockedBy: null, penalty: usd("0.00"), refund: usd(refund) });
+  const envelope = (code: string, details: unknown) => ({ error: { code, message: "m", retryable: false, requestId: "req_1", details } });
+  const mixed = () => copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
+
+  it("says what a partly failed order charged, and that its coupon went back", () => {
+    const lines = render(load("order-mixed-outcome")).split("\n");
+    const total = lines.findIndex((l) => l.startsWith("Total: USD 385.98"));
+    assert.equal(lines[total + 1], "Charged: USD 24.70, for the items that went through; the rest was never charged, or was refunded");
+    assert.match(lines[total + 2]!, /^Coupon: .*; an item failed, so the coupon went back to the user's account; the items that went through keep their part of its discount$/);
+    // An order that charged its total says nothing more.
+    assert.doesNotMatch(render(load("order-confirmed")), /^Charged: /m);
+  });
+
+  it("answers cancellation_changed for some items with those items alone", () => {
+    const items = [
+      { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35") } },
+      { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85") } },
+    ];
+    const details = { orderId: "ord_TokyoMixed0000000000", status: "partial", cancel: free("24.70"), items };
+    strictOutput(errorEnvelope).parse(envelope("cancellation_changed", details));
+    const text = renderError(envelope("cancellation_changed", details), 409);
+    assert.ok(text.includes('Cancel these items: can cancel now: penalty USD 6.50, refund USD 18.20 (only after the user\'s yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", items: ["itm_b", "itm_c"], maximumPenalty: { amount: "6.50", currency: "USD" } })'), text);
+    assert.doesNotMatch(text, /^Cancel: /m);
+    assert.ok(text.endsWith(CANCEL_NEXT_STEP));
+    // One of them blocked now: which, and the rest offered, asking again.
+    const blockedNow = { ...details, items: [items[0], { itemId: "itm_c", cancel: blocked("cancellation_not_allowed") }] };
+    const again = renderError(envelope("cancellation_changed", blockedNow), 409);
+    assert.match(again, /^Item itm_c can't be cancelled now: the supplier takes no cancellation/m);
+    assert.match(again, /items: \["itm_b"\], maximumPenalty: \{ amount: "5\.00"/);
+    assert.match(again, /^The user agreed to cancel another set: show them these items, the penalty and the refund, and ask again\.$/m);
+  });
+
+  it("adds up the items order_not_cancellable offers, and names what blocks the rest", () => {
+    const details = {
+      orderId: "ord_TokyoMixed0000000000",
+      status: "confirmed",
+      cancel: blocked("cancellation_not_allowed"),
+      items: [
+        { itemId: "itm_a", cancel: blocked("cancellation_not_allowed") },
+        { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35") } },
+        { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85") } },
+      ],
+    };
+    const text = renderError(envelope("order_not_cancellable", details), 409);
+    assert.match(text, /^Item itm_a can't be cancelled now: the supplier takes no cancellation/m);
+    assert.match(text, /^These items can be cancelled now: penalty USD 6\.50, refund USD 18\.20 \(only after the user's yes: call cancel_order \{ orderId: "ord_TokyoMixed0000000000", expectedStatus: "confirmed", items: \["itm_b", "itm_c"\], maximumPenalty: \{ amount: "6\.50", currency: "USD" \} \}\)\.$/m);
+    assert.match(text, /and ask again\.$/m);
+  });
+
+  it("ends with the cancel rule when only items can be cancelled", () => {
+    const o = mixed();
+    o.status = "confirmed";
+    o.items[0] = { ...o.items[0], status: "confirmed", failure: null, cancel: blocked("cancellation_not_allowed") };
+    o.cancel = blocked("cancellation_not_allowed");
+    const text = renderToolResult("get_order", o);
+    assert.match(text, /^Cancel: not available: /m);
+    assert.equal(text.match(/^Cancel this item: can cancel now: /gm)?.length, 2);
+    assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`), text);
+  });
+
+  it("says on a paid order of several items that its own Cancel line cancels every item still standing", () => {
+    assert.match(render(load("order-mixed-outcome")), /^Cancel: can cancel now, every item still standing: /m);
+    assert.match(render(load("order-confirmed")), /^Cancel: can cancel now: /m);
+  });
+
+  it("shows only a single Cancel line when one item still stands", () => {
+    const o = mixed();
+    o.items[2] = { ...o.items[2], status: "cancelled", cancel: blocked("order_status"), cancelled: null };
+    o.cancel = o.items[1].cancel;
+    const text = renderToolResult("get_order", o);
+    assert.doesNotMatch(text, /^Cancel this item: /m);
+    assert.equal(text.match(/^Cancel: /gm)?.length, 1);
+  });
+
+  it("says a partial order with no item standing has nothing to cancel", () => {
+    const o = mixed();
+    for (const i of [1, 2]) o.items[i] = { ...o.items[i], status: "cancelled", cancel: blocked("order_status"), cancelled: null };
+    o.cancel = blocked("order_status");
+    assert.match(renderToolResult("get_order", o), /^Cancel: not available: none of its items still stands, so there is nothing to cancel$/m);
+  });
+
+  it("shows an unpaid order's offers, and a paid order's not", () => {
+    assert.match(render(load("order-awaiting-payment")), /^Hotel: .* · offer off_BundAwaiting00000000 · /m);
+    assert.doesNotMatch(render(load("order-confirmed")), /offer off_/);
+    const several = (load("order-hotel-and-esims") as ToolFixture).data as Record<string, any>;
+    const unpaid = copy(several);
+    unpaid.status = "awaiting_payment";
+    for (const item of unpaid.items) item.status = "awaiting_payment";
+    for (const item of unpaid.items) item.cancel = blocked("order_status");
+    unpaid.payment = { ...unpaid.payment, status: "unpaid", charged: null };
+    const text = renderToolResult("get_order", unpaid);
+    for (const item of unpaid.items) assert.match(text, new RegExp(`^Item \\d of 3: ${item.itemId} · .* · offer ${item.offerId}$`, "m"), text);
+  });
+
+  it("lists each item with its dates, and an unknown one with its total", () => {
+    const list = render(load("list-orders"));
+    assert.match(list, /^ {2}- "The Bund Riverside Hotel" · 2026-11-14 → 2026-11-16 · awaiting payment · USD 365\.00$/m);
+    const o = (load("order-confirmed") as ToolFixture).data as Record<string, any>;
+    const withCar = copy(o);
+    withCar.items.push({ itemId: "itm_Car1", type: "car", status: "confirmed", display: { title: "Compact car" }, total: usd("48.00") });
+    assert.match(renderToolResult("list_orders", { data: [withCar], nextCursor: null }), /^ {2}- "Compact car" · confirmed · USD 48\.00$/m);
+  });
+
+  it("shows a display date without a time as the date alone", () => {
+    const o = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
+    o.items.push({ itemId: "itm_Car1", type: "car", status: "confirmed", display: { title: "Compact car", subtitle: null, startsAt: "2026-11-20", endsAt: "2026-11-23", timeZone: null, place: null }, total: usd("48.00") });
+    assert.match(renderToolResult("get_order", o), /^Item: "Compact car" · 2026-11-20 → 2026-11-23$/m);
+  });
+
+  it("names the offer that changed, and with no new offer says to search again", () => {
+    const details = { offerId: "off_e1", changes: [{ field: "total", previous: usd("12.99"), current: usd("13.49"), worse: true }], offer: null };
+    const text = renderError(envelope("offer_changed", details), 409, "mcp", { tool: "create_order" });
+    assert.match(text, /^Offer off_e1 changed:$/m);
+    assert.match(text, /^Show the user these changes\. This offer can't be ordered as it was: search again, let the user choose, then send create_order again with every item, the new offer in this one's place\.$/m);
+    assert.doesNotMatch(text, /order the new offer/);
+  });
+
+  it("shows the reference of the order that has the offer", () => {
+    const text = renderError(envelope("offer_already_ordered", { orderId: "ord_1", reference: "FT-7KQ2MX9P" }), 409);
+    assert.match(text, /^Order ord_1 \(reference FT-7KQ2MX9P\) has this offer/m);
+  });
+
+  it("reads a one-hotel order still confirming as before, and says shortly of a payment not waiting on a supplier", () => {
+    assert.match(render(load("order-confirming")), /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. A held payment is charged only once the hotel confirms/m);
+    assert.match(render(load("order-hotel-and-esims")), /^Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; /m);
+    assert.doesNotMatch(render(load("order-hotel-and-esims")), /most within a minute/);
+    const paying = unpaidOrder();
+    paying.cancel = blocked("payment_in_progress");
+    assert.match(renderToolResult("get_order", paying), /^Cancel: not available: a payment is under way; read the order again shortly$/m);
+  });
+
+  it("words an item's order_status blocker from the item, and says nothing stands only when nothing does", () => {
+    const o = mixed();
+    o.items[1] = { ...o.items[1], status: "cancelling", cancel: blocked("order_status") };
+    o.cancel = blocked("order_status");
+    const text = renderToolResult("get_order", o);
+    assert.doesNotMatch(text, /none of its items still stands/);
+    assert.match(text, /^Cancel this item: not available: a cancellation is already under way; read the order again later$/m);
+    assert.match(text, /^Cancel: not available: the order's status does not allow it$/m);
+  });
+
+  it("says the items ended differently only once none is still confirming", () => {
+    const o = mixed();
+    o.status = "confirming";
+    o.items[2] = { ...o.items[2], status: "confirming", cancel: blocked("order_status") };
+    assert.doesNotMatch(renderToolResult("get_order", o), /The items ended differently/);
+    // Nor that the coupon went back: that is at the charge, once every item has its answer.
+    assert.doesNotMatch(renderToolResult("get_order", o), /coupon went back/);
+  });
+
+  it("says nothing of why an eSIM search found no offer", () => {
+    assert.equal(renderToolResult("search_esims", { offers: [] }), "No eSIM offers were found for these countries.");
   });
 });

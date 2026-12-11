@@ -108,7 +108,7 @@ const PLAIN_ENGLISH = new Set([
   "city", "given",
   // Orders of several items, and eSIMs.
   "display", "title", "subtitle", "esim", "state", "usage", "countries", "days", "replaces",
-  "networks", "operator", "generation", "price",
+  "networks", "operator", "generation", "price", "charged",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
@@ -334,7 +334,8 @@ describe("the three pinned rules are in the result they govern", () => {
       for (const tool of ["create_order", "get_order"] as const) {
         assert.ok(renderToolResult(tool, payable, surface).endsWith(`\n\n${payNextStep(surface)}`), `${surface} ${tool}`);
       }
-      assert.ok(renderToolResult("list_orders", { data: [payable], nextCursor: null }, surface).endsWith(`\n\n${payNextStep(surface)}`), surface);
+      // A page of orders has no way to pay: get_order shows an order in full first.
+      assert.ok(!renderToolResult("list_orders", { data: [payable], nextCursor: null }, surface).includes(payNextStep(surface)), surface);
     }
   });
 });
@@ -481,7 +482,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
   it("offer_already_ordered: names the user's own order only, and to search again", () => {
     for (const surface of RENDER_SURFACES) {
       const own = lineWith(error("offer_already_ordered", { orderId: ORDER, reference: "FT-7KQ2MX" }, surface), "search again");
-      assert.ok(own.startsWith(`Order ${ORDER} has this offer and is paid or being paid`), own);
+      assert.ok(own.startsWith(`Order ${ORDER} (reference FT-7KQ2MX) has this offer and is paid or being paid`), own);
       const other = lineWith(error("offer_already_ordered", { orderId: null, reference: null }, surface), "Search again");
       assert.equal(other, "Another account's order has this offer. Search again and order a new offer.");
     }
@@ -491,7 +492,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
     const TOKEN_PAY = "ord_BundTokenPay00000000";
     const cancel = { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } };
     for (const surface of RENDER_SURFACES) {
-      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel }, surface).split("\n");
+      const lines = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel, items: [] }, surface).split("\n");
       const at = lines.indexOf(`Order ${TOKEN_PAY} now reads confirmed. Its Cancel line:`);
       assert.ok(at > 0, lines.join("\n"));
       // The penalty and the refund now, and the call that passes that penalty: no second read.
@@ -519,7 +520,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
         ["order_status", "the order's status does not allow it"],
         ["cancellation_refused", "the supplier refused the cancellation; the booking stands"],
       ] as const) {
-        const text = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel: { blockedBy, penalty: null, refund: null } }, surface);
+        const text = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel: { blockedBy, penalty: null, refund: null }, items: [] }, surface);
         assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
         assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
       }

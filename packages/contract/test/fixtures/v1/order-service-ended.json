@@ -15,6 +15,7 @@
       {
         "itemId": "itm_LakeStayOver00000000",
         "type": "hotel",
+        "offerId": "off_LakeStayOver00000000",
         "status": "confirmed",
         "display": {
           "title": "Lakeside Garden Resort",
@@ -122,6 +123,10 @@
     },
     "payment": {
       "status": "paid",
+      "charged": {
+        "amount": "366.00",
+        "currency": "USD"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

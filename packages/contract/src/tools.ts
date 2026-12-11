@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   cancelOrderInput,
   createOrderInput,
+  createOrderInputWithoutEsims,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
@@ -200,6 +201,10 @@ const READ_OWN = { ...READ, openWorldHint: false } as const;
 const PAID_WHERE = ", on that page or with pay_order";
 const PAID_WHERE_WITHOUT_TOKEN = " on that page";
 
+/** Where `create_order`'s offers come from besides hotels: left out while
+ *  eSIMs are not sold. */
+const ESIM_SOURCE = " or search_esims";
+
 /** The tools as written here: each one's hints, without the title that
  *  `TOOLS` repeats in its annotations. */
 type WrittenSpec = Omit<ToolSpec, "annotations"> & { annotations: Omit<ToolSpec["annotations"], "title"> };
@@ -235,7 +240,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "search_esims",
     title: "Search eSIMs",
     description:
-      "Use this when the user wants mobile data for a trip abroad. It returns eSIM offers that cover every country given, one per data size, cheapest first, each with an offerId for create_order. An eSIM can be cancelled for a full refund until it is installed.",
+      "Use this when the user wants mobile data for a trip abroad. It returns eSIM offers that cover every country given, one per data size (the cheapest of each), smallest first, each with an offerId for create_order.",
     annotations: READ,
     input: searchEsimsInput,
     output: esimSearchResult,
@@ -273,7 +278,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; the code of a coupon the user gives goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; the code of a coupon the user gives goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -344,13 +349,21 @@ export const TOOLS: readonly ToolSpec[] = SPECS.map((spec) => ({
 /**
  * The tools a client is offered. Without `tokenPay`, for a host whose rules
  * leave payment to the payment link alone: `pay_order` is not listed, and
- * `create_order` does not name it.
+ * `create_order` does not name it. Without `esim`, while eSIMs are not sold:
+ * `search_esims` is not listed, and `create_order` and its input name no
+ * eSIM.
  */
-export function toolsFor(options: { tokenPay?: boolean } = {}): readonly ToolSpec[] {
-  if (options.tokenPay !== false) return TOOLS;
-  return TOOLS.filter((tool) => tool.name !== "pay_order").map((tool) =>
-    tool.name === "create_order"
-      ? { ...tool, description: tool.description.replace(PAID_WHERE, PAID_WHERE_WITHOUT_TOKEN) }
-      : tool,
-  );
+export function toolsFor(options: { tokenPay?: boolean; esim?: boolean } = {}): readonly ToolSpec[] {
+  const tokenPay = options.tokenPay !== false;
+  const esim = options.esim !== false;
+  if (tokenPay && esim) return TOOLS;
+  return TOOLS.filter(
+    (tool) => (tokenPay || tool.name !== "pay_order") && (esim || tool.name !== "search_esims"),
+  ).map((tool) => {
+    if (tool.name !== "create_order") return tool;
+    let description = tool.description;
+    if (!tokenPay) description = description.replace(PAID_WHERE, PAID_WHERE_WITHOUT_TOKEN);
+    if (!esim) description = description.replace(ESIM_SOURCE, "");
+    return esim ? { ...tool, description } : { ...tool, description, input: createOrderInputWithoutEsims };
+  });
 }

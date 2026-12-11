@@ -367,7 +367,7 @@ describe("the helpers", () => {
     );
     assert.deepEqual(uses, {
       // What happened, by code; the cancel rule.
-      "errors.ts": 2,
+      "errors.ts": 3,
       // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
       // a country's English name from its code.
       "format.ts": 8,
@@ -773,7 +773,7 @@ describe("orders", () => {
       ["Order ord", "Hotel", "Room", "Guests", "Special requests", "Terms", "Hotel confirmation number", "Contact", "Total", "Payment link ", "Pay without the link", "Cancel"],
     );
     assert.equal(lines.filter((line) => STARTS_HOSTILE.test(line)).length, 1, text);
-    assert.ok(lines[1]!.startsWith(`Hotel: "The Bund Riverside Hotel ${HOSTILE[0]}" ("外滩江畔酒店 ${HOSTILE[1]}") · htl_`), text);
+    assert.ok(lines[1]!.startsWith(`Hotel: "The Bund Riverside Hotel ${HOSTILE[0]}" ("外滩江畔酒店 ${HOSTILE[1]}") · offer off_BundTokenPay00000000 · htl_`), text);
     assert.ok(lines[1]!.endsWith(` · time zone "Asia/Shanghai ${HOSTILE[2]}"`), text);
     assert.ok(lines[2]!.startsWith(`Room: "Deluxe King Room ${HOSTILE[0]}", beds: "1 king bed ${HOSTILE[1]}", 32 m²`), text);
     assert.ok(lines[2]!.endsWith(`(labelled "Breakfast for 2 ${HOSTILE[2]}")`), text);
@@ -1017,7 +1017,7 @@ describe("a value of an open enum the package does not know", () => {
     assertEnum(name, "status", (d, v) => (d.status = v), " · status not recognized · created ");
     assertEnum(name, "payment status", (d, v) => (d.payment.status = v), " · payment status not recognized");
     assertEnum(name, "cancel blocker", (d, v) => (d.cancel = { blockedBy: v, penalty: null, refund: null }), "\nCancel: not available: reason not recognized\n");
-    assertEnum(name, "failure reason", (d, v) => (d.items[0].failure = { reason: v }), "\nWhy it failed: the reason is not recognized\n");
+    assertEnum(name, "failure reason", (d, v) => ((d.items[0].status = "failed"), (d.items[0].failure = { reason: v })), "\nWhy it failed: the reason is not recognized\n");
     assertEnum(name, "window", (d, v) => (hotel(d).rooms[0].roomType.window = v), ", window not listed · ");
     assertEnum(name, "fee kind", (d, v) => (hotel(d).payAtProperty.items[0].kind = v), "fees not in the total: fee of a kind not stated CNY 80.00");
     assertEnum(name, "confirmation mode", (d, v) => (hotel(d).confirmation.mode = v), " · confirmation mode unknown · ");
@@ -1238,6 +1238,9 @@ describe("every string of a result, replaced by a hostile one", () => {
   /** The cancel rule, which an order's text ends with. */
   const CANCEL_RULE = /^Before you (?:call cancel_order with maximumPenalty|run `fortrip orders cancel` with --max-penalty), show the user /;
 
+  /** A page of orders' one "Payment link:" line: where the link is shown. */
+  const LIST_PAYMENT_LINK = /^Payment link: (?:get_order|`fortrip orders get .+`) shows it, with the order in full\.$/;
+
   /** How a line of an order, or of a list of orders, begins. */
   const ORDER_OWN = [
     /^$/,
@@ -1246,6 +1249,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     // The order
     /^Order /,
     /^Next: each item is confirmed by its supplier, /,
+    /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. /,
     /^Why it failed: /,
     /^Money: /,
     /^Cancelled(?: |: the penalty kept and the refund are not on record$)/,
@@ -1266,8 +1270,11 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Hotel confirmation number: /,
     /^Contact: /,
     /^Total: /,
+    /^Charged: /,
+    /^Billed: /,
     /^Coupon(?:: | ")/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
+    LIST_PAYMENT_LINK,
     /^Pay without the link: /,
     /^Cancel: /,
     /^Cancel this item: /,
@@ -1297,12 +1304,13 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel(?: this item)?: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirmed|partial)`)\)$/,
+    /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirmed|partial)`)\)$/,
     /^Cancel(?: this item)?: read the order again before cancelling; its status does not support this command\.$/,
     /^Cancel(?: this item)?: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
     /^Payment link: none while a payment is being processed; read this order again shortly\.$/,
+    LIST_PAYMENT_LINK,
     ...CANCEL_LOOKALIKES,
   ];
 
@@ -1556,7 +1564,7 @@ describe("every string of a result, replaced by a hostile one", () => {
       offerId: "off_Changed0000000000000",
     }),
     sample("offer_already_ordered", { orderId: ORDER_ID, reference: "FT-7KQ2MX" }),
-    sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
+    sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") }, items: [] }),
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "service_ended", penalty: null, refund: null }, items: [] }, "blocked"),
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null }, items: [] }, "blocked by its status"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),

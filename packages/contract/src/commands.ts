@@ -439,9 +439,9 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     multiple: true,
     placeholder: "<room>:<first>:<last>",
-    required: "unless-body",
+    // Only a hotel's offer takes guests: an eSIM's has none.
     description:
-      "A guest, as `room:first:last`, e.g. `1:John:Smith` for room 1. Repeat for each guest: at least one per room of the offer, no more than the room sleeps. Names in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
+      "A hotel's guest, as `room:first:last`, e.g. `1:John:Smith` for room 1. Repeat for each guest: at least one per room of the hotel's offer, no more than the room sleeps. Names in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
   },
   { flag: "name", field: "contact.name", type: "string", placeholder: "<name>", required: "unless-body" },
   { flag: "email", field: "contact.email", type: "string", placeholder: "<email>", required: "unless-body" },

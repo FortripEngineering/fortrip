@@ -12,7 +12,7 @@ export {
 export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
-export { instant, localDate, localTime, timeZone } from "./conventions/time.ts";
+export { instant, localDate, localDateOrDateTime, localDateTime, localTime, timeZone } from "./conventions/time.ts";
 export { addIsoDateDays } from "./dates.ts";
 export { unknownFieldsMessage } from "./fields.ts";
 export { GUEST_NAME_MESSAGE, guestNameRe, normalizeGuestName } from "./guest-name.ts";
@@ -104,6 +104,7 @@ export {
 export {
   ESIM_DAYS_FROM,
   ESIM_STATES,
+  esimFields,
   esimOffer,
   esimSearchResult,
   NETWORK_GENERATIONS,

@@ -487,109 +487,122 @@ const maxGuestsPerRoom = LIMITS.adultsPerRoom + LIMITS.childrenPerRoom;
 /** `POST /v1/orders` and the MCP `create_order` arguments. `items` comes
  *  first: it is the first property a model reads, and the offer goes inside
  *  its item (a model that also sent a top-level `offerId` was refused). */
-export const createOrderInput = strictInput({
-  items: z
-    .array(
-      strictInput({
-        offerId: offerId.describe(
-          "The offer to order: an offerId from an offers response. It goes here, inside the item, and nowhere else in the request.",
-        ),
-        hotel: strictInput({
-          rooms: z
-            .array(
-              strictInput({
-                guests: z
-                  .array(
-                    strictInput({
-                      firstName: guestName("firstName").describe(
-                        "Guest's first name, in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
-                      ),
-                      lastName: guestName("lastName").describe(
-                        "Guest's last name, in Latin letters as on the passport.",
-                      ),
-                    }),
-                    { error: guestsError },
-                  )
-                  .min(1, { error: guestsError })
-                  .max(maxGuestsPerRoom, {
-                    error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
-                  })
-                  .describe(
-                    "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
-                  ),
-              }),
-              { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },
-            )
-            .min(1, { error: `rooms must list 1 to ${LIMITS.rooms} rooms` })
-            .max(LIMITS.rooms, {
-              error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
-            })
-            .describe(
-              "One entry per room of the offer, in order, not one per adult.",
-            ),
-          specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
+function createOrderInputOf(esim: boolean) {
+  return strictInput({
+    items: z
+      .array(
+        strictInput({
+          offerId: offerId.describe(
+            "The offer to order: an offerId from an offers response. It goes here, inside the item, and nowhere else in the request.",
+          ),
+          hotel: strictInput({
+            rooms: z
+              .array(
+                strictInput({
+                  guests: z
+                    .array(
+                      strictInput({
+                        firstName: guestName("firstName").describe(
+                          "Guest's first name, in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
+                        ),
+                        lastName: guestName("lastName").describe(
+                          "Guest's last name, in Latin letters as on the passport.",
+                        ),
+                      }),
+                      { error: guestsError },
+                    )
+                    .min(1, { error: guestsError })
+                    .max(maxGuestsPerRoom, {
+                      error: `guests must list at most ${maxGuestsPerRoom} guests per room`,
+                    })
+                    .describe(
+                      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
+                    ),
+                }),
+                { error: `rooms must list 1 to ${LIMITS.rooms} rooms` },
+              )
+              .min(1, { error: `rooms must list 1 to ${LIMITS.rooms} rooms` })
+              .max(LIMITS.rooms, {
+                error: `rooms must list 1 to ${LIMITS.rooms} rooms`,
+              })
+              .describe(
+                "One entry per room of the offer, in order, not one per adult.",
+              ),
+            specialRequests: text("specialRequests", 0, LIMITS.specialRequests)
+              .optional()
+              .describe("Requests for the hotel, in English. Not guaranteed."),
+          })
             .optional()
-            .describe("Requests for the hotel, in English. Not guaranteed."),
-        })
-          .optional()
-          .describe("What the hotel needs to know: only in a hotel's item."),
-        quantity: wholeNumber("quantity", 1, LIMITS.orderItems)
-          .optional()
-          .describe("How many of this offer: for eSIMs, one per phone. Leave it out for a hotel."),
-      }),
-      { error: itemsError },
-    )
-    .min(1, { error: itemsError })
-    .max(LIMITS.orderItems, { error: itemsError })
-    .describe(
-      "What to order: every offer the user wants, hotels and eSIMs, in one call; they make one order, paid once. A hotel's item also holds what its hotel needs to know. The offerId goes inside the item, not beside items.",
-    ),
-  contact: strictInput({
-    name: contactName.describe(
-      `Contact person's full name, in any script, at most ${LIMITS.contactName} characters.`,
-    ),
-    email: z
-      .string({ error: emailError })
-      .trim()
-      .pipe(z.email({ error: emailError }))
-      .describe("Contact email; the confirmation is sent here."),
-    phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax)
+            .describe("What the hotel needs to know: only in a hotel's item."),
+          quantity: wholeNumber("quantity", 1, LIMITS.orderItems)
+            .optional()
+            .describe(esim ? "How many of this offer: for eSIMs, one per phone. Leave it out for a hotel." : "How many of this offer. Leave it out for a hotel."),
+        }),
+        { error: itemsError },
+      )
+      .min(1, { error: itemsError })
+      .max(LIMITS.orderItems, { error: itemsError })
+      .describe(
+        `What to order: one item per offer${esim ? ", a hotel's or an eSIM's" : ""}. A hotel's item also holds what its hotel needs to know. The offerId goes inside the item, not beside items.`,
+      ),
+    contact: strictInput({
+      name: contactName.describe(
+        `Contact person's full name, in any script, at most ${LIMITS.contactName} characters.`,
+      ),
+      email: z
+        .string({ error: emailError })
+        .trim()
+        .pipe(z.email({ error: emailError }))
+        .describe("Contact email; the confirmation is sent here."),
+      phone: text("phone", LIMITS.contactPhoneMin, LIMITS.contactPhoneMax)
+        .optional()
+        .describe("Contact phone number, with country code; required when the order has a hotel."),
+    }).describe("Who the suppliers and the confirmation reach."),
+    couponCode: text("couponCode", 1, LIMITS.couponCode)
       .optional()
-      .describe("Contact phone number, with country code; required when the order has a hotel."),
-  }).describe("Who the suppliers and the confirmation reach."),
-  couponCode: text("couponCode", 1, LIMITS.couponCode)
-    .optional()
-    .describe(
-      "The code of a coupon the user gave for this order. Leave it out otherwise: the best coupon in the user's account is applied by itself. A code that can't be used doesn't stop the order; the answer says why.",
-    ),
-}).superRefine((input, ctx) => {
-  const items = input.items;
-  const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
-  if (count > LIMITS.orderItems) {
-    ctx.addIssue({ code: "custom", path: ["items"], message: itemsError });
-  }
-  const seen = new Set<string>();
-  items.forEach((item, i) => {
-    if (seen.has(item.offerId)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["items", i, "offerId"],
-        message: "An offer is listed once: for several eSIMs of one offer, give quantity.",
-      });
+      .describe(
+        "The code of a coupon the user gave for this order. Leave it out otherwise: the best coupon in the user's account is applied by itself. A code that can't be used doesn't stop the order; the answer says why.",
+      ),
+  }).superRefine((input, ctx) => {
+    const items = input.items;
+    const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
+    // Too many entries is the array's own issue: say it once.
+    if (items.length <= LIMITS.orderItems && count > LIMITS.orderItems) {
+      ctx.addIssue({ code: "custom", path: ["items"], message: itemsError });
     }
-    seen.add(item.offerId);
-    if (item.hotel && (item.quantity ?? 1) !== 1) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["items", i, "quantity"],
-        message: "A hotel's rooms are in its offer: leave out quantity.",
-      });
+    const seen = new Set<string>();
+    items.forEach((item, i) => {
+      if (seen.has(item.offerId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i, "offerId"],
+          message: item.hotel
+            ? "A hotel offer is listed once: its rooms are in the offer."
+            : esim
+            ? "An offer is listed once: for several eSIMs of one offer, give quantity."
+            : "An offer is listed once: for several of one offer, give quantity.",
+        });
+      }
+      seen.add(item.offerId);
+      if (item.hotel && (item.quantity ?? 1) !== 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i, "quantity"],
+          message: "A hotel's rooms are in its offer: leave out quantity.",
+        });
+      }
+    });
+    if (input.contact.phone === undefined && items.some((i) => i.hotel)) {
+      ctx.addIssue({ code: "custom", path: ["contact", "phone"], message: "phone is required when the order has a hotel" });
     }
   });
-  if (input.contact.phone === undefined && items.some((i) => i.hotel)) {
-    ctx.addIssue({ code: "custom", path: ["contact", "phone"], message: "phone is required when the order has a hotel" });
-  }
-});
+}
+
+export const createOrderInput = createOrderInputOf(true);
+
+/** `create_order`'s input for a host whose eSIM sales are off: the same
+ *  fields, described without eSIMs (`toolsFor`). */
+export const createOrderInputWithoutEsims = createOrderInputOf(false);
 
 export type CreateOrderInput = z.input<typeof createOrderInput>;
 
@@ -684,6 +697,8 @@ export const searchEsimsInput = strictInput({
     .superRefine((codes, ctx) => {
       codes.forEach((code, i) => {
         if (codes.indexOf(code) !== i) ctx.addIssue({ code: "custom", path: [i], message: "countries lists each country once" });
+        // The one code a model is likely to guess wrong.
+        if (code === "UK") ctx.addIssue({ code: "custom", path: [i], message: "the United Kingdom is GB" });
       });
     })
     .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR)."),

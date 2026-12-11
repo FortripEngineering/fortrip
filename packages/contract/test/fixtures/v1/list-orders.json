@@ -17,6 +17,7 @@
           {
             "itemId": "itm_OtherStore0000000000",
             "type": "hotel",
+            "offerId": "off_OtherStore0000000000",
             "status": "awaiting_payment",
             "display": {
               "title": "Canal House Lisbon",
@@ -31,15 +32,9 @@
               "currency": "EUR"
             },
             "cancel": {
-              "blockedBy": null,
-              "penalty": {
-                "amount": "0.00",
-                "currency": "EUR"
-              },
-              "refund": {
-                "amount": "0.00",
-                "currency": "EUR"
-              }
+              "blockedBy": "order_status",
+              "penalty": null,
+              "refund": null
             },
             "cancelled": null,
             "failure": null,
@@ -110,6 +105,7 @@
         },
         "payment": {
           "status": "unpaid",
+          "charged": null,
           "url": "https://fortrip.ai/orders/ord_OtherStore0000000000/pay",
           "expiresAt": "2026-11-02T10:30:00Z",
           "tokenRequest": null
@@ -142,6 +138,7 @@
           {
             "itemId": "itm_KataNoLink0000000000",
             "type": "hotel",
+            "offerId": "off_KataNoLink0000000000",
             "status": "awaiting_payment",
             "display": {
               "title": "Kata Beach Resort",
@@ -156,7 +153,7 @@
               "currency": "USD"
             },
             "cancel": {
-              "blockedBy": "payment_in_progress",
+              "blockedBy": "order_status",
               "penalty": null,
               "refund": null
             },
@@ -291,6 +288,7 @@
         },
         "payment": {
           "status": "authorized",
+          "charged": null,
           "url": null,
           "expiresAt": null,
           "tokenRequest": null
@@ -317,6 +315,7 @@
           {
             "itemId": "itm_BundAwaiting00000000",
             "type": "hotel",
+            "offerId": "off_BundAwaiting00000000",
             "status": "awaiting_payment",
             "display": {
               "title": "The Bund Riverside Hotel",
@@ -331,15 +330,9 @@
               "currency": "USD"
             },
             "cancel": {
-              "blockedBy": null,
-              "penalty": {
-                "amount": "0.00",
-                "currency": "USD"
-              },
-              "refund": {
-                "amount": "0.00",
-                "currency": "USD"
-              }
+              "blockedBy": "order_status",
+              "penalty": null,
+              "refund": null
             },
             "cancelled": null,
             "failure": null,
@@ -429,6 +422,7 @@
         },
         "payment": {
           "status": "unpaid",
+          "charged": null,
           "url": "https://fortrip.ai/pay/ord_BundAwaiting00000000?s=Lk9a1B2c3D4",
           "expiresAt": "2026-11-01T12:50:00Z",
           "tokenRequest": null
@@ -461,6 +455,7 @@
           {
             "itemId": "itm_LakeConfirmed0000000",
             "type": "hotel",
+            "offerId": "off_LakeConfirmed0000000",
             "status": "confirmed",
             "display": {
               "title": "Lakeside Garden Resort",
@@ -581,6 +576,10 @@
         },
         "payment": {
           "status": "paid",
+          "charged": {
+            "amount": "366.00",
+            "currency": "USD"
+          },
           "url": null,
           "expiresAt": null,
           "tokenRequest": null

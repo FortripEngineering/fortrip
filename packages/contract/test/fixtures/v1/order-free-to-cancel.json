@@ -15,6 +15,7 @@
       {
         "itemId": "itm_BundFreeCancel000000",
         "type": "hotel",
+        "offerId": "off_BundFreeCancel000000",
         "status": "confirmed",
         "display": {
           "title": "The Bund Riverside Hotel",
@@ -127,6 +128,10 @@
     },
     "payment": {
       "status": "paid",
+      "charged": {
+        "amount": "365.00",
+        "currency": "USD"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

@@ -21,7 +21,7 @@ import { renderEsimSearch } from "./esim.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { renderOffers } from "./offers.ts";
-import { historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
@@ -236,10 +236,13 @@ function withConsent(
 ): string {
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
+  // A page of orders shows no payment link and no way to pay, get_order
+  // showing an order in full first; one shown as JSON still may.
+  const list = tool === "list_orders";
   return withRules(text, surface, {
-    cancel: CANCEL_TOOLS.has(tool) && some((o) => o.cancel.blockedBy === null && o.status !== "awaiting_payment", holdsCancellable),
-    consent: some((o) => o.payment.url !== null, holdsPaymentUrl),
-    pay: some((o) => o.payment.tokenRequest !== null, holdsTokenRequest),
+    cancel: CANCEL_TOOLS.has(tool) && some((o) => hasOpenCancel(o, list), holdsCancellable),
+    consent: some((o) => !list && o.payment.url !== null, holdsPaymentUrl),
+    pay: some((o) => !list && o.payment.tokenRequest !== null, holdsTokenRequest),
   });
 }
 

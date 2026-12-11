@@ -15,6 +15,7 @@
       {
         "itemId": "itm_BundConfirming000000",
         "type": "hotel",
+        "offerId": "off_BundConfirming000000",
         "status": "confirming",
         "display": {
           "title": "The Bund Riverside Hotel",
@@ -117,6 +118,7 @@
     },
     "payment": {
       "status": "authorized",
+      "charged": null,
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

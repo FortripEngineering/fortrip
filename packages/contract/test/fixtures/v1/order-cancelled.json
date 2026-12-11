@@ -15,6 +15,7 @@
       {
         "itemId": "itm_LakeCancelled0000000",
         "type": "hotel",
+        "offerId": "off_LakeCancelled0000000",
         "status": "cancelled",
         "display": {
           "title": "Lakeside Garden Resort",
@@ -139,6 +140,10 @@
     },
     "payment": {
       "status": "refunded",
+      "charged": {
+        "amount": "366.00",
+        "currency": "USD"
+      },
       "url": null,
       "expiresAt": null,
       "tokenRequest": null

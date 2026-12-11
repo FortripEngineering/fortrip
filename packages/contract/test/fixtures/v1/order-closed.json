@@ -15,6 +15,7 @@
       {
         "itemId": "itm_BundClosed0000000000",
         "type": "hotel",
+        "offerId": "off_BundClosed0000000000",
         "status": "closed",
         "display": {
           "title": "The Bund Riverside Hotel",
@@ -121,6 +122,7 @@
     },
     "payment": {
       "status": "unpaid",
+      "charged": null,
       "url": null,
       "expiresAt": null,
       "tokenRequest": null
