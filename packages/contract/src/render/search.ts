@@ -1,7 +1,10 @@
+import { z } from "zod";
+
 import { LIMITS } from "../limits.ts";
+import { accountCoupon } from "../outputs/coupon.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
-import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { km, label, money, named, num, party, plural, stayLine, when } from "./format.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /* `search_hotels` (spec §12, §7.6, §7.8). The names of places and hotels,
@@ -210,6 +213,46 @@ function currencyHintLine(hint: NonNullable<SearchResult["currencyHint"]>, surfa
   return reason ? ours`Currency: ${reason}. ${offer}` : ours`Currency: ${offer}`;
 }
 
+type Coupon = NonNullable<SearchResult["coupons"]>[number];
+
+/** How many of the account's coupons the text spells out. */
+const COUPONS_SHOWN = 3;
+
+type Off<K extends string> = Extract<Coupon["off"], { kind: K }>;
+
+/** A coupon by its own terms: what it takes off, of what, its code, its end. */
+function couponWords(c: Coupon): Ours {
+  // A kind this build does not know still has a code and an end.
+  let takes = ours`a discount on`;
+  let most: Coupon["minSpend"] = null;
+  if (c.off.kind === "amount") takes = ours`${money((c.off as Off<"amount">).amount)} off`;
+  if (c.off.kind === "percent") {
+    const { percent, max } = c.off as Off<"percent">;
+    takes = ours`${num(percent)}% off`;
+    most = max;
+  }
+  const order = c.minSpend ? ours`${takes} an order of ${money(c.minSpend)} or more` : ours`${takes} an order`;
+  return joined(
+    [
+      // The ceiling is on what the coupon takes off, not on the order.
+      most ? ours`${order} (${money(most)} off at most)` : order,
+      ours`code ${theirs(c.code)}`,
+      c.expiresAt ? ours`until ${when(c.expiresAt)}` : "",
+    ],
+    ", ",
+  );
+}
+
+/** The account's coupons (`coupons`): what a search's prices, where it has
+ *  any (`priced`), don't show yet. */
+function couponsLine(coupons: readonly Coupon[], priced: boolean): Ours {
+  const shown = joined(coupons.slice(0, COUPONS_SHOWN).map(couponWords), "; ");
+  const more = coupons.length - COUPONS_SHOWN;
+  const list = more > 0 ? ours`${shown}; and ${num(more)} more` : shown;
+  const head = priced ? ours`Coupons in the user's account, not in the prices above` : ours`Coupons in the user's account`;
+  return ours`${head}: ${list}. Ordering applies by itself the one that takes the most off; one coupon goes to one order. Live offers give each total with it. Tell the user once.`;
+}
+
 /** The place a search is in, in words; a search with none still reads. */
 function placeOf(r: SearchResult): { name: Ours; kind: Ours; countryCode: Ours } {
   const place = r.destination?.kind === "place" ? (r.destination as PlaceDestination).place : null;
@@ -325,18 +368,25 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * A search as it came, the details of a note that do not parse left out, so
- * that they do not cost the search its text: such a note is worded from its
- * code alone, as one sent without details is.
+ * A search as it came, without the optional parts that do not parse, so that
+ * they do not cost the search its text: a note whose details do not parse is
+ * worded from its code alone, as one sent without details is, and coupons
+ * that do not parse read as coupons that weren't sent.
  */
 export function readableSearch(value: unknown): unknown {
-  if (!isObject(value) || !Array.isArray(value.notes)) return value;
-  const notes = value.notes.map((note: unknown) => {
+  if (!isObject(value)) return value;
+  let search = value;
+  if ("coupons" in search && !z.array(accountCoupon).nullable().safeParse(search.coupons).success) {
+    const { coupons: _unread, ...rest } = search;
+    search = rest;
+  }
+  if (!Array.isArray(search.notes)) return search;
+  const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
     const { details: _unread, ...coded } = note;
     return coded;
   });
-  return { ...value, notes };
+  return { ...search, notes };
 }
 
 export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): string {
@@ -402,6 +452,9 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
         ? ours`Next page: run again with only --cursor ${token("cursor", r.nextCursor)} and, optionally, --limit.`
         : ours`Next page: call again with only the cursor and, optionally, limit: { cursor: ${theirs(r.nextCursor)} }.`,
   );
+  if (r.coupons && r.coupons.length > 0) {
+    lines.push(ours``, couponsLine(r.coupons, r.data.some((h) => h.indicativePrice !== null)));
+  }
   if (r.currencyHint?.currency === "CNY") lines.push(ours``, currencyHintLine(r.currencyHint, surface));
   return lines.join("\n");
 }

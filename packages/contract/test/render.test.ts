@@ -37,6 +37,7 @@ const GOLDENS = [
   "search-pool-limited",
   "search-empty",
   "search-text-corrected",
+  "search-coupons",
   "error-search-too-broad-bali",
   "error-search-too-broad-text-only",
   "error-destination-ambiguous-suzhou",
@@ -47,6 +48,7 @@ const GOLDENS = [
   "offers-one-hotel-room-types",
   "offers-named-room-type-empty",
   "offers-named-room-types",
+  "offers-coupon",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -251,6 +253,76 @@ describe("search results", () => {
     assert.match(renderToolResult("search_hotels", data), /\n\nCurrency: Prices are also available in CNY/);
     data.currencyHint = { currency: "EUR", reason: "request_location" };
     assert.doesNotMatch(renderToolResult("search_hotels", data), /^Currency:/m);
+  });
+
+  it("says which coupons the account has, after the page and before the currency hint, and nothing without one", () => {
+    const fixture = copy(load("search-coupons")) as ToolFixture;
+    const data = fixture.data as Record<string, unknown>;
+    const coupons = data.coupons as Record<string, unknown>[];
+    data.currencyHint = { currency: "CNY", reason: "request_location" };
+    const text = render(fixture);
+    assert.match(
+      text,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, code "WELCOME20", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\), code "PRO10"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+    );
+    // The same words on the CLI: they name no tool and no flag.
+    assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
+    // None, not read this time, and a server before 8.4: no line.
+    for (const none of [[], null, undefined]) {
+      data.coupons = none;
+      if (none === undefined) delete data.coupons;
+      strictOutput(outputOf("search_hotels")).parse(data);
+      assert.doesNotMatch(render(fixture), /coupon/i);
+    }
+    // Past three, the rest are counted; a kind this build doesn't know still has its code.
+    data.coupons = [
+      ...coupons,
+      { ...coupons[1], code: "THIRD", off: { kind: "percent", percent: 5, max: null }, minSpend: { amount: "80.00", currency: "USD" } },
+      { ...coupons[0], code: "FOURTH" },
+      { ...coupons[0], code: "FIFTH" },
+    ];
+    const many = render(fixture);
+    assert.match(many, /; 5% off an order of USD 80\.00 or more, code "THIRD"; and 2 more\. Ordering/);
+    assert.doesNotMatch(many, /FOURTH|FIFTH/);
+    data.coupons = [{ ...coupons[0], off: { kind: "nights_free", nights: 1 }, minSpend: null, expiresAt: null }];
+    outputOf("search_hotels").parse(data);
+    const unknown = render(fixture);
+    assert.match(unknown, /prices above: a discount on an order, code "WELCOME20"\. Ordering/);
+    assertClean(unknown);
+    // A ceiling is on what the coupon takes off, not on the order it needs.
+    data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
+    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\), code "PRO10"\. Ordering/);
+  });
+
+  it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
+    const fixture = copy(load("search-coupons")) as ToolFixture;
+    const data = fixture.data as { data: { indicativePrice: unknown }[] };
+    assert.match(render(fixture), /^Coupons in the user's account, not in the prices above: /m);
+    for (const h of data.data) h.indicativePrice = null;
+    outputOf("search_hotels").parse(data);
+    assert.match(render(fixture), /^Coupons in the user's account: USD 20\.00 off /m);
+    data.data = [];
+    assert.match(render(fixture), /^No hotels on this page\.$[^]*^Coupons in the user's account: USD 20\.00 off /m);
+  });
+
+  it("coupons that don't parse read as coupons that weren't sent: the search keeps its text", () => {
+    const fixture = copy(load("search-coupons")) as ToolFixture;
+    const data = fixture.data as Record<string, unknown>;
+    const [first, second] = data.coupons as Record<string, unknown>[];
+    const { coupons: _none, ...without } = data;
+    const unread = render({ ...fixture, data: without } as ToolFixture);
+    assert.doesNotMatch(unread, /coupon/i);
+    for (const coupons of [
+      [first, { ...second, off: { kind: "percent", percent: 10 } }],
+      [{ ...first, off: { kind: "percent", percent: "10", max: null } }],
+      [{ ...first, expiresAt: "next month" }],
+      [null],
+      "WELCOME20",
+      {},
+    ]) {
+      data.coupons = coupons;
+      assert.equal(render(fixture), unread, JSON.stringify(coupons));
+    }
   });
 
   // A note's message is written for HTTP readers and names JSON
@@ -1226,6 +1298,51 @@ describe("offers", () => {
       "sold out",
     ]) {
       assert.ok(text.includes(part), `${part}\n---\n${text}`);
+    }
+  });
+});
+
+describe("an offer's total with the account's coupon", () => {
+  const LEGEND =
+    "with coupon = what an order of that offer alone comes to with a coupon in the user's account, applied by itself when it is ordered. One coupon goes to one order, paid or not: across several orders, count it once. Show the user both totals.";
+
+  it("stands after the offer's total, and one line says what it is and that the coupon counts once across orders", () => {
+    const fixture = copy(load("offers-coupon")) as ToolFixture;
+    const text = render(fixture);
+    // With two totals on a line, the first says which it is.
+    assert.match(text, /^total = the whole stay and every room, the amount charged before a coupon; /m);
+    assert.match(render(load("offers-two-hotels-one-unavailable")), /^total = the whole stay and every room, the amount charged; /m);
+    assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "WELCOME20" \(USD 20\.00 off\) · /);
+    assert.equal(text.split(LEGEND).length, 2, text);
+    // The same words on the CLI: they name no tool and no flag.
+    assert.ok(renderToolResult("get_hotel_offers", fixture.data, "cli").includes(LEGEND));
+  });
+
+  it("an offer no coupon fits, or whose coupons weren't read, has only its total; with none on any offer the line is gone", () => {
+    const fixture = copy(load("offers-coupon")) as ToolFixture;
+    const offers = (fixture.data as { hotels: { offers: Record<string, unknown>[] }[] }).hotels[0]!.offers;
+    offers[0]!.coupon = null;
+    delete offers[1]!.coupon;
+    strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
+    const some = render(fixture);
+    assert.equal(some.match(/with coupon "/g)?.length, 1);
+    assert.ok(some.includes(LEGEND));
+    assertClean(some);
+    delete offers[2]!.coupon;
+    assert.equal(render(fixture), render(load("offers-two-hotels-one-unavailable")));
+  });
+
+  it("a coupon that doesn't parse reads as one that wasn't sent: the offers keep their text", () => {
+    const fixture = copy(load("offers-coupon")) as ToolFixture;
+    const offers = (fixture.data as { hotels: { offers: Record<string, unknown>[] }[] }).hotels[0]!.offers;
+    const sent = offers[0]!.coupon as Record<string, unknown>;
+    delete offers[0]!.coupon;
+    const unread = render(fixture);
+    assert.equal(unread.match(/with coupon "/g)?.length, offers.filter((o) => o.coupon).length);
+    const { name: _unnamed, ...unnamed } = sent;
+    for (const coupon of [{}, unnamed, { ...sent, total: "300.00" }, "WELCOME20", [sent]]) {
+      offers[0]!.coupon = coupon;
+      assert.equal(render(fixture), unread, JSON.stringify(coupon));
     }
   });
 });

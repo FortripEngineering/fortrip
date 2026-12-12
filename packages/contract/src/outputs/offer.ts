@@ -82,6 +82,19 @@ export const confirmation = openObject({
     .describe("For on_request, the minutes the hotel takes to confirm; null when instant or not stated."),
 }).describe("How the hotel confirms a booking of this offer.");
 
+/** The coupon an order of one offer alone would take, and the total with it. */
+export const offerCoupon = openObject({
+  code: z.string().describe("The coupon's code."),
+  name: z
+    .string()
+    .nullable()
+    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  discount: money.describe("What the coupon takes off the offer's total."),
+  total: money.describe("The offer's total less discount: what an order of this offer alone is charged with the coupon."),
+});
+
+export type OfferCoupon = z.infer<typeof offerCoupon>;
+
 export const offer = openObject({
   offerId,
   hotelId,
@@ -93,11 +106,17 @@ export const offer = openObject({
   confirmation,
   payAtProperty,
   total: money.describe(
-    "The whole stay for all rooms: what is charged. Fees payable at the property are not in it.",
+    "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it.",
   ),
   perRoomNight: money.describe(
     "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged.",
   ),
+  coupon: offerCoupon
+    .nullable()
+    .optional()
+    .describe(
+      "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+    ),
 });
 
 export type Offer = z.infer<typeof offer>;

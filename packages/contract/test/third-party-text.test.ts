@@ -1169,6 +1169,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Last page\.$/,
     /^Next page: /,
     /^Currency: /,
+    /^Coupons in the user's account(?:, not in the prices above)?: /,
     // get_hotel
     /^Hotel: /,
     /^Address: /,
@@ -1186,6 +1187,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     // get_hotel_offers
     /^Live offers · /,
     /^total = the whole stay and every room, /,
+    /^with coupon = what an order of that offer alone comes to /,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,

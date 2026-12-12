@@ -1596,7 +1596,7 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The whole stay for all rooms: what is charged. Fees payable at the property are not in it."
+                        "description": "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it."
                       },
                       "perRoomNight": {
                         "type": "object",
@@ -1616,6 +1616,79 @@
                         ],
                         "additionalProperties": {},
                         "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
+                      },
+                      "coupon": {
+                        "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "description": "The coupon's code."
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "What the coupon is called, in the language asked for; null when it has no name."
+                              },
+                              "discount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What the coupon takes off the offer's total."
+                              },
+                              "total": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "name",
+                              "discount",
+                              "total"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -5039,7 +5112,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The whole stay for all rooms: what is charged. Fees payable at the property are not in it."
+                    "description": "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it."
                   },
                   "perRoomNight": {
                     "type": "object",
@@ -5059,6 +5132,79 @@
                     ],
                     "additionalProperties": {},
                     "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
+                  },
+                  "coupon": {
+                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "description": "The coupon's code."
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What the coupon is called, in the language asked for; null when it has no name."
+                          },
+                          "discount": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "What the coupon takes off the offer's total."
+                          },
+                          "total": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "discount",
+                          "total"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10980,6 +11126,178 @@
           }
         ],
         "description": "Set only when the search is not in that currency and the user may pay through its channel: this request comes from mainland China (request_location), or the user's latest sign-in to Fortrip was there (sign_in_location). Prices are also available in that currency; a suggestion, not a requirement. null when there is none, which says nothing about where the user is."
+      },
+      "coupons": {
+        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each coupon's figures are its own, in its own currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 8.4.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "The coupon's code."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the coupon is called, in the language asked for; null when it has no name."
+                },
+                "off": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "amount"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What it takes off an order's total, converted when the order is in another currency."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "percent"
+                        },
+                        "percent": {
+                          "type": "number",
+                          "description": "The part of an order's total it takes off, in percent."
+                        },
+                        "max": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The most it takes off, converted when the order is in another currency; null when it has no ceiling."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "percent",
+                        "max"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ],
+                  "description": "What the coupon takes off: a fixed amount, or a percentage of the order's total."
+                },
+                "minSpend": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The least an order must come to, before the coupon, to take it, converted when the order is in another currency; null when it states none. An order must also leave something to pay after the coupon."
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Until when it can be used; null when it doesn't expire."
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "off",
+                "minSpend",
+                "expiresAt"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "data": {
         "type": "array",

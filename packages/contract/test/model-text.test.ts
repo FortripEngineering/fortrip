@@ -104,6 +104,8 @@ const PLAIN_ENGLISH = new Set([
   "available", "billing",
   // A coupon on an order.
   "coupon", "discount", "subtotal",
+  // The coupons of an account.
+  "coupons", "off", "percent",
   // A corrected search text.
   "city", "given",
 ]);
