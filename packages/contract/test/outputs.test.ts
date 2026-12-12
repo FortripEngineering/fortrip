@@ -439,6 +439,13 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(order, orderFixture);
     parsesBoth(orderList, { data: [orderFixture], nextCursor: null });
   });
+  it("an order requires a coupon's name and keeps the redeem code on the refusal", () => {
+    const coupon = { name: "Welcome gift", discount: usd("20.00") };
+    const couponRefused = { code: "SPRING10", reason: "category_unsupported" };
+    parsesBoth(order, { ...orderFixture, coupon, couponRefused });
+    assert.equal(order.safeParse({ ...orderFixture, coupon: { ...coupon, name: null } }).success, false);
+    assert.equal(strictOutput(order).safeParse({ ...orderFixture, coupon: { ...coupon, code: "SPRING10" } }).success, false);
+  });
   it("an order's payment token: the handler in UCP's shape, the usage limits in Stripe's", () => {
     const usageLimits = { max_amount: 13240, currency: "usd", expires_at: 1792915200 };
     const handler = {
@@ -924,6 +931,7 @@ const PUBLIC_KEYS = new Set([
   "available", "billing", "credit", "limit", "merchant", "tier", "used",
   // A coupon on an order in 8.2.
   "coupon", "couponRefused", "discount", "subtotal",
+  "coupons", "minSpend", "off", "percent",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

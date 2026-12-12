@@ -5,6 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, type OpenFallback, openObject, openUnion } from "../conventions/open.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, knownLocaleText, latLng, localName, photo, stayEcho } from "./common.ts";
+import { accountCoupon } from "./coupon.ts";
 import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
 
 /* `POST /v1/hotels/search` (spec §7.8). */
@@ -239,6 +240,13 @@ export const searchResult = openObject({
     .nullable()
     .describe(
       "Set only when the search is not in that currency and the user may pay through its channel: this request comes from mainland China (request_location), or the user's latest sign-in to Fortrip was there (sign_in_location). Prices are also available in that currency; a suggestion, not a requirement. null when there is none, which says nothing about where the user is.",
+    ),
+  coupons: z
+    .array(accountCoupon)
+    .nullable()
+    .optional()
+    .describe(
+      "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each coupon's figures are its own, in its own currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
     ),
   data: z.array(hotelSummary),
   nextCursor: z

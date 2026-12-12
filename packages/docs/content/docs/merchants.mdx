@@ -20,7 +20,7 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 | `payment.url`, `payment.expiresAt`, `payment.tokenRequest` | Set while the order awaits payment | Always `null` |
 | `pay_order` | Pays the order | `409 order_not_payable` |
 | `request_price_match` | Checks another site | Declined: `unsupported` |
-| Coupons | The account's best one, or the one `couponCode` names | None: a `couponCode` sent is refused (`merchant_order`) |
+| Coupons | The account's best coupon, or the coupon redeemed into the account with `couponCode` | None: a `couponCode` sent is refused (`merchant_order`) |
 | Order emails | To the order's `contact` | To your account's address, never to your customer |
 
 Everything else is the same: the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).

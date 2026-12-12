@@ -17,7 +17,7 @@ The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `cre
 
 ## Order [#order]
 
-Send `items`, which holds exactly one item, and `contact`, and `couponCode` when the user gives a coupon:
+Send `items`, which holds exactly one item, and `contact`. Include `couponCode` only when the user gives a code to redeem for a coupon.
 
 ```text
 { items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
@@ -25,7 +25,8 @@ Send `items`, which holds exactly one item, and `contact`, and `couponCode` when
 
 - `hotel.rooms` has one entry per room of the offer, in order, each with at least one guest, named in Latin letters as on their passport.
 - `contact` is who the hotel and the confirmation email reach: one `name`, in any script, an `email` and a `phone` with its country code.
-- Without `couponCode`, the best coupon in the user's account is applied by itself. A coupon that can't be used doesn't stop the order: the order is made with the account's best coupon instead, when one applies, and `couponRefused` says why. The same request sent again answers without `couponRefused`.
+- Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
+- If the code can't be used on this order, Fortrip still creates the order and applies the best eligible coupon in the account, if any. `couponRefused` gives the code as sent and the reason. Tell the user why. The same request sent again answers without `couponRefused`.
 - Never collect card details.
 
 The guests' names, the contact and any special requests go to the hotel to make the booking, and Fortrip emails the booking confirmation to the contact. How Fortrip handles this data is in its [privacy policy](https://fortrip.ai/privacy). The [schemas](/schemas) list every field.
@@ -48,7 +49,7 @@ Each change's `field` is the offer's key that changed: `total`, `meals`, `cancel
 
 ### The order [#the-order]
 
-The order's `reference`, which starts with `FT-`, is the number the user quotes to support. `total` is what is charged, for the whole stay and every room; fees paid at the hotel are not in it. `coupon` is the coupon applied and what it takes off (`null` when none), and `subtotal` the total before it.
+The order's `reference`, which starts with `FT-`, is the number the user quotes to support. `total` is what is charged, for the whole stay and every room; fees paid at the hotel are not in it. `subtotal` is the total before the coupon. `coupon` is `{ name, discount }`, the applied coupon's name and the amount it takes off, or `null` when none applies. A coupon has no code.
 
 `items[0].hotel` holds the stay as ordered. `cancellation`, `confirmation` and `payAtProperty` hold for the whole stay, as on the offer. Each entry of `rooms` has its party, its `guests`, its `roomType` and its `meals`: read every room, because an order made on the Fortrip website can hold rooms that differ.
 

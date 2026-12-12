@@ -9,7 +9,7 @@ apart. The API it describes is documented at
 
 It has one peer dependency, `zod` (`^4.4.0`), and runs anywhere
 ES2023 does. Its major version changes when the contract breaks, not with
-the API: `8.x` serves Fortrip API v1.
+the API: `9.x` serves Fortrip API v1.
 
 ```ts
 import { HTTP_ROUTES, LIMITS, PUBLIC_ORIGINS, routePath } from "@fortrip/agent-contract";

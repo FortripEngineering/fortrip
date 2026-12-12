@@ -67,6 +67,7 @@ export {
   photo,
   stayEcho,
 } from "./outputs/common.ts";
+export { accountCoupon, type AccountCoupon } from "./outputs/coupon.ts";
 export {
   ERROR_DETAILS,
   errorEnvelope,
@@ -89,6 +90,7 @@ export {
   hotelOffersResult,
   meals,
   offer,
+  offerCoupon,
   offersRoomType,
   omitted,
   payAtProperty,
@@ -96,6 +98,7 @@ export {
   type FeeKind,
   type HotelOffersResult,
   type Offer,
+  type OfferCoupon,
   type OffersRoomType,
   type Omitted,
 } from "./outputs/offer.ts";
@@ -215,5 +218,5 @@ export {
   type AmenityCode,
   type FilterableAmenity,
 } from "./vocabulary.ts";
-export { ME_SCOPES, ORDER_HTTP, SEARCH_RULES } from "./stated-facts.ts";
+export { ME_SCOPES, ORDER_HTTP } from "./stated-facts.ts";
 export { CONTRACT_VERSION } from "./version.ts";

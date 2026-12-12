@@ -450,7 +450,7 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     placeholder: "<code>",
     description:
-      "The code of a coupon the user gave. Leave it out otherwise: the best coupon in the user's account is applied by itself.",
+      "A code the user gave for a coupon. It is redeemed into the user's account and the coupon it gives is applied to this order. Leave it out otherwise: the best coupon in the user's account is applied by itself, and a coupon already in the account needs no code. A code that can't be used doesn't stop the order; the answer says why.",
   },
 ]);
 

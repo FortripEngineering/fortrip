@@ -58,12 +58,12 @@ export const COUPON_REFUSALS = [
   "not_found",
   "expired",
   "inactive",
-  "not_owner",
   "used_up",
   "already_used",
   "held",
   "below_min_spend",
   "currency_unsupported",
+  "category_unsupported",
   "not_first_order",
   "price_matched",
   "merchant_order",
@@ -74,11 +74,7 @@ export type CouponRefusal = (typeof COUPON_REFUSALS)[number];
 
 /** The coupon on an order, and what it took off the total. */
 export const orderCoupon = openObject({
-  code: z.string().describe("The coupon's code."),
-  name: z
-    .string()
-    .nullable()
-    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  name: z.string().describe("What the coupon is called, in the language asked for."),
   discount: money.describe("What the coupon takes off subtotal."),
 });
 
@@ -88,7 +84,7 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of what the order has; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
@@ -402,7 +398,7 @@ export const order = openObject({
     .nullable()
     .optional()
     .describe(
-      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   couponRefused: couponRefused
     .optional()

@@ -122,7 +122,6 @@
     "failure": null,
     "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000",
     "coupon": {
-      "code": "WELCOME20",
       "name": "Welcome gift",
       "discount": {
         "amount": "20.00",

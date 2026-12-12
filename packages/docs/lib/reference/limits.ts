@@ -84,7 +84,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     "In English; the hotel doesn't guarantee them.",
   ],
   couponCode: (l) => [
-    "Coupon code",
+    "Redeem code",
     `${l.couponCode} characters`,
     "Optional; without one, the best coupon in the user's account applies.",
   ],

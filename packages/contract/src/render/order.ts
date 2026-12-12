@@ -66,15 +66,15 @@ const CREDIT_WORDS: Record<string, string> = {
 
 /** Why a couponCode sent to create_order wasn't applied. */
 const REFUSED_COUPON_WORDS: Record<string, string> = {
-  not_found: "no coupon has this code",
-  expired: "the coupon has expired",
-  inactive: "the coupon is paused or no longer offered",
-  not_owner: "the coupon belongs to another account",
-  used_up: "the coupon has been used as many times as it can be",
-  already_used: "the user has used it before, and it is once per account",
-  held: "another unpaid order of the user's holds it; the user can remove it on that order's payment page",
-  below_min_spend: "the order's total is under the coupon's minimum spend",
-  currency_unsupported: "the coupon can't be used in the order's currency",
+  not_found: "no code like this exists",
+  expired: "the code's last day to redeem has passed, or its coupon has expired",
+  inactive: "the code is no longer offered",
+  used_up: "the code has been redeemed as many times as it can be",
+  already_used: "the user redeemed this code before, and has used its coupon",
+  held: "another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page",
+  below_min_spend: "the order's total is under the coupon's minimum spend; the coupon is in the user's account for a later order",
+  currency_unsupported: "the coupon can't be used in the order's currency; it is in the user's account for a later order",
+  category_unsupported: "the coupon covers none of what the order has; it is in the user's account for a later order",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
   price_matched: "an order at a matched price takes no coupon",
   merchant_order: "a merchant account's order takes no coupon",
@@ -243,22 +243,16 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     ),
   ];
   if (o.coupon) {
-    const { name } = o.coupon;
+    const { name, discount } = o.coupon;
     lines.push(
-      joined(
-        [
-          o.subtotal
-            ? ours`Coupon: ${money(o.coupon.discount)} off ${money(o.subtotal)}, code ${theirs(o.coupon.code)}`
-            : ours`Coupon: ${money(o.coupon.discount)} off, code ${theirs(o.coupon.code)}`,
-          name && ours`named ${theirs(name)}`,
-        ],
-        ", ",
-      ),
+      o.subtotal
+        ? ours`Coupon: ${money(discount)} off ${money(o.subtotal)}, named ${theirs(name)}`
+        : ours`Coupon: ${money(discount)} off, named ${theirs(name)}`,
     );
   }
   if (o.couponRefused) {
     lines.push(
-      ours`Coupon ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
+      ours`Coupon code ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
     );
   }
   if (p.url !== null) {

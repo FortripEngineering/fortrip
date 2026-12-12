@@ -5,23 +5,12 @@ import {
   MCP_SERVER_URL,
   ME_SCOPES,
   ORDER_HTTP,
-  SEARCH_RULES,
   SKILL_INSTALL_COMMAND,
   REPOSITORY_URL,
   DOCS_ORIGIN,
 } from "../src/index.ts";
 
 describe("stated facts", () => {
-  it("states the search rules", () => {
-    assert.deepEqual(SEARCH_RULES, {
-      largeSettlementPopulation: 50_000,
-      dominanceMinPopulation: 10_000,
-      dominanceRatio: 20,
-      dominanceHotelRatio: 50,
-      nearDuplicateMeters: 5_000,
-      localityIncludes: 3,
-    });
-  });
   it("states how order creation answers", () => {
     assert.deepEqual(ORDER_HTTP, {
       createdStatus: 201,

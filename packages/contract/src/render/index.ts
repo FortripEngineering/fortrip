@@ -18,7 +18,7 @@ import {
 } from "../tools.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
-import { renderOffers } from "./offers.ts";
+import { readableOffers, renderOffers } from "./offers.ts";
 import { historyLines, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { readableSearch, renderSearch } from "./search.ts";
@@ -163,6 +163,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
  *  that do not parse. A list's orders are read one by one, after. */
 const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   search_hotels: readableSearch,
+  get_hotel_offers: readableOffers,
   create_order: readableOrder,
   get_order: readableOrder,
   cancel_order: readableOrder,
