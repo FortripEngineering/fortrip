@@ -9,13 +9,18 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 ## 8.3.0
 
-Not released yet.
+Released 2026-12-12.
 
 One search rule changes (Search); nothing else that worked before changes.
 
 ### Search
 
 - **A name several places share picks the most populous more often.** The most populous is used when it has at least 10,000 people (was 50,000), at least 20 times the next (was 100), and no other candidate has more than 50 times its hotels. Over the 25,272 places with hotels, each searched by its own name, 1,650 names that answered `destination_ambiguous` now answer one place, and 118 that answered one place now answer `destination_ambiguous`.
+- **The search page gives the name rules without their numbers.** The service tunes them, as it did here, and they can change again without a release. The notes `area_absorbed` and `place_resolved_dominant` still say when a rule picked the place.
+
+### Package
+
+- `SEARCH_RULES` is deprecated: its values stay as they are in 8.3.0 and may stop matching the service, and the next major version removes it.
 
 ## 8.2.0
 
