@@ -18,7 +18,7 @@ import {
   mealsText,
   offerLine,
 } from "./offers.ts";
-import { blockerText, cancelCall, cancelLine, ORDER_STATUS_WORDS } from "./order.ts";
+import { blockerText, cancelCall, cancelLine, NOTHING_STANDS, ORDER_STATUS_WORDS } from "./order.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -400,7 +400,10 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ];
     case "order_not_cancellable":
       return [
-        ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`,
+        // Without items it lists every standing item: none means none stands.
+        e.details.status === "partial" && e.details.cancel.blockedBy === "order_status" && !e.details.items.length
+          ? ours`What blocks it: ${NOTHING_STANDS}.`
+          : ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`,
         ...blockedItemLines(e.details.items, e.details.status),
         ...openItemsLines(e.details, surface),
       ];

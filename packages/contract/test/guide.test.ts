@@ -582,7 +582,7 @@ describe("the MCP instructions", () => {
 
   it("carry the cross-tool rules", () => {
     for (const phrase of [
-      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`",
+      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       "Follow the rules that end each result.",
       "Never ask the user to paste a token",
@@ -1049,7 +1049,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
       assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.");
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
       assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
-      assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks.");
+      assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks.");
       assert.equal(blocked(surface, "confirmed", "service_ended"), `What blocks it: the service is over (for a hotel, from the day after check-out); for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
     }
   });
@@ -1094,7 +1094,16 @@ describe("hotels and eSIMs", () => {
   it("names hotels and eSIMs while eSIMs are sold", () => {
     const text = renderGuide("mcp", "main", { tokenPay: false });
     assert.match(text, /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m);
-    assert.match(text, /`get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`\./);
+    assert.match(text, /`get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`\./);
+  });
+
+  // Decision 48: each of these is said where the agent acts on it, and only there.
+  it("says the rules of Decision 48 once", () => {
+    assert.match(descriptionOf("create_order"), /Every offer goes in one call/);
+    assert.doesNotMatch(inputOf("create_order").properties.items.description, /one call|every offer/i);
+    assert.doesNotMatch(renderGuide("mcp", "main", { tokenPay: false }), /create_order` with every offer/);
+    assert.doesNotMatch(descriptionOf("search_esims"), /refund/i);
+    assert.match(overMcp("esim-search"), /full refund/);
   });
 
   it("keeps the hotel-only lines while eSIMs are off", () => {

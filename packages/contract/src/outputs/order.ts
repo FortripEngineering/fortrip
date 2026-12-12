@@ -221,7 +221,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take a few hours. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()
@@ -304,7 +304,9 @@ export type OrderItemDisplay = z.infer<typeof orderItemDisplay>;
 const itemIdField = itemId.describe("This item's id; get_order takes it, and cancel_order lists it in items.");
 
 const itemShape = {
-  offerId: offerId.describe("The offer this item was ordered from; create_order takes it again, with a new offer, to replace an unpaid order."),
+  offerId: offerId
+    .nullable()
+    .describe("The offer this item was ordered from; null on an order made before offers had ids."),
   status: openEnum(ITEM_STATUSES).describe(
     "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken.",
   ),

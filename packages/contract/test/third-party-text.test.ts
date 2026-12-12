@@ -1248,7 +1248,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     ORDER_NOT_IN_SHAPE,
     // The order
     /^Order /,
-    /^Next: each item is confirmed by its supplier, /,
+    /^Next: (?:each|the) item is confirmed by its supplier[,;] /,
     /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. /,
     /^Why it failed: /,
     /^Money: /,

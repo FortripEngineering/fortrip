@@ -915,6 +915,7 @@ describe("other errors", () => {
     cancelling: "a cancellation is already under way; read the order again later",
     cancelled: "it is already cancelled",
     needs_attention: "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
+    // partial takes several items: "says nothing stands in an error only when the error shows it".
   };
 
   describe("order_not_cancellable says what blocks the cancellation", () => {
@@ -3352,6 +3353,10 @@ describe("after the review of 9.0", () => {
   it("shows an unpaid order's offers, and a paid order's not", () => {
     assert.match(render(load("order-awaiting-payment")), /^Hotel: .* · offer off_BundAwaiting00000000 · /m);
     assert.doesNotMatch(render(load("order-confirmed")), /offer off_/);
+    // An order made before offers had ids has none to show.
+    const older = unpaidOrder();
+    older.items[0].offerId = null;
+    assert.doesNotMatch(renderToolResult("get_order", older), /offer off_|offer null/);
     const several = (load("order-hotel-and-esims") as ToolFixture).data as Record<string, any>;
     const unpaid = copy(several);
     unpaid.status = "awaiting_payment";
@@ -3390,6 +3395,18 @@ describe("after the review of 9.0", () => {
     assert.match(text, /^Order ord_1 \(reference FT-7KQ2MX9P\) has this offer/m);
   });
 
+  it("names no hotel on the Next line of a confirming order without one", () => {
+    const several = (load("order-hotel-and-esims") as ToolFixture).data as Record<string, any>;
+    const esims = copy(several);
+    esims.items = esims.items.filter((i: { type: string }) => i.type === "esim");
+    assert.match(renderToolResult("get_order", esims), /^Next: each item is confirmed by its supplier; a held payment is charged once every item has its answer, /m);
+    const one = copy(esims);
+    one.items = [one.items[1]];
+    const text = renderToolResult("get_order", one);
+    assert.match(text, /^Next: the item is confirmed by its supplier; a held payment is charged once it has its answer, /m);
+    assert.doesNotMatch(text, /^Next: .*hotel/m);
+  });
+
   it("reads a one-hotel order still confirming as before, and says shortly of a payment not waiting on a supplier", () => {
     assert.match(render(load("order-confirming")), /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. A held payment is charged only once the hotel confirms/m);
     assert.match(render(load("order-hotel-and-esims")), /^Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; /m);
@@ -3406,7 +3423,18 @@ describe("after the review of 9.0", () => {
     const text = renderToolResult("get_order", o);
     assert.doesNotMatch(text, /none of its items still stands/);
     assert.match(text, /^Cancel this item: not available: a cancellation is already under way; read the order again later$/m);
-    assert.match(text, /^Cancel: not available: the order's status does not allow it$/m);
+    assert.match(text, /^Cancel: not available: the statuses of its items do not allow it$/m);
+  });
+
+  it("says nothing stands in an error only when the error shows it", () => {
+    const what = (code: "order_not_cancellable" | "cancellation_changed", items: unknown[]) =>
+      renderError(envelope(code, { orderId: "ord_1", status: "partial", cancel: blocked("order_status"), items }), 409);
+    // Without items, order_not_cancellable lists every standing item: none stands.
+    assert.match(what("order_not_cancellable", []), /^What blocks it: none of its items still stands, so there is nothing to cancel\.$/m);
+    const standing = [{ itemId: "itm_1", cancel: blocked("order_status") }];
+    assert.match(what("order_not_cancellable", standing), /^What blocks it: the statuses of its items do not allow it\.$/m);
+    // cancellation_changed lists only the items the cancel listed: it can't tell.
+    assert.match(what("cancellation_changed", []), /^Order ord_1 can't be cancelled now: the statuses of its items do not allow it\.$/m);
   });
 
   it("says the items ended differently only once none is still confirming", () => {

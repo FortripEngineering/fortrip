@@ -1385,9 +1385,11 @@ describe("the 9.0 order", () => {
     assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
   });
 
-  it("gives each item the offer it was ordered from", () => {
+  it("gives each item the offer it was ordered from, or null on an order older than offer ids", () => {
     const { offerId: _gone, ...without } = hotelItemFixture;
     assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false);
+    // An order moved on 12-03 holds "moved:<old id>" on the server, which reaches the order as null.
+    assert.ok(strictOutput(order).safeParse({ ...orderFixture, items: [{ ...hotelItemFixture, offerId: null }] }).success);
   });
 
   it("takes more than ten items: the limit is the input's, so a later version can raise it", () => {

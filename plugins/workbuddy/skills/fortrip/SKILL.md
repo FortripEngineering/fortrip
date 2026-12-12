@@ -5,7 +5,7 @@ description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_
 
 Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 
-Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then one `create_order` with every offer the user wants; after the user pays, `get_order`. Follow the rules that end each result.
+Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`. Follow the rules that end each result.
 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.

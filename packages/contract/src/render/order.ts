@@ -115,16 +115,20 @@ const STATUS_BLOCKER_WORDS: Record<string, string> = {
   cancelling: "a cancellation is already under way; read the order again later",
   cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
+  // An item still standing may be the one whose status blocks (Decision 13):
+  // only where nothing stands is that said (NOTHING_STANDS).
+  partial: "the statuses of its items do not allow it",
 };
 
 /** The blocker `order_status` of a `partial` order none of whose items
- *  still stands: its own Cancel line says it. */
-const NOTHING_STANDS = "none of its items still stands, so there is nothing to cancel";
+ *  still stands: its own Cancel line says it, and `order_not_cancellable`
+ *  when it lists no standing item. */
+export const NOTHING_STANDS = "none of its items still stands, so there is nothing to cancel";
 
 /** `payment_in_progress` on an order still with its suppliers: the held
  *  payment is charged once every item has its answer. */
 const PAYMENT_WAITS_FOR_ITEMS =
-  "a held payment is not charged yet while an item waits for its supplier, which can take a few hours; read the order again when the user next asks";
+  "a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks";
 
 /** Why a failed order booked nothing, and what to do next. */
 const FAILURE_WORDS: Record<string, string> = {
@@ -209,9 +213,10 @@ function displayLine(item: Item): Ours {
 }
 
 /** "offer off_…": the offer an item of an unpaid order was ordered from,
- *  which `create_order` takes again to replace the order. */
-function offerOf(item: KnownItem): Ours {
-  return ours`offer ${token("id", item.offerId)}`;
+ *  which `create_order` takes again to replace the order; nothing for an
+ *  order made before offers had ids. */
+function offerOf(item: KnownItem): Ours | null {
+  return item.offerId === null ? null : ours`offer ${token("id", item.offerId)}`;
 }
 
 function esimLines(item: EsimItem, offer = false): Ours[] {
@@ -316,10 +321,16 @@ function contactLine(c: Order["contact"]): Ours {
 function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
   if (o.status === "confirming") {
-    // An order of one hotel reads as it did before orders held several items.
+    // An order of one hotel reads as it did before orders held several items;
+    // an order with no hotel says nothing of one.
     const oneHotel = o.items.length === 1 && o.items[0]!.type === "hotel";
+    const noHotel = !o.items.some((i) => i.type === "hotel");
     lines.push(
-      oneHotel
+      noHotel
+        ? o.items.length === 1
+          ? ours`Next: the item is confirmed by its supplier; a held payment is charged once it has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
+          : ours`Next: each item is confirmed by its supplier; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : oneHotel
         ? o.billing === "merchant"
           ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
           : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`

@@ -11,7 +11,7 @@ Fortrip: hotel search, live offers and orders with a payment link.
 
 {{#if mcp}}
 {{#if esim}}
-Call order: `{{tool:hotels search}}` → (optional) `{{tool:hotels get}}` → `{{tool:hotels offers}}`, or `{{tool:esims search}}`; then one `{{tool:orders create}}` with every offer the user wants; after the user pays, `{{tool:orders get}}`. Follow the rules that end each result.
+Call order: `{{tool:hotels search}}` → (optional) `{{tool:hotels get}}` → `{{tool:hotels offers}}`, or `{{tool:esims search}}`; then `{{tool:orders create}}`; after the user pays, `{{tool:orders get}}`. Follow the rules that end each result.
 {{/if}}
 {{#if no-esim}}
 Call order: `{{tool:hotels search}}` → (optional) `{{tool:hotels get}}` → `{{tool:hotels offers}}` → `{{tool:orders create}}`; after the user pays, `{{tool:orders get}}`. Follow the rules that end each result.
