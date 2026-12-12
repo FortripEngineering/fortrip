@@ -398,7 +398,7 @@ export const order = openObject({
     .nullable()
     .optional()
     .describe(
-      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon a couponCode it was sent gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   couponRefused: couponRefused
     .optional()
