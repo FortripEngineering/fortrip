@@ -8,7 +8,6 @@ import {
   ME_SCOPES,
   ORDER_HTTP,
   RATE_LIMITS,
-  SEARCH_RULES,
 } from "@fortrip/agent-contract";
 
 import { ENVIRONMENT } from "../../cli/src/environment.ts";
@@ -46,7 +45,6 @@ function prose(mdx: string): string {
 const NUMBERS = new Set(
   [
     ...Object.values(LIMITS),
-    ...Object.values(SEARCH_RULES),
     ...Object.values(ORDER_HTTP),
     ...Object.values(RATE_LIMITS).flatMap((r) => [r.limit, r.windowSeconds]),
   ].filter((v): v is number => typeof v === "number" && v >= 10),
@@ -106,12 +104,16 @@ test("no page or prose module types a contract number itself", () => {
   assert.deepEqual(typed, []);
 });
 
-test("the search page states every name rule from SEARCH_RULES", () => {
-  const page = source("search.mdx");
-  for (const key of Object.keys(SEARCH_RULES)) {
-    assert.ok(page.includes(`<Fact path="SEARCH_RULES.${key}" />`), key);
+test("the search pages state no threshold of the name rules: the service owns them", () => {
+  for (const page of ["search.mdx", "search.zh.mdx"]) {
+    const text = source(page);
+    assert.ok(!text.includes("SEARCH_RULES"), page);
+    assert.doesNotMatch(
+      prose(text),
+      /50,000|10,000|5,000|\b5 km\b|\b(?:100|50|20) times|up to 3 places|(?:100|50|20) 倍|最多 3 个地点/,
+      page,
+    );
   }
-  assert.doesNotMatch(prose(page), /50,000|10,000|\b5 km\b|\b(?:100|50|20) times|up to 3 places/);
 });
 
 test("the API page states the replay header and the /me scopes from the contract; create_order's reference lists both statuses", () => {

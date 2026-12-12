@@ -39,12 +39,12 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 3. **其他情况**：返回 `destination_ambiguous`，附最多 <Fact path="LIMITS.candidatesShown" /> 个候选，每个都带 `placeId` 和它覆盖的酒店数。先问用户，再以 `{ kind: "place", placeId }` 搜索用户选的那个。
 
 <details>
-<summary>精确的解析规则</summary>
+<summary>解析规则</summary>
 
-1. **区域会吸收其内部的同名地点**：地区 "Okinawa" 会吸收同名岛屿，"Shanghai" 指整个直辖市，并以市中心为起点（说明 `area_absorbed` 会指出这一点）。不像城市的区域不会吸收人口在 <Fact path="SEARCH_RULES.largeSettlementPopulation" /> 及以上的同名城市：两者都会作为候选，例如纽约州和纽约市。
-2. **相近的重复地点算作一个**：彼此相距 <Fact path="SEARCH_RULES.nearDuplicateMeters" /> 米以内的同名城镇、街区和小岛。
+1. **区域会吸收其内部的同名地点**：地区 "Okinawa" 会吸收同名岛屿，"Shanghai" 指整个直辖市，并以市中心为起点（说明 `area_absorbed` 会指出这一点）。不像城市的区域不会吸收同名的大城市：两者都会作为候选，例如纽约州和纽约市。
+2. **相近的重复地点算作一个**：彼此相距几公里以内的同名城镇、街区和小岛。
 3. **只剩一个地点**时使用它。
-4. **剩下多个**时：如果人口最多的那个至少有 <Fact path="SEARCH_RULES.dominanceMinPopulation" /> 人、是第二名的 <Fact path="SEARCH_RULES.dominanceRatio" /> 倍，并且其他同名地点的酒店数都不超过它的 <Fact path="SEARCH_RULES.dominanceHotelRatio" /> 倍，就使用它（说明 `place_resolved_dominant` 会指出这一点，`otherMatches` 统计其余的地点）。没有人口数据的地点按 0 计。
+4. **剩下多个**时：如果人口最多的那个是有一定规模的城镇或城市、人口是第二名的很多倍，并且没有其他同名地点的酒店数远多于它，就使用它（说明 `place_resolved_dominant` 会指出这一点，`otherMatches` 统计其余的地点）。没有人口数据的地点按 0 计。
 
 </details>
 
@@ -52,7 +52,7 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 ## Locality [#localities]
 
-在区域上搜索时会列出它的 `localities`：匹配酒店最多的 <Fact path="LIMITS.localitiesShown" /> 个城镇，每个城镇汇集其附近的酒店。每一项都有本次搜索中的 `count`、不限条件的 `localityTotal`，以及它 `includes` 的最多 <Fact path="SEARCH_RULES.localityIncludes" /> 个地点（如 "Mestre, incl. Venice"）。以 `{ kind: "locality", placeId }` 搜索其中一个：返回的数量正好是它的 `total`。
+在区域上搜索时会列出它的 `localities`：匹配酒店最多的 <Fact path="LIMITS.localitiesShown" /> 个城镇，每个城镇汇集其附近的酒店。每一项都有本次搜索中的 `count`、不限条件的 `localityTotal`，以及它 `includes` 的几个地点（如 "Mestre, incl. Venice"）。以 `{ kind: "locality", placeId }` 搜索其中一个：返回的数量正好是它的 `total`。
 
 按价格排序或按价格筛选时，最多为 <Fact path="LIMITS.poolLimit" /> 家酒店计算价格。在半径内酒店更多时，只为最近的那些计算价格，说明 `pool_limited` 会给出覆盖的距离。在区域或文本搜索中酒店更多时，返回 `search_too_broad`，并附可供选择的 localities。
 

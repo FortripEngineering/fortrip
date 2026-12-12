@@ -1,6 +1,12 @@
 // Facts the docs prose states; the docs site and the server both read them here.
 
-/** How a search resolves and ranks places. */
+/**
+ * How a search resolved and ranked places as of 8.3.0.
+ *
+ * @deprecated The service owns these thresholds and changes them without a
+ * release of this package, so the values here are not kept current. The next
+ * major version removes the export.
+ */
 export const SEARCH_RULES = {
   /** Population at which a same-name city stays a candidate alongside an area that isn't city-like. */
   largeSettlementPopulation: 50_000,
