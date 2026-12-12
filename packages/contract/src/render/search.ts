@@ -220,9 +220,9 @@ const COUPONS_SHOWN = 3;
 
 type Off<K extends string> = Extract<Coupon["off"], { kind: K }>;
 
-/** A coupon by its own terms: what it takes off, of what, its code, its end. */
+/** A coupon by its own terms: what it takes off, of what, its name, its end. */
 function couponWords(c: Coupon): Ours {
-  // A kind this build does not know still has a code and an end.
+  // A kind this build does not know still has a name and an end.
   let takes = ours`a discount on`;
   let most: Coupon["minSpend"] = null;
   if (c.off.kind === "amount") takes = ours`${money((c.off as Off<"amount">).amount)} off`;
@@ -236,7 +236,7 @@ function couponWords(c: Coupon): Ours {
     [
       // The ceiling is on what the coupon takes off, not on the order.
       most ? ours`${order} (${money(most)} off at most)` : order,
-      ours`code ${theirs(c.code)}`,
+      c.name ? ours`named ${theirs(c.name)}` : "",
       c.expiresAt ? ours`until ${when(c.expiresAt)}` : "",
     ],
     ", ",

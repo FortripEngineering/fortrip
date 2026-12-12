@@ -263,7 +263,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, code "WELCOME20", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\), code "PRO10"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\)\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -274,24 +274,24 @@ describe("search results", () => {
       strictOutput(outputOf("search_hotels")).parse(data);
       assert.doesNotMatch(render(fixture), /coupon/i);
     }
-    // Past three, the rest are counted; a kind this build doesn't know still has its code.
+    // Past three, the rest are counted; a kind this build doesn't know still has its name.
     data.coupons = [
       ...coupons,
-      { ...coupons[1], code: "THIRD", off: { kind: "percent", percent: 5, max: null }, minSpend: { amount: "80.00", currency: "USD" } },
-      { ...coupons[0], code: "FOURTH" },
-      { ...coupons[0], code: "FIFTH" },
+      { ...coupons[1], name: "Third", off: { kind: "percent", percent: 5, max: null }, minSpend: { amount: "80.00", currency: "USD" } },
+      { ...coupons[0], name: "Fourth" },
+      { ...coupons[0], name: "Fifth" },
     ];
     const many = render(fixture);
-    assert.match(many, /; 5% off an order of USD 80\.00 or more, code "THIRD"; and 2 more\. Ordering/);
-    assert.doesNotMatch(many, /FOURTH|FIFTH/);
+    assert.match(many, /; 5% off an order of USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
+    assert.doesNotMatch(many, /Fourth|Fifth/);
     data.coupons = [{ ...coupons[0], off: { kind: "nights_free", nights: 1 }, minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
     const unknown = render(fixture);
-    assert.match(unknown, /prices above: a discount on an order, code "WELCOME20"\. Ordering/);
+    assert.match(unknown, /prices above: a discount on an order, named "Welcome coupon"\. Ordering/);
     assertClean(unknown);
     // A ceiling is on what the coupon takes off, not on the order it needs.
     data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
-    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\), code "PRO10"\. Ordering/);
+    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\)\. Ordering/);
   });
 
   it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
@@ -1312,7 +1312,12 @@ describe("an offer's total with the account's coupon", () => {
     // With two totals on a line, the first says which it is.
     assert.match(text, /^total = the whole stay and every room, the amount charged before a coupon; /m);
     assert.match(render(load("offers-two-hotels-one-unavailable")), /^total = the whole stay and every room, the amount charged; /m);
-    assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "WELCOME20" \(USD 20\.00 off\) · /);
+    assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
+    // A coupon with no name is still a coupon.
+    const unnamed = copy(fixture) as ToolFixture;
+    (unnamed.data as { hotels: { offers: { coupon: { name: string | null } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = null;
+    strictOutput(outputOf("get_hotel_offers")).parse(unnamed.data);
+    assert.match(render(unnamed), / · USD 300\.00 with coupon \(USD 20\.00 off\) · /);
     assert.equal(text.split(LEGEND).length, 2, text);
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("get_hotel_offers", fixture.data, "cli").includes(LEGEND));

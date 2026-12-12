@@ -83,7 +83,6 @@
               "currency": "USD"
             },
             "coupon": {
-              "code": "WELCOME20",
               "name": "Welcome coupon",
               "discount": {
                 "amount": "20.00",
@@ -160,7 +159,6 @@
               "currency": "USD"
             },
             "coupon": {
-              "code": "WELCOME20",
               "name": "Welcome coupon",
               "discount": {
                 "amount": "20.00",
@@ -229,7 +227,6 @@
               "currency": "USD"
             },
             "coupon": {
-              "code": "WELCOME20",
               "name": "Welcome coupon",
               "discount": {
                 "amount": "20.00",

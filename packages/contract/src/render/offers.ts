@@ -123,6 +123,11 @@ export function roomTypeText(r: RoomType): Ours {
   return joined([r.name ? theirs(r.name.text) : ours`room name not listed`, ...roomFacts(r)], ", ");
 }
 
+/** "with coupon", and the coupon's name when it has one. */
+function couponName(name: string | null): Ours {
+  return name ? ours`with coupon ${theirs(name)}` : ours`with coupon`;
+}
+
 /** One offer on one line: "Offer", then its id. It names its room type's id
  *  after the room's facts. */
 export function offerLine(o: Offer): Ours {
@@ -132,7 +137,7 @@ export function offerLine(o: Offer): Ours {
       ours`${plural(o.roomCount, "room")}: ${roomTypeText(o.roomType)}`,
       ours`room type ${token("id", o.roomTypeId)}`,
       ours`${money(o.total)} total (average ${money(o.perRoomNight)} per room-night)`,
-      o.coupon ? ours`${money(o.coupon.total)} with coupon ${theirs(o.coupon.code)} (${money(o.coupon.discount)} off)` : "",
+      o.coupon ? ours`${money(o.coupon.total)} ${couponName(o.coupon.name)} (${money(o.coupon.discount)} off)` : "",
       mealsWithLabel(o.meals),
       cancellationText(o.cancellation),
       confirmationText(o.confirmation),

@@ -79,7 +79,6 @@
     "currencyHint": null,
     "coupons": [
       {
-        "code": "WELCOME20",
         "name": "Welcome coupon",
         "off": {
           "kind": "amount",
@@ -95,7 +94,6 @@
         "expiresAt": "2027-01-31T15:59:59Z"
       },
       {
-        "code": "PRO10",
         "name": null,
         "off": {
           "kind": "percent",

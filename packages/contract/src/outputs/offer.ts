@@ -84,7 +84,6 @@ export const confirmation = openObject({
 
 /** The coupon an order of one offer alone would take, and the total with it. */
 export const offerCoupon = openObject({
-  code: z.string().describe("The coupon's code."),
   name: z
     .string()
     .nullable()
