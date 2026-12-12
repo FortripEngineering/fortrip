@@ -84,10 +84,7 @@ export const confirmation = openObject({
 
 /** The coupon an order of one offer alone would take, and the total with it. */
 export const offerCoupon = openObject({
-  name: z
-    .string()
-    .nullable()
-    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  name: z.string().describe("What the coupon is called, in the language asked for."),
   discount: money.describe("What the coupon takes off the offer's total."),
   total: money.describe("The offer's total less discount: what an order of this offer alone is charged with the coupon."),
 });
@@ -114,7 +111,7 @@ export const offer = openObject({
     .nullable()
     .optional()
     .describe(
-      "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+      "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
     ),
 });
 

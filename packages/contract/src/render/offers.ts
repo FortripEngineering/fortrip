@@ -123,9 +123,9 @@ export function roomTypeText(r: RoomType): Ours {
   return joined([r.name ? theirs(r.name.text) : ours`room name not listed`, ...roomFacts(r)], ", ");
 }
 
-/** "with coupon", and the coupon's name when it has one. */
-function couponName(name: string | null): Ours {
-  return name ? ours`with coupon ${theirs(name)}` : ours`with coupon`;
+/** "with coupon", and the coupon's name. */
+function couponName(name: string): Ours {
+  return ours`with coupon ${theirs(name)}`;
 }
 
 /** One offer on one line: "Offer", then its id. It names its room type's id

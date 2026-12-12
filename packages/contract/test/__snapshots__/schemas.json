@@ -1618,21 +1618,14 @@
                         "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
                       },
                       "coupon": {
-                        "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                        "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
                         "anyOf": [
                           {
                             "type": "object",
                             "properties": {
                               "name": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "description": "What the coupon is called, in the language asked for; null when it has no name."
+                                "type": "string",
+                                "description": "What the coupon is called, in the language asked for."
                               },
                               "discount": {
                                 "type": "object",
@@ -5129,21 +5122,14 @@
                     "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
                   },
                   "coupon": {
-                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 8.4, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
                     "anyOf": [
                       {
                         "type": "object",
                         "properties": {
                           "name": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "What the coupon is called, in the language asked for; null when it has no name."
+                            "type": "string",
+                            "description": "What the coupon is called, in the language asked for."
                           },
                           "discount": {
                             "type": "object",
@@ -6853,25 +6839,14 @@
         "additionalProperties": {}
       },
       "coupon": {
-        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon a couponCode it was sent gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "object",
             "properties": {
-              "code": {
-                "type": "string",
-                "description": "The coupon's code."
-              },
               "name": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "What the coupon is called, in the language asked for; null when it has no name."
+                "type": "string",
+                "description": "What the coupon is called, in the language asked for."
               },
               "discount": {
                 "type": "object",
@@ -6894,7 +6869,6 @@
               }
             },
             "required": [
-              "code",
               "name",
               "discount"
             ],
@@ -6921,12 +6895,12 @@
                   "not_found",
                   "expired",
                   "inactive",
-                  "not_owner",
                   "used_up",
                   "already_used",
                   "held",
                   "below_min_spend",
                   "currency_unsupported",
+                  "category_unsupported",
                   "not_first_order",
                   "price_matched",
                   "merchant_order",
@@ -6937,7 +6911,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of what the order has; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -8727,25 +8701,14 @@
               "additionalProperties": {}
             },
             "coupon": {
-              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the one whose couponCode was sent; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon a couponCode it was sent gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
               "anyOf": [
                 {
                   "type": "object",
                   "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "The coupon's code."
-                    },
                     "name": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "What the coupon is called, in the language asked for; null when it has no name."
+                      "type": "string",
+                      "description": "What the coupon is called, in the language asked for."
                     },
                     "discount": {
                       "type": "object",
@@ -8768,7 +8731,6 @@
                     }
                   },
                   "required": [
-                    "code",
                     "name",
                     "discount"
                   ],
@@ -8795,12 +8757,12 @@
                         "not_found",
                         "expired",
                         "inactive",
-                        "not_owner",
                         "used_up",
                         "already_used",
                         "held",
                         "below_min_spend",
                         "currency_unsupported",
+                        "category_unsupported",
                         "not_first_order",
                         "price_matched",
                         "merchant_order",
@@ -8811,7 +8773,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no coupon has this code. expired: the coupon has expired. inactive: the coupon is paused or no longer offered. not_owner: the coupon belongs to another account. used_up: the coupon has been used as many times as it can be. already_used: the user has used it before, and it is once per account. held: another unpaid order of the user's holds it; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend. currency_unsupported: the coupon can't be used in the order's currency. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order (billing merchant) takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of what the order has; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -11118,7 +11080,7 @@
         "description": "Set only when the search is not in that currency and the user may pay through its channel: this request comes from mainland China (request_location), or the user's latest sign-in to Fortrip was there (sign_in_location). Prices are also available in that currency; a suggestion, not a requirement. null when there is none, which says nothing about where the user is."
       },
       "coupons": {
-        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each coupon's figures are its own, in its own currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 8.4.",
+        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each coupon's figures are its own, in its own currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -11126,15 +11088,8 @@
               "type": "object",
               "properties": {
                 "name": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "What the coupon is called, in the language asked for; null when it has no name."
+                  "type": "string",
+                  "description": "What the coupon is called, in the language asked for."
                 },
                 "off": {
                   "anyOf": [

@@ -7,7 +7,7 @@ import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder } from "../src/render/order.ts";
-import { CANCEL_BLOCKERS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
+import { CANCEL_BLOCKERS, COUPON_REFUSALS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
 import { SEARCH_NOTE_CODES } from "../src/outputs/search.ts";
 import {
   CANCEL_NEXT_STEP,
@@ -263,11 +263,11 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\)\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
-    // None, not read this time, and a server before 8.4: no line.
+    // None, not read this time, and a server before 9.0: no line.
     for (const none of [[], null, undefined]) {
       data.coupons = none;
       if (none === undefined) delete data.coupons;
@@ -291,7 +291,7 @@ describe("search results", () => {
     assertClean(unknown);
     // A ceiling is on what the coupon takes off, not on the order it needs.
     data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
-    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\)\. Ordering/);
+    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
   });
 
   it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
@@ -313,6 +313,7 @@ describe("search results", () => {
     const unread = render({ ...fixture, data: without } as ToolFixture);
     assert.doesNotMatch(unread, /coupon/i);
     for (const coupons of [
+      [{ ...first, name: null }],
       [first, { ...second, off: { kind: "percent", percent: 10 } }],
       [{ ...first, off: { kind: "percent", percent: "10", max: null } }],
       [{ ...first, expiresAt: "next month" }],
@@ -1313,11 +1314,10 @@ describe("an offer's total with the account's coupon", () => {
     assert.match(text, /^total = the whole stay and every room, the amount charged before a coupon; /m);
     assert.match(render(load("offers-two-hotels-one-unavailable")), /^total = the whole stay and every room, the amount charged; /m);
     assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
-    // A coupon with no name is still a coupon.
-    const unnamed = copy(fixture) as ToolFixture;
-    (unnamed.data as { hotels: { offers: { coupon: { name: string | null } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = null;
-    strictOutput(outputOf("get_hotel_offers")).parse(unnamed.data);
-    assert.match(render(unnamed), / · USD 300\.00 with coupon \(USD 20\.00 off\) · /);
+    const named = copy(fixture) as ToolFixture;
+    (named.data as { hotels: { offers: { coupon: { name: string } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = "Welcome gift";
+    strictOutput(outputOf("get_hotel_offers")).parse(named.data);
+    assert.match(render(named), / · USD 300\.00 with coupon "Welcome gift" \(USD 20\.00 off\) · /);
     assert.equal(text.split(LEGEND).length, 2, text);
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("get_hotel_offers", fixture.data, "cli").includes(LEGEND));
@@ -1345,10 +1345,37 @@ describe("an offer's total with the account's coupon", () => {
     const unread = render(fixture);
     assert.equal(unread.match(/with coupon "/g)?.length, offers.filter((o) => o.coupon).length);
     const { name: _unnamed, ...unnamed } = sent;
-    for (const coupon of [{}, unnamed, { ...sent, total: "300.00" }, "WELCOME20", [sent]]) {
+    for (const coupon of [{}, unnamed, { ...sent, name: null }, { ...sent, total: "300.00" }, "WELCOME20", [sent]]) {
       offers[0]!.coupon = coupon;
       assert.equal(render(fixture), unread, JSON.stringify(coupon));
     }
+  });
+});
+
+describe("an order's coupon", () => {
+  it("an order's coupon is read by its name, and a refused code by its text", () => {
+    const text = render(load("order-coupon"));
+    assert.match(text, /^Coupon: USD 20\.00 off USD 385\.00, named "Welcome gift"$/m);
+    assert.match(text, /^Coupon code "SPRING10" not applied: the code's last day to redeem has passed, or its coupon has expired\. Tell the user\.$/m);
+    assert.doesNotMatch(text, /WELCOME20/);
+  });
+
+  it("names the coupon even without a subtotal", () => {
+    const fixture = copy(load("order-coupon")) as ToolFixture;
+    delete fixture.data.subtotal;
+    assert.match(render(fixture), /^Coupon: USD 20\.00 off, named "Welcome gift"$/m);
+  });
+
+  it("words every refusal reason, and has none for another account's coupon", () => {
+    for (const reason of COUPON_REFUSALS) {
+      const fixture = copy(load("order-coupon")) as ToolFixture;
+      (fixture.data as { couponRefused: { reason: string } }).couponRefused.reason = reason;
+      const line = render(fixture).split("\n").find((l) => l.startsWith("Coupon code "));
+      // A reason with no words is printed as itself.
+      assert.ok(line && !line.includes(`not applied: ${reason}.`), reason);
+    }
+    assert.ok(!(COUPON_REFUSALS as readonly string[]).includes("not_owner"));
+    assert.ok((COUPON_REFUSALS as readonly string[]).includes("category_unsupported"));
   });
 });
 

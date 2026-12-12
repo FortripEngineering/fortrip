@@ -17,7 +17,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ## 下单 [#order]
 
-发送 `items`（只包含一项）和 `contact`；用户给了优惠券时，再加上 `couponCode`：
+发送 `items`（只包含一项）和 `contact`。只有用户提供了优惠券兑换码时，才传 `couponCode`。
 
 ```text
 { items: [{ offerId, hotel: { rooms: [{ guests }], specialRequests? } }], contact: { name, email, phone }, couponCode? }
@@ -25,7 +25,8 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 - `hotel.rooms` 按报价中的房间顺序，每个房间一项，每项至少一位住客，姓名用拉丁字母书写，与护照一致。
 - `contact` 是酒店和确认邮件要联系的人：一个 `name`（任何文字均可）、一个 `email`，以及带国家区号的 `phone`。
-- 不传 `couponCode` 时，会自动用上用户账户里最划算的优惠券。优惠券用不了不会挡住下单：订单照常创建，改用账户里最划算的优惠券（有的话），`couponRefused` 说明原因。同一请求再发一次，回答里不再有 `couponRefused`。
+- Fortrip 会用 `couponCode` 把优惠券兑换到用户账户里，并在这笔订单上使用这张券。账户里已有的优惠券不需要兑换码。不传 `couponCode` 时，Fortrip 会自动用上账户里最划算的优惠券。
+- 如果这笔订单用不了该兑换码，Fortrip 仍会创建订单，并在账户里有可用优惠券时自动用上最划算的一张。`couponRefused` 会返回用户提供的兑换码和未能使用的原因。请把原因告诉用户。同一请求再发一次，回答里不再有 `couponRefused`。
 - 绝不要收集银行卡信息。
 
 住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[Schemas](/schemas) 列出了每个字段。
@@ -48,7 +49,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ### 订单 [#the-order]
 
-订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是实际收取的金额，覆盖整个入住期间和所有房间；到店支付的费用不包含在内。`coupon` 是用上的优惠券及减掉的金额（没有时为 `null`），`subtotal` 是用券前的总价。
+订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是实际收取的金额，覆盖整个入住期间和所有房间；到店支付的费用不包含在内。`subtotal` 是用券前的总价。`coupon` 的格式为 `{ name, discount }`，分别是所用优惠券的名称和减免金额，未用券时为 `null`。优惠券本身没有码。
 
 `items[0].hotel` 记录下单时的住宿信息。`cancellation`、`confirmation` 和 `payAtProperty` 适用于整个入住期间，与报价一致。`rooms` 的每一项都有住客组成、`guests`、`roomType` 和 `meals`：请逐个读取每个房间，因为在 Fortrip 网站上下的订单可能包含不同的房间。
 

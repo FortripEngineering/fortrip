@@ -20,7 +20,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | `payment.url`、`payment.expiresAt`、`payment.tokenRequest` | 订单待付款时有值 | 始终为 `null` |
 | `pay_order` | 为订单付款 | `409 order_not_payable` |
 | `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
-| 优惠券 | 自动用上账户里最划算的一张，或 `couponCode` 指定的那张 | 不用：发来的 `couponCode` 会被拒（`merchant_order`） |
+| 优惠券 | 自动用上账户里最划算的一张，或用 `couponCode` 兑换到账户里的那张 | 不用：发来的 `couponCode` 会被拒（`merchant_order`） |
 | 订单邮件 | 发给订单的 `contact` | 发到你的账户邮箱，从不发给你的客户 |
 
 其他都不变：[错误格式](/errors)、[速率限制](/errors#rate-limits)和[重试](/api#retries)。

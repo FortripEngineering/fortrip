@@ -218,5 +218,5 @@ export {
   type AmenityCode,
   type FilterableAmenity,
 } from "./vocabulary.ts";
-export { ME_SCOPES, ORDER_HTTP, SEARCH_RULES } from "./stated-facts.ts";
+export { ME_SCOPES, ORDER_HTTP } from "./stated-facts.ts";
 export { CONTRACT_VERSION } from "./version.ts";

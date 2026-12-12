@@ -94,7 +94,7 @@
         "expiresAt": "2027-01-31T15:59:59Z"
       },
       {
-        "name": null,
+        "name": "Member discount",
         "off": {
           "kind": "percent",
           "percent": 10,

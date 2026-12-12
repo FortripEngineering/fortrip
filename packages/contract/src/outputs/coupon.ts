@@ -8,10 +8,7 @@ import { instant } from "../conventions/time.ts";
 
 /** A coupon in the user's account, with its own terms. */
 export const accountCoupon = openObject({
-  name: z
-    .string()
-    .nullable()
-    .describe("What the coupon is called, in the language asked for; null when it has no name."),
+  name: z.string().describe("What the coupon is called, in the language asked for."),
   off: openUnion("kind", [
     openObject({
       kind: z.literal("amount"),

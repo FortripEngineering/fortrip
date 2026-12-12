@@ -236,7 +236,7 @@ function couponWords(c: Coupon): Ours {
     [
       // The ceiling is on what the coupon takes off, not on the order.
       most ? ours`${order} (${money(most)} off at most)` : order,
-      c.name ? ours`named ${theirs(c.name)}` : "",
+      ours`named ${theirs(c.name)}`,
       c.expiresAt ? ours`until ${when(c.expiresAt)}` : "",
     ],
     ", ",
