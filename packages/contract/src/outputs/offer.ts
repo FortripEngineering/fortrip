@@ -139,6 +139,10 @@ const roomTypes = z
     "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel.",
   );
 
+const hotelFromTotal = money.describe(
+  "The lowest total quoted at this hotel for the stay, before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0.",
+);
+
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
 
 export const omitted = openObject({
@@ -151,7 +155,7 @@ export const omitted = openObject({
   ),
   unreadable: removed("because their details came back incomplete or inconsistent"),
   byLimit: removed(
-    `by the request's limitPerHotel, or by the ${LIMITS.offersPerHotelDefault} a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel or a filter may show them`,
+    `by the request's limitPerHotel, or by the ${LIMITS.offersPerHotelDefault} a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel may show them`,
   ),
   byCallLimit: removed(
     `because the call's hotels share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given): a call for this hotel alone shows this many more`,
@@ -186,6 +190,7 @@ export const hotelOffersResult = openObject({
       name: displayName,
       localName,
       offers: z.array(offer),
+      fromTotal: hotelFromTotal.optional(),
       roomTypes,
       omitted,
     }),
@@ -197,6 +202,12 @@ export const hotelOffersResult = openObject({
         "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
+      fromTotal: money
+        .nullable()
+        .optional()
+        .describe(
+          "The lowest total quoted at this hotel for the stay, before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+        ),
       roomTypes,
     }),
   ),

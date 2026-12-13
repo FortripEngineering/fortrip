@@ -1045,9 +1045,11 @@ describe("field descriptions", () => {
         "hotels.omitted.byLimit",
         "hotels.omitted.byCallLimit",
         "hotels.omitted.byRoomTypes",
+        "hotels.fromTotal",
         "hotels.roomTypes",
         "hotels.roomTypes.fromTotal",
         "unavailable.reason",
+        "unavailable.fromTotal",
       ],
     ],
     [

@@ -28,7 +28,7 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 
 ## Setup
 
-Run every command as `npx -y fortrip@9.0.0-rc.0 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.1 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Running `fortrip whoami` when the user first asks about hotels lets the sign-in happen while they answer your follow-up questions.
 
@@ -61,7 +61,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 
    ```bash
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --room 2 [--require-free-cancellation]
+     --check-out YYYY-MM-DD --room 2 --room 2
    ```
 
 ## Search

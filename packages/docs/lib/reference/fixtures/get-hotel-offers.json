@@ -163,6 +163,10 @@
           }
         }
       ],
+      "fromTotal": {
+        "amount": "132.40",
+        "currency": "USD"
+      },
       "roomTypes": [
         {
           "roomTypeId": "rmt_Vd8wR3kP6tYz1MnC4eHa",
@@ -201,7 +205,7 @@
       ],
       "omitted": {
         "byNationality": 0,
-        "byFilters": 3,
+        "byFilters": 0,
         "dominated": 2,
         "unreadable": 0,
         "byLimit": 0,

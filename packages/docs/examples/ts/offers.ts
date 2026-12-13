@@ -18,9 +18,6 @@ const body = {
         "childrenAges": []
       }
     ]
-  },
-  "filters": {
-    "requireFreeCancellation": true
   }
 };
 

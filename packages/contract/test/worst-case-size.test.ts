@@ -34,6 +34,9 @@ const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a
 
 const id = (prefix: "htl" | "off" | "rmt", n: number) => `${prefix}_${String(n).padStart(20, "0")}`;
 
+/** A lowest total under every offer's, so the line that gives it is written. */
+const fromTotal = { ...longest.total, amount: (Number(longest.total.amount) - 0.01).toFixed(2) };
+
 const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12, byRoomTypes: 12 };
 
 function unavailableLine(u: HotelOffersResult["unavailable"][number]): string {
@@ -48,6 +51,7 @@ const longestUnavailable = UNAVAILABLE_REASONS.map((reason) => ({
   hotelId: id("htl", 0),
   reason,
   omitted: omittedEvery,
+  fromTotal,
   roomTypes: null,
 })).reduce((a, b) => (unavailableLine(b).length > unavailableLine(a).length ? b : a));
 
@@ -64,6 +68,7 @@ function result(hotels: number, each: number, unavailable = 0): HotelOffersResul
         hotelId: id("htl", h),
         offerId: id("off", h * LIMITS.offersPerCallMax + o),
       })),
+      fromTotal,
       omitted: omittedEvery,
     })),
     unavailable: Array.from({ length: unavailable }, (_, u) => ({ ...longestUnavailable, hotelId: id("htl", hotels + u) })),
@@ -162,12 +167,12 @@ describe("the largest offers result of a call for one hotel", () => {
           ...one,
           limitPerHotel: LIMITS.offersPerHotelMax,
           hotels: [],
-          unavailable: [{ hotelId: id("htl", 0), reason: "no_matching_offers", omitted: omittedEvery, roomTypes }],
+          unavailable: [{ hotelId: id("htl", 0), reason: "no_matching_offers", omitted: omittedEvery, fromTotal, roomTypes }],
         }
       : {
           ...one,
           limitPerHotel: LIMITS.offersPerHotelMax,
-          hotels: [{ ...one.hotels[0]!, offers, roomTypes, omitted: omittedEvery }],
+          hotels: [{ ...one.hotels[0]!, offers, fromTotal, roomTypes, omitted: omittedEvery }],
           unavailable: [],
         };
     strictOutput(hotelOffersResult).parse(data);
@@ -220,7 +225,7 @@ describe("the largest offers result of a call for one hotel", () => {
             const rest = 400 - lines.length;
             assert.ok(last.startsWith(`- Not listed here: ${rest} more room types with an offer, the dearer ones`), last);
             assert.match(last, /still exist and have offers/);
-            assert.match(last, surface === "cli" ? /--require-breakfast \/ --require-free-cancellation/ : /requireBreakfast \/ requireFreeCancellation/);
+            assert.doesNotMatch(last, /filter|require/i);
             assert.equal(lines.length + rest, 400);
           }
         });
