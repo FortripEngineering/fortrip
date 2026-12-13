@@ -155,6 +155,13 @@ old entry before publishing the new one.
 `fortrip` and `@fortrip/agent-contract` are released together, at the same
 version.
 
+A release that changes a data shape (an input, an output, an error or a
+route), or whose words describe behaviour the service doesn't have in
+production yet, goes out as a release candidate first (`X.Y.Z-rc.N`): the
+service runs it in production before `npm install` picks it up, and the stable
+follows once that has been checked. A release that changes only words is
+released as a stable directly.
+
 1. In a PR, run `pnpm release X.Y.Z` (or `X.Y.Z-rc.N`) after `git fetch`. It
    sets `version` in both `package.json` files and the CLI version that
    `plugins/registry/server.json` lists, raises the entry's own `version` once
@@ -209,7 +216,8 @@ Production docs follow the live server, not `main`. A docs deploy is a
 `docs-*` tag, and the order is:
 
 1. Tag `vX.Y.Z` (npm, see Releasing above).
-2. Ship the server release that pins that contract to production.
+2. Ship the server release that runs that contract to production: the
+   version itself or its last release candidate.
 3. Push the tag `docs-X.Y.Z`.
 4. A human approves the `docs-production` environment. The workflow
    [`deploy-docs.yml`](.github/workflows/deploy-docs.yml) then builds and

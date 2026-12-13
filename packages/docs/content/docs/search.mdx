@@ -39,12 +39,12 @@ A name with a comma that no place carries whole, such as "Otaru, Hokkaido" or "S
 3. **Otherwise** the answer is `destination_ambiguous`, with up to <Fact path="LIMITS.candidatesShown" /> candidates, each with its `placeId` and how many hotels it covers. Ask the user, then search the chosen one as `{ kind: "place", placeId }`.
 
 <details>
-<summary>Exact resolution rules</summary>
+<summary>Resolution rules</summary>
 
-1. **An area absorbs same-name places inside it**: the region "Okinawa" absorbs the island, and "Shanghai" means the whole municipality, starting from the city center (the note `area_absorbed` says so). An area that isn't city-like doesn't absorb a same-name city of <Fact path="SEARCH_RULES.largeSettlementPopulation" /> people or more: both stay candidates, as with New York State and New York City.
-2. **Near-duplicates count as one**: same-name towns, neighbourhoods and small islands within <Fact path="SEARCH_RULES.nearDuplicateMeters" /> m of each other.
+1. **An area absorbs same-name places inside it**: the region "Okinawa" absorbs the island, and "Shanghai" means the whole municipality, starting from the city center (the note `area_absorbed` says so). An area that isn't city-like doesn't absorb a large same-name city: both stay candidates, as with New York State and New York City.
+2. **Near-duplicates count as one**: same-name towns, neighbourhoods and small islands a few kilometres apart.
 3. **One place left** is used.
-4. **Several left**: the most populous is used when it has at least <Fact path="SEARCH_RULES.dominanceMinPopulation" /> people, at least <Fact path="SEARCH_RULES.dominanceRatio" /> times the next, and no other candidate has more than <Fact path="SEARCH_RULES.dominanceHotelRatio" /> times its hotels (the note `place_resolved_dominant` says so, and `otherMatches` counts the rest). A place without a population counts as 0.
+4. **Several left**: the most populous is used when it is a town or city of some size, has many times the population of the next, and no other candidate has far more hotels (the note `place_resolved_dominant` says so, and `otherMatches` counts the rest). A place without a population counts as 0.
 
 </details>
 
@@ -52,7 +52,7 @@ A region that isn't enabled isn't matched by its name, so the name can still mat
 
 ## Localities [#localities]
 
-A search over an area lists its `localities`: the <Fact path="LIMITS.localitiesShown" /> towns with the most matching hotels, each gathering the hotels near it. Each has its `count` in this search, its `localityTotal` anywhere, and up to <Fact path="SEARCH_RULES.localityIncludes" /> places it `includes` ("Mestre, incl. Venice"). Search one as `{ kind: "locality", placeId }`: it returns exactly its `total`.
+A search over an area lists its `localities`: the <Fact path="LIMITS.localitiesShown" /> towns with the most matching hotels, each gathering the hotels near it. Each has its `count` in this search, its `localityTotal` anywhere, and a few places it `includes` ("Mestre, incl. Venice"). Search one as `{ kind: "locality", placeId }`: it returns exactly its `total`.
 
 A price sort or price filter prices up to <Fact path="LIMITS.poolLimit" /> hotels. Over a radius with more, the nearest are priced and the note `pool_limited` gives the distance covered. Over an area or text with more, the answer is `search_too_broad` with the localities to choose from.
 

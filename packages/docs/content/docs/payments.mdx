@@ -17,14 +17,15 @@ The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `cre
 
 ## Order [#order]
 
-Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for the order. All offers must use one currency. The example orders one hotel stay and one eSIM together.
+Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for the order. All offers must use one currency. Include `couponCode` only when the user gives a code to redeem for a coupon. The example orders one hotel stay and one eSIM together.
 
 <Example name="order" />
 
 - Each hotel item gives the offer's `offerId` and `hotel.rooms` in the offer's order. Each room has at least one guest, named in Latin letters as on their passport.
 - An eSIM item gives its `offerId`. Use `quantity` for several eSIMs of the same offer. Each unit counts toward the order limit. List each offer once.
 - `contact` holds a name and email. A phone with its country code is required when the order has a hotel.
-- Without `couponCode`, the best coupon in the user's account is applied by itself. A coupon that can't be used doesn't stop the order: the order is made with the account's best coupon instead, when one applies, and `couponRefused` says why. The same request sent again answers without `couponRefused`.
+- Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
+- If the code can't be used on this order, Fortrip still creates the order and applies the best eligible coupon in the account, if any. `couponRefused` gives the code as sent and the reason. Tell the user why. The same request sent again answers without `couponRefused`.
 - Never collect card details.
 
 The guests' names, the contact and any special requests go to the hotel to make the booking, and Fortrip emails the booking confirmation to the contact. How Fortrip handles this data is in its [privacy policy](https://fortrip.ai/privacy). The [schemas](/schemas) list every field.
@@ -47,7 +48,7 @@ Through HTTP, `error.details.offerId` identifies the original offer that changed
 
 ### The order [#the-order]
 
-The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon, and `coupon` shows the discount when applied. Fees paid at the hotel are separate.
+The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon. `coupon` is `{ name, discount }`, the applied coupon's name and the amount it takes off, or `null` when none applies. A coupon has no code. Fees paid at the hotel are separate.
 
 Each item has an `itemId`, a status, its share of the total after any coupon, and its own cancellation terms. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 

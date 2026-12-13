@@ -1,11 +1,14 @@
 import type { RoomType } from "../outputs/hotel.ts";
-import type { HotelOffersResult, Offer, OffersRoomType } from "../outputs/offer.ts";
+import { type HotelOffersResult, type Offer, type OffersRoomType, offerCoupon } from "../outputs/offer.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /* `get_hotel_offers` (spec §9), and the terms orders and errors share. */
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Under this a tool result fits the tool-result caps of the clients measured. */
 export const BUDGET_CHARS = 48_000;
@@ -120,6 +123,11 @@ export function roomTypeText(r: RoomType): Ours {
   return joined([r.name ? theirs(r.name.text) : ours`room name not listed`, ...roomFacts(r)], ", ");
 }
 
+/** "with coupon", and the coupon's name. */
+function couponName(name: string): Ours {
+  return ours`with coupon ${theirs(name)}`;
+}
+
 /** One offer on one line: "Offer", then its id. It names its room type's id
  *  after the room's facts. */
 export function offerLine(o: Offer): Ours {
@@ -129,6 +137,7 @@ export function offerLine(o: Offer): Ours {
       ours`${plural(o.roomCount, "room")}: ${roomTypeText(o.roomType)}`,
       ours`room type ${token("id", o.roomTypeId)}`,
       ours`${money(o.total)} total (average ${money(o.perRoomNight)} per room-night)`,
+      o.coupon ? ours`${money(o.coupon.total)} ${couponName(o.coupon.name)} (${money(o.coupon.discount)} off)` : "",
       mealsWithLabel(o.meals),
       cancellationText(o.cancellation),
       confirmationText(o.confirmation),
@@ -355,11 +364,38 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
   return offersText(r, surface, cheapest(low));
 }
 
+/**
+ * Offers as they came, a coupon that does not parse left out, so that it does
+ * not cost the offers their text: its offer reads as one whose coupons
+ * weren't read.
+ */
+export function readableOffers(value: unknown): unknown {
+  if (!isObject(value) || !Array.isArray(value.hotels)) return value;
+  const hotels = value.hotels.map((hotel: unknown) => {
+    if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
+    const offers = hotel.offers.map((o: unknown) => {
+      if (!isObject(o) || !("coupon" in o) || offerCoupon.nullable().safeParse(o.coupon).success) return o;
+      const { coupon: _unread, ...read } = o;
+      return read;
+    });
+    return { ...hotel, offers };
+  });
+  return { ...value, hotels };
+}
+
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm): string {
+  // One coupon is quoted on every offer it fits, and goes to one order.
+  const coupons = r.hotels.some((h) => h.offers.some((o) => o.coupon));
+  const charged = coupons ? ours`the amount charged before a coupon` : ours`the amount charged`;
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
-    ours`total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC.`,
+    ours`total = the whole stay and every room, ${charged}; the average per room-night is that total divided by rooms and nights, for comparison only. Fees not in the total are in the property's currency, not converted. Times are UTC.`,
   ];
+  if (coupons) {
+    lines.push(
+      ours`with coupon = what an order of that offer alone comes to with a coupon in the user's account, applied by itself when it is ordered. One coupon goes to one order, paid or not: across several orders, count it once. Show the user both totals.`,
+    );
+  }
   if (r.hotels.length === 0) {
     // Room types with an offer under an unavailable hotel's name: it is not that no hotel has offers.
     const listed = r.unavailable.some((u) => roomTypesOf(u) !== null);

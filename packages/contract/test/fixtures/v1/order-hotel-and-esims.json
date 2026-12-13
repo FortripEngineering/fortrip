@@ -195,7 +195,6 @@
       "currency": "USD"
     },
     "coupon": {
-      "code": "SPRING20",
       "name": "Spring coupon",
       "discount": {
         "amount": "20.00",

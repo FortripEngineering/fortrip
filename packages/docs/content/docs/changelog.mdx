@@ -11,13 +11,15 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 Not released yet.
 
-9.0 is incompatible with 8.x. Fortrip CLI 8.x receives `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
+A major release, with no compatibility with earlier versions: once the service runs 9.0.0, it refuses an 8.x CLI with `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
 
 - orders, because `cancelled` and `failure` moved from the order to each item, and the `ordered` history event no longer carries `priceMatch` (it is on the hotel item);
 - `offer_changed` for an eSIM, whose `offer` is null;
 - `offer_already_ordered` for another account's order, whose `orderId` is null.
 
 The renamed failure and cancellation reasons still parse with 8.x, as values it doesn't know.
+
+What changed, and what to do:
 
 ### Orders
 
@@ -28,13 +30,22 @@ The renamed failure and cancellation reasons still parse with 8.x, as values it 
 - **A page of orders shows each item on one line.** In text, `list_orders` gives no payment link; `get_order` shows the order in full with its link.
 - **Category-neutral reasons.** `service_ended` is the cancellation blocker for a service that has ended. `offer_unavailable` and `supplier_refused` are the failure reasons for an unavailable offer and a provider refusal.
 - **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
-- **`category_unsupported`.** The coupon covers none of the order's items.
-- **`below_min_spend`.** The minimum spend is calculated from the items the coupon covers.
 
 ### eSIMs
 
 - **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window.
 - **Install and track an eSIM from its item.** The item shows its state, install link and usage when available. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
+
+### Coupons
+
+- **A coupon has no code.** An order's `coupon` is `{ name, discount }`, or `null` when no coupon applies. Show the user the name and how much the coupon takes off.
+- **`couponCode` is a code that gives a coupon.** Send it to `create_order` (`--coupon-code` on the CLI) only when the user gives a code. Fortrip redeems it into the user's account and applies the coupon to this order. A coupon already in the account needs no code. Leave the field out to apply the best one automatically. If the code can't be used, the order still goes through with the best eligible coupon, if any. Tell the user why using `couponRefused`, which carries the code as sent and the reason.
+- **`not_owner` is gone, `category_unsupported` is new.** Update how you handle `couponRefused.reason`. The new reason means the coupon covers none of the items in this order. It stays in the account for a later order. `not_found`, `expired`, `inactive`, `used_up` and `already_used` now speak of the code: no such code, past its last day to redeem (or its coupon has expired), no longer offered, redeemed as many times as it can be, and redeemed by this user before with its coupon used.
+- **`below_min_spend`.** The minimum spend is calculated from the items the coupon covers.
+- **A coupon always has a name.** Read `name` as a string on orders, offers and searches.
+- **An offer shows its total with the account's coupon.** On `get_hotel_offers`, an offer's `coupon` is the coupon `create_order` applies by itself to an order of that offer alone, and what the order is then charged: `{ name, discount, total }`, for the coupon in the user's account that takes the most off the offer. It is `null` when no coupon of the account fits the offer, and left out when the account's coupons couldn't be read. A coupon is used on one order: once an order holds it, paid or not, another offer's order doesn't get it, so across several orders it counts once. The text gives the total with the coupon after the offer's total. Before, a coupon showed only on the order.
+- **A search lists the account's coupons.** `coupons` holds the coupons in the user's account that an order could take now, each with its own terms: `{ name, off, minSpend, expiresAt }`, where `off` is `{ kind: "amount", amount }` or `{ kind: "percent", percent, max }`. A search's prices are estimates and stay without a coupon; the offers give the figure. It is `[]` when the account has none, as for a merchant account, and `null` when they couldn't be read. The text has one line for them after the page: the first three by their terms, and how many more there are.
+- Both fields are absent from a server before 9.0.
 
 ### CLI
 
@@ -44,6 +55,9 @@ The renamed failure and cancellation reasons still parse with 8.x, as values it 
 
 ### Package
 
+- `OrderCoupon` no longer has a `code`. Its `name` is a required string, as it is on `OfferCoupon` and `AccountCoupon`, the types of the new `offerCoupon` and `accountCoupon` schemas.
+- `COUPON_REFUSALS` gains `category_unsupported` and loses `not_owner`.
+- `SEARCH_RULES` is gone. Remove the import. The service sets the search thresholds.
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
@@ -53,13 +67,18 @@ The renamed failure and cancellation reasons still parse with 8.x, as values it 
 
 ## 8.3.0
 
-Not released yet.
+Released 2026-12-12.
 
 One search rule changes (Search); nothing else that worked before changes.
 
 ### Search
 
 - **A name several places share picks the most populous more often.** The most populous is used when it has at least 10,000 people (was 50,000), at least 20 times the next (was 100), and no other candidate has more than 50 times its hotels. Over the 25,272 places with hotels, each searched by its own name, 1,650 names that answered `destination_ambiguous` now answer one place, and 118 that answered one place now answer `destination_ambiguous`.
+- **The search page gives the name rules without their numbers.** The service tunes them, as it did here, and they can change again without a release. The notes `area_absorbed` and `place_resolved_dominant` still say when a rule picked the place.
+
+### Package
+
+- `SEARCH_RULES` is deprecated: its values stay as they are in 8.3.0 and may stop matching the service, and the next major version removes it.
 
 ## 8.2.0
 
@@ -77,8 +96,8 @@ Nothing that worked before changes.
 
 ### Coupons
 
-- **An order takes a coupon.** `create_order` applies the best coupon in the user's account by itself, or the one whose code it is sent as `couponCode` (`--coupon-code` on the CLI). A coupon that can't be used doesn't stop the order: the order is made without it, with the account's best coupon when one applies, and `couponRefused` gives the code and why (`reason`: `not_found`, `expired`, `inactive`, `not_owner`, `used_up`, `already_used`, `held`, `below_min_spend`, `currency_unsupported`, `not_first_order`, `price_matched`, `merchant_order` or `unavailable`). A merchant order takes no coupon: `couponCode` is refused as `merchant_order`. The same request sent again answers the order as it is and applies nothing. Before, no operation applied a coupon.
-- **An order shows its coupon.** `coupon` is the coupon its total is priced with, `{ code, name, discount }`, or `null`, and `subtotal` the total before it; `total` is still what paying takes. On a USD order the user can change or remove the coupon on the payment page before paying, which changes `total`. The text shows it on a Coupon line. Both are absent from a server before 8.2.
+- **An order takes a coupon.** `create_order` applies the best coupon in the user's account by itself and accepts `couponCode` (`--coupon-code` on the CLI). A code that can't be used doesn't stop the order. The order is made with the account's best coupon when one applies, and `couponRefused` gives the code and why. A merchant order takes no coupon: `couponCode` is refused as `merchant_order`. The same request sent again answers the order as it is and applies nothing. Before, no operation applied a coupon.
+- **An order shows its coupon.** `coupon` is the coupon its total is priced with, or `null`, and `subtotal` the total before it; `total` is still what paying takes. On a USD order the user can change or remove the coupon on the payment page before paying, which changes `total`. The text shows it on a Coupon line. Both are absent from a server before 8.2.
 - **`code_lower` says to order the offer itself**, as ordering applies the coupon. The service writes the note, so it reaches every version of the package.
 - **What the 8.1 release candidates called a promotion code is a coupon**, in every description and line of text.
 
