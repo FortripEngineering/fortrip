@@ -20,9 +20,6 @@ curl -sS --fail-with-body --max-time 60 -X POST "https://api.fortrip.ai/v1/hotel
         "childrenAges": []
       }
     ]
-  },
-  "filters": {
-    "requireFreeCancellation": true
   }
 }
 JSON

@@ -20,9 +20,6 @@ body = {
         "childrenAges": []
       }
     ]
-  },
-  "filters": {
-    "requireFreeCancellation": True
   }
 }
 
