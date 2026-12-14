@@ -43,7 +43,7 @@ export const NETWORK_GENERATIONS = ["4G", "5G"] as const;
 /** An eSIM offer: what `search_esims` answers, and what `create_order` takes
  *  by its offerId. */
 export const esimOffer = openObject({
-  offerId: offerId.describe("The offer's id, for create_order."),
+  offerId: offerId.describe("The offer's id, for create_order. Each search gives its offers ids of their own."),
   title: z.string(),
   countries: z.array(openObject({ code: z.string(), name: z.string() })).describe("The countries it covers."),
   dataGb: z.number().describe("Its data, in GB."),

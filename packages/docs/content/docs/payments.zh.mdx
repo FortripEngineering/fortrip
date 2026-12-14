@@ -17,7 +17,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 ## 下单 [#order]
 
-一张订单的 `items` 可包含 1 至 <Fact path="LIMITS.orderItems" /> 项，只付一次。所有报价必须使用同一币种。只有用户提供了优惠券兑换码时，才传 `couponCode`。下面的示例同时预订一间酒店和一个 eSIM。
+一张订单的 `items` 可包含 1 至 <Fact path="LIMITS.orderItems" /> 项，只付一次。超过时拆成两张订单，两张不能有相同的报价：新订单里有未付款订单的报价时，会取代那张订单。同一个报价要的数量超过一张订单的上限时，重新搜索，拿到第二个报价。所有报价必须使用同一币种。只有用户提供了优惠券兑换码时，才传 `couponCode`。下面的示例同时预订一间酒店和一个 eSIM。
 
 <Example name="order" />
 

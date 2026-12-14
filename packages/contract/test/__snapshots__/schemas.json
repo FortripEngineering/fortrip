@@ -4020,7 +4020,7 @@
             "offerId": {
               "type": "string",
               "pattern": "^off_[0-9A-Za-z]+$",
-              "description": "The offer's id, for create_order."
+              "description": "The offer's id, for create_order. Each search gives its offers ids of their own."
             },
             "title": {
               "type": "string"

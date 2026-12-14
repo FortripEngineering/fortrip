@@ -881,6 +881,19 @@ describe("createOrderInput", () => {
     assertRefusedAt(createOrderInput, { ...order, items: [] }, "items");
     assertRefusedAt(createOrderInput, { ...order, items: [item, { ...esim, quantity: 10 }] }, "items");
     assertRefusedAt(createOrderInput, { ...order, items: [{ ...item, offerId: "htl_1" }] }, "items.0.offerId");
+    // Over the most, each way of being over says once what to do:
+    // a second order of the same offer would replace the first.
+    const rest = "Split them into two orders that share no offer (a new order with an offer of an unpaid one replaces it): for more of one offer than an order holds, search again for a second offer.";
+    const over = (items: unknown[]) => refusalOf(createOrderInput, { ...order, items }).map((issue) => `${issue.path}: ${issue.message}`);
+    assert.deepEqual(over([item, { ...esim, quantity: 10 }]), [`items: items must list 1 to 10 items, each item's quantity counted. ${rest}`]);
+    assert.deepEqual(over(Array.from({ length: 11 }, (_, n) => ({ offerId: `off_e${n}` }))), [`items: items must list 1 to 10 items, each item's quantity counted. ${rest}`]);
+    assert.deepEqual(over([{ ...esim, quantity: 11 }]), ["items.0.quantity: quantity must be a whole number from 1 to 10", `items: items must list 1 to 10 items, each item's quantity counted. ${rest}`]);
+    // A hotel's item counts as one: a quantity it wrongly gives is its own issue, with nothing to split.
+    assert.deepEqual(over([{ ...item, quantity: 11 }]).filter((line) => line.startsWith("items:")), []);
+    // Nothing to order, or a quantity that is no count, has nothing to split.
+    assert.deepEqual(over([]), ["items: items must list 1 to 10 items, each item's quantity counted"]);
+    assert.deepEqual(over([{ ...esim, quantity: 0 }]), ["items.0.quantity: quantity must be a whole number from 1 to 10"]);
+    assert.deepEqual(over([{ ...esim, quantity: 1.5 }]), ["items.0.quantity: quantity must be a whole number from 1 to 10"]);
     // Exactly ten is taken, however the quantities add up to it.
     assertAccepted(createOrderInput, { ...order, items: [item, { ...esim, quantity: 9 }] });
     assertAccepted(createOrderInput, { ...order, items: [{ ...esim, quantity: 10 }] });

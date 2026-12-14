@@ -17,7 +17,7 @@ The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `cre
 
 ## Order [#order]
 
-Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for the order. All offers must use one currency. Include `couponCode` only when the user gives a code to redeem for a coupon. The example orders one hotel stay and one eSIM together.
+Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for the order. For more, split them into two orders that share no offer: a new order with an offer of an unpaid one replaces it. For more of one offer than an order holds, search again for a second offer. All offers must use one currency. Include `couponCode` only when the user gives a code to redeem for a coupon. The example orders one hotel stay and one eSIM together.
 
 <Example name="order" />
 
