@@ -88,7 +88,7 @@ Read the order ([`get_order`, `fortrip orders get`](/reference/get_order)) until
 
 <OrderStatuses />
 
-For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what was charged once every item has its outcome, and `null` until then. Read each item's status on a `partial` order.
+For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what the user pays once every item has its outcome: the total of the items that went through, so less than `total` when an item failed. It is `null` until then. Read each item's status on a `partial` order.
 
 Its `payment.status` says where the money is:
 
