@@ -23,6 +23,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 - 酒店项包含 `offerId` 和 `hotel.rooms`。按报价中的房间顺序填写，每间房至少一位住客，姓名用护照上的拉丁字母书写。
 - eSIM 项包含 `offerId`。同一报价只列一次，购买多个相同 eSIM 时用 `quantity`。每个 eSIM 各计一项。
+- 不传 `quantity` 的项就是该报价的一份。酒店项不传 `quantity`：房间已经在报价里。
 - `contact` 包含姓名和邮箱。订单含酒店时，还需要带国家区号的电话。
 - Fortrip 会用 `couponCode` 把优惠券兑换到用户账户里，并在这笔订单上使用这张券。账户里已有的优惠券不需要兑换码。不传 `couponCode` 时，Fortrip 会自动用上账户里最划算的优惠券。
 - 如果这笔订单用不了该兑换码，Fortrip 仍会创建订单，并在账户里有可用优惠券时自动用上最划算的一张。`couponRefused` 会返回用户提供的兑换码和未能使用的原因。请把原因告诉用户。同一请求再发一次，回答里不再有 `couponRefused`。
@@ -95,7 +96,7 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 - 酒店给出确认号后，酒店项的 `hotel.confirmationNumber` 就是酒店的确认号。
 - `manageUrl` 是订单在 fortrip.ai 上的页面，供登录了下单账号的用户使用；账号没有这个页面时为 `null`。
-- `history` 按时间先后列出订单经过的事：付款的冻结、扣款或释放，酒店确认，取消，退款，下单后找到的更低价格，以及 Fortrip 客服写给用户的备注。每个事件有 `type` 和时刻 `at`，金额用订单的币种。属于某一项的事件还会附上 `itemId`。只列确实发生过的事：没有在途的退款不会列出。`get_order` 的文本里会显示它；`list_orders` 只在 JSON 里带它。读不到时为 `null`。
+- `history` 按时间先后列出订单经过的事：付款的冻结、扣款或释放，某一项的确认，取消，退款，下单后找到的更低价格，以及 Fortrip 客服写给用户的备注。每个事件有 `type` 和时刻 `at`，金额用订单的币种。属于某一项的事件还会附上 `itemId`。只列确实发生过的事：没有在途的退款不会列出。`get_order` 的文本里会显示它；`list_orders` 只在 JSON 里带它。读不到时为 `null`。
 
 ### 预订失败时 [#failure]
 
@@ -113,8 +114,8 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 订单和每一项都有 `cancel`，结构为 `{ blockedBy, penalty, refund }`。所有剩余项都能取消时，订单会汇总这些项的罚金和退款。
 
-- **`blockedBy: null`**：订单现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。
-- **`blockedBy` 有值**：订单现在不能取消，`penalty` 和 `refund` 为 `null`，`blockedBy` 说明原因：
+- **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。
+- **`blockedBy` 有值**：现在不能取消，`penalty` 和 `refund` 为 `null`，`blockedBy` 说明原因：
 
 <CancelBlockers />
 
@@ -128,6 +129,6 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`）。订单随后变为 `closed`。
 
-付款处理中，或预授权尚未扣款时，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，阻塞原因为 `payment_in_progress`。等用户再次询问时读取订单。
+付款处理中，或预授权尚未扣款时，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，阻塞原因为 `payment_in_progress`；何时再读订单，见[它在上表中的那一行](#cancel-state)。
 
 如需协助，请发邮件到 <Fact path="SUPPORT_EMAIL" /> 并附上订单的 `reference`。

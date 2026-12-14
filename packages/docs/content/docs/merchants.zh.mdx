@@ -122,7 +122,7 @@ curl -X POST "$FORTRIP_API/orders" \
 
 - `billing: "merchant"` 表示这张订单计入你的额度。不要把它当成待付款订单展示：你的客户欠的是你，不是 Fortrip。
 - 即时确认的酒店可能直接返回 `confirmed`，`payment.status` 为 `paid`。需要酒店确认的返回 `confirming`：请[跟踪订单](#follow)。当场拒绝的返回 `failed`，没有出账。
-- **重试。** 超时或收到 `503 service_unavailable` 后，用相同的内容再发一次：如果订单已经创建，返回的就是这张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，一个报价只能下一次单。
+- **重试。** 超时或收到 `503 service_unavailable` 后，用相同的内容再发一次：如果订单已经创建，返回的就是这张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，已付款或正在付款的订单里的报价不能再下单（`409 offer_already_ordered`）。
 - 报价有变（`409 offer_changed`）、售罄或无法预订时**不会创建订单**。这些错误和普通账户相同，不占用额度。
 
 ### 额度不足时 [#credit-unavailable]
@@ -211,8 +211,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 酒店取消之后：
 
-- `cancelled.refund` 退回你的额度：你的欠款相应减少。`payment.status` 为 `refunded`。
-- `cancelled.penalty` 留在你的账单上。罚金等于全额时没有退回，`payment.status` 保持 `paid`。
+- 该项的 `cancelled.refund` 退回你的额度：你的欠款相应减少。`payment.status` 为 `refunded`。
+- 它的 `cancelled.penalty` 留在你的账单上。罚金等于全额时没有退回，`payment.status` 保持 `paid`。
 - 你客户的钱由你退还：Fortrip 从未向他们收款。
 
 ## 账单与付款 [#statements]
@@ -232,8 +232,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 ## 接入清单 [#checklist]
 
 - 每次调用都使用 API key，并在启动时读一次 <code><Fact path="ROUTES.me" /></code>：`tier` 应为 `merchant`，`merchant.status` 应为 `active`。
-- 用 USD 搜索和报价；根据报价的 `total` 算出你自己的售价展示给客户。
+- 用 USD（默认币种）搜索和报价；根据报价的 `total` 算出你自己的售价展示给客户。
 - 在调用 `create_order` 之前向客户收款，或者做好承担预订失败的准备。
 - 处理 `402 credit_unavailable`；`details.orderId` 有值时，在你这边关闭这笔销售。
 - 轮询每张 `confirming` 订单；订单最终为 `failed` 时给客户退款。
-- 用订单的 `reference`、`total` 和 `cancelled` 核对每月账单。
+- 用订单的 `reference`、`total` 和各项的 `cancelled` 核对每月账单。

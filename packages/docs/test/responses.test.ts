@@ -109,6 +109,7 @@ describe("example responses", () => {
     assert.equal(first?.offerId, EXAMPLE_IDS.offerId);
     const [hotel, esim] = created.items;
     assert.ok(hotel?.hotel && esim?.esim);
+    assert.equal(hotel.offerId, EXAMPLE_IDS.offerId);
     assert.equal(hotel.hotel.hotelId, EXAMPLE_IDS.hotelId);
     assert.deepEqual(hotel.total, first?.total);
     const esimOffer = RESPONSES.search_esims.offers[0]!;
@@ -120,6 +121,10 @@ describe("example responses", () => {
     // Every answer about the order is about the same order, at the total the pay requests send.
     for (const answer of [RESPONSES.get_order, RESPONSES.cancel_order, ...Object.values(PAY_RESPONSES)]) {
       assert.equal(answer.orderId, EXAMPLE_IDS.orderId);
+      assert.equal(answer.items[0]?.offerId, EXAMPLE_IDS.offerId);
+      assert.deepEqual(answer.contact, body("order").contact);
+      const [stay] = answer.items;
+      assert.deepEqual(stay?.hotel?.rooms.map((room) => room.guests), body("order").items[0].hotel.rooms.map((room: { guests: unknown }) => room.guests));
       assert.deepEqual(answer.total, created.total);
     }
     assert.deepEqual(body("pay-token").total, created.total);
