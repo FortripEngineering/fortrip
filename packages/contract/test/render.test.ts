@@ -3956,7 +3956,24 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     strictOutput(TOOLS.find((t) => t.name === "get_order")!.output).parse(o);
     const text = renderToolResult("get_order", o);
     assert.equal(text.match(/could not be booked, and the user doesn't pay for/g)?.length, 1, text);
-    assert.match(text, new RegExp(`The items ended differently: 9 × "${o.items[0].display.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" could not be booked, and the user doesn't pay for them\\.`));
+    // The one that went through has their title: a title alone would say it both failed and stands.
+    const title = JSON.stringify(o.items[0].display.title);
+    const said = (order: Record<string, any>) => renderToolResult("get_order", order).split("\n").find((l) => l.includes("The items ended differently: "))!;
+    assert.ok(said(o).endsWith(`The items ended differently: Items 1, 2, 3, 4, 5, 6, 7, 8 and 9 (${title}) could not be booked, and the user doesn't pay for them. Item 10 (${title}) can be cancelled for a full refund until installed, by 2027-01-09 08:30 UTC. Ask the user whether to keep it.`), said(o));
+    // A title that only the failed items have names them all.
+    const other = copy(o);
+    other.items[9].display = { ...other.items[9].display, title: "Korea 5 GB · 5 days" };
+    assert.ok(said(other).includes(`The items ended differently: 9 × ${title} could not be booked, and the user doesn't pay for them. "Korea 5 GB · 5 days" can be cancelled`), said(other));
+    // Items of one title that stand until different dates are told apart, each by its number.
+    const dates = copy(other);
+    dates.items[8] = { ...copy(dates.items[9]), itemId: "itm_Later", esim: { ...dates.items[9].esim, installBy: "2027-02-01T00:00:00Z" } };
+    assert.ok(said(dates).includes(`Item 9 ("Korea 5 GB · 5 days") can be cancelled for a full refund until installed, by 2027-02-01 00:00 UTC. Item 10 ("Korea 5 GB · 5 days") can be cancelled for a full refund until installed, by 2027-01-09 08:30 UTC. Ask the user whether to keep them.`), said(dates));
+    // One hotel ordered for two stays, the first failed and the second standing.
+    const twice = copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
+    const stay = twice.items.find((i: Record<string, any>) => i.type === "hotel");
+    twice.items.splice(1, 0, { ...copy(stay), itemId: "itm_second", offerId: "off_second", status: "confirmed", failure: null, cancel: { blockedBy: null, penalty: usd("0.00"), refund: stay.total } });
+    const hotel = JSON.stringify(stay.display.title);
+    assert.ok(said(twice).includes(`Item 1 (${hotel}) could not be booked, and the user doesn't pay for it. Item 2 (${hotel}) can be cancelled for a full refund. `), said(twice));
   });
 
   it("says, when an offer changed, that the order after the user's yes carries every item", () => {

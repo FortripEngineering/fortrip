@@ -887,32 +887,36 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   // Only once every item has its answer: until then "ended" is early.
   if (failed.length && known.length > failed.length && !known.some((i) => i.status === "confirming")) {
     // Items that read alike (two eSIMs of one offer) are one sentence.
-    const alike = new Map<string, { item: Item; n: number }>();
-    for (const i of kept) {
-      const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
-      const key = `${titleOf(i)}\u0000${by ?? ""}`;
-      const seen = alike.get(key);
-      if (seen) seen.n += 1;
-      else alike.set(key, { item: i, n: 1 });
-    }
-    const gone = new Map<string, { item: Item; n: number }>();
-    for (const i of failed) {
-      const seen = gone.get(titleOf(i));
-      if (seen) seen.n += 1;
-      else gone.set(titleOf(i), { item: i, n: 1 });
-    }
+    const installBy = (i: Item) => (i.type === "esim" ? (i as EsimItem).esim.installBy : null);
+    const alike = (items: Item[], keyOf: (i: Item) => string) => {
+      const groups = new Map<string, Item[]>();
+      for (const i of items) groups.set(keyOf(i), [...(groups.get(keyOf(i)) ?? []), i]);
+      return [...groups.values()];
+    };
+    // A title names its items only when every item of that title is among
+    // them: one hotel ordered twice, one stay failed and one standing, is
+    // told by item number, as the items' own lines are.
+    const named = (group: Item[]): Ours => {
+      const title = titleOf(group[0]!);
+      if (o.items.filter((i) => titleOf(i) === title).length === group.length) {
+        return group.length > 1 ? ours`${num(group.length)} × ${title}` : title;
+      }
+      const at = group.map((i) => num(o.items.indexOf(i) + 1));
+      return group.length > 1
+        ? ours`Items ${joined(at.slice(0, -1), ", ")} and ${at.at(-1)!} (${title})`
+        : ours`Item ${at[0]!} (${title})`;
+    };
     const sentences = [
-      ...[...gone.values()].map(({ item: i, n }) =>
-        n > 1
-          ? ours`${num(n)} × ${titleOf(i)} could not be booked, and the user doesn't pay for them.`
-          : ours`${titleOf(i)} could not be booked, and the user doesn't pay for it.`,
+      ...alike(failed, titleOf).map((group) =>
+        group.length > 1
+          ? ours`${named(group)} could not be booked, and the user doesn't pay for them.`
+          : ours`${named(group)} could not be booked, and the user doesn't pay for it.`,
       ),
-      ...[...alike.values()].map(({ item: i, n }) => {
-        const what = n > 1 ? ours`${num(n)} × ${titleOf(i)}` : titleOf(i);
-        const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
+      ...alike(kept, (i) => `${titleOf(i)}\u0000${installBy(i) ?? ""}`).map((group) => {
+        const by = installBy(group[0]!);
         return by
-          ? ours`${what} can be cancelled for a full refund until installed, by ${when(by)}.`
-          : ours`${what} can be cancelled for a full refund.`;
+          ? ours`${named(group)} can be cancelled for a full refund until installed, by ${when(by)}.`
+          : ours`${named(group)} can be cancelled for a full refund.`;
       }),
       ...(kept.length ? [ours`Ask the user whether to keep ${kept.length === 1 ? ours`it` : ours`them`}.`] : []),
     ];

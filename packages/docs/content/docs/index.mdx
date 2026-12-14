@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: Fortrip gives AI agents hotel search, live offers and orders. Your agent finds and prices the stay; the user reviews the terms and pays.
+description: Fortrip gives AI agents hotel search, live offers, travel eSIMs and orders. Your agent finds and prices the stay; the user reviews the terms and pays.
 ---
 
 ## Pick your path [#pick-your-path]
@@ -22,7 +22,8 @@ description: Fortrip gives AI agents hotel search, live offers and orders. Your 
 - Search hotels in a city, region or country, near a place or point, or by name or brand. See [How search works](/search).
 - Read a hotel's details: address, check-in times, description, policies, amenities and room types.
 - Get live offers for up to <Fact path="LIMITS.offersHotels" /> hotels: the room, the meals, the total, fees payable at the property and the cancellation terms.
-- Order an offer and have the user pay it; then follow the order, cancel it under its terms, and list past orders. See [Orders and payment](/payments#flow).
+- Search travel eSIMs for the countries of a trip: each plan's coverage, data, days and price. See [Search eSIMs](/reference/search_esims).
+- Order up to <Fact path="LIMITS.orderItems" /> items, hotels and eSIMs together, and have the user pay once; then follow the order, cancel it or some of its items under their terms, and list past orders. See [Orders and payment](/payments#flow).
 
 Flights, activities and changes to existing orders aren't supported.
 
@@ -30,8 +31,8 @@ Flights, activities and changes to existing orders aren't supported.
 
 ## Key terms [#key-terms]
 
-- **Offer**: a live, bookable room at a total price, with its terms. A search's **indicative price** only shows roughly what a hotel costs; it can't be booked.
-- **Order**: what ordering an offer creates. Nothing is charged until the user pays.
+- **Offer**: a live, bookable room at a total price, with its terms, or an eSIM plan at its price. A hotel search's **indicative price** only shows roughly what a hotel costs; it can't be booked.
+- **Order**: what ordering one or more offers creates. Nothing is charged until the user pays.
 - **Payment link**: the order's `payment.url`, a Fortrip page where the user pays.
 - **Link token**: a shared payment token from the user's Stripe Link wallet. Some agents can pay an order with one, once the user approves it.
 - **Reference**: the order's number, starting `FT-`. The user quotes it to support.
