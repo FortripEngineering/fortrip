@@ -23,7 +23,7 @@
 
    ```bash
    {{tool:hotels offers}} --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --room 2 [--require-free-cancellation]
+     --check-out YYYY-MM-DD --room 2 --room 2
    ```
 {{/if}}
 {{#if esim}}

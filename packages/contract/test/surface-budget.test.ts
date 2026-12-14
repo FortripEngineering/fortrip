@@ -12,8 +12,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * clearly), so a change that grows it has to say why.
  */
 
-/** Measured 2026-12-11 at 22,082 characters: the ceiling is that, rounded up to the next 100. */
-const CEILING = 22_100;
+/**
+ * Measured 2026-12-14 at 22,431 characters: 22,079 for this release, plus 352 for the two filter
+ * descriptions 9.0.0-rc.1 added on main. The ceiling is that, rounded up to the next 100.
+ */
+const CEILING = 22_500;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

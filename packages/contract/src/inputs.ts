@@ -405,10 +405,14 @@ export const hotelOffersInput = strictInput({
   filters: strictInput({
     requireBreakfast: flag("requireBreakfast")
       .optional()
-      .describe("Keep only offers that include breakfast."),
+      .describe(
+        "Keep only offers that include breakfast. Only when the user requires breakfast: it leaves out the hotel's cheaper offers, and at the default limit a hotel's offers already include its cheapest with breakfast.",
+      ),
     requireFreeCancellation: flag("requireFreeCancellation")
       .optional()
-      .describe("Keep only offers that can still be cancelled free of charge."),
+      .describe(
+        "Keep only offers that can still be cancelled free of charge. Only when the user requires free cancellation: it leaves out the hotel's cheaper offers, and at the default limit a hotel's offers already include its cheapest that is free to cancel.",
+      ),
   })
     .optional()
     .describe("Filters every offer must pass."),

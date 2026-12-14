@@ -637,6 +637,13 @@ describe("hotelOffersInput", () => {
     }
   });
 
+  it("each offers filter says to send it only when the user requires it, and why", () => {
+    const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
+    const filters = json.properties?.filters?.properties ?? {};
+    assert.match(filters.requireBreakfast?.description ?? "", /Only when the user requires breakfast: it leaves out the hotel's cheaper offers/);
+    assert.match(filters.requireFreeCancellation?.description ?? "", /Only when the user requires free cancellation: it leaves out the hotel's cheaper offers/);
+  });
+
   it("accepts the full request, and leaves limitPerHotel for the service to resolve", () => {
     assertAccepted(hotelOffersInput, {
       ...base,

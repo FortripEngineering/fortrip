@@ -5602,6 +5602,25 @@
                 "additionalProperties": {}
               }
             },
+            "fromTotal": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
+              ],
+              "additionalProperties": {},
+              "description": "The lowest total quoted at this hotel for the stay, before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0."
+            },
             "roomTypes": {
               "anyOf": [
                 {
@@ -5896,7 +5915,7 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
-                  "description": "Offers left out by the request's limitPerHotel, or by the 15 a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel or a filter may show them."
+                  "description": "Offers left out by the request's limitPerHotel, or by the 15 a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel may show them."
                 },
                 "byCallLimit": {
                   "type": "integer",
@@ -5997,7 +6016,7 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
-                      "description": "Offers left out by the request's limitPerHotel, or by the 15 a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel or a filter may show them."
+                      "description": "Offers left out by the request's limitPerHotel, or by the 15 a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel may show them."
                     },
                     "byCallLimit": {
                       "type": "integer",
@@ -6023,6 +6042,32 @@
                   ],
                   "additionalProperties": {},
                   "description": "How many offers each selection step left out."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fromTotal": {
+              "description": "The lowest total quoted at this hotel for the stay, before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {}
                 },
                 {
                   "type": "null"
