@@ -43,3 +43,10 @@ export const SEARCH_SORTS = [
   "price_asc",
   "price_desc",
 ] as const;
+
+/** The types of item an order holds: an item's `type`, and what a coupon
+ *  covers (`categories`). Open where a response carries them, so a later
+ *  type reaches a 9.0 client as a value it doesn't know. */
+export const ITEM_TYPES = ["hotel", "esim"] as const;
+
+export type ItemType = (typeof ITEM_TYPES)[number];

@@ -233,9 +233,11 @@ export {
 export {
   AMENITY_CODES,
   FILTERABLE_AMENITIES,
+  ITEM_TYPES,
   SEARCH_SORTS,
   type AmenityCode,
   type FilterableAmenity,
+  type ItemType,
 } from "./vocabulary.ts";
 export { ME_SCOPES, ORDER_HTTP } from "./stated-facts.ts";
 export { CONTRACT_VERSION } from "./version.ts";

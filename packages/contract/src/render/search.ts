@@ -220,6 +220,19 @@ const COUPONS_SHOWN = 3;
 
 type Off<K extends string> = Extract<Coupon["off"], { kind: K }>;
 
+/** The items of a type a coupon covers, in words. */
+const COVERED_WORDS: Record<string, string> = { hotel: "hotels", esim: "eSIMs" };
+
+/** "an order's hotels and eSIMs": what a coupon takes off. A type this build
+ *  has no words for is named by its code. */
+function coveredWords(categories: readonly string[]): Ours {
+  const words = categories.map((t) =>
+    Object.hasOwn(COVERED_WORDS, t) ? label(COVERED_WORDS, t) : ours`items of type ${code(t, ours`unknown`)}`,
+  );
+  const last = words.at(-1)!;
+  return words.length > 1 ? ours`an order's ${joined(words.slice(0, -1), ", ")} and ${last}` : ours`an order's ${last}`;
+}
+
 /** A coupon by its own terms: what it takes off, of what, its name, its end. */
 function couponWords(c: Coupon): Ours {
   // A kind this build does not know still has a name and an end.
@@ -231,11 +244,15 @@ function couponWords(c: Coupon): Ours {
     takes = ours`${num(percent)}% off`;
     most = max;
   }
-  const order = c.minSpend ? ours`${takes} an order of ${money(c.minSpend)} or more` : ours`${takes} an order`;
+  // The minimum spend is on the items it covers, not on the whole order.
+  const covered = coveredWords(c.categories);
+  const terms = c.minSpend
+    ? ours`${takes} ${covered} when they come to ${money(c.minSpend)} or more`
+    : ours`${takes} ${covered}`;
   return joined(
     [
-      // The ceiling is on what the coupon takes off, not on the order.
-      most ? ours`${order} (${money(most)} off at most)` : order,
+      // The ceiling is on what the coupon takes off, not on what it needs.
+      most ? ours`${terms} (${money(most)} off at most)` : terms,
       ours`named ${theirs(c.name)}`,
       c.expiresAt ? ours`until ${when(c.expiresAt)}` : "",
     ],

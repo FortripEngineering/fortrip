@@ -83,6 +83,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "canAdd.countries": ["order.canAdd.countries", "orderList.data.canAdd.countries"],
   "details.items": ["errorEnvelope.error.details.items"],
   "offers.countries": ["esimSearchResult.offers.countries"],
+  "coupons.categories": ["searchResult.coupons.categories"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -202,6 +203,7 @@ describe("the exemption list", () => {
       "canAdd.countries",
       "details.items",
       "offers.countries",
+      "coupons.categories",
     ]);
   });
 

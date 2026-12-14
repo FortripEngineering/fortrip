@@ -105,7 +105,7 @@ const PLAIN_ENGLISH = new Set([
   // A coupon on an order.
   "coupon", "discount", "subtotal",
   // The coupons of an account.
-  "coupons", "off", "percent",
+  "coupons", "off", "percent", "categories",
   // A corrected search text.
   "city", "given",
   // Orders of several items, and eSIMs.
