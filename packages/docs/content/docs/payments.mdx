@@ -37,7 +37,7 @@ The cases to plan for (every code is in the [error codes](/errors#codes)):
 - **A guest name is refused.** A guest name that the hotel's booking system would refuse answers `invalid_request` with a pointer to the name, before any order is made. If the name is the guest's real one, as on their passport, don't alter it to get past the check: the stay is booked under that name. The user emails <Fact path="SUPPORT_EMAIL" /> instead.
 - **The call timed out.** It is [safe to send again](/api#retries) with the same details.
 
-To change an unpaid order, create its replacement with the offers the user wants to keep or add. The answer names the old order in `replaces`. Use the new payment link.
+To change an unpaid order, create a new order with the offers the user wants to keep or add. When it has an offer of the unpaid order, it replaces that order, and the answer names it in `replaces`. Use the new payment link. An unpaid order's `canAdd` lists what the user can still add.
 
 ### When the offer changed [#offer-changed]
 
@@ -88,7 +88,7 @@ Read the order ([`get_order`, `fortrip orders get`](/reference/get_order)) until
 
 <OrderStatuses />
 
-For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. Read each item's status on a `partial` order.
+For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what was charged once every item has its outcome, and `null` until then. Read each item's status on a `partial` order.
 
 Its `payment.status` says where the money is:
 
@@ -123,7 +123,7 @@ The order and each item give `cancel` as `{ blockedBy, penalty, refund }`. The o
 
 `maximumPenalty` is a ceiling. If the status changes or the penalty rises above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the current terms and ask again. A retry keeps the original status, ceiling and item IDs.
 
-An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`. The refund goes back to the original payment method.
+An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`, or is `null` when the figures are not on record. The refund goes back to the original payment method.
 
 ### Cancel an unpaid order [#close]
 

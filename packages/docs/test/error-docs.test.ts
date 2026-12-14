@@ -72,14 +72,17 @@ test("the meanings say what the contract and its guide say", () => {
     ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
   // Its details are `issues` alone: nothing of the `filterable` and `share` that 6.0 removed.
   assert.doesNotMatch(meaning("invalid_request"), /filterable|listedShare|`share`/);
-  assert.match(meaning("order_not_cancellable"), /`cancel` is the order's `cancel` as it is now/);
+  // The cancel asked for: the listed items' together, or the order's (error-details.ts).
+  assert.match(meaning("order_not_cancellable"), /`cancel` is that cancel as it is now, the listed items' together or the order's/);
   assert.match(meaning("client_outdated"), /`message` says so and gives the command that updates it/);
   assert.match(
     meaning("destination_ambiguous"),
     new RegExp(`lists up to ${LIMITS.candidatesShown} with`),
   );
-  // One offer, one order (the guide's offer_already_ordered row).
-  assert.match(meaning("offer_already_ordered"), /An unpaid order can be replaced with a new selection/);
+  // Only an order paid or being paid, or another account's, answers it: an
+  // unpaid order's offer sent again replaces the order, with no error.
+  assert.match(meaning("offer_already_ordered"), /^The offer is in an order that is paid or being paid, or in another account's order\./);
+  assert.doesNotMatch(meaning("offer_already_ordered"), /replace/);
   // No order_in_progress: an order still being confirmed answers cancel_order
   // with order_not_cancellable, and a repeated create_order its order.
   assert.deepEqual(ERROR_ROWS.filter((row) => row.code === ("order_in_progress" as string)), []);

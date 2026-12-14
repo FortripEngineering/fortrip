@@ -117,7 +117,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="get-price-match" />
 
-核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券（`note` 说明它减多少）。
+核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券（`note` 给出用券后的总价）。
 
 <ResponseExample name="get-price-match" />
 

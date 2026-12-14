@@ -90,7 +90,7 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 
 ## Create an order [#create]
 
-Send the same body as any order ([Orders and payment](/payments#order)). `contact` is your customer: the hotel uses it for the stay. Fortrip's emails go to your account instead.
+Send the same body as any order ([Orders and payment](/payments#order)), with one hotel item: a merchant order holds no more. `contact` is your customer: the hotel uses it for the stay. Fortrip's emails go to your account instead.
 
 ```bash
 curl -X POST "$FORTRIP_API/orders" \

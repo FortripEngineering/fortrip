@@ -90,7 +90,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 ## 下单 [#create]
 
-请求体和普通订单一样（[订单与支付](/payments#order)）。`contact` 填你的客户，酒店用它办理入住；Fortrip 的邮件则发到你的账户。
+请求体和普通订单一样（[订单与支付](/payments#order)），只放一个酒店项：商户订单只能有这一项。`contact` 填你的客户，酒店用它办理入住；Fortrip 的邮件则发到你的账户。
 
 ```bash
 curl -X POST "$FORTRIP_API/orders" \
