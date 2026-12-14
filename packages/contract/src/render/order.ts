@@ -509,7 +509,8 @@ function couponReturned(o: Order): Ours | null {
 function chargedLine(o: Order): Ours | null {
   const charged = o.payment.charged;
   if (!charged || Number(charged.amount) === Number(o.total.amount)) return null;
-  if (!o.items.some((i) => isKnown(i) && i.status !== "failed")) return null;
+  // An item of a type this build doesn't know went through unless its status says it failed.
+  if (!o.items.some((i) => (i as { status?: unknown }).status !== "failed")) return null;
   return o.billing === "merchant"
     ? ours`Billed: ${money(charged)} to the credit line, for the items that went through`
     : ours`Charged: ${money(charged)}, for the items that went through; the rest was never charged, or was refunded`;
@@ -563,8 +564,12 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
     );
   }
   if (p.tokenRequest && !list) lines.push(tokenLine(o, p.tokenRequest, surface));
-  const nothingStands =
-    o.status === "partial" && o.cancel.blockedBy === "order_status" && !o.items.some((i) => isKnown(i) && !OVER.has(i.status));
+  // An item of a type this build doesn't know stands unless its status says it is over.
+  const mayStand = (i: Item) => {
+    const status = (i as { status?: unknown }).status;
+    return typeof status !== "string" || !OVER.has(status);
+  };
+  const nothingStands = o.status === "partial" && o.cancel.blockedBy === "order_status" && !o.items.some(mayStand);
   // A page of orders has no item's own Cancel line: an order that can't be
   // cancelled whole, with an item that can be alone, says where they are.
   const someAlone = list && o.cancel.blockedBy !== null && hasOpenCancel(o);

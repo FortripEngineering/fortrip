@@ -3539,6 +3539,12 @@ describe("after the review of 9.0", () => {
     const total = lines.findIndex((l) => l.startsWith("Total: USD 385.98"));
     assert.equal(lines[total + 1], "Charged: USD 24.70, for the items that went through; the rest was never charged, or was refunded");
     assert.match(lines[total + 2]!, /^Coupon: .*; an item failed, so the coupon went back to the user's account; the items that went through keep their part of its discount$/);
+    // When every item this build knows failed, an item of a type it doesn't know may be what was charged for.
+    const o = mixed();
+    o.items = [{ ...o.items[0] }, { itemId: "itm_Pass1", type: "pass", status: "confirmed", display: { title: "Tokyo city pass" } }];
+    assert.match(renderToolResult("get_order", o), /^Charged: USD 24\.70, for the items that went through; /m);
+    o.items[1].status = "failed";
+    assert.doesNotMatch(renderToolResult("get_order", o), /^Charged: /m);
     // An order that charged its total says nothing more.
     assert.doesNotMatch(render(load("order-confirmed")), /^Charged: /m);
   });
@@ -3630,6 +3636,14 @@ describe("after the review of 9.0", () => {
     for (const i of [1, 2]) o.items[i] = { ...o.items[i], status: "cancelled", cancel: blocked("order_status"), cancelled: null };
     o.cancel = blocked("order_status");
     assert.match(renderToolResult("get_order", o), /^Cancel: not available: none of its items still stands, so there is nothing to cancel$/m);
+    // An item of a type this build doesn't know may still stand: only its own status says it is over.
+    const withPass = copy(o);
+    withPass.items.push({ itemId: "itm_Pass1", type: "pass", status: "confirmed", display: { title: "Tokyo city pass" } });
+    assert.doesNotMatch(renderToolResult("get_order", withPass), /none of its items still stands/);
+    withPass.items.at(-1).status = "failed";
+    assert.match(renderToolResult("get_order", withPass), /^Cancel: not available: none of its items still stands, so there is nothing to cancel$/m);
+    delete withPass.items.at(-1).status;
+    assert.doesNotMatch(renderToolResult("get_order", withPass), /none of its items still stands/);
   });
 
   it("shows an unpaid order's offers, and a paid order's not", () => {
