@@ -8,6 +8,7 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { LIMITS } from "../src/limits.ts";
 import { authConfig, meResult } from "../src/outputs/account.ts";
+import { accountCoupon } from "../src/outputs/coupon.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
@@ -991,6 +992,8 @@ const PUBLIC_KEYS = new Set([
   "dataGb", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
   // What a partly failed order charged, after the review of 9.0.
   "charged",
+  // What an account's coupon covers, in 9.0.
+  "categories",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1434,5 +1437,23 @@ describe("the error details of an order of several items", () => {
     const changed = { orderId: "ord_1", status: "partial", cancel: free };
     assert.ok(ERROR_DETAILS.cancellation_changed.safeParse({ ...changed, items: [{ itemId: "itm_1", cancel: free }] }).success);
     assert.equal(ERROR_DETAILS.cancellation_changed.safeParse(changed).success, false);
+  });
+});
+
+describe("an account's coupon", () => {
+  const coupon = {
+    name: "Welcome coupon",
+    categories: ["hotel"],
+    off: { kind: "amount", amount: { amount: "20.00", currency: "USD" } },
+    minSpend: { amount: "100.00", currency: "USD" },
+    expiresAt: null,
+  };
+
+  it("says what it covers, by item type, and takes a type a later version adds", () => {
+    assert.ok(strictOutput(accountCoupon).safeParse(coupon).success);
+    assert.ok(accountCoupon.safeParse({ ...coupon, categories: ["hotel", "esim", "activity"] }).success);
+    const { categories: _gone, ...without } = coupon;
+    assert.equal(accountCoupon.safeParse(without).success, false);
+    assert.equal(accountCoupon.safeParse({ ...coupon, categories: [] }).success, false);
   });
 });

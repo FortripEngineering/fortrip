@@ -298,7 +298,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order of USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order's hotels when they come to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -317,16 +317,20 @@ describe("search results", () => {
       { ...coupons[0], name: "Fifth" },
     ];
     const many = render(fixture);
-    assert.match(many, /; 5% off an order of USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
+    assert.match(many, /; 5% off an order's hotels and eSIMs when they come to USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
     assert.doesNotMatch(many, /Fourth|Fifth/);
     data.coupons = [{ ...coupons[0], off: { kind: "nights_free", nights: 1 }, minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
     const unknown = render(fixture);
-    assert.match(unknown, /prices above: a discount on an order, named "Welcome coupon"\. Ordering/);
+    assert.match(unknown, /prices above: a discount on an order's hotels, named "Welcome coupon"\. Ordering/);
     assertClean(unknown);
     // A ceiling is on what the coupon takes off, not on the order it needs.
     data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
-    assert.match(render(fixture), /: 10% off an order of USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
+    assert.match(render(fixture), /: 10% off an order's hotels and eSIMs when they come to USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
+    // What it covers is named by its type; a type this build doesn't know, by its code.
+    data.coupons = [{ ...coupons[0], categories: ["esim", "activity", "Not A Code"], minSpend: null, expiresAt: null }];
+    outputOf("search_hotels").parse(data);
+    assert.match(render(fixture), /: USD 20\.00 off an order's eSIMs, items of type activity and items of type unknown, named "Welcome coupon"\. Ordering/);
   });
 
   it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
@@ -352,6 +356,9 @@ describe("search results", () => {
       [first, { ...second, off: { kind: "percent", percent: 10 } }],
       [{ ...first, off: { kind: "percent", percent: "10", max: null } }],
       [{ ...first, expiresAt: "next month" }],
+      // A coupon says what it covers: without that, its terms can't be read.
+      [{ ...first, categories: [] }],
+      [{ ...first, categories: undefined }],
       [null],
       "WELCOME20",
       {},
