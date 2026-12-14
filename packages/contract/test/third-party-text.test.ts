@@ -1346,6 +1346,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^- Change to /,
     /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
+    /^On their yes, send (create_order|`fortrip orders create`) again with every item, the new offer in this one's place\.$/,
     // offer_already_ordered, order_not_payable, payment_in_progress
     /^Order /,
     // cancellation_changed

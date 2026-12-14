@@ -141,8 +141,9 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
 `get_price_match`, `create_order`, `get_order`, `list_orders` and
-`cancel_order`; `request_price_match` and `get_price_match` are listed only for
-an account that price match is open to. The user pays on the page an order's
+`cancel_order`; `search_esims` is listed only while eSIMs are on sale, and
+`request_price_match` and `get_price_match` only for an account that price
+match is open to. The user pays on the page an order's
 payment link opens. Through the CLI's bridge, below, there is also
 `pay_order`, which pays an order with a token the user approved.
 

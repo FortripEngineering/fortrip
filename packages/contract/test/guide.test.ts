@@ -240,7 +240,7 @@ describe("the settled rules (design §3.4)", () => {
         offer,
         offerId: "off_Changed0000000000000",
       }).endsWith(
-        "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.",
+        "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.\nOn their yes, send create_order again with every item, the new offer in this one's place.",
       ),
     );
     // Guest names: the fields.

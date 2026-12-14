@@ -326,8 +326,12 @@ export function check(
       .sort((a, b) => b.field.length - a.field.length)[0];
     if (given) return { flag: `--${given.flag}`, missing: false };
     if (source.body || valueAt(input, path) !== undefined || field === "contact.phone") return undefined;
+    // A flag gives a missing field when it is required, or when another
+    // flag made the object the field is missing from (a hotel's rooms,
+    // once --special-requests made its hotel).
+    const started = path.length > 1 && valueAt(input, path.slice(0, -1)) !== undefined;
     const gives = spec.flags.filter(
-      (flag) => flag.field === field || (flag.required && flag.field.startsWith(`${field}.`)),
+      (flag) => flag.field === field || ((flag.required || started) && flag.field.startsWith(`${field}.`)),
     );
     return gives.length > 0 ? { flag: listed(gives.map((flag) => `--${flag.flag}`)), missing: true } : undefined;
   };

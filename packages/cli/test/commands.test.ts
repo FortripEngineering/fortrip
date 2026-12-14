@@ -692,6 +692,19 @@ describe("flags", () => {
     }
   });
 
+  it("names --guest when a hotel's requests come without its guests", () => {
+    // --special-requests makes the item a hotel's, whose rooms only --guest gives.
+    assert.deepEqual(
+      issuesOf(() => parse("orders create", ["--offer", OFFER, "--special-requests", "Late arrival", ...CONTACT])),
+      [{ pointer: "/items/0/hotel/rooms", message: "--guest is required" }],
+    );
+    // On the second offer too, by its own pointer.
+    assert.deepEqual(
+      issuesOf(() => parse("orders create", ["--offer", "off_e1", "--offer", OFFER, "--special-requests", "Late arrival", ...CONTACT])),
+      [{ pointer: "/items/1/hotel/rooms", message: "--guest is required" }],
+    );
+  });
+
   it("refuses a singleton flag repeated on one offer", () => {
     assert.throws(
       () => parse("orders create", ["--offer", OFFER, "--quantity", "2", "--quantity", "3", ...CONTACT]),
