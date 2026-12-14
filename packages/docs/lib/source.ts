@@ -12,8 +12,8 @@ import { MCP_TOOLS } from "./reference/mcp-tools.ts";
 import { referenceSource } from "./reference/pages.tsx";
 
 const ENDPOINT_GROUP_LABELS: Record<Lang, Record<EndpointGroup, string>> = {
-  en: { hotels: "Hotels", orders: "Orders", price_match: "Price match", account: "Account" },
-  zh: { hotels: "酒店", orders: "订单", price_match: "比价保障", account: "账户与认证" },
+  en: { hotels: "Hotels", esims: "eSIMs", orders: "Orders", price_match: "Price match", account: "Account" },
+  zh: { hotels: "酒店", esims: "eSIM", orders: "订单", price_match: "比价保障", account: "账户与认证" },
 };
 
 /** Sidebar entries for the APIs folder: operations grouped under section labels. */

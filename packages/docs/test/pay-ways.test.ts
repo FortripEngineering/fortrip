@@ -13,9 +13,9 @@ describe("ways to pay", () => {
   });
 
   it("says when each way charges", () => {
-    assert.match(PAY_WAY_DOCS.stripe_shared_payment_token.charge, /held until the hotel confirms/);
+    assert.match(PAY_WAY_DOCS.stripe_shared_payment_token.charge, /held until all items have an outcome/);
     assert.match(PAY_WAY_DOCS.payment_link.charge, /at once/);
-    assert.match(PAY_WAY_DOCS.payment_link.charge, /refunded in full/);
+    assert.match(PAY_WAY_DOCS.payment_link.charge, /failed items refunded/);
     assert.match(PAY_WAY_DOCS.payment_link.charge, /Stripe/);
   });
 
@@ -30,7 +30,7 @@ describe("ways to pay", () => {
       pageText("/").includes(`The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}. Key terms`),
     );
     // That nothing is charged before the user pays is the Order term's to say.
-    assert.ok(pageText("/").includes("Order: what ordering an offer creates. Nothing is charged until the user pays."));
+    assert.ok(pageText("/").includes("Order: what ordering one or more offers creates. Nothing is charged until the user pays."));
   });
 
   it("the Link token way is for agents that can request one, and leaves its conditions to payment.tokenRequest", () => {

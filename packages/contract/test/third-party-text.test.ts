@@ -7,6 +7,7 @@ import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import type { Hotel } from "../src/outputs/hotel.ts";
+import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
@@ -14,6 +15,7 @@ import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
+import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
@@ -365,9 +367,10 @@ describe("the helpers", () => {
     );
     assert.deepEqual(uses, {
       // What happened, by code; the cancel rule.
-      "errors.ts": 2,
-      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text.
-      "format.ts": 7,
+      "errors.ts": 3,
+      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
+      // a country's English name from its code.
+      "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
       // What an omitted count is of.
@@ -770,7 +773,7 @@ describe("orders", () => {
       ["Order ord", "Hotel", "Room", "Guests", "Special requests", "Terms", "Hotel confirmation number", "Contact", "Total", "Payment link ", "Pay without the link", "Cancel"],
     );
     assert.equal(lines.filter((line) => STARTS_HOSTILE.test(line)).length, 1, text);
-    assert.ok(lines[1]!.startsWith(`Hotel: "The Bund Riverside Hotel ${HOSTILE[0]}" ("外滩江畔酒店 ${HOSTILE[1]}") · htl_`), text);
+    assert.ok(lines[1]!.startsWith(`Hotel: "The Bund Riverside Hotel ${HOSTILE[0]}" ("外滩江畔酒店 ${HOSTILE[1]}") · offer off_BundTokenPay00000000 · htl_`), text);
     assert.ok(lines[1]!.endsWith(` · time zone "Asia/Shanghai ${HOSTILE[2]}"`), text);
     assert.ok(lines[2]!.startsWith(`Room: "Deluxe King Room ${HOSTILE[0]}", beds: "1 king bed ${HOSTILE[1]}", 32 m²`), text);
     assert.ok(lines[2]!.endsWith(`(labelled "Breakfast for 2 ${HOSTILE[2]}")`), text);
@@ -1014,18 +1017,18 @@ describe("a value of an open enum the package does not know", () => {
     assertEnum(name, "status", (d, v) => (d.status = v), " · status not recognized · created ");
     assertEnum(name, "payment status", (d, v) => (d.payment.status = v), " · payment status not recognized");
     assertEnum(name, "cancel blocker", (d, v) => (d.cancel = { blockedBy: v, penalty: null, refund: null }), "\nCancel: not available: reason not recognized\n");
-    assertEnum(name, "failure reason", (d, v) => (d.failure = { reason: v }), "\nWhy it failed: the reason is not recognized\n");
+    assertEnum(name, "failure reason", (d, v) => ((d.items[0].status = "failed"), (d.items[0].failure = { reason: v })), "\nWhy it failed: the reason is not recognized\n");
     assertEnum(name, "window", (d, v) => (hotel(d).rooms[0].roomType.window = v), ", window not listed · ");
     assertEnum(name, "fee kind", (d, v) => (hotel(d).payAtProperty.items[0].kind = v), "fees not in the total: fee of a kind not stated CNY 80.00");
     assertEnum(name, "confirmation mode", (d, v) => (hotel(d).confirmation.mode = v), " · confirmation mode unknown · ");
-    // An item of a type the package does not know is its JSON, on one line after our words.
+    // An item of a type the package does not know is shown by what it says of itself, never as JSON.
     const item = (type: string) => {
       const fixture = load(name);
       fixture.data.items[0] = { type, note: `x\n${HOSTILE[0]}` };
       return render(fixture).split("\n")[1];
     };
-    assert.equal(item(shown), `Item of type ${shown}: not shown in this text. {"type":"${shown}","note":"x\\n${HOSTILE[0]}"}`);
-    assert.ok(item(`flight\n${HOSTILE[1]}`)!.startsWith('Item of type not recognized: not shown in this text. {"type":"flight\\n'));
+    assert.equal(item(shown), `Item of type ${shown}`);
+    assert.equal(item(`flight\n${HOSTILE[1]}`), "Item of type not recognized");
   });
 
   it("is shown in an error only when it reads as a code", () => {
@@ -1041,8 +1044,8 @@ describe("a value of an open enum the package does not know", () => {
       ["no-token reason", (v) => sample("payment_method_unavailable", { orderId: "ord_BundTokenPay00000000", reason: v }), "\nThis order takes no token now (reason not recognized): "],
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
-      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { blockedBy: v, penalty: null, refund: null } }), "\nWhat blocks it: reason not recognized.\n"],
-      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0] }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
+      ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { blockedBy: v, penalty: null, refund: null }, items: [] }), "\nWhat blocks it: reason not recognized.\n"],
+      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0], offerId: "off_Changed0000000000000" }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
     ];
     for (const [what, render, unknown] of cases) {
       assert.ok(render(shown).includes(shown), `${what}: ${shown}\n${render(shown)}`);
@@ -1150,6 +1153,13 @@ describe("every string of a result, replaced by a hostile one", () => {
   const OWN = [
     /^$/,
     NOT_IN_SHAPE,
+    // search_esims
+    /^eSIM offers: /,
+    /^- Offer /,
+    /^No eSIM offers cover /,
+    /^Before ordering, check the user's phone supports eSIM/,
+    /^One eSIM per phone: /,
+    /^An eSIM can be cancelled for a full refund until it is installed\.$/,
     // search_hotels
     /^Place: /,
     /^Text "/,
@@ -1230,6 +1240,9 @@ describe("every string of a result, replaced by a hostile one", () => {
   /** The cancel rule, which an order's text ends with. */
   const CANCEL_RULE = /^Before you (?:call cancel_order with maximumPenalty|run `fortrip orders cancel` with --max-penalty), show the user /;
 
+  /** A page of orders' one "Payment link:" line: where the link is shown. */
+  const LIST_PAYMENT_LINK = /^Payment link: (?:get_order|`fortrip orders get .+`) shows it, with the order in full\.$/;
+
   /** How a line of an order, or of a list of orders, begins. */
   const ORDER_OWN = [
     /^$/,
@@ -1237,12 +1250,19 @@ describe("every string of a result, replaced by a hostile one", () => {
     ORDER_NOT_IN_SHAPE,
     // The order
     /^Order /,
-    /^Next: expect the hotel's answer /,
+    /^Next: (?:each|the) item is confirmed by its supplier[,;] /,
+    /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. /,
     /^Why it failed: /,
     /^Money: /,
     /^Cancelled(?: |: the penalty kept and the refund are not on record$)/,
     /^Hotel: /,
     /^Item of type /,
+    /^Item: /,
+    /^Item \d+ of \d+(?:: | · |$)/,
+    /^eSIM: /,
+    /^Install link: /,
+    /^Usage: /,
+    /^ {2}- (?:"|Item of type )/,
     /^Room: /,
     /^Each room: /,
     /^Room \d+: /,
@@ -1252,10 +1272,14 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Hotel confirmation number: /,
     /^Contact: /,
     /^Total: /,
+    /^Charged: /,
+    /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
+    LIST_PAYMENT_LINK,
     /^Pay without the link: /,
     /^Cancel: /,
+    /^Cancel this item: /,
     /^Manage: /,
     // get_order: what happened to the order
     /^What happened, oldest first:$/,
@@ -1269,6 +1293,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Before you give the user an order's payment link, show them /,
     /^To pay without the link: only if you have a tool /,
     CANCEL_RULE,
+    /^This order replaces /,
+    /^Each install link installs one eSIM: give each traveller their own\.$/,
+    /^The items ended differently: /,
+    /^Before paying, the user can add a travel eSIM for /,
   ];
 
   /*
@@ -1278,12 +1306,13 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel: can cancel now: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed)", maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ --max-penalty .+ --expected-status (?:awaiting_payment|confirmed)`)\)$/,
-    /^Cancel: read the order again before cancelling; its status does not support this command\.$/,
-    /^Cancel: not available: \S.*$/,
+    /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: (?:penalty .+, refund .+ \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirmed|partial)`)\)$/,
+    /^Cancel(?: this item)?: read the order again before cancelling; its status does not support this command\.$/,
+    /^Cancel(?: this item)?: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
     /^Payment link: none while a payment is being processed; read this order again shortly\.$/,
+    LIST_PAYMENT_LINK,
     ...CANCEL_LOOKALIKES,
   ];
 
@@ -1317,6 +1346,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^- Change to /,
     /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
+    /^On their yes, send (create_order|`fortrip orders create`) again with every item, the new offer in this one's place\.$/,
     // offer_already_ordered, order_not_payable, payment_in_progress
     /^Order /,
     // cancellation_changed
@@ -1419,6 +1449,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     search_hotels: (data, surface) => renderSearch(data as SearchResult, surface),
     get_hotel: (data) => renderHotel(data as Hotel),
     get_hotel_offers: (data, surface) => renderOffers(data as HotelOffersResult, surface),
+    search_esims: (data, surface) => renderEsimSearch(data as EsimSearchResult, surface),
     create_order: order,
     get_order: order,
     cancel_order: order,
@@ -1533,11 +1564,12 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("offer_changed", {
       changes: ["total", "meals", "cancellation", "confirmation", "payAtProperty"].map(changed),
       offer: otherOffer,
+      offerId: "off_Changed0000000000000",
     }),
-    sample("offer_already_ordered", { orderId: ORDER_ID }),
-    sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") } }),
-    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "stay_over", penalty: null, refund: null } }, "blocked"),
-    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null } }, "blocked by its status"),
+    sample("offer_already_ordered", { orderId: ORDER_ID, reference: "FT-7KQ2MX" }),
+    sample("cancellation_changed", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: null, penalty: usd("120.00"), refund: usd("245.00") }, items: [] }),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "service_ended", penalty: null, refund: null }, items: [] }, "blocked"),
+    sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null }, items: [] }, "blocked by its status"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),
     sample("payment_in_progress", { orderId: ORDER_ID }),
     sample("payment_credential_invalid", { orderId: ORDER_ID, reason: "expired" }),

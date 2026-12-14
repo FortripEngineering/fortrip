@@ -27,6 +27,9 @@ import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
  * - `{{#if token-pay}}…{{/if}}` keeps its text only for a client that is
  *   offered payment by token (`GuideOptions.tokenPay`, the default), on any
  *   surface.
+ * - `{{#if esim}}…{{/if}}` keeps its text only while eSIMs are sold
+ *   (`GuideOptions.esim`, the default), and `{{#if no-esim}}…{{/if}}` only
+ *   while they are not. Like `token-pay`, each stands alone in its tag.
  *
  * Any other `{{…}}` throws, so a typo fails the tests instead of shipping.
  */
@@ -42,10 +45,15 @@ export interface GuideOptions {
    *  The `cli` surface doesn't take false: the CLI has `orders pay` whoever
    *  runs it, and its skill's "Paying without the link" section stays. */
   tokenPay?: boolean;
+  /** Selling eSIMs. False while eSIM sales are off: the MCP instructions
+   *  then keep their hotel-only lines. Default true. */
+  esim?: boolean;
 }
 
-/** The condition that is not a surface. */
+/** The conditions that are not surfaces. */
 const TOKEN_PAY = "token-pay";
+const ESIM = "esim";
+const NO_ESIM = "no-esim";
 
 const SURFACES: readonly GuideSurface[] = ["mcp", "claude-skill", "cli"];
 
@@ -99,7 +107,7 @@ export function renderText(text: string, surface: GuideSurface, options: GuideOp
   if (options.tokenPay === false && surface === "cli") {
     throw new Error("The CLI's guide always has payment by token: the CLI has the command whoever runs it");
   }
-  const shown = select(text, surface, options.tokenPay !== false).replace(TOKEN, (token) =>
+  const shown = select(text, surface, options.tokenPay !== false, options.esim !== false).replace(TOKEN, (token) =>
     resolve(token, surface, true),
   );
   if (/{{|}}/.test(shown)) {
@@ -108,9 +116,10 @@ export function renderText(text: string, surface: GuideSurface, options: GuideOp
   return shown;
 }
 
-/** The text without the conditions that don't name `surface`, and without
- *  the token-pay ones for a client not offered payment by token. */
-function select(text: string, surface: GuideSurface, tokenPay: boolean): string {
+/** The text without the conditions that don't name `surface`, without the
+ *  token-pay ones for a client not offered payment by token, and with the
+ *  esim or the no-esim ones, as eSIMs are sold or not. */
+function select(text: string, surface: GuideSurface, tokenPay: boolean, esim: boolean): string {
   const tagged = text.replace(LONE_CONDITION, "$1");
   const open: boolean[] = [];
   let out = "";
@@ -127,6 +136,10 @@ function select(text: string, surface: GuideSurface, tokenPay: boolean): string 
     const names = tag[1].trim().split(/\s+/);
     if (names.length === 1 && names[0] === TOKEN_PAY) {
       open.push(tokenPay);
+      continue;
+    }
+    if (names.length === 1 && (names[0] === ESIM || names[0] === NO_ESIM)) {
+      open.push(names[0] === ESIM ? esim : !esim);
       continue;
     }
     for (const name of names) {

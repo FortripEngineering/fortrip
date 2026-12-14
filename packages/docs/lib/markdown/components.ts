@@ -115,6 +115,7 @@ function responseBody(doc: ResponseDoc): Block[] {
 export const END_TO_END_IDS = {
   hotel: { file: "search.json", path: ".data[0].hotelId", none: "No hotel found: search another place or other dates." },
   offer: { file: "offers.json", path: "[.hotels[].offers[]][0].offerId", none: "No offer matches: pick another hotel from step 2." },
+  esim: { file: "esims.json", path: ".offers[0].offerId", none: "No eSIM offer covers the requested countries and days." },
 } as const;
 
 /** Reads an id into a shell variable with `jq -e`, which fails on `null`;
@@ -125,7 +126,7 @@ const readId = (name: string, { file, path, none }: (typeof END_TO_END_IDS)[keyo
 /** One call of the quickstart in curl: its example's body and time limit,
  *  with the ids an earlier call gave as shell variables, and its answer
  *  saved to `file`. */
-function endToEndCall(op: "search_hotels" | "get_hotel_offers" | "create_order", file: string): string {
+function endToEndCall(op: "search_hotels" | "get_hotel_offers" | "search_esims" | "create_order", file: string): string {
   const route = HTTP_ROUTES[op];
   const example = EXAMPLE_REQUESTS[op][0];
   const curl = EXAMPLE_LANGUAGES.find((language) => language.dir === "curl");
@@ -134,7 +135,8 @@ function endToEndCall(op: "search_hotels" | "get_hotel_offers" | "create_order",
   const body = JSON.stringify(example?.body, null, 2)
     // An id an earlier step didn't find stops the call before it is sent.
     .replaceAll(`"${EXAMPLE_IDS.hotelId}"`, '"${hotel:?no hotelId: run step 2 first}"')
-    .replaceAll(`"${EXAMPLE_IDS.offerId}"`, '"${offer:?no offerId: run step 3 first}"');
+    .replaceAll(`"${EXAMPLE_IDS.offerId}"`, '"${offer:?no offerId: run step 3 first}"')
+    .replaceAll(`"${EXAMPLE_IDS.esimOfferId}"`, '"${esim:?no eSIM offerId: run step 3 first}"');
   return [
     `curl -sS --fail-with-body --max-time ${maxTime} -X ${route.method} "${PUBLIC_ORIGINS.api}${route.path}" \\`,
     `  -H "Authorization: Bearer $FORTRIP_TOKEN" \\`,
@@ -183,7 +185,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
    *  under it. */
   EndToEnd: () => {
     const order = RESPONSES.create_order as { payment: { url: string } };
-    const { hotel, offer } = END_TO_END_IDS;
+    const { hotel, offer, esim } = END_TO_END_IDS;
     return [
       heading(3, [text("1. Set your API key")], "step-api-key"),
       paragraph([
@@ -212,15 +214,17 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
       paragraph([text("Get live offers for that hotel, and take the first offer's "), code("offerId"), text(".")]),
       codeBlock("sh", `${endToEndCall("get_hotel_offers", offer.file)}\n${readId("offer", offer)}`),
       ...abridged("offers"),
+      paragraph([text("Search for an eSIM that covers the trip and take the first offer's "), code("offerId"), text(".")]),
+      codeBlock("sh", `${endToEndCall("search_esims", esim.file)}\n${readId("esim", esim)}`),
       heading(3, [text("4. Create the order")], "step-order"),
       paragraph([
-        text("Order the offer with the guests and a contact. Nothing is charged. It can take a couple of minutes, so allow at least three."),
+        text("Order the hotel and eSIM together with the hotel guests and a contact. Nothing is charged. It can take a couple of minutes, so allow at least three."),
       ]),
       codeBlock("sh", endToEndCall("create_order", "order.json")),
       ...abridged("order"),
       paragraph(
         inline(
-          "If the price or terms changed, the answer is `409 offer_changed` instead, and `order.json` holds the error. Show the user `error.details.changes`; if they agree, order `error.details.offer.offerId` the same way. See [When the offer changed](/payments#offer-changed).",
+          "If the price or terms changed, the answer is `409 offer_changed` instead, and `order.json` holds the error. Read `error.details.offerId` for the offer that changed and show the changes. Use the new hotel offer when given, or search for a new eSIM offer. See [When the offer changed](/payments#offer-changed).",
         ),
       ),
       heading(3, [text("5. Give the user the payment link")], "step-pay"),
@@ -335,7 +339,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
   /** The values of an order's `cancel.blockedBy`, each with what it means. */
   CancelBlockers: () => statusTable(CANCEL_BLOCKERS, CANCEL_BLOCKER_DOCS, "blockedBy"),
 
-  /** The values of a failed order's `failure.reason`, each with what it means. */
+  /** The values of a failed item's `failure.reason`, each with what it means. */
   FailureReasons: () => statusTable(FAILURE_REASONS, FAILURE_REASON_DOCS, "reason"),
 
   /** The tools, each linking to its section of its operation's page. */

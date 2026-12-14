@@ -7,5 +7,5 @@ Terms: non-refundable: USD 366.00 from booking · confirmation on request, withi
 Hotel confirmation number: "LGR-449120"
 Contact: "Jing Chen" · "chen.jing@example.com" · "+86 139 0013 9000"
 Total: USD 366.00 · payment paid
-Cancel: not available: the stay is over; for help, the user emails support@fortrip.ai with the order's reference
+Cancel: not available: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference
 Manage: https://fortrip.ai/orders/ord_LakeStayOver00000000

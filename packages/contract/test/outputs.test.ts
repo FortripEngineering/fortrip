@@ -8,14 +8,19 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { LIMITS } from "../src/limits.ts";
 import { authConfig, meResult } from "../src/outputs/account.ts";
+import { accountCoupon } from "../src/outputs/coupon.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import {
   CANCEL_BLOCKERS,
+  COUPON_REFUSALS,
   FAILURE_REASONS,
+  ITEM_STATUSES,
+  ORDER_STATUSES,
   offerChange,
   order,
+  orderEvent,
   orderCancel,
   orderList,
 } from "../src/outputs/order.ts";
@@ -221,7 +226,22 @@ const orderFixture = {
   contact: { name: "Mary Smith", email: "mary.smith@example.com", phone: "+1 415 555 0134" },
   items: [
     {
+      itemId: "itm_0123456789abcdefABCD",
       type: "hotel",
+      offerId: "off_0123456789abcdefABCD",
+      status: "awaiting_payment",
+      display: {
+        title: "Hotel A",
+        subtitle: "Deluxe King · 2 nights",
+        startsAt: "2026-11-10T15:00",
+        endsAt: "2026-11-12T11:00",
+        timeZone: "Asia/Shanghai",
+        place: null,
+      },
+      total: usd("132.40"),
+      cancel: { blockedBy: "order_status", penalty: null, refund: null },
+      cancelled: null,
+      failure: null,
       hotel: {
         hotelId: HTL,
         name: "Hotel A",
@@ -252,21 +272,38 @@ const orderFixture = {
         confirmation,
         payAtProperty,
         confirmationNumber: null,
+        priceMatch: null,
       },
     },
   ],
   total: usd("132.40"),
   payment: {
     status: "unpaid",
+    charged: null,
     url: `https://fortrip.ai/pay/${ORD}?s=Lk91`,
     expiresAt: "2026-10-25T08:00:00Z",
     tokenRequest: null,
   },
   cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") },
-  cancelled: null,
-  failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
 };
+
+/** A v1 fixture's `data`. */
+const fixture = (name: string): any =>
+  JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data;
+const hotelItemFixture = orderFixture.items[0]!;
+const esimItemFixture = fixture("order-hotel-and-esims").items[1];
+/** The price match the 8.2 fixture's `ordered` event carried. */
+const priceMatchFixture = {
+  priceMatchId: "clm_LakeMatch0000000000",
+  site: "Booking.com",
+  saved: { amount: "12.40", currency: "USD" },
+};
+/** A copy of `o` whose first item's hotel has `fields` merged in. */
+function withHotel(o: typeof orderFixture, fields: Record<string, unknown>) {
+  const [first, ...rest] = o.items;
+  return { ...o, items: [{ ...first!, hotel: { ...first!.hotel, ...fields } }, ...rest] };
+}
 
 const cancelNow = { blockedBy: null, penalty: usd("66.20"), refund: usd("66.20") };
 /** An order not paid: cancelling keeps nothing and returns nothing. */
@@ -282,10 +319,10 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   cursor_invalid: { reason: "expired" },
   unauthenticated: undefined,
   not_found: undefined,
-  offer_changed: { changes: [totalChange], offer: offerFixture },
-  offer_already_ordered: { orderId: ORD },
-  cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow },
-  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("stay_over") },
+  offer_changed: { changes: [totalChange], offer: offerFixture, offerId: "off_Changed0000000000000" },
+  offer_already_ordered: { orderId: ORD, reference: "FT-7KQ2MX" },
+  cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow, items: [] },
+  order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("service_ended"), items: [] },
   order_not_payable: { orderId: ORD, status: "expired" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
@@ -516,6 +553,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     const payment = (jsonSchemaOf(order).properties as Record<string, JsonSchema>).payment!;
     assert.deepEqual(Object.keys(payment.properties as Record<string, unknown>), [
       "status",
+      "charged",
       "url",
       "expiresAt",
       "tokenRequest",
@@ -604,12 +642,23 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(strictOutput(order).safeParse({ ...orderFixture, cancel: { available: true, reason: "unpaid", penalty: null, refund: null } }).success, false);
   });
 
+  it("pins the 9.0 vocabularies", () => {
+    assert.deepEqual(ITEM_STATUSES, ["awaiting_payment", "expired", "closed", "confirming", "confirmed", "failed", "cancelling", "cancelled", "needs_attention"]);
+    assert.deepEqual(ORDER_STATUSES, [...ITEM_STATUSES, "partial"]);
+    // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
+    assert.deepEqual(FAILURE_REASONS, ["offer_unavailable", "supplier_refused", "unknown"]);
+    assert.ok(CANCEL_BLOCKERS.includes("service_ended"));
+    assert.equal(CANCEL_BLOCKERS.includes("stay_over" as never), false);
+    assert.equal(LIMITS.orderItems, 10);
+    assert.ok(COUPON_REFUSALS.includes("category_unsupported"));
+  });
+
   // Contract 8: a blocker that only repeated the order's status is `order_status`.
   it("a blocker is never one of the order's statuses: order_status says the status is why", () => {
     assert.deepEqual([...CANCEL_BLOCKERS], [
       "payment_in_progress",
       "order_status",
-      "stay_over",
+      "service_ended",
       "cancellation_not_allowed",
       "cancellation_refused",
       "terms_unknown",
@@ -630,7 +679,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       { ...cancelNow, penalty: null },
       { ...cancelNow, refund: null },
       // A blocker: neither.
-      { ...cancelNow, blockedBy: "stay_over" },
+      { ...cancelNow, blockedBy: "service_ended" },
       { ...cancelUnpaid, blockedBy: "payment_in_progress" },
       { ...blockedBy("cancellation_not_allowed"), penalty: usd("132.40"), refund: usd("0.00") },
       { ...blockedBy("later"), penalty: usd("132.40") },
@@ -640,44 +689,49 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(strictOutput(orderCancel).safeParse(cancel).success, false, JSON.stringify(cancel));
       assert.equal(order.safeParse({ ...orderFixture, cancel }).success, false, JSON.stringify(cancel));
       assert.equal(
-        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel })).success,
+        errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel, items: [] })).success,
         false,
         JSON.stringify(cancel),
       );
     }
   });
 
-  it("a cancelled order's figures, and a failed order's reason", () => {
+  it("a cancelled item's figures, and a failed item's reason", () => {
+    // An order of one item whose fields are `fields`, the order reading the item's status.
+    const one = (fields: Record<string, unknown>) => ({
+      ...orderFixture,
+      status: (fields.status as string | undefined) ?? orderFixture.status,
+      items: [{ ...hotelItemFixture, ...fields }],
+    });
     const cancelled = { at: "2026-10-26T09:41:00Z", penalty: usd("66.20"), refund: usd("66.20") };
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled });
+    parsesBoth(order, one({ status: "cancelled", cancel: blockedBy("order_status"), cancelled }));
     // Not on record: null, never figures of zero.
-    parsesBoth(order, { ...orderFixture, status: "cancelled", cancel: blockedBy("order_status"), cancelled: null });
+    parsesBoth(order, one({ status: "cancelled", cancel: blockedBy("order_status"), cancelled: null }));
     for (const field of ["at", "penalty", "refund"] as const) {
       const { [field]: _gone, ...without } = cancelled;
-      assert.equal(order.safeParse({ ...orderFixture, cancelled: without }).success, false, field);
+      assert.equal(order.safeParse(one({ cancelled: without })).success, false, field);
     }
     for (const reason of FAILURE_REASONS) {
-      parsesBoth(order, { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason } });
+      parsesBoth(order, one({ status: "failed", cancel: blockedBy("order_status"), failure: { reason } }));
     }
-    // What the server can tell apart: not a sold-out room from a rate gone, nor a refusal for the details.
-    assert.deepEqual([...FAILURE_REASONS], ["rate_unavailable", "hotel_refused", "unknown"]);
-    const later = { ...orderFixture, status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } };
+    const later = one({ status: "failed", cancel: blockedBy("order_status"), failure: { reason: "later" } });
     assert.ok(order.safeParse(later).success);
     assert.equal(strictOutput(order).safeParse(later).success, false);
-    assert.equal(order.safeParse({ ...orderFixture, failure: {} }).success, false);
-    // A failed order always says why: a reason not on record is `unknown`, never a null failure.
-    const failed = { ...orderFixture, status: "failed", cancel: blockedBy("order_status") };
-    assert.equal(order.safeParse({ ...failed, failure: null }).success, false);
-    assert.equal(strictOutput(order).safeParse({ ...failed, failure: null }).success, false);
-    assert.equal(orderList.safeParse({ data: [{ ...failed, failure: null }], nextCursor: null }).success, false);
-    parsesBoth(order, { ...failed, failure: { reason: "unknown" } });
+    assert.equal(order.safeParse(one({ failure: {} })).success, false);
+    // A failed item always says why: a reason not on record is `unknown`, never a null failure.
+    const failed = { status: "failed", cancel: blockedBy("order_status") };
+    assert.equal(order.safeParse(one({ ...failed, failure: null })).success, false);
+    assert.equal(strictOutput(order).safeParse(one({ ...failed, failure: null })).success, false);
+    assert.equal(orderList.safeParse({ data: [one({ ...failed, failure: null })], nextCursor: null }).success, false);
+    parsesBoth(order, one({ ...failed, failure: { reason: "unknown" } }));
     // Every other status has none, and a status this build does not know is not held to the rule.
-    parsesBoth(order, { ...orderFixture, failure: null });
-    assert.ok(order.safeParse({ ...orderFixture, status: "later", failure: null }).success);
-    // An order always says both, null when they don't apply.
+    parsesBoth(order, one({ failure: null }));
+    assert.ok(order.safeParse(one({ status: "later", failure: null })).success);
+    // An item always says both, null when they don't apply; the order says neither.
     for (const field of ["cancelled", "failure"] as const) {
-      const { [field]: _gone, ...without } = orderFixture;
-      assert.equal(order.safeParse(without).success, false, field);
+      const { [field]: _gone, ...without } = hotelItemFixture;
+      assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false, field);
+      assert.equal(strictOutput(order).safeParse({ ...orderFixture, [field]: null }).success, false, field);
     }
   });
 
@@ -692,22 +746,22 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", details)).success, false);
     }
     // A blocker this build does not know is still a blocker.
-    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later") }).success);
-    for (const cancel of [blockedBy("stay_over"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
-      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel }));
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ orderId: ORD, status: "confirmed", cancel: blockedBy("later"), items: [] }).success);
+    for (const cancel of [blockedBy("service_ended"), blockedBy("payment_in_progress"), blockedBy("support_only")]) {
+      parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirmed", cancel, items: [] }));
       // It names its order: the call it leads to is that order's.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel })).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { status: "confirmed", cancel, items: [] })).success, false);
       // And says the order's status, which words the blocker order_status.
-      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel })).success, false);
+      assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { orderId: ORD, cancel, items: [] })).success, false);
     }
-    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status") }));
-    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "stay_over" })).success, false);
+    parsesBoth(errorEnvelope, envelope("order_not_cancellable", { orderId: ORD, status: "confirming", cancel: blockedBy("order_status"), items: [] }));
+    assert.equal(errorEnvelope.safeParse(envelope("order_not_cancellable", { reason: "service_ended", items: [] })).success, false);
   });
 
   it("cancellation_changed carries the order's id and its cancel as it is now", () => {
     assert.equal(ERROR_DETAILS.cancellation_changed.shape.cancel._zod.def, orderCancel._zod.def);
-    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "status", "cancel"]);
-    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, status: "confirmed", cancel: cancelNow }));
+    assert.deepEqual(Object.keys(ERROR_DETAILS.cancellation_changed.shape), ["orderId", "status", "cancel", "items"]);
+    parsesBoth(errorEnvelope, envelope("cancellation_changed", { orderId: ORD, status: "confirmed", cancel: cancelNow, items: [] }));
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { cancel: cancelNow })).success, false);
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", { orderId: ORD })).success, false);
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", undefined)).success, false);
@@ -860,7 +914,7 @@ describe("shape rules", () => {
 
   it("an offer change list is never empty", () => {
     assert.equal(
-      errorEnvelope.safeParse(envelope("offer_changed", { changes: [], offer: offerFixture })).success,
+      errorEnvelope.safeParse(envelope("offer_changed", { changes: [], offer: offerFixture, offerId: "off_Changed0000000000000" })).success,
       false,
     );
   });
@@ -932,6 +986,14 @@ const PUBLIC_KEYS = new Set([
   // A coupon on an order in 8.2.
   "coupon", "couponRefused", "discount", "subtotal",
   "coupons", "minSpend", "off", "percent",
+  // Orders of several items, and eSIMs, in 9.0.
+  "itemId", "display", "title", "subtitle", "endsAt", "esim", "state", "installUrl", "installBy",
+  "usage", "dataLeftGb", "measuredAt", "canAdd", "countries", "days", "replaces",
+  "dataGb", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
+  // What a partly failed order charged, after the review of 9.0.
+  "charged",
+  // What an account's coupon covers, in 9.0.
+  "categories",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1013,7 +1075,7 @@ describe("field descriptions", () => {
     for (const field of ["cancel.penalty", "cancel.refund"]) assert.doesNotMatch(descriptionAt(order, field) ?? "", /not paid|blockedBy/, field);
     const blocked = descriptionAt(order, "cancel.blockedBy") ?? "";
     for (const value of CANCEL_BLOCKERS) assert.ok(blocked.includes(value), value);
-    const reason = descriptionAt(order, "failure.reason") ?? "";
+    const reason = descriptionAt(order, "items.failure.reason") ?? "";
     for (const value of FAILURE_REASONS) assert.ok(reason.includes(`${value}: `), value);
   });
 
@@ -1068,8 +1130,20 @@ describe("field descriptions", () => {
         "cancel",
         "cancel.penalty",
         "cancel.refund",
-        "cancelled",
-        "failure",
+        "items",
+        "items.itemId",
+        "items.status",
+        "items.display",
+        "items.total",
+        "items.cancel",
+        "items.cancelled",
+        "items.failure",
+        "items.esim.state",
+        "items.esim.installUrl",
+        "items.esim.installBy",
+        "items.esim.usage",
+        "canAdd",
+        "replaces",
       ],
     ],
     [
@@ -1249,16 +1323,137 @@ describe("one answer for cancelling an order still being confirmed", () => {
   });
 });
 
-// A non-refundable rate is not one answer: the hotel may take no cancellation
+// A non-refundable rate is not one answer: the supplier may take no cancellation
 // of it, or take one that keeps the whole total. The order's cancel says which.
 describe("a non-refundable rate reads either way", () => {
   it("blockedBy says a non-refundable rate may read cancellation_not_allowed, or no blocker and the whole total", () => {
     const description = orderCancel.shape.blockedBy.description ?? "";
     assert.ok(
       description.includes(
-        "cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty.",
+        "cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty.",
       ),
       description,
     );
+  });
+});
+
+describe("the 9.0 order", () => {
+  it("reads an order of a hotel and two eSIMs", () => {
+    const o = strictOutput(order).parse(fixture("order-hotel-and-esims")) as any;
+    assert.equal(o.items.length, 3);
+    assert.deepEqual(o.items.map((i: any) => i.type), ["hotel", "esim", "esim"]);
+    assert.equal(o.items[1].esim.state, "ready");
+    assert.equal(o.items[1].display.title, "Japan 10 GB · 7 days");
+    assert.equal("failure" in o, false);
+  });
+
+  it("holds an item's failure to its status", () => {
+    const failed = { ...hotelItemFixture, status: "failed", failure: null };
+    assert.equal(order.safeParse({ ...orderFixture, items: [failed] }).success, false);
+    // An eSIM item too, and a failure only on a failed item.
+    const paid = { ...orderFixture, status: "partial" };
+    const esimFailed = { ...esimItemFixture, status: "failed", failure: null };
+    assert.equal(order.safeParse({ ...paid, items: [hotelItemFixture, esimFailed] }).success, false);
+    const confirmedWhy = { ...esimItemFixture, status: "confirmed", failure: { reason: "unknown" } };
+    assert.equal(order.safeParse({ ...paid, items: [hotelItemFixture, confirmedWhy] }).success, false);
+  });
+
+  it("gives each item its own id, and never reads partial with one item", () => {
+    const paid = { ...orderFixture, status: "confirmed" };
+    const esim = { ...esimItemFixture, itemId: hotelItemFixture.itemId };
+    assert.equal(order.safeParse({ ...paid, items: [hotelItemFixture, esim] }).success, false);
+    assert.equal(order.safeParse({ ...paid, status: "partial" }).success, false);
+  });
+
+  it("closes an unpaid order whole: its items' cancel reads order_status", () => {
+    const zeros = { ...hotelItemFixture, cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("0.00") } };
+    assert.equal(order.safeParse({ ...orderFixture, items: [zeros] }).success, false);
+    assert.ok(order.safeParse(orderFixture).success);
+    // The blocker's enum stays open: a later version's blocker parses.
+    const later = { ...hotelItemFixture, cancel: { blockedBy: "unpaid_whole", penalty: null, refund: null } };
+    assert.ok(order.safeParse({ ...orderFixture, items: [later] }).success);
+  });
+
+  it("takes a display date without a time, never one made up", () => {
+    const dated = { ...hotelItemFixture, display: { ...hotelItemFixture.display, startsAt: "2026-11-10", endsAt: "2026-11-12" } };
+    assert.ok(strictOutput(order).safeParse({ ...orderFixture, items: [dated] }).success);
+    const wrong = { ...hotelItemFixture, display: { ...hotelItemFixture.display, startsAt: "2026-11-10 15:00" } };
+    assert.equal(order.safeParse({ ...orderFixture, items: [wrong] }).success, false);
+    const untitled = { ...hotelItemFixture, display: { ...hotelItemFixture.display, title: "" } };
+    assert.equal(order.safeParse({ ...orderFixture, items: [untitled] }).success, false);
+  });
+
+  it("takes an eSIM's install-by as an instant", () => {
+    const at = (installBy: string) => ({ ...esimItemFixture, esim: { ...esimItemFixture.esim, installBy } });
+    const paid = { ...orderFixture, status: "confirmed" };
+    assert.ok(strictOutput(order).safeParse({ ...paid, items: [at("2027-01-09T08:30:00Z")] }).success);
+    assert.equal(order.safeParse({ ...paid, items: [at("2027-01-09")] }).success, false);
+  });
+
+  it("says what a partly failed order charged", () => {
+    const mixed = strictOutput(order).parse(fixture("order-mixed-outcome")) as any;
+    assert.deepEqual(mixed.payment.charged, usd("24.70"));
+    assert.deepEqual(mixed.total, usd("385.98"));
+    const { charged: _gone, ...without } = orderFixture.payment;
+    assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
+  });
+
+  it("gives each item the offer it was ordered from, or null on an order older than offer ids", () => {
+    const { offerId: _gone, ...without } = hotelItemFixture;
+    assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false);
+    // An order moved on 12-03 holds "moved:<old id>" on the server, which reaches the order as null.
+    assert.ok(strictOutput(order).safeParse({ ...orderFixture, items: [{ ...hotelItemFixture, offerId: null }] }).success);
+  });
+
+  it("takes more than ten items: the limit is the input's, so a later version can raise it", () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ ...esimItemFixture, itemId: `itm_e${i}` }));
+    assert.ok(order.safeParse({ ...orderFixture, status: "confirmed", items: many }).success);
+  });
+
+  it("puts price match on the hotel item, not on the ordered event", () => {
+    assert.ok(strictOutput(order).safeParse(withHotel(orderFixture, { priceMatch: priceMatchFixture })).success);
+    const ordered = { type: "ordered", at: "2026-12-10T08:00:00Z", by: "assistant", priceMatch: priceMatchFixture };
+    assert.equal(strictOutput(orderEvent).safeParse(ordered).success, false);
+  });
+
+  it("keeps canAdd and replaces optional", () => {
+    assert.ok(order.safeParse(orderFixture).success);
+    assert.ok(order.safeParse({ ...orderFixture, canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] }).success);
+    // A type a later minor version adds is kept, whatever its fields.
+    assert.ok(order.safeParse({ ...orderFixture, canAdd: [{ type: "activity", city: "Tokyo" }] }).success);
+    assert.ok(order.safeParse({ ...orderFixture, replaces: { orderId: "ord_old1", reference: "FT-7KQ2MX9P" } }).success);
+  });
+});
+
+describe("the error details of an order of several items", () => {
+  const esimChanges = [{ field: "total", previous: usd("12.99"), current: usd("13.49"), worse: true }];
+  const notCancellable = { orderId: "ord_1", status: "confirmed", cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null } };
+  const free = { blockedBy: null, penalty: usd("0.00"), refund: usd("12.99") };
+
+  it("gives the error details of an order of several items", () => {
+    assert.ok(ERROR_DETAILS.offer_changed.safeParse({ offerId: "off_e1", changes: esimChanges, offer: null }).success);
+    assert.ok(ERROR_DETAILS.offer_already_ordered.safeParse({ orderId: null, reference: null }).success);
+    assert.ok(ERROR_DETAILS.order_not_cancellable.safeParse({ ...notCancellable, items: [{ itemId: "itm_1", cancel: free }] }).success);
+    const changed = { orderId: "ord_1", status: "partial", cancel: free };
+    assert.ok(ERROR_DETAILS.cancellation_changed.safeParse({ ...changed, items: [{ itemId: "itm_1", cancel: free }] }).success);
+    assert.equal(ERROR_DETAILS.cancellation_changed.safeParse(changed).success, false);
+  });
+});
+
+describe("an account's coupon", () => {
+  const coupon = {
+    name: "Welcome coupon",
+    categories: ["hotel"],
+    off: { kind: "amount", amount: { amount: "20.00", currency: "USD" } },
+    minSpend: { amount: "100.00", currency: "USD" },
+    expiresAt: null,
+  };
+
+  it("says what it covers, by item type, and takes a type a later version adds", () => {
+    assert.ok(strictOutput(accountCoupon).safeParse(coupon).success);
+    assert.ok(accountCoupon.safeParse({ ...coupon, categories: ["hotel", "esim", "activity"] }).success);
+    const { categories: _gone, ...without } = coupon;
+    assert.equal(accountCoupon.safeParse(without).success, false);
+    assert.equal(accountCoupon.safeParse({ ...coupon, categories: [] }).success, false);
   });
 });

@@ -53,6 +53,12 @@ export const LIMITS = {
    *  (`payment.expiresAt`) closes within this many minutes. */
   payCutoffMinutes: 2,
   tokensPerOrder: 5,
+  /** The most items of one order, each item's `quantity` counted. */
+  orderItems: 10,
+  /** The most countries one eSIM search takes. */
+  esimCountries: 30,
+  /** The most days one eSIM search asks for. */
+  esimDays: 180,
 } as const;
 
 /** Currencies a v1 request can price and charge in (USD is the default). */

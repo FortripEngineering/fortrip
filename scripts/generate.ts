@@ -54,7 +54,7 @@ const SKILLS: readonly {
     options: { tokenPay: false },
     name: "fortrip",
     description:
-      "Finds, compares, prices, orders and cancels hotel stays with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, create_order, get_order, list_orders, cancel_order), from hotel search to an order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
+      "Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
   },
   // The OpenAI plugin's skill: the MCP guide as ChatGPT is served it, without
   // payment by token. That guide is the server instructions, which point at
@@ -67,7 +67,7 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "Finds, compares, prices, orders and cancels hotel stays with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, create_order, get_order, list_orders, cancel_order), from hotel search to an order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
+      "Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
   },
   // The WorkBuddy connector's skill: the MCP guide as the hosted server
   // gives it to every client but the Fortrip CLI, without payment by token.
@@ -78,14 +78,14 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿，从搜索酒店到拿到订单的付款链接。用户想找酒店、比价、订房或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。",
+      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、search_esims、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿与旅行 eSIM，从搜索到拿到订单的付款链接。用户想找酒店、买出行流量、比价、下单或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。",
   },
   {
     dir: "skills/fortrip-cli",
     surface: "cli",
     name: "fortrip-cli",
     description:
-      "Searches hotels, compares live offers, creates a hotel order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, get_hotel_offers, create_order) aren't available. Not for flights, activities or changing an existing booking.",
+      "Searches hotels and travel eSIMs, compares live offers, creates an order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, search_esims, create_order) aren't available. Not for flights, activities or changing an existing booking.",
   },
 ];
 

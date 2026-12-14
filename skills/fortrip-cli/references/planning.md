@@ -23,7 +23,7 @@ Ask only for what changes which hotels qualify or how they rank. Don't ask for t
 
 Use the cheapest comparable offer as the baseline unless the user fixed the room type. Two or three plans usually suffice, each with its price difference from the baseline and what it trades off (meals, cancellation, location, confirmation). Give dates in the user's notation.
 
-For a split stay or several destinations, price each leg with its own `fortrip hotels offers` call and add up the legs. Each leg is a separate `fortrip orders create` call, with its own confirmation and its own payment link.
+For a split stay or several destinations, price each leg with its own `fortrip hotels offers` call and add up the legs. Order every leg the user picked in one `fortrip orders create` call: one order, one payment link.
 
 ## Stop and say so
 

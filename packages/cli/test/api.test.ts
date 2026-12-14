@@ -101,7 +101,7 @@ describe("unwrap", () => {
 
   it("keeps the envelope and the status on the error", () => {
     const body = envelope("offer_already_ordered", "The offer was already ordered", {
-      details: { orderId: "ord_1" },
+      details: { orderId: "ord_1", reference: "FT-7KQ2MX" },
     });
     const error = failureOf(() => unwrap(response(409, body)));
     assert.deepEqual(error.envelope, body);

@@ -9,10 +9,10 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { hotelId, offerId, orderId, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
 export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
-export { instant, localDate, localTime, timeZone } from "./conventions/time.ts";
+export { instant, localDate, localDateOrDateTime, localDateTime, localTime, timeZone } from "./conventions/time.ts";
 export { addIsoDateDays } from "./dates.ts";
 export { unknownFieldsMessage } from "./fields.ts";
 export { GUEST_NAME_MESSAGE, guestNameRe, normalizeGuestName } from "./guest-name.ts";
@@ -31,6 +31,7 @@ export {
   payOrderInput,
   type PayWay,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
   stay,
   type CancelOrderInput,
@@ -43,6 +44,7 @@ export {
   type ListOrdersInput,
   type PayOrderInput,
   type RequestPriceMatchInput,
+  type SearchEsimsInput,
   type SearchHotelsInput,
   type Stay,
 } from "./inputs.ts";
@@ -103,15 +105,28 @@ export {
   type Omitted,
 } from "./outputs/offer.ts";
 export {
+  ESIM_DAYS_FROM,
+  ESIM_STATES,
+  esimFields,
+  esimOffer,
+  esimSearchResult,
+  NETWORK_GENERATIONS,
+  type EsimOffer,
+  type EsimSearchResult,
+  type EsimState,
+} from "./outputs/esim.ts";
+export {
   CANCEL_BLOCKERS,
   CREDENTIAL_INVALID_REASONS,
   CREDIT_UNAVAILABLE_REASONS,
   FAILURE_REASONS,
   HISTORY_ACTORS,
+  ITEM_STATUSES,
   offerChange,
   order,
   orderCancel,
   orderEvent,
+  orderItemDisplay,
   orderList,
   orderPriceMatch,
   orderReference,
@@ -130,6 +145,10 @@ export {
   type CreditUnavailableReason,
   type FailureReason,
   type HistoryActor,
+  type EsimItem,
+  type HotelItem,
+  type ItemStatus,
+  type OrderItemDisplay,
   type OfferChange,
   type Order,
   type OrderCancel,
@@ -214,9 +233,11 @@ export {
 export {
   AMENITY_CODES,
   FILTERABLE_AMENITIES,
+  ITEM_TYPES,
   SEARCH_SORTS,
   type AmenityCode,
   type FilterableAmenity,
+  type ItemType,
 } from "./vocabulary.ts";
 export { ME_SCOPES, ORDER_HTTP } from "./stated-facts.ts";
 export { CONTRACT_VERSION } from "./version.ts";

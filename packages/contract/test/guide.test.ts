@@ -238,8 +238,9 @@ describe("the settled rules (design §3.4)", () => {
       errorOverMcp("offer_changed", 409, {
         changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
         offer,
+        offerId: "off_Changed0000000000000",
       }).endsWith(
-        "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.",
+        "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.\nOn their yes, send create_order again with every item, the new offer in this one's place.",
       ),
     );
     // Guest names: the fields.
@@ -257,7 +258,7 @@ describe("the settled rules (design §3.4)", () => {
     );
     assert.match(
       tools,
-      /It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
     );
   });
 
@@ -323,10 +324,10 @@ describe("the settled rules (design §3.4)", () => {
 
   it("offer changed: the error's text says to show every change and ask again, for an order and for a price match", () => {
     const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
-    const details = { changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
+    const details = { offerId: offer.offerId, changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
     for (const surface of ["mcp", "cli"] as const) {
       const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");
-      assert.match(ordered, /^Changes:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
+      assert.match(ordered, /^Offer \S+ changed:\n- total: USD 300\.00 → [^\n]* \(worse\)\nNew offer:\n/m, surface);
       assert.ok(
         ordered.includes("Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it."),
         surface,
@@ -339,11 +340,11 @@ describe("the settled rules (design §3.4)", () => {
     }
   });
 
-  it("one party per call: one order per party", () => {
+  it("one party per call: offers once per party, then one order", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       assert.match(
         flat(renderGuide(surface, "main")),
-        /one party per call[^.]*order once per party/,
+        /one party per call[^.]*get offers once per party, then order them together/,
         surface,
       );
     }
@@ -351,11 +352,11 @@ describe("the settled rules (design §3.4)", () => {
 
   it("guests: never invented (the skills); at least one per room, as on the passport (the guests field and --guest's help)", () => {
     for (const surface of SKILLS) {
-      assert.match(flat(renderGuide(surface, "main")), /only for the offer the user picked; never invent guests\./, surface);
+      assert.match(flat(renderGuide(surface, "main")), /once, with every offer the user picked; never invent guests\./, surface);
     }
     assert.match(
       flagHelp("orders create", "guest"),
-      /at least one per room of the offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
+      /at least one per room of the hotel's offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
     );
     // The fields the rooms and the guests are given in say it.
     const rooms = inputOf("create_order").properties.items.items.properties.hotel.properties.rooms;
@@ -434,7 +435,7 @@ describe("consent before the payment link, on every surface", () => {
       it(`${surface} main: order only the picked offer, show the charge and terms, ask, wait`, () => {
         const text = flat(renderGuide(surface, "main"));
         for (const phrase of [
-          `Call \`${book}\` only for the offer the user picked`,
+          `Call \`${book}\` once, with every offer the user picked`,
           "end that reply by asking the user to confirm, and wait for a clear yes",
           "give the payment link exactly as shown",
         ]) {
@@ -442,7 +443,7 @@ describe("consent before the payment link, on every surface", () => {
         }
         assert.match(
           text,
-          /[Ss]how (the user )?the order's total[^.]*currency[^.]*the stay[^.]*every term/,
+          /[Ss]how (the user )?the order's total[^.]*currency[^.]*each item[^.]*every term/,
         );
       });
     }
@@ -452,7 +453,7 @@ describe("consent before the payment link, on every surface", () => {
     it(`${surface} planning: ${surface === "mcp" ? "the link only after the user confirms what book returned" : "leaves the consent steps to SKILL.md"}`, () => {
       const text = flat(renderGuide(surface, "planning"));
       const phrases = [
-        `Call \`${book}\` only for the offer the user picked`,
+        `Call \`${book}\` once, with every offer the user picked`,
         `give its payment link only after the user confirms the total, currency, stay and terms of the order \`${book}\` returned`,
       ];
       for (const phrase of phrases) assert.equal(text.includes(phrase), surface === "mcp", phrase);
@@ -463,10 +464,10 @@ describe("consent before the payment link, on every surface", () => {
 
 describe("consent over MCP: the rules that end a result, and the tools' own words", () => {
   it("order only the offer the user asked to book; show the charge and terms, ask, wait, then give the link", () => {
-    assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book one offer from get_hotel_offers\./);
+    assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), the stay [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
+      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), each item [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
     );
     // It is the last thing a model reads of an order with a payment link,
     // unless the order can be paid by token: then the pay rule, which
@@ -481,19 +482,14 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     assert.match(descriptionOf("create_order"), /anyone holding the link can pay\./);
     assert.match(
       descriptionOf("create_order"),
-      /An offer is ordered once: another order of the stay \(another party, or a corrected guest name or contact\) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link\./,
-    );
-    assert.ok(
-      errorOverMcp("offer_already_ordered", 409, { orderId: "ord_BundAwaiting00000000" }).includes(
-        "When a new order replaces an unpaid one, tell the user to pay only the new link: the earlier one expires unpaid.",
-      ),
+      /An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again\./,
     );
   });
 
   it("cancel a paid order only after a yes to the penalty and the refund (the cancel rule), an unpaid one on the user's word (its own Cancel line)", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+      /^Before you call cancel_order with maximumPenalty, show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
     );
     assert.ok(overMcp("order-confirmed").endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     assert.match(
@@ -518,7 +514,7 @@ describe("consent before cancelling an order", () => {
 
     it(`${surface} main: show the stay, the penalty and the refund, ask, wait, then pass the penalty shown`, () => {
       const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /Show the user the stay[^.]*the penalty and the refund on the Cancel line \(amount and currency\)/);
+      assert.match(text, /Show the user what is cancelled[^.]*the penalty and the refund on the Cancel line \(amount and currency\)/);
       assert.ok(
         text.includes("End that reply by asking the user to confirm the cancellation, and wait for a clear yes"),
       );
@@ -536,18 +532,20 @@ describe("consent before cancelling an order", () => {
         orderId: "ord_BundAwaiting00000000",
         status: "confirmed",
         cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+        items: [],
       }).split("\n");
       assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the status or cancellation terms changed since consent; nothing was cancelled.");
       assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
       assert.equal(changed[3], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
-      assert.match(changed[4]!, /show the user the order's stay \(hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
+      assert.match(changed[4]!, /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty and the refund on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
       assert.ok(
         errorOn(RENDERED[surface], "order_not_cancellable", 409, {
           orderId: "ord_BundAwaiting00000000",
           status: "confirmed",
-          cancel: { blockedBy: "stay_over", penalty: null, refund: null },
-        }).startsWith("Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.\nWhat blocks it: the stay is over; "),
+          cancel: { blockedBy: "service_ended", penalty: null, refund: null },
+          items: [],
+        }).startsWith("Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.\nWhat blocks it: the service is over (for a hotel, from the day after check-out); "),
       );
     });
   }
@@ -584,7 +582,7 @@ describe("the MCP instructions", () => {
 
   it("carry the cross-tool rules", () => {
     for (const phrase of [
-      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers` → `create_order`; after the user pays, `get_order`",
+      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       "Follow the rules that end each result.",
       "Never ask the user to paste a token",
@@ -617,7 +615,7 @@ describe("the MCP instructions", () => {
   // others, each with its description.
   it("name the tools of the call order and pay_order, as the server does", () => {
     const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(([, name]) => name);
-    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "create_order", "get_order", "pay_order"]);
+    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "search_esims", "create_order", "get_order", "pay_order"]);
     for (const name of named) assert.ok(TOOLS.some((tool) => tool.name === name), name);
     assert.doesNotMatch(text, /fortrip:|fortrip hotels|fortrip orders|--room/);
   });
@@ -709,8 +707,8 @@ describe("the CLI guide", () => {
     assert.ok(main.includes("End that reply by asking the user to confirm, and wait for a clear yes."));
     assert.ok(!planning.includes("payment link only after"));
     // The one-party rule lives in SKILL.md, which planning.md points back to.
-    assert.ok(main.includes("Offers and orders take one party per call"));
-    assert.ok(!planning.includes("Offers and orders take one party per call"));
+    assert.ok(main.includes("Offers take one party per call"));
+    assert.ok(!planning.includes("Offers take one party per call"));
   });
 
   it("names only flags the CLI has", () => {
@@ -769,9 +767,9 @@ describe("the full guides", () => {
         // Indicative versus offer prices (§7.9).
         /indicative[^.]*not bookable/,
         // A different party per room (§4).
-        /one party per call, every room the same: for different parties, order once per party\./,
+        /one party per call, every room the same: for different parties, get offers once per party, then order them together\./,
         // Purchases the protocol blocks (§10.1).
-        /[Aa]nother order of the stay.{0,200}?get offers again.{0,200}?pay only the new link/,
+        /change an unpaid order.{0,200}?again with its offers: the new order replaces it, and only the new link can be paid/,
       ]) {
         assert.match(text, pattern, String(pattern));
       }
@@ -802,12 +800,12 @@ describe("the full guides", () => {
       assert.match(textOn(on, "search-shanghai-area"), /^Localities: pass one back as (?:destination \{ kind: "locality", placeId \}|--locality <placeId>), never the name\./m);
       // Purchases the protocol blocks (§10.1).
       assert.match(
-        errorOn(on, "offer_already_ordered", 409, { orderId: order }),
-        /An offer is ordered once, even when its order failed, expired or was closed: for another order of the stay \(another party, or a corrected guest name or contact\), get offers again and order the new offer\./,
+        errorOn(on, "offer_already_ordered", 409, { orderId: order, reference: "FT-7KQ2MX" }),
+        /has this offer and is paid or being paid: read it with [^.]*\. For another booking, search again and order a new offer\./,
       );
       assert.ok(errorOn(on, "ordering_paused", 503).includes("\nTell the user, and try again later."));
       // After payment (§4): the order's own lines say its status and what to do.
-      assert.match(textOn(on, "order-confirming"), /the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop/);
+      assert.match(textOn(on, "order-confirming"), /it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop/);
       assert.match(textOn(on, "order-failed"), /^Why it failed: /m);
     });
 
@@ -1046,12 +1044,13 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
   // What blocks it says whether waiting helps, in the error's own words.
   it("order_not_cancellable's text says what blocks the cancellation, and whether to read the order again", () => {
     const blocked = (surface: RenderSurface, status: string, blockedBy: string) =>
-      errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null } }).split("\n")[1];
+      errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null }, items: [] }).split("\n")[1];
     for (const surface of ["mcp", "cli"] as const) {
-      assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: the booking is still being confirmed with the hotel; read the order again when the user next asks, not in a loop.");
+      assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.");
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
       assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
-      assert.equal(blocked(surface, "confirmed", "stay_over"), `What blocks it: the stay is over; for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
+      assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks.");
+      assert.equal(blocked(surface, "confirmed", "service_ended"), `What blocks it: the service is over (for a hotel, from the day after check-out); for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
     }
   });
 
@@ -1088,5 +1087,35 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
         surface,
       );
     }
+  });
+});
+
+describe("hotels and eSIMs", () => {
+  it("names hotels and eSIMs while eSIMs are sold", () => {
+    const text = renderGuide("mcp", "main", { tokenPay: false });
+    assert.match(text, /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m);
+    assert.match(text, /`get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`\./);
+  });
+
+  // Decision 48: each of these is said where the agent acts on it, and only there.
+  it("says the rules of Decision 48 once", () => {
+    assert.match(descriptionOf("create_order"), /Every offer goes in one call/);
+    assert.doesNotMatch(inputOf("create_order").properties.items.description, /one call|every offer/i);
+    assert.doesNotMatch(renderGuide("mcp", "main", { tokenPay: false }), /create_order` with every offer/);
+    assert.doesNotMatch(descriptionOf("search_esims"), /refund/i);
+    assert.match(overMcp("esim-search"), /full refund/);
+  });
+
+  it("keeps the hotel-only lines while eSIMs are off", () => {
+    const text = renderGuide("mcp", "main", { tokenPay: false, esim: false });
+    assert.match(text, /^Fortrip: hotel search, live offers and orders with a payment link\./m);
+    assert.doesNotMatch(text, /eSIM/);
+  });
+
+  it("takes esim and no-esim as conditions of their own, never mixed with surfaces", () => {
+    assert.equal(renderText("a{{#if esim}} b{{/if}}{{#if no-esim}} c{{/if}}", "mcp"), "a b");
+    assert.equal(renderText("a{{#if esim}} b{{/if}}{{#if no-esim}} c{{/if}}", "mcp", { esim: false }), "a c");
+    assert.throws(() => renderText("{{#if esim mcp}}x{{/if}}", "mcp"), /guide surface/i);
+    assert.throws(() => renderText("{{#if no-esim cli}}x{{/if}}", "mcp"), /guide surface/i);
   });
 });

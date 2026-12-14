@@ -161,7 +161,7 @@ export function ours<const V extends readonly (string | number)[]>(
 /** The parts that are there, joined by one of our separators. */
 export function joined(
   parts: readonly (Ours | "" | false | null | undefined)[],
-  separator: " · " | ", " | "; " | " + ",
+  separator: " · " | ", " | "; " | " + " | " ",
 ): Ours {
   return parts.filter(Boolean).join(separator) as Ours;
 }

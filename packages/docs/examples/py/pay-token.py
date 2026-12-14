@@ -10,7 +10,7 @@ token = os.environ["FORTRIP_TOKEN"]
 body = {
   "sharedPaymentToken": "spt_ExampleTokenFromTheUsersLinkWallet",
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   }
 }

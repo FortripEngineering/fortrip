@@ -23,7 +23,7 @@ const AT = "2026-10-20T03:12:00Z";
 
 /** One event of every type, as the server sends it. */
 const EVERY_EVENT = [
-  { type: "ordered", at: AT, by: "user", priceMatch: null },
+  { type: "ordered", at: AT, by: "user" },
   { type: "payment_held", at: AT, amount: usd("10.00") },
   { type: "awaiting_confirmation", at: AT },
   { type: "confirmed", at: AT },
@@ -31,7 +31,7 @@ const EVERY_EVENT = [
   { type: "hold_released", at: AT, amount: usd("10.00") },
   { type: "expired", at: AT },
   { type: "closed", at: AT },
-  { type: "failed", at: AT, reason: "rate_unavailable" },
+  { type: "failed", at: AT, reason: "offer_unavailable" },
   { type: "cancellation_requested", at: AT, by: "fortrip" },
   { type: "cancellation_refused", at: AT },
   { type: "cancelled", at: AT, penalty: usd("0.00"), refund: usd("10.00") },
@@ -44,16 +44,16 @@ const EVERY_EVENT = [
 const WORDS: Record<string, string> = {
   ordered: "ordered by the user",
   payment_held: "payment of USD 10.00 held, not charged yet",
-  awaiting_confirmation: "the hotel took the booking; its confirmation was pending",
-  confirmed: "confirmed by the hotel",
+  awaiting_confirmation: "the supplier took the booking; its confirmation was pending",
+  confirmed: "confirmed by the supplier",
   paid: "paid USD 10.00",
   hold_released: "the hold of USD 10.00 released, never charged",
   expired: "the time to pay ran out",
   closed: "closed unpaid",
-  failed: "failed: the rate could no longer be booked",
+  failed: "failed: the offer could no longer be booked",
   cancellation_requested: "cancellation requested by Fortrip support",
-  cancellation_refused: "the hotel refused the cancellation; the booking stood",
-  cancelled: "cancelled by the hotel: penalty kept USD 0.00, refund USD 10.00",
+  cancellation_refused: "the supplier refused the cancellation; the booking stood",
+  cancelled: "cancelled: penalty kept USD 0.00, refund USD 10.00",
   refund: "refund of USD 10.00, on its way",
   price_lowered: "price lowered: the same stay rebooked for USD 1.00 less",
   needs_attention: "a person at Fortrip is looking into the order",
@@ -140,6 +140,27 @@ describe("an order's history", () => {
       text,
       /^- 2026-10-20 03:12 UTC: ordered by the assistant, at a price matched against "Booking\.com", USD 12\.40 less \(price match clm_LakeMatch0000000000\)$/m,
     );
+    // On an order of several items, each matched hotel is named: the first hotel
+    // ordered at Fortrip's own price, the second at a matched one, and an eSIM.
+    const order = structuredClone(fixture("order-history-price-matched").data) as Record<string, any>;
+    const first = order.items[0];
+    const own = { ...structuredClone(first), itemId: "itm_OwnPrice00000000000", offerId: "off_OwnPrice00000000000", hotel: { ...structuredClone(first.hotel), priceMatch: null } };
+    order.items = [own, first];
+    const ordered = (o: unknown) => renderToolResult("get_order", o).split("\n").find((l) => l.includes(": ordered by "))!;
+    const title = JSON.stringify(first.display.title);
+    assert.equal(
+      ordered(order),
+      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
+    );
+    // Both matched: both said, each with its own figures.
+    order.items[0] = { ...own, hotel: { ...own.hotel, priceMatch: { priceMatchId: "clm_Other00000000000000", site: "Agoda", saved: { amount: "3.00", currency: "USD" } } } };
+    assert.equal(
+      ordered(order),
+      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (itm_OwnPrice00000000000) at a price matched against "Agoda", USD 3.00 less (price match clm_Other00000000000000); ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
+    );
+    // None matched: the event alone.
+    order.items = [own, { ...own, itemId: "itm_OwnPrice00000000001" }];
+    assert.equal(ordered(order), "- 2026-10-20 03:12 UTC: ordered by the assistant");
   });
 
   it("a returned refund says when, and a status not recognized is shown as a code", () => {
@@ -166,7 +187,7 @@ describe("an order's history", () => {
   it("get_order says it returns what happened; list_orders says its text leaves it out", () => {
     const description = (name: string) => TOOLS.find((t) => t.name === name)!.description;
     assert.match(description("get_order"), /what happened to the order, dated/);
-    assert.match(description("list_orders"), /each as get_order shows it, without what happened to it\./);
+    assert.match(description("list_orders"), /each with one line per item; get_order shows an order in full\./);
     assert.ok(description("get_order").length <= 1024);
   });
 });

@@ -1,20 +1,22 @@
 import { z } from "zod";
 
-import { hotelId, orderId, priceMatchId } from "../conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, priceMatchId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
-import { instant, localDate } from "../conventions/time.ts";
+import { instant, localDate, localDateOrDateTime } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localName, stayEcho } from "./common.ts";
+import { esimFields } from "./esim.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, payAtProperty } from "./offer.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
-/** `expired`: unpaid, the time to pay ran out. `closed`: unpaid, closed
- *  before that, at the caller's request or by Fortrip. Neither was charged,
- *  and neither can be paid. */
-export const ORDER_STATUSES = [
+/** An item's status. `expired`: unpaid, the time to pay ran out. `closed`:
+ *  unpaid, closed before that, at the caller's request or by Fortrip.
+ *  Neither was charged, and neither can be paid. While the order is not
+ *  paid, every item reads the order's status. */
+export const ITEM_STATUSES = [
   "awaiting_payment",
   "expired",
   "closed",
@@ -25,6 +27,12 @@ export const ORDER_STATUSES = [
   "cancelled",
   "needs_attention",
 ] as const;
+
+export type ItemStatus = (typeof ITEM_STATUSES)[number];
+
+/** An order's status: its items' shared status, or `partial` when its items
+ *  ended differently. */
+export const ORDER_STATUSES = [...ITEM_STATUSES, "partial"] as const;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -84,30 +92,30 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the order's total is under the coupon's minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of what the order has; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the items the coupon covers come to less than its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
 export type CouponRefused = z.infer<typeof couponRefused>;
 
-/** What keeps an order from being cancelled now.
- *  `payment_in_progress`: unpaid, with a payment under way. `order_status`:
- *  the order's status is why (`expired`, `closed`, `failed`, `confirming`,
- *  `cancelling`, `cancelled` or `needs_attention`): an order has its status
- *  beside its `cancel`, and `order_not_cancellable` carries it. The others
- *  are of a sound booking. `stay_over`: the stay is over.
- *  `cancellation_not_allowed`: the hotel takes no cancellation for the order
- *  at all, even one that keeps the whole total. A non-refundable rate may
- *  read this, when the hotel takes no cancellation of the rate, or no
- *  blocker and the whole total as the penalty: the order's `cancel` says
- *  which. `cancellation_refused`: the hotel refused a cancellation, the
+/** What keeps an order or an item from being cancelled now.
+ *  `payment_in_progress`: a payment is under way, or a held payment is not
+ *  charged yet. `order_status`: the status is why (`expired`, `closed`,
+ *  `failed`, `confirming`, `cancelling`, `cancelled`, `needs_attention`, or
+ *  `partial` with no item still standing; an unpaid order's items):
+ *  the status is beside its `cancel`, and `order_not_cancellable` carries
+ *  it. The others are of a sound booking. `service_ended`: the service is
+ *  over. `cancellation_not_allowed`: the supplier takes no cancellation at
+ *  all, even one that keeps the whole total. A non-refundable rate may read
+ *  this, or no blocker and the whole total as the penalty: `cancel` says
+ *  which. `cancellation_refused`: the supplier refused a cancellation, the
  *  booking standing as it was. `terms_unknown`: the cancellation terms are
  *  not on record. `support_only`: `cancel_order` can't cancel it; Fortrip's
  *  support can. */
 export const CANCEL_BLOCKERS = [
   "payment_in_progress",
   "order_status",
-  "stay_over",
+  "service_ended",
   "cancellation_not_allowed",
   "cancellation_refused",
   "terms_unknown",
@@ -116,10 +124,10 @@ export const CANCEL_BLOCKERS = [
 
 export type CancelBlocker = (typeof CANCEL_BLOCKERS)[number];
 
-/** Why a failed order booked no stay. `rate_unavailable`: the rate could no
- *  longer be booked when the hotel was asked. `hotel_refused`: the hotel's
- *  booking system refused this order, as it would the same order again. */
-export const FAILURE_REASONS = ["rate_unavailable", "hotel_refused", "unknown"] as const;
+/** Why a failed item booked nothing. `offer_unavailable`: the offer could no
+ *  longer be booked when the supplier was asked. `supplier_refused`: the
+ *  supplier refused this order, as it would the same order again. */
+export const FAILURE_REASONS = ["offer_unavailable", "supplier_refused", "unknown"] as const;
 
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
@@ -208,7 +216,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why the order can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: unpaid, a payment is under way. order_status: the order's status is why. stay_over: the stay is over. cancellation_not_allowed: the hotel takes no cancellation for this order at all, even one that keeps the whole total; a non-refundable rate may read this, when the hotel takes no cancellation of the rate, or no blocker and the whole total as the penalty. cancellation_refused: the hotel refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()
@@ -253,8 +261,78 @@ const orderRoom = stayEcho.shape.rooms.element.extend({
   meals,
 });
 
+/** What a cancellation kept and returned. */
+export const orderCancelled = openObject({
+  at: instant,
+  penalty: money.describe("What the cancellation kept, in the total's currency."),
+  refund: money.describe("What the cancellation returned; payment.status says whether it has been."),
+});
+
+/** Why a failed item booked nothing. */
+export const orderFailure = openObject({
+  reason: openEnum(FAILURE_REASONS).describe(
+    "offer_unavailable: the offer could no longer be booked when the supplier was asked; search again. supplier_refused: the supplier refused this order; ordering the same again will be refused too. unknown: no more specific reason is available.",
+  ),
+});
+
+/** What a hotel item was price-matched against, when it was. */
+export const orderPriceMatch = openObject({
+  priceMatchId: priceMatchId.describe("The price match the order was made from; get_price_match shows it."),
+  site: z.string().describe("The name of the site the price was matched against."),
+  saved: money.describe("How much less the order is than Fortrip's price before the match, in the total's currency."),
+});
+
+/** What an item is, for any type: a client that doesn't know the type still
+ *  shows it from this. Times are local, in `timeZone`. */
+export const orderItemDisplay = openObject({
+  title: z.string().min(1),
+  subtitle: z.string().nullable(),
+  startsAt: localDateOrDateTime.nullable(),
+  endsAt: localDateOrDateTime.nullable(),
+  timeZone: z.string().nullable(),
+  place: z.string().nullable(),
+}).describe("What the item is, for any type: its title, and when known a subtitle, local start and end in timeZone (a date alone when the time is not on record), and place.");
+
+export type OrderItemDisplay = z.infer<typeof orderItemDisplay>;
+
+/** The fields every item has, whatever its type. */
+const itemIdField = itemId.describe("This item's id; get_order takes it, and cancel_order lists it in items.");
+
+const itemShape = {
+  offerId: offerId
+    .nullable()
+    .describe("The offer this item was ordered from; null on an order made before offers had ids."),
+  status: openEnum(ITEM_STATUSES).describe(
+    "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken.",
+  ),
+  display: orderItemDisplay,
+  total: money.describe("The item's share of the order's total, after its part of the coupon."),
+  cancel: orderCancel.describe(
+    "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status.",
+  ),
+  cancelled: orderCancelled
+    .nullable()
+    .describe("null unless status is cancelled, and on a cancelled item whose figures are not on record."),
+  failure: orderFailure
+    .nullable()
+    .describe("Why nothing was booked: always set on a failed item. null unless status is failed."),
+};
+
+/** A failed item says why, and only a failed one: a status this build
+ *  doesn't know may come with either. */
+const failureFitsStatus = (i: { status: string; failure: unknown }) =>
+  i.status === "failed"
+    ? i.failure !== null
+    : i.failure === null || !(ITEM_STATUSES as readonly string[]).includes(i.status);
+
+const failedSaysWhy = {
+  error: "a failed item says why, and only a failed one: failure is set exactly when status is failed, with the reason unknown when no more specific one is available",
+};
+
 const hotelItem = openObject({
+  itemId: itemIdField,
   type: z.literal("hotel"),
+  ...itemShape,
   hotel: openObject({
     hotelId: hotelId.nullable(),
     name: displayName,
@@ -268,15 +346,30 @@ const hotelItem = openObject({
       .nullable()
       .describe("The requests for the hotel, as given when ordering; null when none were given. Not guaranteed."),
     cancellation: cancellation.describe(
-      "The cancellation terms the order was made on, read at readAt; cancel says what can be done now.",
+      "The cancellation terms the item was ordered on, read at readAt; cancel says what can be done now.",
     ),
     confirmation: confirmation.describe(
-      "How the hotel confirms the booking, as the order's offer gave it; its mode is unknown when that is not on record.",
+      "How the hotel confirms the booking, as the offer gave it; its mode is unknown when that is not on record.",
     ),
     payAtProperty,
     confirmationNumber: z.string().nullable(),
+    priceMatch: orderPriceMatch
+      .nullable()
+      .describe("The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."),
   }),
-});
+}).refine(failureFitsStatus, failedSaysWhy);
+
+const esimItem = openObject({
+  itemId: itemIdField,
+  type: z.literal("esim"),
+  ...itemShape,
+  esim: esimFields,
+}).refine(failureFitsStatus, failedSaysWhy);
+
+/** An item of a type this build knows. An item of another type is checked
+ *  only for its `type`: its fields are a later version's. */
+const isKnownItem = (i: { type: string }): i is z.infer<typeof hotelItem> | z.infer<typeof esimItem> =>
+  i.type === "hotel" || i.type === "esim";
 
 /** What a shared payment token is requested with, for `pay_order`: not a
  *  token itself. */
@@ -287,19 +380,7 @@ export const paymentTokenRequest = openObject({
   ),
 });
 
-/** What a cancellation kept and returned. */
-export const orderCancelled = openObject({
-  at: instant,
-  penalty: money.describe("What the cancellation kept, in the total's currency."),
-  refund: money.describe("What the cancellation returned; payment.status says whether it has been."),
-});
 
-/** Why a failed order booked no stay. */
-export const orderFailure = openObject({
-  reason: openEnum(FAILURE_REASONS).describe(
-    "rate_unavailable: the rate could no longer be booked when the hotel was asked; read offers again. hotel_refused: the hotel's booking system refused this order; ordering the same again will be refused too. unknown: no more specific reason is available.",
-  ),
-});
 
 /** Who acted. `user`: on the Fortrip website. `assistant`: through the API,
  *  the MCP server or the CLI, on the user's account. `fortrip`: Fortrip's
@@ -311,30 +392,25 @@ export type HistoryActor = (typeof HISTORY_ACTORS)[number];
 /** A refund's progress: `pending`, on its way; `succeeded`, returned. */
 export const REFUND_STATUSES = ["pending", "succeeded"] as const;
 
-/** An event of `type`, when it happened, and the fields of its type. */
+/** An event of `type`, when it happened, the item it is about when it is
+ *  about one, and the fields of its type. */
 function event<T extends string, S extends z.ZodRawShape>(type: T, shape: S) {
-  return openObject({ type: z.literal(type), at: instant, ...shape });
+  return openObject({
+    type: z.literal(type),
+    at: instant,
+    itemId: itemId.optional().describe("The item the event is about; absent when it is about the order or its money."),
+    ...shape,
+  });
 }
 
 const actor = openEnum(HISTORY_ACTORS).describe(
   "Who acted. user: on the Fortrip website. assistant: through the API, the MCP server or the CLI, on the user's account. fortrip: Fortrip's support.",
 );
 
-/** What the order was price-matched against, when it was. */
-export const orderPriceMatch = openObject({
-  priceMatchId: priceMatchId.describe("The price match the order was made from; get_price_match shows it."),
-  site: z.string().describe("The name of the site the price was matched against."),
-  saved: money.describe("How much less the order is than Fortrip's price before the match, in the total's currency."),
-});
 
 /** One thing that happened to an order. Money is in the total's currency. */
 export const orderEvent = openUnion("type", [
-  event("ordered", {
-    by: actor,
-    priceMatch: orderPriceMatch
-      .nullable()
-      .describe("The price match the order was made at; null when it was made at Fortrip's own price."),
-  }),
+  event("ordered", { by: actor }),
   event("payment_held", { amount: money.describe("What the payment holds, not charged yet.") }),
   event("awaiting_confirmation", {}),
   event("confirmed", {}),
@@ -371,7 +447,7 @@ export const order = openObject({
   orderId,
   reference: orderReference,
   status: openEnum(ORDER_STATUSES).describe(
-    "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, the booking is with the hotel. confirmed: the hotel confirmed and the payment is charged. failed: no stay was booked; failure says why and payment.status what became of the money. cancelling, then cancelled: a cancellation under the terms; cancelled says what it kept and returned. needs_attention: a person at Fortrip has to resolve it.",
+    "awaiting_payment: not paid yet (a payment just made may still be settling); payable until payment.expiresAt. expired: not paid, and nothing charged; the time to pay ran out. closed: not paid, and nothing charged; closed before its time to pay ran out, at the caller's request or by Fortrip. confirming: paid or held, and an item is still with its supplier. cancelling: an item is being cancelled. confirmed, failed, cancelled: every item has that status; an item's failure says why and payment.status what became of the money. needs_attention: a person at Fortrip has to resolve it. partial: the items ended differently; read each item's status.",
   ),
   createdAt: instant,
   updatedAt: instant,
@@ -384,10 +460,13 @@ export const order = openObject({
         "Where the confirmation is sent, except on a merchant order (billing merchant), whose emails go to the account; null when none is on record.",
       ),
     phone: z.string().nullable().describe("null when none is on record."),
-  }).describe("Who the hotel reaches, and on a guest order the confirmation too, as given when ordering."),
-  items: z.array(openUnion("type", [hotelItem])).min(1),
+  }).describe("Who the suppliers reach, and on a guest order the confirmation too, as given when ordering."),
+  items: z
+    .array(openUnion("type", [hotelItem, esimItem]))
+    .min(1)
+    .describe("What the order holds, each item with its own status, total and cancellation; paid once."),
   total: money.describe(
-    "The whole stay for all rooms: what paying charges, or once paid what was charged. In the currency of the offer the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
+    "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
   subtotal: money
     .optional()
@@ -414,6 +493,11 @@ export const order = openObject({
     status: openEnum(PAYMENT_STATUSES).describe(
       "unpaid: nothing is held or charged. authorized: the payment is held, not charged yet. paid: charged. released: the payment was only held, and the hold was released. refund_pending: charged, and a refund is under way. refunded: charged, and refunded. On a merchant order (billing merchant) the same values are the credit line's: authorized, the total is reserved; paid, billed; released, the reservation was let go, never billed; refunded, a refund went back to the credit line.",
     ),
+    charged: money
+      .nullable()
+      .describe(
+        "What the user pays once every item has its outcome: the totals of the items that went through, after their part of the coupon; less than total when an item failed, whose share was released or refunded, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it.",
+      ),
     url: z
       .string()
       .nullable()
@@ -431,26 +515,50 @@ export const order = openObject({
         `What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $${LIMITS.tokenPaymentMaxUsd}, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url.`,
       ),
   }),
-  cancel: orderCancel,
-  cancelled: orderCancelled
-    .nullable()
+  cancel: orderCancel.describe(
+    "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it.",
+  ),
+  canAdd: z
+    .array(openUnion("type", [openObject({ type: z.literal("esim"), countries: z.array(z.string()), days: z.number().int() })]))
+    .optional()
     .describe(
-      "null unless status is cancelled, and on a cancelled order whose figures are not on record.",
+      "Only on an unpaid order: what the user can still add before paying. Search for it, then call create_order with this order's offers and the new ones; the new order replaces this one.",
     ),
-  failure: orderFailure
-    .nullable()
+  replaces: openObject({ orderId, reference: orderReference })
+    .optional()
     .describe(
-      "Why no stay was booked: always set on a failed order. null unless status is failed.",
+      "Only in create_order's answer that replaced the user's unpaid order: that order. Its payment link no longer works.",
     ),
   manageUrl: z.string().nullable().describe("The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."),
   history: orderHistory.describe(
       "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null or absent when it can't be read.",
     ),
-}).refine((o) => o.status !== "failed" || o.failure !== null, {
-  error: "a failed order says why: failure is set, with the reason unknown when no more specific one is available",
-});
+})
+  .refine(
+    (o) => {
+      // Refinements run on a malformed order too: nothing here is assumed.
+      const ids = o.items.filter(isKnownItem).map((i) => (i as { itemId?: unknown }).itemId);
+      return new Set(ids).size === ids.length;
+    },
+    { error: "each item has its own itemId" },
+  )
+  .refine((o) => o.status !== "partial" || o.items.length > 1, {
+    error: "an order of one item never reads partial",
+  })
+  .refine(
+    (o) =>
+      o.status !== "awaiting_payment" ||
+      // Any blocker: the enum is open, and figures null follow from it.
+      o.items.filter(isKnownItem).every((i) => (i as { cancel?: { blockedBy?: unknown } }).cancel?.blockedBy != null),
+    { error: "an unpaid order is closed whole: each item's cancel has a blocker (order_status)" },
+  );
 
 export type Order = z.infer<typeof order>;
+
+/** A hotel item and an eSIM item of an order. The schemas stay inside the
+ *  order's open union: alone, their `type` would be a closed literal. */
+export type HotelItem = z.infer<typeof hotelItem>;
+export type EsimItem = z.infer<typeof esimItem>;
 
 /** `GET /v1/orders`: newest first. */
 export const orderList = openObject({

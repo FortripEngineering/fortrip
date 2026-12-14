@@ -6,6 +6,7 @@ import offersBody from "../../examples/bodies/offers.json" with { type: "json" }
 import orderBody from "../../examples/bodies/order.json" with { type: "json" };
 import payTokenBody from "../../examples/bodies/pay-token.json" with { type: "json" };
 import priceMatchBody from "../../examples/bodies/price-match.json" with { type: "json" };
+import esimSearchBody from "../../examples/bodies/search-esims.json" with { type: "json" };
 import searchBody from "../../examples/bodies/search.json" with { type: "json" };
 import { EXAMPLE_IDS, type OperationId } from "./responses.ts";
 
@@ -34,6 +35,7 @@ export interface ExampleRequest {
 /** Each operation's example requests, by its OpenAPI id: what the examples
  *  send, which the API reference sends too. */
 export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
+  search_esims: [{ name: "search-esims", title: "Search eSIMs", body: esimSearchBody }],
   search_hotels: [{ name: "search", title: "Search hotels", body: searchBody }],
   get_hotel: [{ name: "get-hotel", title: "Hotel details", params: { hotelId: EXAMPLE_IDS.hotelId } }],
   get_hotel_offers: [{ name: "offers", title: "Live offers", body: offersBody }],

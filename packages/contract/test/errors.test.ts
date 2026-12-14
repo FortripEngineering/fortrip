@@ -123,6 +123,9 @@ describe("LIMITS and friends", () => {
       payMinMinutesLeft: 15,
       payCutoffMinutes: 2,
       tokensPerOrder: 5,
+      orderItems: 10,
+      esimCountries: 30,
+      esimDays: 180,
     });
     assert.deepEqual([...CURRENCIES], ["USD", "CNY"]);
     assert.equal(SUPPORT_EMAIL, "support@fortrip.ai");

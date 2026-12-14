@@ -1,6 +1,6 @@
 ---
 title: API 快速开始
-description: 用五步通过 HTTP 预订住处，然后逐个查看每个调用的 curl、TypeScript 和 Python 示例。
+description: 用五步通过 HTTP 预订一家酒店和一个 eSIM，然后逐个查看每个调用的 curl、TypeScript 和 Python 示例。
 ---
 
 每个调用都会发送 `FORTRIP_TOKEN`：你的 [API key](/api#api-keys)，或通过[登录](#sign-in)拿到的访问令牌。没有测试环境：任何付款都是真实的。参见[测试你的集成](/faq#testing)。
@@ -47,9 +47,15 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="offers" />
 
+## 搜索 eSIM [#search-esims]
+
+按国家代码搜索。结果覆盖所填的所有国家，且套餐天数至少为请求的天数。
+
+<Example name="search-esims" />
+
 ## 下单 [#order]
 
-下单不会扣款；在任何人付款之前，先[和用户确认订单](/payments#confirm)。这个调用可能需要几分钟，超时后[可以安全地重发](/api#retries)。
+下面的请求同时订一间酒店和一个 eSIM，只付一次。下单不会扣款；在任何人付款之前，先[和用户确认订单](/payments#confirm)。这个调用可能需要几分钟，超时后[可以安全地重发](/api#retries)。
 
 <Example name="order" />
 
@@ -89,7 +95,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 取消 [#cancel]
 
-订单的 `cancel.blockedBy` 为 `null` 时，现在可以取消：把用户确认时的订单状态作为 `expectedStatus` 原样回传，并把 `maximumPenalty` 设为订单的 `cancel.penalty` 发送，未付款的订单为 0。参见[取消订单](/payments#cancel)。
+这个示例只取消已付款订单里的 eSIM。在 `items` 中填入它的 `itemId`，并发送用户同意时的订单状态和所选项的罚金之和。整单取消时省略 `items`。见[取消订单](/payments#cancel)。
 
 <Example name="cancel" />
 
@@ -111,7 +117,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="get-price-match" />
 
-核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。
+核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券（`note` 给出用券后的总价）。
 
 <ResponseExample name="get-price-match" />
 

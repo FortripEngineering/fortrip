@@ -5,13 +5,41 @@
   "createdAt": "2027-08-28T08:04:12Z",
   "updatedAt": "2027-09-01T03:15:08Z",
   "contact": {
-    "name": "Mary Smith",
-    "email": "mary.smith@example.com",
-    "phone": "+1 415 555 0134"
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "phone": "+14155550132"
   },
   "items": [
     {
       "type": "hotel",
+      "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
+      "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
+      "status": "confirmed",
+      "display": {
+        "title": "Kamo Lantern Hotel",
+        "subtitle": "Standard Double Room · 2 nights",
+        "startsAt": "2027-09-15T15:00",
+        "endsAt": "2027-09-17T11:00",
+        "timeZone": "Asia/Tokyo",
+        "place": "Kyoto, Japan"
+      },
+      "total": {
+        "amount": "132.40",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": null,
+        "penalty": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "refund": {
+          "amount": "132.40",
+          "currency": "USD"
+        }
+      },
+      "cancelled": null,
+      "failure": null,
       "hotel": {
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "name": "Kamo Lantern Hotel",
@@ -25,12 +53,12 @@
             "childrenAges": [],
             "guests": [
               {
-                "firstName": "Mary",
-                "lastName": "Smith"
+                "firstName": "Ada",
+                "lastName": "Lovelace"
               },
               {
-                "firstName": "Tom",
-                "lastName": "Smith"
+                "firstName": "Charles",
+                "lastName": "Babbage"
               }
             ],
             "roomType": {
@@ -94,22 +122,58 @@
             }
           ]
         },
-        "confirmationNumber": "KGH-48213"
+        "confirmationNumber": "KGH-48213",
+        "priceMatch": null
+      }
+    },
+    {
+      "type": "esim",
+      "offerId": "off_JapanEsim03GB0000000",
+      "itemId": "itm_JapanEsim03GB0000000",
+      "status": "cancelling",
+      "display": {
+        "title": "Japan 3 GB · 7 days",
+        "subtitle": "7 days from the first connection",
+        "startsAt": null,
+        "endsAt": null,
+        "timeZone": null,
+        "place": "Japan"
+      },
+      "total": {
+        "amount": "5.99",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": "order_status",
+        "penalty": null,
+        "refund": null
+      },
+      "cancelled": null,
+      "failure": null,
+      "esim": {
+        "state": "ready",
+        "installUrl": "https://fortrip.ai/esim/example-install",
+        "installBy": "2027-09-27T08:30:00Z",
+        "usage": null
       }
     }
   ],
   "subtotal": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "coupon": null,
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "billing": "guest",
   "payment": {
     "status": "paid",
+    "charged": {
+      "amount": "138.39",
+      "currency": "USD"
+    },
     "url": null,
     "expiresAt": null,
     "tokenRequest": null
@@ -119,40 +183,44 @@
     "penalty": null,
     "refund": null
   },
-  "cancelled": null,
-  "failure": null,
   "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj",
   "history": [
     {
       "type": "ordered",
       "at": "2027-08-28T08:04:12Z",
-      "by": "assistant",
-      "priceMatch": null
+      "by": "assistant"
     },
     {
       "type": "payment_held",
       "at": "2027-08-28T08:11:37Z",
       "amount": {
-        "amount": "132.40",
+        "amount": "138.39",
         "currency": "USD"
       }
     },
     {
       "type": "confirmed",
-      "at": "2027-08-28T08:11:40Z"
+      "at": "2027-08-28T08:11:40Z",
+      "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj"
+    },
+    {
+      "type": "confirmed",
+      "at": "2027-08-28T08:11:40Z",
+      "itemId": "itm_JapanEsim03GB0000000"
     },
     {
       "type": "paid",
       "at": "2027-08-28T08:11:40Z",
       "amount": {
-        "amount": "132.40",
+        "amount": "138.39",
         "currency": "USD"
       }
     },
     {
       "type": "cancellation_requested",
       "at": "2027-09-01T03:15:08Z",
-      "by": "assistant"
+      "by": "assistant",
+      "itemId": "itm_JapanEsim03GB0000000"
     }
   ]
 }

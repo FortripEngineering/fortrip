@@ -11,6 +11,15 @@ import { code, joined, type Ours, ours, own, theirs, token } from "./third-party
 
 type Room = { adults: number; childrenAges: number[] };
 
+const REGIONS = new Intl.DisplayNames(["en"], { type: "region" });
+
+/** "Japan", from "JP": the name is the runtime's, in English. A code that
+ *  is no country's is shown as it came. */
+export function countryName(countryCode: string): Ours {
+  const name = /^[A-Z]{2}$/.test(countryCode) ? REGIONS.of(countryCode) : undefined;
+  return name && name !== countryCode ? own(name) : theirs(countryCode);
+}
+
 /** 31205 → "31,205". */
 export function num(n: number): Ours {
   return own(n.toLocaleString("en-US"));

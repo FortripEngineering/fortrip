@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   cancelOrderInput,
   createOrderInput,
+  createOrderInputWithoutEsims,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
@@ -10,9 +11,11 @@ import {
   listOrdersInput,
   payOrderInput,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
 } from "./inputs.ts";
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { esimSearchResult } from "./outputs/esim.ts";
 import { hotel } from "./outputs/hotel.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
@@ -34,6 +37,7 @@ export type ToolName =
   | "search_hotels"
   | "get_hotel"
   | "get_hotel_offers"
+  | "search_esims"
   | "request_price_match"
   | "get_price_match"
   | "create_order"
@@ -108,7 +112,7 @@ export const META_KEYS = {
  * paragraph, when there is one, comes before both.
  */
 export const ORDER_NEXT_STEP =
-  "Before you give the user an order's payment link, show them its total and currency (with the coupon and what it took off, when one is applied), the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.";
+  "Before you give the user an order's payment link, show them its total and currency (with the coupon and what it took off, when one is applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.";
 
 /** Where a rendered result is read: an MCP client, which calls tools with
  *  JSON arguments, or the CLI, which runs commands with flags. */
@@ -152,7 +156,7 @@ export const CALLS = {
  */
 export function cancelNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `Before you ${c.cancel}, show the user the order's stay (hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
+  return `Before you ${c.cancel}, show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
 }
 
 /** `cancelNextStep` over MCP. */
@@ -166,7 +170,7 @@ export const CANCEL_NEXT_STEP = cancelNextStep("mcp");
  */
 export function payNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `To pay without the link: only if you have a tool that can request a Stripe shared payment token from the user's Link wallet (US and Canadian Link accounts), and the order's text has a "Pay without the link" line. Otherwise give the payment link, and never ask the user to create, type or paste a token. Before you ${c.pay}, show the user the order's total and currency (with the coupon and what it took off, when one is applied), the stay (hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Then request the token for this order from the user's Link wallet with the business_profile and the usage limits on that line (max_amount in cents, currency, expires_at), and ${c.payWith}. A payment by token with ${c.paid} is charged in USD: a card in another currency may add a foreign transaction fee. Pay one way only: either give the payment link or ${c.pay}. Once ${c.paid} succeeds, the payment link stops working; a failed payment leaves it open.`;
+  return `To pay without the link: only if you have a tool that can request a Stripe shared payment token from the user's Link wallet (US and Canadian Link accounts), and the order's text has a "Pay without the link" line. Otherwise give the payment link, and never ask the user to create, type or paste a token. Before you ${c.pay}, show the user the order's total and currency (with the coupon and what it took off, when one is applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Then request the token for this order from the user's Link wallet with the business_profile and the usage limits on that line (max_amount in cents, currency, expires_at), and ${c.payWith}. A payment by token with ${c.paid} is charged in USD: a card in another currency may add a foreign transaction fee. Pay one way only: either give the payment link or ${c.pay}. Once ${c.paid} succeeds, the payment link stops working; a failed payment leaves it open.`;
 }
 
 /** `payNextStep` over MCP. */
@@ -196,6 +200,10 @@ const READ_OWN = { ...READ, openWorldHint: false } as const;
  *  another tool's description that names `pay_order`. */
 const PAID_WHERE = ", on that page or with pay_order";
 const PAID_WHERE_WITHOUT_TOKEN = " on that page";
+
+/** Where `create_order`'s offers come from besides hotels: left out while
+ *  eSIMs are not sold. */
+const ESIM_SOURCE = " or search_esims";
 
 /** The tools as written here: each one's hints, without the title that
  *  `TOOLS` repeats in its annotations. */
@@ -227,6 +235,15 @@ const SPECS: readonly WrittenSpec[] = [
     annotations: READ,
     input: hotelOffersInput,
     output: hotelOffersResult,
+  },
+  {
+    name: "search_esims",
+    title: "Search eSIMs",
+    description:
+      "Use this when the user wants mobile data for a trip abroad. It returns eSIM offers that cover every country given, one per data size (the cheapest of each), smallest first, each with an offerId for create_order.",
+    annotations: READ,
+    input: searchEsimsInput,
+    output: esimSearchResult,
   },
   {
     name: "request_price_match",
@@ -261,7 +278,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book one offer from get_hotel_offers. It takes items, one item with the offer's offerId inside it (nowhere else in the arguments) and hotel.rooms, and contact. The best coupon in the user's account is applied by itself; a code the user gives for a coupon goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer is ordered once: another order of the stay (another party, or a corrected guest name or contact) takes a new offer; when it replaces an unpaid order, tell the user to pay only the new link. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; a code the user gives for a coupon goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -279,7 +296,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_order",
     title: "Get order",
     description:
-      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It returns the order: its status, the payment status and, while it awaits payment, its payment link; the stay, its guests and its terms; whether it can be cancelled now, and for which penalty and refund; why a failed order booked nothing and what a cancellation kept; the hotel's confirmation number once there is one; and what happened to the order, dated: payments, confirmation, cancellation, refunds, a lower price found after booking, and notes from Fortrip's support.",
+      "Use this when the user asks about one order of theirs: whether it is paid or confirmed, its terms, or what cancelling it would cost. It takes the order's id, an item's id or the reference. It returns the order: its status, the payment status and, while it awaits payment, its payment link; each item with its status and terms, whether it can be cancelled now, and for which penalty and refund; why a failed item booked nothing and what a cancellation kept; the hotel's confirmation number once there is one; and what happened to the order, dated: payments, confirmation, cancellation, refunds, a lower price found after booking, and notes from Fortrip's support.",
     annotations: READ_OWN,
     input: getOrderInput,
     output: order,
@@ -288,7 +305,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's hotel orders, newest first, including those made on the Fortrip website, each as get_order shows it, without what happened to it. Expired and closed orders older than 7 days are left out; get_order still returns them.",
+      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,
@@ -297,7 +314,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel an order, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved. Keep those values on a retry. A paid order is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the hotel refuses. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order or some of its items, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some. Keep those values on a retry. A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the supplier refuses. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
@@ -311,7 +328,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the hotel has answered, usually with the order confirmed, otherwise confirming, or failed if the hotel refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,
@@ -332,13 +349,21 @@ export const TOOLS: readonly ToolSpec[] = SPECS.map((spec) => ({
 /**
  * The tools a client is offered. Without `tokenPay`, for a host whose rules
  * leave payment to the payment link alone: `pay_order` is not listed, and
- * `create_order` does not name it.
+ * `create_order` does not name it. Without `esim`, while eSIMs are not sold:
+ * `search_esims` is not listed, and `create_order` and its input name no
+ * eSIM.
  */
-export function toolsFor(options: { tokenPay?: boolean } = {}): readonly ToolSpec[] {
-  if (options.tokenPay !== false) return TOOLS;
-  return TOOLS.filter((tool) => tool.name !== "pay_order").map((tool) =>
-    tool.name === "create_order"
-      ? { ...tool, description: tool.description.replace(PAID_WHERE, PAID_WHERE_WITHOUT_TOKEN) }
-      : tool,
-  );
+export function toolsFor(options: { tokenPay?: boolean; esim?: boolean } = {}): readonly ToolSpec[] {
+  const tokenPay = options.tokenPay !== false;
+  const esim = options.esim !== false;
+  if (tokenPay && esim) return TOOLS;
+  return TOOLS.filter(
+    (tool) => (tokenPay || tool.name !== "pay_order") && (esim || tool.name !== "search_esims"),
+  ).map((tool) => {
+    if (tool.name !== "create_order") return tool;
+    let description = tool.description;
+    if (!tokenPay) description = description.replace(PAID_WHERE, PAID_WHERE_WITHOUT_TOKEN);
+    if (!esim) description = description.replace(ESIM_SOURCE, "");
+    return esim ? { ...tool, description } : { ...tool, description, input: createOrderInputWithoutEsims };
+  });
 }

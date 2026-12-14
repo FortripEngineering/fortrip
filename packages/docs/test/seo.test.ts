@@ -249,9 +249,14 @@ describe("Markdown pages", () => {
       pay: payNextStep("mcp"),
       presentation: PRESENTATION_HINT,
     };
-    const page = renderToolResult("list_orders", { data: [payable, cancellable], nextCursor: null });
-    const order = page.split("\n\n").flatMap((block) => Object.keys(paragraphs).filter((rule) => paragraphs[rule] === block));
-    assert.deepEqual(order, [...MCP_TEXT_RULES.list_orders]);
+    const rulesOf = (text: string) => text.split("\n\n").flatMap((block) => Object.keys(paragraphs).filter((rule) => paragraphs[rule] === block));
+    // A page of orders gives no way to pay: the cancel rule alone.
+    const page = rulesOf(renderToolResult("list_orders", { data: [payable, cancellable], nextCursor: null }));
+    assert.deepEqual(page, [...MCP_TEXT_RULES.list_orders]);
+    assert.deepEqual(page, ["cancel"]);
+    // A read that holds all three (here one that doesn't parse) has them in this order.
+    const junk = { junk: 1, payment: { url: "https://fortrip.ai/pay/x", tokenRequest: { handler: {} } }, cancel: { blockedBy: null } };
+    const order = rulesOf(renderToolResult("get_order", junk));
     assert.deepEqual(order, ["cancel", "consent", "pay"]);
     assert.deepEqual([...MCP_TEXT_RULES.get_order], order);
     // A new order has no cancel rule: the consent rule, then the pay rule.

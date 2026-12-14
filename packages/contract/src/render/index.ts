@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { COMMANDS, commandInvocation } from "../commands.ts";
 import { openObject, parseOpen } from "../conventions/open.ts";
+import type { EsimSearchResult } from "../outputs/esim.ts";
 import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
 import { type Order, order as orderSchema } from "../outputs/order.ts";
@@ -16,10 +17,11 @@ import {
   TOOLS,
   type ToolName,
 } from "../tools.ts";
+import { renderEsimSearch } from "./esim.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
-import { historyLines, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
@@ -136,17 +138,19 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderHotel(parsed as Hotel);
     case "get_hotel_offers":
       return renderOffers(parsed as HotelOffersResult, surface, after);
+    case "search_esims":
+      return renderEsimSearch(parsed as EsimSearchResult, surface);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;
       const history = historyLines(order).join("\n");
-      return withConsent(tool, surface, [renderOrder(order, surface), history].filter(Boolean).join("\n\n"), [order]);
+      return withConsent(tool, surface, [renderOrder(order, surface), history, ...orderRules(order, surface)].filter(Boolean).join("\n\n"), [order]);
     }
     case "create_order":
     case "cancel_order":
     case "pay_order": {
       const order = parsed as Order;
-      return withConsent(tool, surface, renderOrder(order, surface), [order]);
+      return withConsent(tool, surface, [renderOrder(order, surface), ...orderRules(order, surface)].join("\n\n"), [order]);
     }
     case "list_orders": {
       const page = parsed as z.output<typeof orderPage>;
@@ -154,7 +158,9 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
         const read = orderSchema.safeParse(readableOrder(value));
         return read.success ? read.data : new UnreadableOrder(value);
       });
-      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface), orders);
+      // The rules come after the page: it is shortened to leave them room.
+      const rules = withConsent(tool, surface, "", orders).length;
+      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules ? rules + 2 : 0), orders);
     }
   }
 }
@@ -233,10 +239,13 @@ function withConsent(
 ): string {
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
+  // A page of orders shows no payment link and no way to pay, get_order
+  // showing an order in full first; one shown as JSON still may.
+  const list = tool === "list_orders";
   return withRules(text, surface, {
-    cancel: CANCEL_TOOLS.has(tool) && some((o) => o.cancel.blockedBy === null && o.status !== "awaiting_payment", holdsCancellable),
-    consent: some((o) => o.payment.url !== null, holdsPaymentUrl),
-    pay: some((o) => o.payment.tokenRequest !== null, holdsTokenRequest),
+    cancel: CANCEL_TOOLS.has(tool) && some((o) => hasOpenCancel(o, list), holdsCancellable),
+    consent: some((o) => !list && o.payment.url !== null, holdsPaymentUrl),
+    pay: some((o) => !list && o.payment.tokenRequest !== null, holdsTokenRequest),
   });
 }
 

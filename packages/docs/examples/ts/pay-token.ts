@@ -8,7 +8,7 @@ if (!token) throw new Error("Set FORTRIP_TOKEN to a Fortrip API key or access to
 const body = {
   "sharedPaymentToken": "spt_ExampleTokenFromTheUsersLinkWallet",
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   }
 };

@@ -10,7 +10,7 @@ curl -sS --fail-with-body --max-time 180 -X POST "https://api.fortrip.ai/v1/orde
 {
   "sharedPaymentToken": "spt_ExampleTokenFromTheUsersLinkWallet",
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   }
 }

@@ -5,13 +5,35 @@
   "createdAt": "2027-08-28T08:04:12Z",
   "updatedAt": "2027-08-28T08:11:37Z",
   "contact": {
-    "name": "Ana Costa",
-    "email": "ana.costa@example.com",
-    "phone": "+351 912 345 678"
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "phone": "+14155550132"
   },
   "items": [
     {
       "type": "hotel",
+      "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
+      "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
+      "status": "confirming",
+      "display": {
+        "title": "Kamo Lantern Hotel",
+        "subtitle": "Standard Double Room · 2 nights",
+        "startsAt": "2027-09-15T15:00",
+        "endsAt": "2027-09-17T11:00",
+        "timeZone": "Asia/Tokyo",
+        "place": "Kyoto, Japan"
+      },
+      "total": {
+        "amount": "132.40",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": "payment_in_progress",
+        "penalty": null,
+        "refund": null
+      },
+      "cancelled": null,
+      "failure": null,
       "hotel": {
         "hotelId": "htl_Qm3xK9vT2pLw7Hn4Rb8Z",
         "name": "Kamo Lantern Hotel",
@@ -25,12 +47,12 @@
             "childrenAges": [],
             "guests": [
               {
-                "firstName": "Ana",
-                "lastName": "Costa"
+                "firstName": "Ada",
+                "lastName": "Lovelace"
               },
               {
-                "firstName": "Tom",
-                "lastName": "Costa"
+                "firstName": "Charles",
+                "lastName": "Babbage"
               }
             ],
             "roomType": {
@@ -94,46 +116,76 @@
             }
           ]
         },
-        "confirmationNumber": null
+        "confirmationNumber": null,
+        "priceMatch": null
+      }
+    },
+    {
+      "type": "esim",
+      "offerId": "off_JapanEsim03GB0000000",
+      "itemId": "itm_JapanEsim03GB0000000",
+      "status": "confirming",
+      "display": {
+        "title": "Japan 3 GB · 7 days",
+        "subtitle": "7 days from the first connection",
+        "startsAt": null,
+        "endsAt": null,
+        "timeZone": null,
+        "place": "Japan"
+      },
+      "total": {
+        "amount": "5.99",
+        "currency": "USD"
+      },
+      "cancel": {
+        "blockedBy": "payment_in_progress",
+        "penalty": null,
+        "refund": null
+      },
+      "cancelled": null,
+      "failure": null,
+      "esim": {
+        "state": "preparing",
+        "installUrl": null,
+        "installBy": null,
+        "usage": null
       }
     }
   ],
   "subtotal": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "coupon": null,
   "total": {
-    "amount": "132.40",
+    "amount": "138.39",
     "currency": "USD"
   },
   "billing": "guest",
   "payment": {
     "status": "authorized",
+    "charged": null,
     "url": null,
     "expiresAt": null,
     "tokenRequest": null
   },
   "cancel": {
-    "blockedBy": "order_status",
+    "blockedBy": "payment_in_progress",
     "penalty": null,
     "refund": null
   },
-  "cancelled": null,
-  "failure": null,
   "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj",
   "history": [
     {
       "type": "ordered",
       "at": "2027-08-28T08:04:12Z",
-      "by": "assistant",
-      "priceMatch": null
+      "by": "assistant"
     },
     {
       "type": "payment_held",
       "at": "2027-08-28T08:11:37Z",
       "amount": {
-        "amount": "132.40",
+        "amount": "138.39",
         "currency": "USD"
       }
     }

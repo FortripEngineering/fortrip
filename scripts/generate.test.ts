@@ -210,8 +210,8 @@ describe("pnpm generate", () => {
     const root = rendered();
     const file = path.join(root, CLI_SKILL);
     const edited = read(root, CLI_SKILL).replace(
-      "# Fortrip hotel stays",
-      "# Fortrip hotel stays, edited by hand",
+      "# Fortrip\n",
+      "# Fortrip, edited by hand\n",
     );
     writeFileSync(file, edited);
 
@@ -219,8 +219,8 @@ describe("pnpm generate", () => {
     assert.equal(run.status, 1, run.output);
     assert.match(run.output, new RegExp(`^--- a/${CLI_SKILL}$`, "m"));
     assert.match(run.output, new RegExp(`^\\+\\+\\+ b/${CLI_SKILL}$`, "m"));
-    assert.match(run.output, /^-# Fortrip hotel stays, edited by hand$/m);
-    assert.match(run.output, /^\+# Fortrip hotel stays$/m);
+    assert.match(run.output, /^-# Fortrip, edited by hand$/m);
+    assert.match(run.output, /^\+# Fortrip$/m);
     assert.match(run.output, /pnpm generate/);
     // The files that were fine are not mentioned, and --check fixes nothing.
     assert.doesNotMatch(run.output, new RegExp(`--- a/${CLAUDE_SKILL}`));

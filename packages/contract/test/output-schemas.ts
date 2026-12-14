@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import * as account from "../src/outputs/account.ts";
 import * as errorDetails from "../src/outputs/error-details.ts";
+import * as esim from "../src/outputs/esim.ts";
 import * as hotel from "../src/outputs/hotel.ts";
 import * as offer from "../src/outputs/offer.ts";
 import * as order from "../src/outputs/order.ts";
@@ -19,6 +20,7 @@ import * as search from "../src/outputs/search.ts";
 const MODULES: Record<string, Record<string, unknown>> = {
   account,
   "error-details": errorDetails,
+  esim,
   hotel,
   offer,
   order,
@@ -53,6 +55,7 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   searchResult: search.searchResult,
   hotel: hotel.hotel,
   hotelOffersResult: offer.hotelOffersResult,
+  esimSearchResult: esim.esimSearchResult,
   order: order.order,
   orderList: order.orderList,
   priceMatch: priceMatch.priceMatch,

@@ -54,6 +54,9 @@ describe("misplacedKeys: create order", () => {
     assert.deepEqual(hints(createOrderInput, { contact, items: [{ offerId, rooms: [{ guests: [guest] }] }] }), {
       "/items/0/rooms": ["/items/0/hotel/rooms"],
     });
+    assert.deepEqual(hints(createOrderInput, { contact, quantity: 2, items: [{ offerId: "off_e1" }] }), {
+      "/quantity": ["/items/0/quantity"],
+    });
     assert.deepEqual(hints(createOrderInput, { ...order, specialRequests: "High floor", email: "wei@example.com" }), {
       "/specialRequests": ["/items/0/hotel/specialRequests"],
       "/email": ["/contact/email"],

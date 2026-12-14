@@ -80,6 +80,9 @@
     "coupons": [
       {
         "name": "Welcome coupon",
+        "categories": [
+          "hotel"
+        ],
         "off": {
           "kind": "amount",
           "amount": {
@@ -95,6 +98,10 @@
       },
       {
         "name": "Member discount",
+        "categories": [
+          "hotel",
+          "esim"
+        ],
         "off": {
           "kind": "percent",
           "percent": 10,

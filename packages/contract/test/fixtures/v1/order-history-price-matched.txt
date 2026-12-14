@@ -14,7 +14,7 @@ Manage: https://fortrip.ai/orders/ord_LakeMatched000000000
 What happened, oldest first:
 - 2026-10-20 03:12 UTC: ordered by the assistant, at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)
 - 2026-10-20 03:13 UTC: paid USD 366.00
-- 2026-10-20 03:40 UTC: confirmed by the hotel
+- 2026-10-20 03:40 UTC: confirmed by the supplier
 - 2026-11-02 09:30 UTC: cancellation requested by the assistant
-- 2026-11-02 09:41 UTC: cancelled by the hotel: penalty kept USD 120.00, refund USD 246.00
+- 2026-11-02 09:41 UTC: cancelled: penalty kept USD 120.00, refund USD 246.00
 - 2026-11-02 09:42 UTC: refund of USD 246.00, returned 2026-11-04 06:15 UTC

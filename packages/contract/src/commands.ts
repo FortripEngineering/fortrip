@@ -10,6 +10,7 @@ import {
   hotelOffersInput,
   listOrdersInput,
   requestPriceMatchInput,
+  searchEsimsInput,
   searchHotelsInput,
 } from "./inputs.ts";
 import { CURRENCIES, LIMITS } from "./limits.ts";
@@ -94,7 +95,7 @@ export interface OptionSpec {
 
 /** A group of commands, typed after its name: `fortrip hotels`. */
 export interface CommandGroupSpec {
-  name: "hotels" | "orders";
+  name: "hotels" | "esims" | "orders";
   summary: string;
 }
 
@@ -423,7 +424,14 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     placeholder: "<off_>",
     required: "unless-body",
-    description: "The offer to order, by offerId from `hotels offers`.",
+    description:
+      "An offer to order, by offerId from `hotels offers` or `esims search`. Repeat for each offer; --guest, --special-requests and --quantity belong to the --offer before them.",
+  },
+  {
+    flag: "quantity",
+    field: "items.quantity",
+    type: "number",
+    placeholder: COUNT,
   },
   {
     flag: "guest",
@@ -431,13 +439,13 @@ const createFlags = flagsOf(createOrderInput, [
     type: "string",
     multiple: true,
     placeholder: "<room>:<first>:<last>",
-    required: "unless-body",
+    // Only a hotel's offer takes guests: an eSIM's has none.
     description:
-      "A guest, as `room:first:last`, e.g. `1:John:Smith` for room 1. Repeat for each guest: at least one per room of the offer, no more than the room sleeps. Names in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
+      "A hotel's guest, as `room:first:last`, e.g. `1:John:Smith` for room 1. Repeat for each guest: at least one per room of the hotel's offer, no more than the room sleeps. Names in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
   },
   { flag: "name", field: "contact.name", type: "string", placeholder: "<name>", required: "unless-body" },
   { flag: "email", field: "contact.email", type: "string", placeholder: "<email>", required: "unless-body" },
-  { flag: "phone", field: "contact.phone", type: "string", placeholder: "<phone>", required: "unless-body" },
+  { flag: "phone", field: "contact.phone", type: "string", placeholder: "<phone>" },
   {
     flag: "special-requests",
     field: "items.hotel.specialRequests",
@@ -454,6 +462,20 @@ const createFlags = flagsOf(createOrderInput, [
   },
 ]);
 
+const esimsSearchFlags = flagsOf(searchEsimsInput, [
+  {
+    flag: "country",
+    field: "countries",
+    type: "string",
+    multiple: true,
+    placeholder: "<code>",
+    required: "always",
+    description: "A country of the trip, as an ISO 3166-1 alpha-2 code such as JP; repeat for each.",
+  },
+  { flag: "days", field: "days", type: "number", placeholder: COUNT },
+  localeFlag,
+]);
+
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);
 
 const ordersListFlags = flagsOf(listOrdersInput, [
@@ -467,9 +489,16 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     flag: "expected-status",
     field: "expectedStatus",
     type: "string",
-    placeholder: "awaiting_payment|confirmed",
+    placeholder: "awaiting_payment|confirmed|partial",
     required: "always",
-    description: "Order status shown when the user agreed: awaiting_payment or confirmed. Keep it on retries.",
+    description: "Order status shown when the user agreed: awaiting_payment, confirmed or partial. Keep it on retries.",
+  },
+  {
+    flag: "item",
+    field: "items",
+    type: "string",
+    multiple: true,
+    placeholder: "<itm_>",
   },
   {
     flag: "max-penalty",
@@ -478,7 +507,7 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     placeholder: "<amount>",
     required: "always",
     description:
-      "The penalty the user agreed to, exactly as `orders get` shows it on the order's Cancel line, in the order's currency, e.g. `12.50`; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
+      "The penalty the user agreed to, exactly as `orders get` shows it on the Cancel line, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
   },
 ]);
 
@@ -514,6 +543,7 @@ const BODY_OPTION: OptionSpec = {
 
 export const COMMAND_GROUPS: readonly CommandGroupSpec[] = [
   { name: "hotels", summary: "Search hotels, read one's details, get live offers and ask for a price match" },
+  { name: "esims", summary: "Search travel eSIMs" },
   { name: "orders", summary: "Create an order from an offer; your orders, their status, paying and cancelling one" },
 ];
 
@@ -557,6 +587,13 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: "get_price_match",
     flags: [],
     positionals: [positional(getPriceMatchInput, "priceMatchId")],
+  },
+  {
+    group: "esims",
+    name: "search",
+    summary: "Find travel eSIMs for the countries of a trip, one per data size",
+    tool: "search_esims",
+    flags: esimsSearchFlags,
   },
   {
     group: "orders",

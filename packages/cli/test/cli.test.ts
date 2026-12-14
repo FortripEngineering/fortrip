@@ -220,7 +220,7 @@ describe("requests", () => {
    */
   it("orders cancel without --max-penalty is refused as it stands: exit 2, nothing read or sent, text and --json alike", async () => {
     const message = `fortrip orders cancel needs --max-penalty <amount>, the penalty the user agreed to. Nothing was sent. \`fortrip orders get ${ORDER}\` shows it, on the order's Cancel line, with the command to run.`;
-    for (const name of ["order-confirmed", "order-awaiting-payment", "order-stay-over"]) {
+    for (const name of ["order-confirmed", "order-awaiting-payment", "order-service-ended"]) {
       requests = [];
       reply = { status: 200, body: (await fixture(name)).data };
       const text = await cli(["orders", "cancel", ORDER]);
@@ -262,7 +262,7 @@ describe("requests", () => {
     assert.equal(requests.length, 0);
     replies = [{ status: 200, body: data }, { status: 409, body: { error: {
       code: "cancellation_changed", message: "The order was confirmed.", retryable: false, requestId: "req_1",
-      details: { orderId: ORDER, status: "confirmed", cancel: (data as Record<string, any>).cancel },
+      details: { orderId: ORDER, status: "confirmed", cancel: (data as Record<string, any>).cancel, items: [] },
     } } }];
     const result = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(result.code, 1);
@@ -280,7 +280,7 @@ describe("requests", () => {
         message: "This order can't be cancelled now.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null } },
+        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null }, items: [] },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);
@@ -318,7 +318,7 @@ describe("requests", () => {
       for (const id of ["ao_1", "FT-7KQ2MX9P"]) {
         const bad = await cli(["orders", "cancel", id, ...flags]);
         assert.equal(bad.code, 2, flags.join(" "));
-        assert.match(bad.stderr, /^- <orderId>: orderId must be ord_ followed by letters or digits$/m, flags.join(" "));
+        assert.match(bad.stderr, /^- <orderId>: orderId must be the order's ord_ id\. To cancel one item, pass its order's id and list the item's itm_ id in items\.$/m, flags.join(" "));
         assert.equal(requests.length, 0);
       }
     }
@@ -976,7 +976,7 @@ describe("help", () => {
 describe("unknown commands", () => {
   it("a group's command typed without its group names the command", async () => {
     for (const [typed, meant] of [
-      ["search", "`fortrip hotels search`"],
+      ["search", "`fortrip hotels search` or `fortrip esims search`"],
       ["create", "`fortrip orders create`"],
       ["get", "`fortrip hotels get` or `fortrip orders get`"],
       ["list", "`fortrip orders list`"],

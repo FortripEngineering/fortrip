@@ -4,8 +4,10 @@ import { describe, it } from "node:test";
 import { money, requestMoney } from "../src/conventions/money.ts";
 import {
   hotelId,
+  itemId,
   offerId,
   orderId,
+  orderIdOrItemOrReference,
   placeId,
   priceMatchId,
   roomTypeId,
@@ -67,6 +69,14 @@ describe("money", () => {
 });
 
 describe("ids", () => {
+  it("takes item ids, and orders by id, item or reference", () => {
+    assert.ok(itemId.safeParse("itm_8Hq2").success);
+    assert.equal(itemId.safeParse("ord_8Hq2").success, false);
+    for (const id of ["ord_8Hq2", "itm_8Hq2", "FT-7KQ2MX9P", "ft-7kq2mx9p"])
+      assert.ok(orderIdOrItemOrReference.safeParse(id).success, id);
+    assert.equal(orderIdOrItemOrReference.safeParse("off_1").success, false);
+  });
+
   // The length is the service's to change: today's 20 characters, and a shorter or longer id.
   it("accepts its prefix plus letters or digits, of any length", () => {
     for (const rest of [B62, `${B62}${B62}`, B62.slice(1), "a"]) {
