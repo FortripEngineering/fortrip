@@ -366,10 +366,14 @@ function outcomeLines(o: Order): Ours[] {
 /** Why a failed item booked nothing, and what a cancelled item kept and
  *  returned: a cancelled item's line alone, since on any other status
  *  figures of a cancellation are not its outcome. */
-function endLines(item: KnownItem): Ours[] {
+function endLines(item: KnownItem, sameAs?: number): Ours[] {
   const lines: Ours[] = [];
   if (item.failure) {
-    lines.push(ours`Why it failed: ${label(FAILURE_WORDS, item.failure.reason, ours`the reason is not recognized`)}`);
+    lines.push(
+      sameAs === undefined
+        ? ours`Why it failed: ${label(FAILURE_WORDS, item.failure.reason, ours`the reason is not recognized`)}`
+        : ours`Why it failed: for the same reason as item ${num(sameAs)}`,
+    );
   }
   if (item.status === "cancelled") {
     lines.push(
@@ -419,6 +423,8 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
       ...itemLines(item),
     ];
   }
+  const reason = item.failure?.reason;
+  const first = reason === undefined ? -1 : o.items.findIndex((i) => isKnown(i) && i.failure?.reason === reason);
   const lines = [
     joined(
       [
@@ -430,7 +436,8 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
       " · ",
     ),
     ...itemLines(item),
-    ...endLines(item),
+    // Why several items failed alike is said under the first of them.
+    ...endLines(item, first >= 0 && first < index ? first + 1 : undefined),
   ];
   if (cancelsByItem(o) && !OVER.has(item.status)) {
     // An item's status, not the order's, is why its own cancel is blocked.
@@ -548,13 +555,14 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
   // A page of orders has no item's own Cancel line: an order that can't be
   // cancelled whole, with an item that can be alone, says where they are.
   const someAlone = list && o.cancel.blockedBy !== null && hasOpenCancel(o);
+  const alone = o.items.filter((i) => isKnown(i) && !OVER.has(i.status) && i.cancel.blockedBy === null).length === 1 ? ours`one item` : ours`some items`;
   lines.push(
     nothingStands
       ? ours`Cancel: not available: ${NOTHING_STANDS}`
       : someAlone
         ? surface === "cli"
-          ? ours`Cancel: some items can be cancelled now, not all: \`fortrip orders get ${token("id", o.orderId)}\` shows each item's own Cancel line.`
-          : ours`Cancel: some items can be cancelled now, not all: get_order shows each item's own Cancel line.`
+          ? ours`Cancel: ${alone} can be cancelled now, not all: \`fortrip orders get ${token("id", o.orderId)}\` shows each item's own Cancel line.`
+          : ours`Cancel: ${alone} can be cancelled now, not all: get_order shows each item's own Cancel line.`
         : cancelLine(o.cancel, o.orderId, surface, o.status, undefined, cancelsByItem(o)),
   );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
@@ -912,7 +920,8 @@ export function renderOrder(o: Order, surface: RenderSurface = "mcp"): string {
  * A page of orders. `reserve` is what the caller adds after it (the rules).
  * When the whole would not stay under `BUDGET_CHARS`, the page is shortened:
  * an order of several items counts them on one line, and `get_order` lists
- * them. Nothing else of an order is left out.
+ * them. Nothing else of an order is left out, so a page with no such order
+ * stays as it is.
  */
 export function renderOrderList(
   list: { data: (Order | UnreadableOrder)[]; nextCursor: string | null },
@@ -920,7 +929,10 @@ export function renderOrderList(
   reserve = 0,
 ): string {
   const full = orderListText(list, surface, false);
-  return full.length + reserve < BUDGET_CHARS ? full : orderListText(list, surface, true);
+  if (full.length + reserve < BUDGET_CHARS) return full;
+  // Only an order of several items has lines to count.
+  const several = list.data.some((o) => !(o instanceof UnreadableOrder) && o.items.length > 1);
+  return several ? orderListText(list, surface, true) : full;
 }
 
 function orderListText(

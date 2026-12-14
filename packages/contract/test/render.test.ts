@@ -6,7 +6,7 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
-import { renderOrder } from "../src/render/order.ts";
+import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { CANCEL_BLOCKERS, COUPON_REFUSALS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
 import { SEARCH_NOTE_CODES } from "../src/outputs/search.ts";
 import {
@@ -3745,6 +3745,15 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     }
   });
 
+  it("says where an item of a type it doesn't know stands in the item's words too", () => {
+    const o = unpaidTen("expired");
+    o.items = [o.items[0], { itemId: "itm_Car1", type: "car", offerId: "off_Car100000000000000000", status: "expired", display: { title: "Compact car", subtitle: null, startsAt: null, endsAt: null, timeZone: null, place: null }, total: usd("48.00"), cancel: blocked("order_status"), cancelled: null, failure: null }];
+    for (const text of [renderToolResult("get_order", o), renderToolResult("list_orders", { data: [o], nextCursor: null })]) {
+      assert.equal(text.match(/it can't be paid any more/g)?.length, 1, text);
+      assert.match(text, /(itm_Car1|"Compact car") · not paid: the time to pay ran out · USD 48\.00$/m);
+    }
+  });
+
   it("says what blocks a cancellation once when every item listed is blocked alike", () => {
     const items = ["itm_a", "itm_b", "itm_c"].map((itemId) => ({ itemId, cancel: blocked("payment_in_progress") }));
     const details = { orderId: "ord_1", status: "confirming", cancel: blocked("payment_in_progress"), items };
@@ -3776,7 +3785,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
     const lines = renderError(envelope("order_not_cancellable", details), 409).split("\n");
     assert.deepEqual(lines.slice(1, 3), [
-      "Items itm_a, itm_c and itm_d each can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.",
+      "Items itm_a, itm_c and itm_d can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.",
       "Item itm_b can't be cancelled now: the supplier takes no cancellation, even one that keeps the whole total; the booking stands.",
     ]);
     // What the error leads with is one of those lines: it is not said again.
@@ -3784,7 +3793,64 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     assert.match(lines[3]!, /^These items can be cancelled now: penalty USD 0\.00, refund USD 12\.35 .*items: \["itm_e"\]/);
     // cancellation_changed for some items groups them the same way.
     const changed = renderError(envelope("cancellation_changed", { ...details, items: details.items.slice(2) }), 409).split("\n");
-    assert.equal(changed[2], "Items itm_c and itm_d each can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.");
+    assert.equal(changed[2], "Items itm_c and itm_d can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.");
+  });
+
+  it("still says what blocks the cancellation when no listed item's line says it", () => {
+    const open = (itemId: string, refund: string) => ({ itemId, cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd(refund) } });
+    const lines = (details: unknown) => {
+      strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
+      return renderError(envelope("order_not_cancellable", details), 409).split("\n").slice(1);
+    };
+    // The order's status blocks it: an item's line says only that its status does, so the order's is said.
+    assert.deepEqual(
+      lines({ orderId: "ord_1", status: "needs_attention", cancel: blocked("order_status"), items: [{ itemId: "itm_a", cancel: blocked("order_status") }, open("itm_b", "12.00")] }).slice(0, 2),
+      [
+        "What blocks it: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference.",
+        "Item itm_a can't be cancelled now: its status does not allow it.",
+      ],
+    );
+    // Several items blocked by their statuses read as several.
+    assert.equal(
+      lines({ orderId: "ord_1", status: "cancelling", cancel: blocked("order_status"), items: [{ itemId: "itm_a", cancel: blocked("order_status") }, { itemId: "itm_b", cancel: blocked("order_status") }, open("itm_c", "12.00")] })[1],
+      "Items itm_a and itm_b can't be cancelled now: their statuses do not allow it.",
+    );
+    // No listed item is blocked: what blocks the order is the only reason there is.
+    for (const [status, blockedBy, why] of [
+      ["cancelling", "order_status", "a cancellation is already under way; read the order again later"],
+      ["confirmed", "payment_in_progress", "a payment is under way; read the order again shortly"],
+    ] as const) {
+      const said = lines({ orderId: "ord_1", status, cancel: blocked(blockedBy), items: [open("itm_a", "10.00"), open("itm_b", "12.00")] });
+      assert.equal(said[0], `What blocks it: ${why}.`, status);
+    }
+    // The blocker the error leads with is on no item's line: both are said.
+    assert.deepEqual(
+      lines({ orderId: "ord_1", status: "confirmed", cancel: blocked("support_only"), items: [{ itemId: "itm_a", cancel: blocked("service_ended") }, open("itm_b", "12.00")] }).slice(0, 2),
+      [
+        "What blocks it: the booking stands, and it can't be cancelled here; to cancel it, the user emails support@fortrip.ai with the order's reference.",
+        "Item itm_a can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.",
+      ],
+    );
+    // A partial order's own words add nothing to its items' lines.
+    const partial = lines({ orderId: "ord_1", status: "partial", cancel: blocked("order_status"), items: [{ itemId: "itm_a", cancel: blocked("order_status") }, open("itm_b", "12.00")] });
+    assert.equal(partial[0], "Item itm_a can't be cancelled now: its status does not allow it.");
+  });
+
+  it("says why several items failed once, under the first of them", () => {
+    const o = tenItems();
+    const failed = (reason: string) => (i: Record<string, any>) => ({ ...i, status: "failed", failure: { reason }, cancel: blocked("order_status"), esim: { ...i.esim, state: "preparing", installUrl: null } });
+    o.status = "failed";
+    o.cancel = blocked("order_status");
+    o.payment = { status: "released", charged: usd("0.00"), url: null, expiresAt: null, tokenRequest: null };
+    o.items = o.items.map((i: Record<string, any>, n: number) => failed(n === 2 || n === 3 ? "supplier_refused" : "offer_unavailable")(i));
+    strictOutput(TOOLS.find((t) => t.name === "get_order")!.output).parse(o);
+    const text = renderToolResult("get_order", o);
+    assert.equal(text.match(/the offer could no longer be booked when the supplier was asked/g)?.length, 1, text);
+    assert.equal(text.match(/the supplier refused this order/g)?.length, 1, text);
+    assert.equal(text.match(/^Why it failed: for the same reason as item 1$/gm)?.length, 7, text);
+    assert.equal(text.match(/^Why it failed: for the same reason as item 3$/gm)?.length, 1, text);
+    // Every failed item still has its line.
+    assert.equal(text.match(/^Why it failed: /gm)?.length, 10, text);
   });
 
   it("says, when an offer changed, that the order after the user's yes carries every item", () => {
@@ -3801,6 +3867,10 @@ describe("an order says a thing once, and an order that replaces it keeps every 
       assert.equal(lines[lines.indexOf(asked) + 1], then[surface], surface);
       // A price match orders nothing.
       assert.doesNotMatch(renderError(envelope("offer_changed", details), 409, surface, { tool: "request_price_match" }), /On their yes/, surface);
+      // With no new offer the search-again sentence already says it: once.
+      const gone = renderError(envelope("offer_changed", { ...details, offer: null }), 409, surface, { tool: "create_order" });
+      assert.equal(gone.match(/again with every item, the new offer in this one's place/g)?.length, 1, gone);
+      assert.doesNotMatch(gone, /On their yes/, surface);
     }
   });
 
@@ -3850,6 +3920,10 @@ describe("an order says a thing once, and an order that replaces it keeps every 
         assert.match(full, /^Cancel: not available: the service is over/m);
         assert.equal(full.match(/^Cancel this item: can cancel now: /gm)?.length, 2, surface);
       }
+      // One item alone is said as one.
+      const one = copy(o) as Record<string, any>;
+      one.items[1] = { ...one.items[1], cancel: blocked("cancellation_not_allowed") };
+      assert.ok(renderToolResult("list_orders", { data: [one], nextCursor: null }).split("\n").includes("Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."));
       // No item can be cancelled alone: the order's blocker, as before.
       o.items = o.items.map((i: Record<string, any>) => ({ ...i, cancel: blocked("service_ended") }));
       assert.match(renderToolResult("list_orders", { data: [o], nextCursor: null }), /^Cancel: not available: the service is over/m);
@@ -3877,6 +3951,33 @@ describe("an order says a thing once, and an order that replaces it keeps every 
         assert.equal(text.match(/^Cancel: can cancel now/gm)?.length, 25, surface);
         assert.ok(text.endsWith(cancelNextStep(surface)), surface);
       }
+    });
+
+    it("leaves room for the rules that end the page", () => {
+      const o = tenItems();
+      const one = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
+      const padded = (n: number) => ({ ...one, items: [{ ...one.items[0], display: { ...one.items[0].display, title: `${one.items[0].display.title} ${"x".repeat(n)}` } }] });
+      const pageOf = (n: number) => ({ data: [...Array.from({ length: 24 }, () => o), padded(n)], nextCursor: null });
+      const parsed = (page: { data: unknown[]; nextCursor: null }) => strictOutput(TOOLS.find((t) => t.name === "list_orders")!.output).parse(page) as { data: Order[]; nextCursor: null };
+      for (const surface of SURFACES) {
+        // The page alone is 5 characters under the budget: whole by itself, too long with its rules.
+        const short = renderOrderList(parsed(pageOf(1)), surface).length;
+        const page = pageOf(1 + 48_000 - 5 - short);
+        assert.equal(renderOrderList(parsed(page), surface).length, 48_000 - 5, surface);
+        assert.doesNotMatch(renderOrderList(parsed(page), surface), /shortened/);
+        const text = renderToolResult("list_orders", page, surface);
+        assert.match(text.split("\n")[0]!, /This page is shortened to fit/, surface);
+        assert.ok(text.length < 48_000, `${surface}: ${text.length} characters`);
+        assert.ok(text.endsWith(cancelNextStep(surface)), surface);
+      }
+    });
+
+    it("doesn't say it is shortened when no order on it has several items", () => {
+      const one = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
+      const long = { ...one, items: [{ ...one.items[0], display: { ...one.items[0].display, title: "x".repeat(2_000) } }] };
+      const text = renderToolResult("list_orders", { data: Array.from({ length: 25 }, () => long), nextCursor: null });
+      assert.equal(text.split("\n")[0], "Orders, newest first: 25 on this page.");
+      assert.doesNotMatch(text, /shortened/);
     });
   });
 });

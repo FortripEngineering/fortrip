@@ -156,12 +156,21 @@ function blockedItemLines(items: readonly ItemCancel[], status: string): Ours[] 
     alike.set(i.cancel.blockedBy, [...(alike.get(i.cancel.blockedBy) ?? []), i]);
   }
   return [...alike.values()].map((blocked) => {
-    const why = blocked[0]!.cancel.blockedBy === "order_status" ? ours`its status does not allow it` : blockerText(blocked[0]!.cancel, status);
+    const byStatus = blocked[0]!.cancel.blockedBy === "order_status";
     const ids = blocked.map((i) => token("id", i.itemId));
     return ids.length === 1
-      ? ours`Item ${ids[0]!} can't be cancelled now: ${why}.`
-      : ours`Items ${joined(ids.slice(0, -1), ", ")} and ${ids.at(-1)!} each can't be cancelled now: ${why}.`;
+      ? ours`Item ${ids[0]!} can't be cancelled now: ${byStatus ? ours`its status does not allow it` : blockerText(blocked[0]!.cancel, status)}.`
+      : ours`Items ${joined(ids.slice(0, -1), ", ")} and ${ids.at(-1)!} can't be cancelled now: ${byStatus ? ours`their statuses do not allow it` : blockerText(blocked[0]!.cancel, status)}.`;
   });
+}
+
+/** Whether a listed item's own line already says what blocks the cancel
+ *  asked for, in the same words. An item blocked by its status says only
+ *  that it is, so the order's status is still said; of a `partial` order
+ *  there is no more to say than the items do. */
+function saidByItem(items: readonly ItemCancel[], blockedBy: string | null, status: string): boolean {
+  if (blockedBy === "order_status" && status !== "partial") return false;
+  return items.some((i) => i.cancel.blockedBy !== null && i.cancel.blockedBy === blockedBy);
 }
 
 /** The items that can be cancelled now, in one call: their penalties and
@@ -418,10 +427,17 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ];
     case "order_not_cancellable":
       // What blocks the cancel asked for is said once: of all of it when
-      // every item listed is blocked alike (or none is listed), otherwise
-      // item by item, where the blocker the error leads with is one of them.
+      // every item listed is blocked alike (or none is listed); otherwise
+      // first, unless a listed item's own line says the same, then item by
+      // item.
       if (!blockedAlike(e.details.items, e.details.cancel.blockedBy)) {
-        return [...blockedItemLines(e.details.items, e.details.status), ...openItemsLines(e.details, surface)];
+        return [
+          ...(saidByItem(e.details.items, e.details.cancel.blockedBy, e.details.status)
+            ? []
+            : [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`]),
+          ...blockedItemLines(e.details.items, e.details.status),
+          ...openItemsLines(e.details, surface),
+        ];
       }
       return [
         // Without items it lists every standing item: none means none stands.
