@@ -160,7 +160,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       });
       // The rules come after the page: it is shortened to leave them room.
       const rules = withConsent(tool, surface, "", orders).length;
-      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules + 2), orders);
+      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules ? rules + 2 : 0), orders);
     }
   }
 }

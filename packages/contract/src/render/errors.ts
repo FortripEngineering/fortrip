@@ -18,7 +18,7 @@ import {
   mealsText,
   offerLine,
 } from "./offers.ts";
-import { blockerText, cancelCall, cancelLine, NOTHING_STANDS, ORDER_STATUS_WORDS } from "./order.ts";
+import { blockerText, cancelCall, cancelLine, NOTHING_STANDS, ORDER_STATUS_WORDS, statusSaysWhy } from "./order.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -165,17 +165,29 @@ function blockedItemLines(items: readonly ItemCancel[], status: string): Ours[] 
 }
 
 /** Whether a listed item's own line already says what blocks the cancel
- *  asked for, in the same words. An item blocked by its status says only
- *  that it is, so the order's status is still said; of a `partial` order
- *  there is no more to say than the items do. */
+ *  asked for. An item blocked by its status says only that it is: when the
+ *  order's status says more (read again later, email support), that is
+ *  still said. */
 function saidByItem(items: readonly ItemCancel[], blockedBy: string | null, status: string): boolean {
-  if (blockedBy === "order_status" && status !== "partial") return false;
+  if (blockedBy === "order_status" && statusSaysWhy(status)) return false;
   return items.some((i) => i.cancel.blockedBy !== null && i.cancel.blockedBy === blockedBy);
+}
+
+/** What the order's status says of the cancel (read again later, email
+ *  support), where an item's line says only that its status blocks it and
+ *  the line the error leads with (`head`) is not that already. */
+function statusLines(items: readonly ItemCancel[], status: string, head: string | null): Ours[] {
+  const byStatus = { blockedBy: "order_status", penalty: null, refund: null };
+  return head !== "order_status" && statusSaysWhy(status) && items.some((i) => i.cancel.blockedBy === "order_status")
+    ? [ours`What the order's status says: ${blockerText(byStatus, status)}.`]
+    : [];
 }
 
 /** The items that can be cancelled now, in one call: their penalties and
  *  refunds added up. Only of a paid order: an unpaid one is closed whole.
- *  It is not what the user agreed to, so they are asked again. */
+ *  Only when a listed item is blocked: every one of them is the set that
+ *  was just refused. It is not what the user agreed to, so they are asked
+ *  again. */
 function openItemsLines(
   d: { orderId: string; status: string; items: readonly ItemCancel[] },
   surface: RenderSurface,
@@ -184,11 +196,12 @@ function openItemsLines(
   const status = d.status === "confirmed" ? "confirmed" : d.status === "partial" ? "partial" : null;
   const penalty = sum(open.map((i) => i.cancel.penalty!));
   const refund = sum(open.map((i) => i.cancel.refund!));
-  if (!open.length || !penalty || !refund || !status) return [];
+  if (!open.length || open.length === d.items.length || !penalty || !refund || !status) return [];
   const call = cancelCall(d.orderId, status, penalty, surface, open.map((i) => i.itemId));
+  const one = open.length === 1;
   return [
-    ours`These items can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
-    ours`The user agreed to cancel another set: show them these items, the penalty and the refund, and ask again.`,
+    ours`${one ? ours`Item ${token("id", open[0]!.itemId)}` : ours`These items`} can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
+    ours`The user agreed to cancel another set: show them ${one ? ours`this item` : ours`these items`}, the penalty and the refund, and ask again.`,
   ];
 }
 
@@ -201,7 +214,7 @@ function itemsCancelLines(
 ): Ours[] {
   const head = ours`Order ${token("id", d.orderId)} now reads ${code(d.status, ours`unknown`)}.`;
   if (d.items.some((i) => i.cancel.blockedBy !== null)) {
-    return [head, ...blockedItemLines(d.items, d.status), ...openItemsLines(d, surface)];
+    return [head, ...statusLines(d.items, d.status, null), ...blockedItemLines(d.items, d.status), ...openItemsLines(d, surface)];
   }
   const penalty = sum(d.items.map((i) => i.cancel.penalty!));
   const refund = sum(d.items.map((i) => i.cancel.refund!));
@@ -210,9 +223,10 @@ function itemsCancelLines(
     return [head, ours`Read the order again before cancelling; its status does not support this command.`];
   }
   const call = cancelCall(d.orderId, status, penalty, surface, d.items.map((i) => i.itemId));
+  const these = d.items.length === 1 ? ours`this item` : ours`these items`;
   return [
-    ours`${head} The Cancel line of these items:`,
-    ours`Cancel these items: can cancel now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call})`,
+    ours`${head} The Cancel line of ${these}:`,
+    ours`Cancel ${these}: can cancel now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call})`,
     ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
     own(cancelNextStep(surface)),
   ];
@@ -428,13 +442,15 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "order_not_cancellable":
       // What blocks the cancel asked for is said once: of all of it when
       // every item listed is blocked alike (or none is listed); otherwise
-      // first, unless a listed item's own line says the same, then item by
-      // item.
+      // first, unless a listed item's own line says the same, then what
+      // the order's status says where an item's line only names its
+      // status, then item by item.
       if (!blockedAlike(e.details.items, e.details.cancel.blockedBy)) {
         return [
           ...(saidByItem(e.details.items, e.details.cancel.blockedBy, e.details.status)
             ? []
             : [ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`]),
+          ...statusLines(e.details.items, e.details.status, e.details.cancel.blockedBy),
           ...blockedItemLines(e.details.items, e.details.status),
           ...openItemsLines(e.details, surface),
         ];

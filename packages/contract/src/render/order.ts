@@ -129,6 +129,10 @@ const STATUS_BLOCKER_WORDS: Record<string, string> = {
   partial: "the statuses of its items do not allow it",
 };
 
+/** Whether an order's status says more of a blocked cancel than "its
+ *  status does not allow it": what to do next, or that nothing is left. */
+export const statusSaysWhy = (status: string): boolean => status !== "partial" && Object.hasOwn(STATUS_BLOCKER_WORDS, status);
+
 /** The blocker `order_status` of a `partial` order none of whose items
  *  still stands: its own Cancel line says it, and `order_not_cancellable`
  *  when it lists no standing item. */
@@ -148,6 +152,10 @@ const FAILURE_WORDS: Record<string, string> = {
   supplier_refused: `the supplier refused this order, and would refuse the same order again. For a hotel, some guest names are not accepted, which may be the cause; if the names are as on the passport, don't change them. Give the user ${SUPPORT_EMAIL} and this order's reference now, before any new order: for help, the user emails that address with the reference`,
   unknown: `no more specific reason is available. Nothing was booked, and the Money line says what became of the payment; to book it, search again and let the user choose again, or ${SUPPORT}`,
 };
+
+/** `unknown` of an item among several: the order may have no Money line
+ *  (another item went through), and what was booked is said of the item. */
+const UNKNOWN_AMONG_SEVERAL = `no more specific reason is available. It was not booked, and the user doesn't pay for it; to book it, search again and let the user choose again, or ${SUPPORT}`;
 
 /** What became of a failed order's money, by its payment status. */
 const FAILED_MONEY_WORDS: Record<string, string> = {
@@ -366,13 +374,18 @@ function outcomeLines(o: Order): Ours[] {
 /** Why a failed item booked nothing, and what a cancelled item kept and
  *  returned: a cancelled item's line alone, since on any other status
  *  figures of a cancellation are not its outcome. */
-function endLines(item: KnownItem, sameAs?: number): Ours[] {
+function endLines(item: KnownItem, among?: { sameAs?: number }): Ours[] {
   const lines: Ours[] = [];
   if (item.failure) {
+    const unknown = item.failure.reason === "unknown";
     lines.push(
-      sameAs === undefined
-        ? ours`Why it failed: ${label(FAILURE_WORDS, item.failure.reason, ours`the reason is not recognized`)}`
-        : ours`Why it failed: for the same reason as item ${num(sameAs)}`,
+      among?.sameAs !== undefined
+        ? unknown
+          ? ours`Why it failed: no more specific reason is available either; item ${num(among.sameAs)}'s line says what to do`
+          : ours`Why it failed: for the same reason as item ${num(among.sameAs)}`
+        : among && unknown
+          ? ours`Why it failed: ${UNKNOWN_AMONG_SEVERAL}`
+          : ours`Why it failed: ${label(FAILURE_WORDS, item.failure.reason, ours`the reason is not recognized`)}`,
     );
   }
   if (item.status === "cancelled") {
@@ -437,7 +450,7 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
     ),
     ...itemLines(item),
     // Why several items failed alike is said under the first of them.
-    ...endLines(item, first >= 0 && first < index ? first + 1 : undefined),
+    ...endLines(item, { sameAs: first >= 0 && first < index ? first + 1 : undefined }),
   ];
   if (cancelsByItem(o) && !OVER.has(item.status)) {
     // An item's status, not the order's, is why its own cancel is blocked.
@@ -882,8 +895,18 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
       if (seen) seen.n += 1;
       else alike.set(key, { item: i, n: 1 });
     }
+    const gone = new Map<string, { item: Item; n: number }>();
+    for (const i of failed) {
+      const seen = gone.get(titleOf(i));
+      if (seen) seen.n += 1;
+      else gone.set(titleOf(i), { item: i, n: 1 });
+    }
     const sentences = [
-      ...failed.map((i) => ours`${titleOf(i)} could not be booked, and the user doesn't pay for it.`),
+      ...[...gone.values()].map(({ item: i, n }) =>
+        n > 1
+          ? ours`${num(n)} × ${titleOf(i)} could not be booked, and the user doesn't pay for them.`
+          : ours`${titleOf(i)} could not be booked, and the user doesn't pay for it.`,
+      ),
       ...[...alike.values()].map(({ item: i, n }) => {
         const what = n > 1 ? ours`${num(n)} × ${titleOf(i)}` : titleOf(i);
         const by = i.type === "esim" ? (i as EsimItem).esim.installBy : null;
@@ -918,10 +941,10 @@ export function renderOrder(o: Order, surface: RenderSurface = "mcp"): string {
 
 /**
  * A page of orders. `reserve` is what the caller adds after it (the rules).
- * When the whole would not stay under `BUDGET_CHARS`, the page is shortened:
- * an order of several items counts them on one line, and `get_order` lists
- * them. Nothing else of an order is left out, so a page with no such order
- * stays as it is.
+ * When the whole would not stay under `BUDGET_CHARS`, the page is shortened
+ * where that makes it shorter: an order of several items counts them on one
+ * line, and `get_order` lists them. Nothing else of an order is left out,
+ * so a page whose length is elsewhere stays as it is.
  */
 export function renderOrderList(
   list: { data: (Order | UnreadableOrder)[]; nextCursor: string | null },
@@ -930,9 +953,10 @@ export function renderOrderList(
 ): string {
   const full = orderListText(list, surface, false);
   if (full.length + reserve < BUDGET_CHARS) return full;
-  // Only an order of several items has lines to count.
-  const several = list.data.some((o) => !(o instanceof UnreadableOrder) && o.items.length > 1);
-  return several ? orderListText(list, surface, true) : full;
+  // Counting saves nothing where no order has several items, and can cost
+  // more than it saves: the line that says so is longer than one item's.
+  const counted = orderListText(list, surface, true);
+  return counted.length < full.length ? counted : full;
 }
 
 function orderListText(
