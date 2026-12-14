@@ -6,7 +6,7 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { offersPerHotel } from "../src/inputs.ts";
 import { LIMITS } from "../src/limits.ts";
 import { type HotelOffersResult, hotelOffersResult, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
-import { orderList } from "../src/outputs/order.ts";
+import { type ItemStatus, ORDER_STATUSES, type Order, type OrderStatus, orderList, type PaymentStatus } from "../src/outputs/order.ts";
 import { type SearchResult, searchResult } from "../src/outputs/search.ts";
 import { renderToolResult } from "../src/render/index.ts";
 import { BUDGET_CHARS, offerLine } from "../src/render/offers.ts";
@@ -255,6 +255,99 @@ describe("the largest page of orders", () => {
     const text = renderToolResult("list_orders", page);
     assert.equal(text.split("\n").filter((line) => /^Order ord_/.test(line)).length, LIMITS.ordersPageSizeMax, text.slice(0, 600));
     assert.ok(text.length < BUDGET_CHARS, `${LIMITS.ordersPageSizeMax} of ${longest.name}: ${text.length} characters`);
+  });
+
+  /*
+   * The fixtures hold few orders of several items, and none of the most in
+   * every status, so the page above does not measure them. Here each
+   * fixture's order is given the most items an order holds, every item the
+   * one whose line is the longest, in each status an order reads. A page
+   * whose items are longer than these is shortened to fit (`renderOrderList`).
+   */
+  it(`of orders of ${LIMITS.orderItems} items is under ${BUDGET_CHARS} characters in every status`, () => {
+    const dir = new URL("./fixtures/v1/", import.meta.url);
+    const bases = readdirSync(dir)
+      .filter((name) => /^order-.*\.json$/.test(name))
+      .map((name) => ({ name, order: (JSON.parse(readFileSync(new URL(name, dir), "utf8")) as { data: Order }).data }));
+    const pageOf = (order: unknown, n: number) => ({ data: Array.from({ length: n }, () => order), nextCursor: "c".repeat(120) });
+    const page = (order: unknown) => renderToolResult("list_orders", pageOf(order, LIMITS.ordersPageSizeMax));
+
+    const usd = (amount: number) => ({ amount: amount.toFixed(2), currency: "USD" });
+    const blocked = (blockedBy: string) => ({ blockedBy, penalty: null, refund: null });
+    const at = "2027-01-09T08:30:00Z";
+    /** An item in `status`, with what that status comes with. */
+    const itemIn = (item: Order["items"][number], status: ItemStatus, n: number) => ({
+      ...item,
+      itemId: `itm_${String(n).padStart(20, "0")}`,
+      status,
+      total: usd(48.99),
+      cancel:
+        status === "confirmed"
+          ? { blockedBy: null, penalty: usd(0), refund: usd(48.99) }
+          : blocked(status === "confirming" ? "payment_in_progress" : "order_status"),
+      cancelled: status === "cancelled" ? { at, penalty: usd(0), refund: usd(48.99) } : null,
+      failure: status === "failed" ? { reason: "supplier_refused" } : null,
+    });
+    const PAYMENT: Record<OrderStatus, PaymentStatus> = {
+      awaiting_payment: "unpaid",
+      expired: "unpaid",
+      closed: "unpaid",
+      confirming: "authorized",
+      confirmed: "paid",
+      failed: "released",
+      cancelling: "paid",
+      cancelled: "refunded",
+      needs_attention: "paid",
+      partial: "paid",
+    };
+    /** `base` holding the most items, each `item`, as an order in `status`
+     *  reads: every item in it, or, for `partial`, failed and confirmed in
+     *  turn. */
+    const orderIn = (base: Order, item: Order["items"][number], status: OrderStatus) => {
+      const items = Array.from({ length: LIMITS.orderItems }, (_, n) =>
+        itemIn(item, status === "partial" ? (n % 2 ? "confirmed" : "failed") : status, n),
+      );
+      const total = usd(48.99 * items.length);
+      const standing = items.filter((i) => i.status === "confirmed").length;
+      const unpaid = status === "awaiting_payment";
+      return {
+        ...base,
+        status,
+        items,
+        total,
+        subtotal: base.coupon ? usd(Number(total.amount) + Number(base.coupon.discount.amount)) : total,
+        payment: {
+          status: PAYMENT[status],
+          charged: status === "partial" ? usd(48.99 * standing) : null,
+          url: unpaid ? "https://fortrip.ai/pay/ord_0?k=abc" : null,
+          expiresAt: unpaid ? at : null,
+          tokenRequest: null,
+        },
+        cancel:
+          status === "confirmed" || status === "partial"
+            ? { blockedBy: null, penalty: usd(0), refund: usd(48.99 * standing) }
+            : blocked(status === "confirming" ? "payment_in_progress" : "order_status"),
+        replaces: undefined,
+        couponRefused: undefined,
+        canAdd: undefined,
+      };
+    };
+
+    // The item whose line on a page is the longest, of every fixture's.
+    const items = bases.flatMap((b) => b.order.items);
+    const line = (item: Order["items"][number]) => page(orderIn(bases[0]!.order, item, "confirmed")).length;
+    const longest = items.reduce((a, b) => (line(b) > line(a) ? b : a));
+
+    const sizes = ORDER_STATUSES.map((status) => {
+      const measured = bases.map((b) => {
+        const order = orderIn(b.order, longest, status);
+        strictOutput(orderList).parse(pageOf(order, 1));
+        return { name: b.name, chars: page(order).length };
+      });
+      const most = measured.reduce((a, b) => (b.chars > a.chars ? b : a));
+      return `${status}, on ${most.name}: ${most.chars} characters`;
+    });
+    assert.deepEqual(sizes.filter((size) => Number(/: (\d+) characters$/.exec(size)![1]) >= BUDGET_CHARS), []);
   });
 });
 

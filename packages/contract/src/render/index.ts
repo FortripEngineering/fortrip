@@ -158,7 +158,9 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
         const read = orderSchema.safeParse(readableOrder(value));
         return read.success ? read.data : new UnreadableOrder(value);
       });
-      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface), orders);
+      // The rules come after the page: it is shortened to leave them room.
+      const rules = withConsent(tool, surface, "", orders).length;
+      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules + 2), orders);
     }
   }
 }

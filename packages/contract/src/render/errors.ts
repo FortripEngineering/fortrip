@@ -139,16 +139,29 @@ type Details<C extends ErrorCode> = z.output<Exclude<DetailSchemas[C], null>>;
 
 type ItemCancel = { itemId: string; cancel: z.output<NonNullable<(typeof ERROR_DETAILS)["order_not_cancellable"]>>["cancel"] };
 
-/** "Item itm_… can't be cancelled now: …", for each blocked item. An item's
- *  status is not in the error, so `order_status` says only that it is why. */
+/** Whether every item listed is blocked, and by `blockedBy`: then what
+ *  blocks the cancel asked for is said once, of all of them, and no item
+ *  repeats it. */
+function blockedAlike(items: readonly ItemCancel[], blockedBy: string | null): boolean {
+  return items.every((i) => i.cancel.blockedBy !== null && i.cancel.blockedBy === blockedBy);
+}
+
+/** "Item itm_… can't be cancelled now: …", for the blocked items, those
+ *  blocked alike on one line. An item's status is not in the error, so
+ *  `order_status` says only that it is why. */
 function blockedItemLines(items: readonly ItemCancel[], status: string): Ours[] {
-  return items
-    .filter((i) => i.cancel.blockedBy !== null)
-    .map((i) =>
-      i.cancel.blockedBy === "order_status"
-        ? ours`Item ${token("id", i.itemId)} can't be cancelled now: its status does not allow it.`
-        : ours`Item ${token("id", i.itemId)} can't be cancelled now: ${blockerText(i.cancel, status)}.`,
-    );
+  const alike = new Map<string, ItemCancel[]>();
+  for (const i of items) {
+    if (i.cancel.blockedBy === null) continue;
+    alike.set(i.cancel.blockedBy, [...(alike.get(i.cancel.blockedBy) ?? []), i]);
+  }
+  return [...alike.values()].map((blocked) => {
+    const why = blocked[0]!.cancel.blockedBy === "order_status" ? ours`its status does not allow it` : blockerText(blocked[0]!.cancel, status);
+    const ids = blocked.map((i) => token("id", i.itemId));
+    return ids.length === 1
+      ? ours`Item ${ids[0]!} can't be cancelled now: ${why}.`
+      : ours`Items ${joined(ids.slice(0, -1), ", ")} and ${ids.at(-1)!} each can't be cancelled now: ${why}.`;
+  });
 }
 
 /** The items that can be cancelled now, in one call: their penalties and
@@ -369,6 +382,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           : e.details.offer
             ? ours`Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.`
             : ours`Show the user these changes. This offer can't be ordered as it was: search again, let the user choose, then send ${create} again with every item, the new offer in this one's place.`,
+        // Nothing was ordered, the call's other items included: the order
+        // that follows a yes carries them all.
+        ...(tool !== "request_price_match" && e.details.offer
+          ? [ours`On their yes, send ${create} again with every item, the new offer in this one's place.`]
+          : []),
       ];
     }
     case "offer_already_ordered":
@@ -399,13 +417,17 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
             ours`Order ${token("id", e.details.orderId)} can't be cancelled now: ${blockerText(e.details.cancel, e.details.status)}.`,
           ];
     case "order_not_cancellable":
+      // What blocks the cancel asked for is said once: of all of it when
+      // every item listed is blocked alike (or none is listed), otherwise
+      // item by item, where the blocker the error leads with is one of them.
+      if (!blockedAlike(e.details.items, e.details.cancel.blockedBy)) {
+        return [...blockedItemLines(e.details.items, e.details.status), ...openItemsLines(e.details, surface)];
+      }
       return [
         // Without items it lists every standing item: none means none stands.
         e.details.status === "partial" && e.details.cancel.blockedBy === "order_status" && !e.details.items.length
           ? ours`What blocks it: ${NOTHING_STANDS}.`
           : ours`What blocks it: ${blockerText(e.details.cancel, e.details.status)}.`,
-        ...blockedItemLines(e.details.items, e.details.status),
-        ...openItemsLines(e.details, surface),
       ];
     case "order_not_payable":
       return [
