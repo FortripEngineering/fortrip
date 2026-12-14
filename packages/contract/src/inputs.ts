@@ -484,6 +484,11 @@ const contactName = z
 
 const emailError = "email must be an email address";
 const itemsError = `items must list 1 to ${LIMITS.orderItems} items, each item's quantity counted`;
+/** What to do with more than an order holds. The obvious way, a second
+ *  order of the same offer, would close the first: a new order with an
+ *  offer of an unpaid one replaces it. Nothing was made yet, so it speaks
+ *  of the items sent, not of an order and its rest. */
+const tooManyItemsError = `${itemsError}. Split them into two orders that share no offer (a new order with an offer of an unpaid one replaces it): for more of one offer than an order holds, search again for a second offer.`;
 const guestsError =
   "guests must list at least one guest per room, and rooms one entry per room of the offer, not one per adult";
 const maxGuestsPerRoom = LIMITS.adultsPerRoom + LIMITS.childrenPerRoom;
@@ -545,7 +550,7 @@ function createOrderInputOf(esim: boolean) {
         { error: itemsError },
       )
       .min(1, { error: itemsError })
-      .max(LIMITS.orderItems, { error: itemsError })
+      .max(LIMITS.orderItems, { error: tooManyItemsError })
       .describe(
         `What to order: one item per offer${esim ? ", a hotel's or an eSIM's" : ""}. A hotel's item also holds what its hotel needs to know. The offerId goes inside the item, not beside items.`,
       ),
@@ -569,10 +574,11 @@ function createOrderInputOf(esim: boolean) {
       ),
   }).superRefine((input, ctx) => {
     const items = input.items;
-    const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
+    // A hotel's item is one, whatever quantity it wrongly gives: that has its own issue.
+    const count = items.reduce((n, i) => n + (i.hotel ? 1 : (i.quantity ?? 1)), 0);
     // Too many entries is the array's own issue: say it once.
     if (items.length <= LIMITS.orderItems && count > LIMITS.orderItems) {
-      ctx.addIssue({ code: "custom", path: ["items"], message: itemsError });
+      ctx.addIssue({ code: "custom", path: ["items"], message: tooManyItemsError });
     }
     const seen = new Set<string>();
     items.forEach((item, i) => {
