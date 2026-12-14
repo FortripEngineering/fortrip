@@ -5,14 +5,14 @@
   "createdAt": "2027-08-28T08:04:12Z",
   "updatedAt": "2027-08-28T08:04:12Z",
   "contact": {
-    "name": "Wei Wang",
-    "email": "wei.wang@example.com",
-    "phone": "+86 138 0013 8000"
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "phone": "+14155550132"
   },
   "items": [
     {
       "type": "hotel",
-      "offerId": "off_Wr4tY7uI0oPa3SdF6gHj",
+      "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
       "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
       "status": "awaiting_payment",
       "display": {
@@ -47,12 +47,12 @@
             "childrenAges": [],
             "guests": [
               {
-                "firstName": "Wei",
-                "lastName": "Wang"
+                "firstName": "Ada",
+                "lastName": "Lovelace"
               },
               {
-                "firstName": "Jun",
-                "lastName": "Wang"
+                "firstName": "Charles",
+                "lastName": "Babbage"
               }
             ],
             "roomType": {

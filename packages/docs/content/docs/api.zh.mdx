@@ -54,8 +54,8 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 ## 约定 [#conventions]
 
-- 字段使用 camelCase。ID 是带前缀的不透明字符串：`htl_` 酒店、`off_` 报价、`ord_` 订单、`plc_` 地点、`rmt_` 房型。请原样传回。
-- 时间点以 `At` 结尾，为 UTC 的 RFC 3339 格式。日期为酒店当地日历的 `yyyy-MM-dd`，一天中的时间为酒店时区（其 IANA `timeZone`）的 `HH:mm`。
+- 字段使用 camelCase。ID 是带前缀的不透明字符串：`htl_` 酒店、`itm_` 订单项、`off_` 报价、`ord_` 订单、`plc_` 地点、`rmt_` 房型。请原样传回。
+- 时间点以 `At` 结尾，为 UTC 的 RFC 3339 格式。日期为酒店当地日历的 `yyyy-MM-dd`，一天中的时间为酒店时区（其 IANA `timeZone`）的 `HH:mm`。订单项的 `display.startsAt` 和 `display.endsAt` 是 `display.timeZone` 的当地时间：`yyyy-MM-ddTHH:mm`，没有记录具体时间时只有日期。
 - 坐标为 WGS84 的 `{ lat, lng }`；距离单位为米。
 - 酒店和地点各有两个名称。`name` 使用请求的 `locale`；Fortrip 没有该语言的名称时，使用另一种语言的名称。`localName` 是在当地用来辨认它的名称：Fortrip 有当地语言的名称时用当地语言，否则用英文；它与 `name` 相同或未知时为 `null`。目录中的其他文本为 `{ text, locale }`，未知语言时 `locale` 为 `null`。API 自己生成的消息为英文。
 - **未知不等于没有。** 数据源没有说明的列表或标志为 `null`，或附带 `known`、`disclosure` 或 `status` 说明这一点。没有列出的设施仍可能存在。
@@ -64,7 +64,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 ### 金额 [#money]
 
 - 金额格式为 `{ amount: "132.40", currency: "USD" }`。amount 是十进制字符串：请按十进制数读取，不要当作浮点数。
-- 价格使用请求的 `currency`（默认 USD，或 <OtherCurrencies />）。你回传的金额，如付款的 `total` 或取消的 `maximumPenalty`，都要从订单中原样复制。
+- 酒店价格使用请求的 `currency`（默认 USD，或 <OtherCurrencies />）。你回传的金额，如付款的 `total` 或取消的 `maximumPenalty`，都要从订单中原样复制。
 - 订单按其 `total` 收费，币种即 `total` 中的币种。通过 API 创建的订单按其报价的币种收费；在 Fortrip 网站上创建的订单（也会出现在订单列表中）可能使用其他币种。
 - 到店支付的费用 `payAtProperty` 不包含在总价内，以酒店当地币种计。
 
@@ -79,7 +79,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 ## 分页 [#pagination]
 
-搜索结果和订单列表是分页的，包含 `data` 和 `nextCursor`。把 `nextCursor` 作为 `cursor` 传回；搜索的下一页只接受 `cursor` 和可选的 `limit`。最后一页的 `nextCursor` 为 `null`。过期或被修改的游标会返回 `400 cursor_invalid`。
+酒店搜索结果和订单列表是分页的，包含 `data` 和 `nextCursor`。把 `nextCursor` 作为 `cursor` 传回；搜索的下一页只接受 `cursor` 和可选的 `limit`。最后一页的 `nextCursor` 为 `null`。过期或被修改的游标会返回 `400 cursor_invalid`。
 
 实时报价不分页：一次调用返回数量有限的报价，按酒店分组。[报价预算](/errors#offers-budget)说明了数量上限以及如何查看更多。
 
@@ -93,7 +93,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 ## 轮询 [#polling]
 
-没有 webhook。把支付链接交给用户后，在用户说已付款时用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，或在用户付款期间每隔几秒读取一次；订单处于 `confirming` 时继续读取。每次读取都计入 `orders_read` 限制，每分钟 <Fact path="RATE_LIMITS.orders_read.limit" /> 次。酒店可能需要多长时间确认，见报价的 `confirmation`：`instant`，或在 `withinMinutes` 内完成的 `on_request`。
+没有 webhook。把支付链接交给用户后，在用户说已付款时用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，或在用户付款期间每隔几秒读取一次；订单处于 `confirming` 时继续读取。每次读取都计入 `orders_read` 限制，每分钟 <Fact path="RATE_LIMITS.orders_read.limit" /> 次。酒店可能需要多长时间确认，见其报价的 `confirmation`：`instant`，或在 `withinMinutes` 内完成的 `on_request`。
 
 ## 订单 [#orders]
 

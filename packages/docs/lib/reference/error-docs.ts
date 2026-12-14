@@ -36,11 +36,11 @@ const MEANINGS: Record<ErrorCode, string> = {
   offer_changed:
     "The price or a term changed for `offerId`, and nothing was ordered. Show the user `changes`. If `offer` gives a new hotel offer, use it after the user agrees; otherwise search again ([how](/payments#offer-changed)). A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`.",
   offer_already_ordered:
-    "The offer belongs to an existing order. Read it using `orderId` or `reference` when returned; both are null for another account's order. An unpaid order can be replaced with a new selection. A new order for an offer already used by a paid order needs a new offer.",
+    "The offer is in an order that is paid or being paid, or in another account's order. Read the order using `orderId` or `reference` when returned; both are null for another account's order. For another booking, search again and order a new offer.",
   cancellation_changed:
     "The order status changed since consent or the penalty now exceeds `maximumPenalty`. `status` gives the current order status. Nothing was cancelled. `cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the status, penalty and refund, and ask again before sending the new status and penalty. No second read is needed. If something came to block the cancellation meanwhile, `cancel.blockedBy` says what, `penalty` and `refund` are `null`, and there is nothing to send. When the request listed `items`, `items` gives each of them with its `cancel` now: ask again with their penalties added up, and send the same `items`.",
   order_not_cancellable:
-    "The order can't be cancelled now, and nothing changed. `cancel` is the order's `cancel` as it is now ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks the cancellation. `status` is the order's status, which is the reason when `blockedBy` is `order_status`. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `service_ended`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support. `items` gives the items the request listed, or without `items` each remaining item, with its cancellation terms. If some can be cancelled, ask the user again, then send their ids in `items` with the sum of their penalties.",
+    "The cancel asked for can't be made now, and nothing changed. `cancel` is that cancel as it is now, the listed items' together or the order's ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks it. `status` is the order's status. A cancel blocked by `order_status` is blocked by a status: the order's, or its items' own when the order is `partial` or the cancel lists items. The order shows each item's status. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `service_ended`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support. `items` gives the items the request listed, or without `items` each remaining item, with its cancellation terms. If some can be cancelled, ask the user again, then send their ids in `items` with the sum of their penalties.",
   order_not_payable:
     "`pay_order` on an order that isn't awaiting payment, or on a merchant order, which is billed to its credit line instead. `status` is the order's, never `awaiting_payment` on a guest's order. This call charged nothing.",
   payment_in_progress:
@@ -62,11 +62,11 @@ const MEANINGS: Record<ErrorCode, string> = {
   search_too_broad:
     'A price sort or price filter over an area or text with more matches than can be priced (`poolLimit`). Search one of the listed `localities` as `{ kind: "locality", placeId }`.',
   stay_unsupported:
-    "Offers and orders take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays, each its own order.",
+    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays, each its own order.",
   stay_in_past:
     "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates.",
   offer_unavailable:
-    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Other offers for the same room may be gone too, so get offers again and let the user choose again.",
+    "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Offers like it may be gone too: get offers again, or search again, and let the user choose again.",
   currency_unavailable:
     "Prices in the currency asked for (`currency`) aren't available yet. Tell the user, and ask whether to see USD prices.",
   rate_limited:

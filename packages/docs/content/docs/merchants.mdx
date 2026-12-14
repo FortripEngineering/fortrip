@@ -90,7 +90,7 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 
 ## Create an order [#create]
 
-Send the same body as any order ([Orders and payment](/payments#order)). `contact` is your customer: the hotel uses it for the stay. Fortrip's emails go to your account instead.
+Send the same body as any order ([Orders and payment](/payments#order)), with one hotel item: a merchant order holds no more. `contact` is your customer: the hotel uses it for the stay. Fortrip's emails go to your account instead.
 
 ```bash
 curl -X POST "$FORTRIP_API/orders" \
@@ -122,7 +122,7 @@ In one call, Fortrip checks your credit line, checks the offer with the hotel, m
 
 - `billing: "merchant"` marks an order billed to your line. Show it to nobody as unpaid: your customer owes you, not Fortrip.
 - A hotel that confirms at once can already answer `confirmed`, with `payment.status` `paid`. One that confirms on request answers `confirming`: [follow it](#follow). One that refuses at once answers `failed`, with nothing billed.
-- **Retries.** Send the same details again after a timeout or a `503 service_unavailable`. When an order was made, the answer is that order, marked as a replay ([Headers](/api#headers)), and nothing is reserved twice. An offer is ordered once, as for any account.
+- **Retries.** Send the same details again after a timeout or a `503 service_unavailable`. When an order was made, the answer is that order, marked as a replay ([Headers](/api#headers)), and nothing is reserved twice. As for any account, an offer in an order that is paid or being paid is not ordered again (`409 offer_already_ordered`).
 - **No order is made** when the offer changed (`409 offer_changed`), sold out, or can't be booked. These errors are the same as for any account; nothing is reserved.
 
 ### When the credit line can't take it [#credit-unavailable]
@@ -211,8 +211,8 @@ Cancelling works as for any paid order ([Cancel a paid order](/payments#cancel-p
 
 Once the hotel has cancelled:
 
-- `cancelled.refund` goes back to your credit line: what you owe falls by that much. `payment.status` reads `refunded`.
-- `cancelled.penalty` stays on your statement. When the penalty is the whole total, nothing goes back, and `payment.status` stays `paid`.
+- The item's `cancelled.refund` goes back to your credit line: what you owe falls by that much. `payment.status` reads `refunded`.
+- Its `cancelled.penalty` stays on your statement. When the penalty is the whole total, nothing goes back, and `payment.status` stays `paid`.
 - Your customer's money is yours to refund: Fortrip never charged them.
 
 ## Statements and payments [#statements]
@@ -236,4 +236,4 @@ Once the hotel has cancelled:
 - Collect from your customer before you call `create_order`, or be ready to absorb a failed booking.
 - Handle `402 credit_unavailable`, and close the sale on your side when `details.orderId` is set.
 - Poll each `confirming` order, and refund your customer when an order ends `failed`.
-- Reconcile each statement with your orders' `reference`, `total` and `cancelled`.
+- Reconcile each statement with your orders' `reference` and `total`, and their items' `cancelled`.

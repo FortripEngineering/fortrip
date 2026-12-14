@@ -13,7 +13,7 @@ Not released yet.
 
 A major release, with no compatibility with earlier versions: once the service runs 9.0.0, it refuses an 8.x CLI with `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
 
-- orders, because `cancelled` and `failure` moved from the order to each item, and the `ordered` history event no longer carries `priceMatch` (it is on the hotel item);
+- orders, because `cancelled` and `failure` moved from the order to each item, the `ordered` history event no longer carries `priceMatch` (it is on the hotel item), and an order's `coupon` no longer has a `code`;
 - `offer_changed` for an eSIM, whose `offer` is null;
 - `offer_already_ordered` for another account's order, whose `orderId` is null.
 
@@ -24,11 +24,17 @@ What changed, and what to do:
 ### Orders
 
 - **One order holds up to 10 items.** Hotels and eSIMs in the same currency share one payment. List each offer once and use `quantity` for several eSIMs of one offer. A contact phone is required when there is a hotel. A merchant order holds one hotel item.
+- **An offer in the user's unpaid order, sent again, makes a new order that replaces that one.** The answer's `replaces` gives the replaced order's `orderId` and `reference`. Its payment link no longer works: give the user only the new one. The same details sent again still answer the same order, and an offer in a paid order is not ordered again (`offer_already_ordered`). Before, an offer was ordered once.
+- **An unpaid order says what the user can still add.** `canAdd` lists it, each entry `{ type: "esim", countries, days }`: an eSIM for those countries and that many days. Search for it, then send `create_order` with this order's offers and the new one; the new order replaces this one.
 - **Every item has its own status and terms.** Each item has an ID, the offer it was ordered from (null on an order made before offers had IDs), display, total after its coupon share, cancellation terms and outcome, and a failure reason. Its display gives a date without a time when the time is not on record. An order is `partial` when its items end differently. Read an order by its order ID, reference or any item ID.
+- A history event about one item carries its `itemId`; an event about the order or its money has none.
 - **One charge for the confirmed items.** A payment hold is charged once every item has an outcome. Failed items cost nothing. If the payment was charged up front, their shares are refunded. `payment.charged` says what was charged once every item has its outcome; it is less than `total` when an item failed, and the coupon then goes back to the account.
-- **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole or can be replaced by a new order. `cancellation_changed` and `order_not_cancellable` list the items the request named, each with its own cancellation terms.
-- **A page of orders shows each item on one line.** In text, `list_orders` gives no payment link; `get_order` shows the order in full with its link.
-- **Category-neutral reasons.** `service_ended` is the cancellation blocker for a service that has ended. `offer_unavailable` and `supplier_refused` are the failure reasons for an unavailable offer and a provider refusal.
+- **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole. `cancellation_changed` and `order_not_cancellable` list the items the request named, each with its own cancellation terms.
+- **A page of orders shows each item on one line.** In text, `list_orders` gives no payment link; `get_order` shows the order in full with its link. A page too long for one result says so on its first line, and shows how many items an order of several holds in place of each one.
+- **Three reasons are renamed, to fit any item.** Handle each new value where you handled the old one:
+  - `stay_over` is now `service_ended`, in `cancel.blockedBy`: the service has ended.
+  - `rate_unavailable` is now `offer_unavailable`, in an item's `failure.reason` and a `failed` history event's `reason`: the offer could no longer be booked.
+  - `hotel_refused` is now `supplier_refused`, in the same two fields: the supplier refused the order.
 - **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
 
 ### eSIMs
@@ -69,6 +75,11 @@ What changed, and what to do:
 - **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.
+- **Renamed values.** `CANCEL_BLOCKERS` and `CancelBlocker` have `service_ended` where they had `stay_over`. `FAILURE_REASONS` and `FailureReason` have `offer_unavailable` and `supplier_refused` where they had `rate_unavailable` and `hotel_refused`. A `Record` keyed by either needs the new keys.
+- **Changed types.** `Order` has no `cancelled` or `failure`, and gains the optional `canAdd` and `replaces`; its `payment` gains `charged`, null until every item has its outcome. `OrderEvent` gains an optional `itemId`, and its `ordered` event has no `priceMatch`. In `ERROR_DETAILS`, `offer_changed` has an `offerId` and a nullable `offer`, `offer_already_ordered` a nullable `orderId` and a `reference`, and `cancellation_changed` and `order_not_cancellable` an `items` list.
+- **Item exports.** `HotelItem` and `EsimItem` are the types of an order's items. `orderItemDisplay` and `OrderItemDisplay` describe an item's `display`. `itemId` is the schema of an item's ID, and `orderIdOrItemOrReference` of what `get_order` takes.
+- **eSIM exports.** `EsimOffer`, `EsimSearchResult`, `EsimState` and `SearchEsimsInput` are the types of the eSIM schemas. `NETWORK_GENERATIONS` lists what a network's `generation` can be.
+- **`renderGuide` takes `esim`.** With `esim: false` in its options (`GuideOptions`), the guide keeps its hotel-only lines.
 
 ## 8.3.0
 

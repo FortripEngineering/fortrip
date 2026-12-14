@@ -5,14 +5,14 @@
   "createdAt": "2027-08-28T08:04:12Z",
   "updatedAt": "2027-09-01T03:15:08Z",
   "contact": {
-    "name": "Mary Smith",
-    "email": "mary.smith@example.com",
-    "phone": "+1 415 555 0134"
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "phone": "+14155550132"
   },
   "items": [
     {
       "type": "hotel",
-      "offerId": "off_Wr4tY7uI0oPa3SdF6gHj",
+      "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
       "itemId": "itm_Wr4tY7uI0oPa3SdF6gHj",
       "status": "confirmed",
       "display": {
@@ -53,12 +53,12 @@
             "childrenAges": [],
             "guests": [
               {
-                "firstName": "Mary",
-                "lastName": "Smith"
+                "firstName": "Ada",
+                "lastName": "Lovelace"
               },
               {
-                "firstName": "Tom",
-                "lastName": "Smith"
+                "firstName": "Charles",
+                "lastName": "Babbage"
               }
             ],
             "roomType": {

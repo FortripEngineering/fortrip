@@ -23,6 +23,7 @@ Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for th
 
 - Each hotel item gives the offer's `offerId` and `hotel.rooms` in the offer's order. Each room has at least one guest, named in Latin letters as on their passport.
 - An eSIM item gives its `offerId`. Use `quantity` for several eSIMs of the same offer. Each unit counts toward the order limit. List each offer once.
+- An item without `quantity` is one of its offer. A hotel item takes none: its rooms are in the offer.
 - `contact` holds a name and email. A phone with its country code is required when the order has a hotel.
 - Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
 - If the code can't be used on this order, Fortrip still creates the order and applies the best eligible coupon in the account, if any. `couponRefused` gives the code as sent and the reason. Tell the user why. The same request sent again answers without `couponRefused`.
@@ -36,7 +37,7 @@ The cases to plan for (every code is in the [error codes](/errors#codes)):
 - **A guest name is refused.** A guest name that the hotel's booking system would refuse answers `invalid_request` with a pointer to the name, before any order is made. If the name is the guest's real one, as on their passport, don't alter it to get past the check: the stay is booked under that name. The user emails <Fact path="SUPPORT_EMAIL" /> instead.
 - **The call timed out.** It is [safe to send again](/api#retries) with the same details.
 
-To change an unpaid order, create its replacement with the offers the user wants to keep or add. The answer names the old order in `replaces`. Use the new payment link.
+To change an unpaid order, create a new order with the offers the user wants to keep or add. When it has an offer of the unpaid order, it replaces that order, and the answer names it in `replaces`. Use the new payment link. An unpaid order's `canAdd` lists what the user can still add.
 
 ### When the offer changed [#offer-changed]
 
@@ -87,7 +88,7 @@ Read the order ([`get_order`, `fortrip orders get`](/reference/get_order)) until
 
 <OrderStatuses />
 
-For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. Read each item's status on a `partial` order.
+For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what the user pays once every item has its outcome: the total of the items that went through, so less than `total` when an item failed. It is `null` until then. Read each item's status on a `partial` order.
 
 Its `payment.status` says where the money is:
 
@@ -95,7 +96,7 @@ Its `payment.status` says where the money is:
 
 - A hotel item’s `hotel.confirmationNumber` is the hotel's confirmation number, once it gives one.
 - `manageUrl` is the order's page on fortrip.ai, for the user signed in to the account that ordered it; it is `null` when the account has no such page.
-- `history` lists what happened to the order, oldest first: payments held, charged or released, the hotel's confirmation, a cancellation, refunds, a lower price found after booking, and notes from Fortrip's support to the user. Each event has a `type` and an `at` instant. An event about one item also gives its `itemId`. Only what happened is listed: a refund that is not on its way is not. `get_order` shows it in its text; `list_orders` has it in the JSON only. It is `null` when it can't be read.
+- `history` lists what happened to the order, oldest first: payments held, charged or released, an item's confirmation, a cancellation, refunds, a lower price found after booking, and notes from Fortrip's support to the user. Each event has a `type` and an `at` instant, and its money is in the order's currency. An event about one item also gives its `itemId`. Only what happened is listed: a refund that is not on its way is not. `get_order` shows it in its text; `list_orders` has it in the JSON only. It is `null` when it can't be read.
 
 ### When a booking fails [#failure]
 
@@ -122,12 +123,12 @@ The order and each item give `cancel` as `{ blockedBy, penalty, refund }`. The o
 
 `maximumPenalty` is a ceiling. If the status changes or the penalty rises above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the current terms and ask again. A retry keeps the original status, ceiling and item IDs.
 
-An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`. The refund goes back to the original payment method.
+An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`, or is `null` when the figures are not on record. The refund goes back to the original payment method.
 
 ### Cancel an unpaid order [#close]
 
 An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
 
-While payment is under way or a hold has yet to be charged, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`. Read the order again when the user next asks.
+While payment is under way or a hold has yet to be charged, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
 
 For help, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.
