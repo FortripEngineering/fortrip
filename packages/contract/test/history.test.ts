@@ -140,6 +140,27 @@ describe("an order's history", () => {
       text,
       /^- 2026-10-20 03:12 UTC: ordered by the assistant, at a price matched against "Booking\.com", USD 12\.40 less \(price match clm_LakeMatch0000000000\)$/m,
     );
+    // On an order of several items, each matched hotel is named: the first hotel
+    // ordered at Fortrip's own price, the second at a matched one, and an eSIM.
+    const order = structuredClone(fixture("order-history-price-matched").data) as Record<string, any>;
+    const first = order.items[0];
+    const own = { ...structuredClone(first), itemId: "itm_OwnPrice00000000000", offerId: "off_OwnPrice00000000000", hotel: { ...structuredClone(first.hotel), priceMatch: null } };
+    order.items = [own, first];
+    const ordered = (o: unknown) => renderToolResult("get_order", o).split("\n").find((l) => l.includes(": ordered by "))!;
+    const title = JSON.stringify(first.display.title);
+    assert.equal(
+      ordered(order),
+      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
+    );
+    // Both matched: both said, each with its own figures.
+    order.items[0] = { ...own, hotel: { ...own.hotel, priceMatch: { priceMatchId: "clm_Other00000000000000", site: "Agoda", saved: { amount: "3.00", currency: "USD" } } } };
+    assert.equal(
+      ordered(order),
+      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (itm_OwnPrice00000000000) at a price matched against "Agoda", USD 3.00 less (price match clm_Other00000000000000); ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
+    );
+    // None matched: the event alone.
+    order.items = [own, { ...own, itemId: "itm_OwnPrice00000000001" }];
+    assert.equal(ordered(order), "- 2026-10-20 03:12 UTC: ordered by the assistant");
   });
 
   it("a returned refund says when, and a status not recognized is shown as a code", () => {

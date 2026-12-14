@@ -768,11 +768,16 @@ function eventText(e: HistoryEvent, o: Order): Ours {
   switch (e.type) {
     case "ordered": {
       const ordered = ours`ordered by ${actorText(e.by)}`;
-      const hotel = o.items.find((i): i is HotelItem => i.type === "hotel");
-      const pm = hotel?.hotel.priceMatch;
-      return pm
-        ? ours`${ordered}, at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`
-        : ordered;
+      const hotels = o.items.filter((i): i is HotelItem => i.type === "hotel" && isKnown(i));
+      const matched = hotels.flatMap((i) => {
+        const pm = i.hotel.priceMatch;
+        if (!pm) return [];
+        const at = ours`at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`;
+        // On an order of several items, each match names its hotel, as an event about one item does.
+        return [o.items.length > 1 ? ours`${titleOf(i)} (${token("id", i.itemId)}) ${at}` : at];
+      });
+      if (matched.length === 0) return ordered;
+      return o.items.length > 1 ? ours`${ordered}: ${joined(matched, "; ")}` : ours`${ordered}, ${matched[0]!}`;
     }
     case "payment_held":
       return ours`payment of ${money((e as Extract<HistoryEvent, { type: "payment_held" }>).amount)} held, not charged yet`;
