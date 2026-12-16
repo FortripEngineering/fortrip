@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Order a hotel and an eSIM together. Nothing is charged until it is paid.
+# Order a hotel and an eSIM together. This creates a real order. Get approval first.
 # It can take a couple of minutes. A call that timed out is safe to send again:
 # https://docs.fortrip.ai/api#retries
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above).
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 set -euo pipefail
+
+tier=$(curl -fsS --max-time 60 "https://api.fortrip.ai/v1/me" \
+  -H "Authorization: Bearer $FORTRIP_TOKEN" | jq -er .tier)
+[[ "$tier" == standard ]] || { echo "Use a standard credential for this example." >&2; exit 1; }
 
 curl -sS --fail-with-body --max-time 180 -X POST "https://api.fortrip.ai/v1/orders" \
   -H "Authorization: Bearer $FORTRIP_TOKEN" \

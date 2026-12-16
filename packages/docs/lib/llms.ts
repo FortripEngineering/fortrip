@@ -1,4 +1,4 @@
-import { DOCS_ORIGIN } from "@fortrip/agent-contract";
+import { CONTRACT_VERSION, DOCS_ORIGIN } from "@fortrip/agent-contract";
 import type { InferPageType } from "fumadocs-core/source";
 import { llms } from "fumadocs-core/source/llms";
 
@@ -29,7 +29,7 @@ function absolute(path: string): string {
   return `${DOCS_ORIGIN}${target}${hash === undefined ? "" : `#${hash}`}`;
 }
 
-/** Markdown for reading off the site: headings without their Fumadocs anchor
+/** Markdown for reading off the site: headings with an explicit target for their Fumadocs anchor
  *  (`## Input [#input]`), and relative links (`/errors`, `#local-mcp`)
  *  absolute on the docs origin. Fenced code is left as it is. */
 function offSite(markdown: string, url: string, lang: Lang): string {
@@ -39,7 +39,7 @@ function offSite(markdown: string, url: string, lang: Lang): string {
       i % 2 === 1
         ? part
         : part
-            .replace(/^(#{1,6} .*?) \[#[^\]]+\][ \t]*$/gm, "$1")
+            .replace(/^(#{1,6} .*?) \[#([\w.-]+)\][ \t]*$/gm, '<a id="$2"></a>\n\n$1')
             .replace(/\]\(([/#][^)]*)\)/g, (_, link: string) =>
               `](${absolute(link.startsWith("#") ? `${url}${link}` : (localizeHref(lang, link) ?? link))})`,
             ),
@@ -118,6 +118,8 @@ export function llmsIndex(): string {
     `# ${SITE.name}`,
     "",
     `> ${SITE.description}`,
+    "",
+    `Contract ${CONTRACT_VERSION}. Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
     "",
     ...groups,
     "",

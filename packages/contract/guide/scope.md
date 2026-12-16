@@ -10,12 +10,8 @@ Fortrip: hotel search, live offers and orders with a payment link.
 {{/if}}
 
 {{#if mcp}}
-{{#if esim}}
-Call order: `{{tool:hotels search}}` → (optional) `{{tool:hotels get}}` → `{{tool:hotels offers}}`, or `{{tool:esims search}}`; then `{{tool:orders create}}`; after the user pays, `{{tool:orders get}}`. Follow the rules that end each result.
-{{/if}}
-{{#if no-esim}}
-Call order: `{{tool:hotels search}}` → (optional) `{{tool:hotels get}}` → `{{tool:hotels offers}}` → `{{tool:orders create}}`; after the user pays, `{{tool:orders get}}`. Follow the rules that end each result.
-{{/if}}
+Hotels: `{{tool:hotels search}}` → optional `{{tool:hotels get}}` → `{{tool:hotels offers}}`.{{#if esim}} Data: `{{tool:esims search}}`.{{/if}}
+Stop at offers unless asked to book (`{{tool:orders create}}`). Orders: `{{tool:orders get}}`. Follow the rules that end each result.
 {{/if}}
 {{#if claude-skill}}
 The tools are on Fortrip's MCP server, named `fortrip` in this plugin (a Fortrip connector added on claude.ai can show under its own name). They're written `fortrip:<tool>` below. Each answers in text, and the rules below name what that text shows.
@@ -33,7 +29,9 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 {{#if esim}}
 | `{{tool:esims search}}` | Travel eSIM offers for the countries of a trip, one per data size |
 {{/if}}
-| `{{tool:orders create}}` | An unpaid order of the offers given, with its terms and a payment link |
+| `{{tool:hotels price-match}}` | A price check for one competing site, when available |
+| `{{tool:hotels price-match-status}}` | The progress or result of that check |
+| `{{tool:orders create}}` | A real order. A merchant API key reserves credit and books immediately |
 | `{{tool:orders get}}` | One order: each item's status and terms |
 | `{{tool:orders list}}` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `{{tool:orders get}}` still returns them |
 | `{{tool:orders cancel}}` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |

@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。每个端点接受的输入与对应的 MCP 工具相同，返回的对象也相同。
+description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。HTTP 返回 JSON，MCP 工具以文本展示结果。
 ---
 
 ## 基础 URL [#base-url]
@@ -31,7 +31,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 ### 设备授权流程 [#device-flow]
 
-标准的 OAuth 设备授权流程（RFC 8628）。[API 快速开始](/api-quickstart#sign-in)分别用 curl、TypeScript 和 Python 演示了它。
+标准的 OAuth 设备授权流程（RFC 8628）。[登录示例](/examples#sign-in)分别用 curl、TypeScript 和 Python 演示了它。
 
 1. <code><Fact path="ROUTES.authConfig" /></code> 返回 `clientId`、`scopes`、`deviceAuthorizationEndpoint`、`tokenEndpoint` 和 `revocationEndpoint`。
 2. 把 `client_id` 和 `scope` POST 到 `deviceAuthorizationEndpoint`，把返回的 `verification_uri_complete` 展示给用户，然后每隔 `interval` 秒轮询一次 `tokenEndpoint`，直到用户批准。申请 `offline_access`（`scopes` 中已包含）以获得刷新令牌。
@@ -44,7 +44,7 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 <Example name="me" />
 
-它的 `tier` 为 `standard`，[商户账户](/merchants)则为 `merchant`，此时 `merchant` 给出授信额度：`limit`、`used` 和 `available`。
+它的 `tier` 为 `standard`，仅使用[商户账户的 API key](/merchants#api-key) 时为 `merchant`，此时 `merchant` 给出授信额度：`limit`、`used` 和 `available`。
 
 ## 端点 [#endpoints]
 
@@ -87,9 +87,9 @@ API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自
 
 没有 `Idempotency-Key` 请求头。重发同一个调用时返回什么，由调用的内容决定：
 
-<RetryTable />
+<RetryTable lang="zh" />
 
-<RetryCodes />
+<RetryCodes lang="zh" />
 
 ## 轮询 [#polling]
 

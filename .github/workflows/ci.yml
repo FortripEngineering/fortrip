@@ -74,9 +74,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The registry version check compares with main, which the shallow
-      # checkout doesn't have.
-      - run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+      # Fetch the comparison branch missing from the shallow checkout.
+      - name: Fetch the listing baseline
+        run: |
+          base=main
+          if [ "$GITHUB_BASE_REF" = stable ]; then base=stable; fi
+          git fetch --no-tags --depth=1 origin "$base:refs/remotes/origin/$base"
 
       # The skills are rendered from the contract's source: generate --check
       # fails, with a diff, when a committed skill or the embedded guide is

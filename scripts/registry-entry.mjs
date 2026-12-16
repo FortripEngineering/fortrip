@@ -2,6 +2,18 @@
 // next to the package it lists: the CLI at packages/cli. Used by validate.mjs;
 // a function of parsed files so that a test can feed it all of them.
 
+/**
+ * Only docs fixes target stable. Local worktrees can track origin/stable
+ * before a PR exists. A PR's target always wins over local tracking.
+ * @param {string | undefined} baseRef
+ * @param {string | undefined} upstream
+ * @returns {"stable" | "main"}
+ */
+export function listingBase(baseRef, upstream) {
+  const ref = baseRef ? `origin/${baseRef}` : upstream;
+  return ref === "origin/stable" ? "stable" : "main";
+}
+
 /** `a.b.c` as numbers, or null for anything else. */
 export function parseVersion(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? "");
@@ -17,7 +29,7 @@ export function isGreater(a, b) {
 /**
  * @param {{ name?: string, packages?: { registryType?: string, identifier?: string, version?: string }[] }} server
  * @param {{ name: string, version: string, mcpName?: string }} cli (the MCP Registry requires `mcpName` on the package it lists)
- * @param {{ version?: string } | undefined} [published] the entry on origin/main, when it can be read: the Registry rejects a version that is not greater than the one it has, so a changed entry must raise `version`
+ * @param {{ version?: string } | undefined} [published] the entry on the comparison branch, when it can be read: the Registry rejects a version that is not greater than the one it has, so a changed entry must raise `version`
  * @returns {string[]} one line per problem; empty when the entry matches
  */
 export function registryEntryProblems(server, cli, published) {
@@ -46,7 +58,7 @@ export function registryEntryProblems(server, cli, published) {
       problems.push(`the entry's version ${server.version} is not a.b.c`);
     } else if (current && !isGreater(next, current)) {
       problems.push(
-        `the entry's version is ${server.version}, which is not greater than ${published.version} on origin/main`,
+        `the entry's version is ${server.version}, which is not greater than ${published.version} on the base branch`,
       );
     }
   }
@@ -54,21 +66,22 @@ export function registryEntryProblems(server, cli, published) {
 }
 
 /**
- * The entry on origin/main, for `registryEntryProblems`' `published`.
+ * The entry on the comparison branch, for `registryEntryProblems`' `published`.
  *
- * @param {() => string} show reads `plugins/registry/server.json` on origin/main (throws when git can't)
+ * @param {() => string} show reads `plugins/registry/server.json` on the comparison branch (throws when git can't)
  * @param {boolean} ci whether this is a CI run, where the version check must not be skipped
+ * @param {string} [branch] the branch fetched from origin
  * @returns {{ published?: object, skipped?: string, problem?: string }} `skipped` is the message
  *   of a check left out locally; `problem` is the failure in CI, where a ref that can't be read
  *   would otherwise let the check pass unrun
  */
-export function publishedEntry(show, ci) {
-  const message = "origin/main:plugins/registry/server.json is not readable with git";
+export function publishedEntry(show, ci, branch = "main") {
+  const message = `origin/${branch}:plugins/registry/server.json is not readable with git`;
   try {
     return { published: JSON.parse(show()) };
   } catch {
     return ci
-      ? { problem: `${message}; CI has to fetch main before the registry version check` }
+      ? { problem: `${message}; CI has to fetch ${branch} before the registry version check` }
       : { skipped: `registry version check: ${message}` };
   }
 }

@@ -1,5 +1,5 @@
 // Search eSIMs that cover Japan for at least seven days.
-// Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above).
+// Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 import process from "node:process";
 
 const token = process.env.FORTRIP_TOKEN;

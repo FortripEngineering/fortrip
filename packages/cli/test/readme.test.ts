@@ -120,7 +120,8 @@ describe("README", () => {
     const section = readme.match(/^## MCP server\n([\s\S]*?)(?=^## )/m)?.[1] ?? "";
     const paragraph = section.match(/^You can add the bridge[\s\S]*?(?=\n\n)/m)?.[0] ?? "";
     assert.match(paragraph, /tool error[^.]*isError: true[^.]*unauthenticated[^.]*whose text says/);
-    assert.match(paragraph, /npx -y fortrip login/);
+    assert.ok(paragraph.includes("https://docs.fortrip.ai/install#local-mcp"));
+    assert.doesNotMatch(paragraph, /npx -y fortrip login/);
     assert.match(paragraph, /no restart/);
     // -32001 is only what a request other than a tool call gets.
     const [, afterToolCall = ""] = paragraph.split(/any other request/);

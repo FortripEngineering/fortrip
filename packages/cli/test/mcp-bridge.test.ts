@@ -415,7 +415,7 @@ describe("fortrip mcp bridge", () => {
 
     assert.equal(reply.result, undefined);
     assert.equal(reply.error?.code, -32001);
-    assert.match(reply.error?.message ?? "", /npx -y fortrip login/);
+    assert.ok((reply.error?.message ?? "").includes(`npx -y fortrip@${VERSION} login`));
     // One refresh and one replay; no more.
     assert.equal(api.counts.refreshes, 1);
     assert.equal(api.mcpRequests.length - sent, 2);
@@ -433,7 +433,7 @@ describe("fortrip mcp bridge", () => {
 
     const loginUrl = `${apiUrl}/device?user_code=CODE-1`;
     assert.equal(reply.error?.code, -32001);
-    assert.match(reply.error?.message ?? "", /npx -y fortrip login/);
+    assert.ok((reply.error?.message ?? "").includes(`npx -y fortrip@${VERSION} login`));
     assert.ok(reply.error?.message.includes(loginUrl));
     assert.equal(reply.error?.data?.loginUrl, loginUrl);
   });
@@ -484,7 +484,7 @@ describe("fortrip mcp bridge", () => {
     const { advice } = signInRefusal(await bridge.request(callTool(2)));
 
     assert.match(advice, /FORTRIP_TOKEN is an API key/);
-    assert.match(advice, /fortrip login/);
+    assert.ok(advice.includes(`npx -y fortrip@${VERSION} login`));
     assert.doesNotMatch(advice, /SECRET|Replace it/);
     assert.equal(api.counts.refreshes, 0);
   });
@@ -520,7 +520,7 @@ describe("fortrip mcp bridge", () => {
     assert.equal(reply.error?.code, -32603);
     assert.match(reply.error?.message ?? "", /503/);
     assert.match(reply.error?.message ?? "", /Sign-in service unavailable/);
-    assert.doesNotMatch(reply.error?.message ?? "", /fortrip login/);
+    assert.doesNotMatch(reply.error?.message ?? "", /fortrip(?:@\S+)? login/);
     assert.equal(reply.error?.data?.status, 503);
     assert.equal(api.counts.refreshes, 0);
     assert.deepEqual((await bridge.request(listTools(3))).result, { tools: MCP_TOOLS });
@@ -548,9 +548,9 @@ describe("fortrip mcp bridge", () => {
     const { advice } = signInRefusal(await bridge.request(callTool(2)));
     const list = await bridge.request(listTools(3));
 
-    assert.match(advice, /npx -y fortrip login/);
+    assert.ok(advice.includes(`npx -y fortrip@${VERSION} login`));
     assert.equal(list.error?.code, -32001);
-    assert.match(list.error?.message ?? "", /npx -y fortrip login/);
+    assert.ok((list.error?.message ?? "").includes(`npx -y fortrip@${VERSION} login`));
   });
 
   it("a tool call the hosted server fails with the v1 envelope gets that envelope in the hosted error shape", async () => {
@@ -868,7 +868,7 @@ describe("fortrip mcp bridge, signed out", () => {
 
     const { advice } = signInRefusal(await bridge.request(callTool(2)));
 
-    assert.match(advice, /npx -y fortrip login/);
+    assert.ok(advice.includes(`npx -y fortrip@${VERSION} login`));
     assert.ok(advice.includes(loginUrl()));
     assert.deepEqual(api.mcpRequests, []);
     assert.deepEqual((await bridge.request(listTools(3))).result, { tools: contractTools() });
@@ -1203,7 +1203,7 @@ describe("fortrip mcp", () => {
     const reply = await bridge.request(callTool(3));
     bridge.child.stdin.end();
 
-    assert.match(signInRefusal(reply).advice, /npx -y fortrip login/);
+    assert.ok(signInRefusal(reply).advice.includes(`npx -y fortrip@${VERSION} login`));
     assert.deepEqual(await bridge.exit, { code: 0, signal: null });
     // stdout held the three replies; the diagnosis went to stderr.
     assert.equal(bridge.messages().length, 3);

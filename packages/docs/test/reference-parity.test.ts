@@ -33,6 +33,7 @@ function articleH2s(route: string): string[] {
 /** A Markdown line as the page shows it: no code ticks, links as their text, no bold. */
 function shown(line: string): string {
   return line
+    .replace(/^<a id="[\w.-]+"><\/a>$/, "")
     .replace(/^#+ /, "")
     .replace(/^> /, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")

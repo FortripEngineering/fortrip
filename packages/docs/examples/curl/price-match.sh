@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ask for a price match: the user saw this stay cheaper on TravelDeals.
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above).
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 set -euo pipefail
 
 curl -sS --fail-with-body --max-time 60 -X POST "https://api.fortrip.ai/v1/price-matches" \

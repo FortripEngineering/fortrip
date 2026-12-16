@@ -4,7 +4,7 @@ import { PostmanActions } from "@/components/postman-actions";
 import { type Lang, UI } from "@/lib/i18n";
 import { POSTMAN_FILENAME, POSTMAN_PATH } from "@/lib/openapi/postman";
 
-const CONTENT_ON_GITHUB = `${REPOSITORY_URL}/blob/main/packages/docs/content/docs`;
+const CONTENT_ON_GITHUB = `${REPOSITORY_URL}/blob/stable/packages/docs/content/docs`;
 
 /** Under a page's title: copy its Markdown, or open it on GitHub, as
  *  Markdown, or in an AI chat that reads it from the docs origin. A page

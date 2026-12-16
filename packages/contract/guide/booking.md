@@ -2,8 +2,13 @@
 ## Ordering
 
 {{#if cli}}
+If all you have is an offer ID, recover its details from the conversation or fetch fresh offers. Confirm any new selection. Before creating any order, run `{{tool:whoami}} --json` with the same credential used for offers and the order. Read `tier`. Stop if unknown.
+
+- `standard` (including browser sign-in) creates a real unpaid order. Follow the payment steps below.
+- `merchant` via `FORTRIP_TOKEN` reserves credit and submits a real reservation immediately. Show the stay, guests, contact, total, currency, terms and credit impact. Get explicit approval **before** creating the order. No payment link or token applies. Check status after submission.
+
 ```bash
-{{tool:orders create}} --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smith \
+{{tool:orders create}} --offer <offerId> --guest 1:John:Smith \
   --name "John Smith" --email john@example.com \
   --phone "+8613800000000"
 ```

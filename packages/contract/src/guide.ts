@@ -1,6 +1,7 @@
 import { COMMANDS, type CommandSpec, commandInvocation } from "./commands.ts";
 import { FRAGMENTS } from "./guide-data.generated.ts";
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { CONTRACT_VERSION } from "./version.ts";
 
 /*
  * The guide for AI agents, written once as Markdown fragments in `guide/`
@@ -21,7 +22,7 @@ import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
  * - `{{arg:<field>}}` names an input field: `text`, or the CLI's `--text`.
  * - `{{limit:<key>}}` is a number from `LIMITS`, and `{{km:<key>}}` a
  *   distance of `LIMITS` in meters, read in kilometres ("8 km");
- *   `{{support}}` is the support address.
+ *   `{{support}}` is the support address, `{{version}}` the contract version.
  * - `{{#if <surface> …}}…{{/if}}` keeps its text only on the surfaces it
  *   names, and nests. A tag alone on its line takes the line with it.
  * - `{{#if token-pay}}…{{/if}}` keeps its text only for a client that is
@@ -158,6 +159,7 @@ function select(text: string, surface: GuideSurface, tokenPay: boolean, esim: bo
 function resolve(token: string, surface: GuideSurface, shown: boolean): string {
   const body = token.slice(2, -2);
   if (body === "support") return SUPPORT_EMAIL;
+  if (body === "version") return CONTRACT_VERSION;
   const [kind, name, ...rest] = body.split(":");
   if (name !== undefined && rest.length === 0) {
     if (kind === "limit" && Object.hasOwn(LIMITS, name)) {

@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: Fortrip API v1 is the HTTP API behind the MCP tools and the CLI. Each endpoint takes the same input as its MCP tool and answers the same object.
+description: Fortrip API v1 is the HTTP API behind the MCP tools and the CLI. HTTP returns JSON. MCP presents tool results as text.
 ---
 
 ## Base URL [#base-url]
@@ -31,7 +31,7 @@ An API key starts with `ak_`. To get API keys, or to build an app that other peo
 
 ### Device flow [#device-flow]
 
-The standard OAuth device authorization flow (RFC 8628). The [API quickstart](/api-quickstart#sign-in) runs it in curl, TypeScript and Python.
+The standard OAuth device authorization flow (RFC 8628). The [sign-in example](/examples#sign-in) runs it in curl, TypeScript and Python.
 
 1. <code><Fact path="ROUTES.authConfig" /></code> returns `clientId`, `scopes`, `deviceAuthorizationEndpoint`, `tokenEndpoint` and `revocationEndpoint`.
 2. Post `client_id` and `scope` to `deviceAuthorizationEndpoint`, show the user its `verification_uri_complete`, then poll `tokenEndpoint` every `interval` seconds until the user approves. Request `offline_access`, which `scopes` includes, to get a refresh token.
@@ -44,7 +44,7 @@ The standard OAuth device authorization flow (RFC 8628). The [API quickstart](/a
 
 <Example name="me" />
 
-Its `tier` is `standard`, or `merchant` for a [merchant account](/merchants), whose `merchant` holds its credit line: `limit`, `used` and `available`.
+Its `tier` is `standard`, or `merchant` only with an API key for a [merchant account](/merchants), whose `merchant` holds its credit line: `limit`, `used` and `available`.
 
 ## Endpoints [#endpoints]
 

@@ -1,53 +1,38 @@
 ---
 title: 快速开始
-description: 在你的 AI 应用里使用 Fortrip。聊天应用无需安装即可连接；编程智能体添加一个 Skill。然后让它帮你订住处，准备好了再付款。
+description: 连接 Fortrip，用一次只读搜索验证。已有工具就直接试搜。
 ---
 
-还没有 Fortrip 账号？在 [fortrip.ai](https://fortrip.ai) 注册一个。
+## 连接 Fortrip [#connect]
 
-## 聊天应用：无需安装 [#chat-apps]
+- 在 [ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d) 或 [Claude](https://claude.ai/directory/fortrip) 中打开 Fortrip，添加插件并登录。
+- 其他智能体优先用[远程 MCP](/install#remote-mcp)，通过 OAuth 连接 <code><Fact path="MCP_SERVER_URL" /></code>。
 
-适用于 claude.ai、ChatGPT 和 Claude Desktop。把 Fortrip 添加为连接器（connector），应用提示时登录 Fortrip 即可。步骤：[claude.ai](/install#claude-ai) · [Claude Desktop](/install#claude-desktop) · [ChatGPT](/install#chatgpt)。
-
-## 编程智能体 [#coding-agents]
-
-适用于 Claude Code、Codex 等能运行 shell 命令的智能体。需要 Node.js <Fact path="CLI_NODE_MAJOR" /> 或更高版本。
-
-### 1. 安装 Skill [#install]
-
-在你的项目里运行一次。它会问你要把 Skill 加到哪些智能体上。
-
-<pre><code><Fact path="SKILL_INSTALL_COMMAND" /></code></pre>
-
-更想用 Claude Code 插件或 MCP，或者在用 Cursor？请改为[配置你的客户端](/install#clients)。每个智能体只用一种配置方式。
-
-### 2. 登录 [#sign-in]
-
-```sh
-npx fortrip login
-```
-
-该命令会打开浏览器。登录 Fortrip，确认页面上的验证码与终端里的一致，然后批准。这一步也可以跳过：智能体第一次需要访问权限时，会给你一个登录链接。
-
-## 向智能体提问 [#ask]
+## 试一次搜索 [#ask]
 
 ```text
-帮我找一家京都的安静酒店，两位成人，下个月住两晚，要可以免费取消的。
+用 Fortrip 查日本京都的 3 家酒店。
+只给我酒店名和所在地区。
+先不查价格，也不下单。
 ```
 
-你可以让它查找和比较酒店、查看实时价格和条款、预订、在同一张订单里加上这趟旅行用的 eSIM、查询你的预订，以及按条款取消预订。
+查看工具调用记录，确认智能体调用了 Fortrip 酒店搜索，酒店名来自返回结果。这次无需日期或住客信息。
 
-## 会发生什么 [#what-to-expect]
+## 再比较实时报价 [#offers]
 
-- **智能体会问你**每个房间至少一位住客的姓名（与护照一致），以及联系人的姓名、邮箱和电话。酒店需要这些信息来办理预订，确认邮件会发到联系人的邮箱。
-- **付款之前你会看到**总价及币种、酒店、房型和日期、餐食、取消条款，以及需要到店支付的费用。智能体会等你确认。
-- **订 eSIM 之前，智能体会先确认**你的手机支持 eSIM 且没有被运营商锁定，你会看到套餐的覆盖范围、流量和天数。
+```text
+比较前两家，今天起第 30 天入住，
+住两晚，两位成人一间房。
+列出两晚总价、币种、免费取消截止时间
+和到店另付费用。只比较，不下单。
+```
 
-## 付款 [#paying]
+搜索结果里的价格仅供参考。只有拿到[实时报价](/search)才能确认有房可订。要预订时，再看[下单和支付流程](/payments#flow)。
 
-- 你付款之前不会产生任何扣款。付款在 Fortrip 的支付页面完成：智能体看不到你的卡信息。
-- 价格使用你要求的币种：USD（默认）或 CNY，并以该币种付款。CNY 价格通过中国大陆的支付渠道支付。对于 USD 价格，支付宝和微信支付会以人民币显示总价。
-- 对于 USD 价格，银行卡会先预授权，等你订的每一项都有结果后，只对已确认的部分扣款一次。支付宝、微信支付以及所有 CNY 付款在付款时即扣款。无法确认的部分不收费：不会扣款，已扣的全额退回。
-- 支付链接只给你一个人用：任何拿到链接的人都能付款，所以不要分享。
+## 没有看到工具调用？ [#setup]
 
-对预订有疑问，或者付款没有成功？参见[帮助与支持](/faq#support)。
+在对话中启用 Fortrip，按提示在浏览器里授权。工作区限制接入时，请管理员启用。查看 [Codex](/install#codex)、[Claude Code](/install#claude-code)、[Cursor](/install#cursor) 或[其他客户端](/install#clients)的配置。
+
+只支持本地 MCP 时，用 [stdio 桥接](/install#local-mcp)。智能体不支持 MCP、但可以运行终端命令时，再使用 [CLI Skill](/install#skill)。
+
+想自己开发？查看 [MCP 协议](/mcp)或 [HTTP API 快速开始](/api-quickstart)。

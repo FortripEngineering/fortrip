@@ -1,11 +1,17 @@
 {{#if claude-skill cli}}
 ## Workflow
 
+Match the request. Stop at search for a list, at details for facts, or at live offers for a comparison. Keep dates, guests, rooms and currency consistent. Ask for guest and contact details only after the user picks an offer and asks to book.
+
+For an existing order or after payment, go directly to `{{tool:orders get}}` with its ID or reference. Without one use `{{tool:orders list}}`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
+
+For a lower price elsewhere, use `{{tool:hotels price-match}}` only if available. Ask for the site and link. Follow the returned interval with `{{tool:hotels price-match-status}}` instead of starting another check. Quote a new price only on a full or partial match.
+
 1. **Search** with `{{tool:hotels search}}` for candidate hotels: a destination, `{{arg:text}}` or both, and the stay's dates and rooms for indicative prices.
 {{#if cli}}
 
    ```bash
-   {{tool:hotels search}} --place-name Bangkok --country TH --check-in YYYY-MM-DD \
+   {{tool:hotels search}} --place-name Kyoto --country JP --check-in YYYY-MM-DD \
      --check-out YYYY-MM-DD --room 2 --stars-min 4 --sort price_asc --limit 10
    ```
 
@@ -23,7 +29,7 @@
 
    ```bash
    {{tool:hotels offers}} --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --room 2
+     --check-out YYYY-MM-DD --room 2
    ```
 {{/if}}
 {{#if esim}}
