@@ -487,9 +487,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [ours`${why}. Read ${orderWith(e.details.orderId)}. This call charged nothing.`];
     }
     case "payment_declined": {
-      const declined = e.details.declineCode ? ours`Declined (${token("id", e.details.declineCode)})` : ours`Declined`;
+      const read = ours`read ${orderWith(e.details.orderId)} and give its payment link.`;
       return [
-        ours`${declined}: the user pays by link instead: read ${orderWith(e.details.orderId)} and give its payment link.`,
+        e.details.declineCode
+          ? ours`Declined (${token("id", e.details.declineCode)}): the user pays by link instead: ${read}`
+          : ours`The user pays by link instead: ${read}`,
       ];
     }
     case "payment_action_required":

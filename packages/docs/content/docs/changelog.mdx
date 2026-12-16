@@ -60,7 +60,7 @@ What changed, and what to do:
 
 ### Payments
 
-- **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `charge_refused`. A new account's orders offer no token either.
+- **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
 ### CLI
 
