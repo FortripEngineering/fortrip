@@ -66,8 +66,8 @@ Claude Code keeps users on the `version` in `plugin.json`, so bump it whenever
 anything in `plugins/claude` changes, regenerated skill text included: patch
 for wording, minor for new behaviour or components, major for changes that
 break how people use it. `pnpm validate` fails when anything under
-`plugins/claude` differs from `main` and the version isn't greater than
-`main`'s. The directory takes the listing icon from the first submission only.
+`plugins/claude` changes without a version increase over the target branch.
+The directory takes the listing icon from the first submission only.
 
 ### CLI skill
 
@@ -145,6 +145,12 @@ git archive --format=zip --prefix=fortrip/ -o fortrip-workbuddy.zip HEAD:plugins
 Raise `version` in `connector-meta.json` with every upload.
 
 ### MCP Registry
+
+`pnpm validate` compares the Registry entry and Claude plugin with
+`origin/main` for releases and `origin/stable` for PRs targeting `stable`.
+Locally, check out a branch tracking `origin/stable` or run
+`GITHUB_BASE_REF=stable pnpm validate` after `git fetch origin` for a docs
+fix. An unchanged listing keeps its version. Changes still require a bump.
 
 `plugins/registry/server.json` lists Fortrip as
 `io.github.FortripEngineering/fortrip`, with two ways to connect: the hosted

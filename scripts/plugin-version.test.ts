@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { pluginVersionProblem } from "./plugin-version.mjs";
 
-describe("the Claude plugin's version against origin/main", () => {
+describe("the Claude plugin's version against the base branch", () => {
   it("passes when nothing under the plugin changed, whatever the version", () => {
     assert.equal(pluginVersionProblem("1.15.1", { version: "1.15.1", changed: false }), null);
   });
@@ -28,7 +28,7 @@ describe("the Claude plugin's version against origin/main", () => {
     assert.match(pluginVersionProblem("1.16", { version: "1.15.1", changed: true }) ?? "", /not a\.b\.c/);
   });
 
-  it("has nothing to compare when origin/main can't be read", () => {
+  it("has nothing to compare when the base branch can't be read", () => {
     assert.equal(pluginVersionProblem("1.15.1", undefined), null);
   });
 });
