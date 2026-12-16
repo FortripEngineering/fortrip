@@ -20,7 +20,7 @@ import { isTranslated, source } from "@/lib/source";
 
 /** The written pages about the HTTP API, by slug, which offer its Postman
  *  collection as every operation's page does. */
-const API_PAGES = new Set(["api", "api-quickstart"]);
+const API_PAGES = new Set(["api", "examples"]);
 
 /** The pages before and after `url` in sidebar order, as Fumadocs' footer
  *  lists them, by title only: a card shows the direction and the title. */

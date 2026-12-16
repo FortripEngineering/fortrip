@@ -1,5 +1,5 @@
 # Read an order, and print its payment link when it awaits payment.
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above), and httpx.
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token, and httpx.
 import os
 
 import httpx
@@ -14,7 +14,8 @@ response = httpx.get(
 if response.is_error:
     raise SystemExit(f"HTTP {response.status_code}: {response.text}")
 order = response.json()
-link = (order.get("payment") or {}).get("url")
-if not link:
+payment = order.get("payment") or {}
+link = payment.get("url")
+if order.get("status") != "awaiting_payment" or payment.get("status") != "unpaid" or not link:
     raise SystemExit("The order has no payment link: it is not awaiting payment, or read it again.")
 print(link)

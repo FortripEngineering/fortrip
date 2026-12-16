@@ -3,6 +3,8 @@ title: 响应结构
 description: 下面的每个对象，就是 HTTP API 返回的内容，也是 CLI 加 --json 时输出的内容。MCP 工具以文本形式返回同样的回答。
 ---
 
+**版本提示。** 这里的参考表和 OpenAPI 描述已发布的稳定版。当前服务的优惠券字段已有变化。订单中的 `coupon` 返回 `name` 和 `discount`，不要依赖 `coupon.code`。搜索可能带 `coupons`，报价可能带 `coupon`。以实时返回的整单 `total` 为准。
+
 MCP 结果本身没有 JSON：它的文本是根据这些对象写成的（见[工具返回什么](/mcp#results)）。
 
 ## 如何阅读表格 [#reading]

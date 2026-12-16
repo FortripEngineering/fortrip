@@ -1,0 +1,110 @@
+---
+title: HTTP code examples
+description: Look up a single operation in curl, TypeScript or Python. These requests act on a real account.
+---
+
+Start with the [read-only tutorial](/api-quickstart). Each example stands alone. Replace sample IDs, dates and contact details. The shell examples use Bash, curl and jq. TypeScript uses Node.js `fetch` and Python uses `httpx`.
+
+**The transaction examples are for standard credentials only.** [Check the same credential](/api#check) first. Create a real order only for `tier: standard` after the user selects an offer and requests a booking. A merchant API key reserves credit and starts booking immediately. Follow the [merchant flow](/merchants#api-key) instead. Stop if the tier is unknown. Confirm amounts and terms separately before payment or cancellation.
+
+## Sign in without a key [#sign-in]
+
+Until you have an API key, sign in instead. This script runs the OAuth device flow and prints the access token and the refresh token: set `FORTRIP_TOKEN` to the access token. [Authentication](/api#authentication) explains the flow and when to use another.
+
+<Example name="device-login" />
+
+In curl, save the script as `device-login.sh` and keep its output in `token.json`, which [Refresh a token](#refresh) reads:
+
+```sh
+umask 077 # token.json is readable by you only
+bash device-login.sh > token.json
+export FORTRIP_TOKEN=$(jq -r .access_token token.json)
+```
+
+<code><Fact path="ROUTES.authConfig" /></code> answers, abridged. The values are examples: read them from it each time, as the script does.
+
+<ResponseExample name="device-login" />
+
+### Refresh a token [#refresh]
+
+Get a new access token with the refresh token, at the same token endpoint. Each refresh returns a new refresh token; keep only the newest ([why](/api#device-flow)).
+
+<RefreshTokenExample />
+
+## Search [#search]
+
+<Example name="search" />
+
+## Offers [#offers]
+
+<Example name="offers" />
+
+## Order [#order]
+
+For standard orders, [confirm the order with the user](/payments#confirm) before anyone pays. The call can take a couple of minutes, and is [safe to send again](/api#retries) after a timeout.
+
+<Example name="order" />
+
+## Pay [#pay]
+
+The user pays on the order's payment link, or an agent pays with a token the user approved. [Orders and payment](/payments#pay) says when each applies.
+
+### Payment link [#pay-link]
+
+Read the order again. Only share its current `payment.url` after confirmation, while awaiting payment and the link is present. If payment is processing, wait. Never reuse an earlier link.
+
+<Example name="get-order" />
+
+The answer, abridged:
+
+<ResponseExample name="get-order" />
+
+### Link token [#pay-token]
+
+Only while the order's `payment.tokenRequest` is set. Request the token with that field's `handler` and `usageLimits`, then send it with the order's `total`.
+
+<Example name="pay-token" />
+
+The answer, abridged:
+
+<ResponseExample name="pay-token" />
+
+## List orders [#list]
+
+Orders come newest first. `expired` and `closed` orders older than 7 days are left out; [`get_order`](/reference/get_order) still returns them.
+
+<Example name="list-orders" />
+
+The answer, abridged:
+
+<ResponseExample name="list-orders" />
+
+## Cancel [#cancel]
+
+When the order's `cancel.blockedBy` is `null`, it can be cancelled now: send the status the user approved as `expectedStatus` and `maximumPenalty` set to the order's `cancel.penalty`, which is 0 for an unpaid order. See [Cancel an order](/payments#cancel).
+
+<Example name="cancel" />
+
+The answer, abridged:
+
+<ResponseExample name="cancel" />
+
+## Price match [#price-match]
+
+When the user says they saw an offer's stay cheaper on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `priceMatchId` and `status: "checking"`; a request can also be declined at once, with a `reason`, and such an answer's `priceMatchId` may be `null`. It is not a guarantee: the result can be that no match is available right now. If the offer's price changed since it was made, the request answers [`offer_changed`](/errors#code-offer_changed) with `changes` and the new `offer`, as [Create order](#order) does, and no check is started: show the user the changes and ask for a price match on the new offer.
+
+<Example name="price-match" />
+
+The answer, abridged:
+
+<ResponseExample name="price-match" />
+
+Read the price match again after `checkAgainAfterSeconds` for as long as its `status` is `checking`. Say nothing to the user about a match or a lower price until the status is `matched` or `partial`.
+
+<Example name="get-price-match" />
+
+The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a coupon in the user's account already takes off at least as much as a match could: order the original offer, and ordering applies the best coupon in the user's account by itself (`note` says what it takes off).
+
+<ResponseExample name="get-price-match" />
+
+Order the `matchedOffer.offerId` with [Create order](#order) as any offer, by `matchedOffer.totalValidUntil`: after it the offer is ordered at Fortrip's own price, and `create_order` answers [`offer_changed`](/errors#code-offer_changed).

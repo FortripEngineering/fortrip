@@ -16,7 +16,6 @@ export function baseOptions(lang: Lang): BaseLayoutProps {
     slots: { languageSelect: false, themeSwitch: false },
     links: [
       { text: t.forAgents, url: "https://fortrip.ai/agents", external: true },
-      { type: "button", text: t.quickstart, url: localize(lang, "/quickstart") },
     ],
   };
 }

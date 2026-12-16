@@ -1,5 +1,5 @@
 // Read an order, and print its payment link when it awaits payment.
-// Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above).
+// Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 import process from "node:process";
 
 const token = process.env.FORTRIP_TOKEN;
@@ -17,7 +17,7 @@ if (!response.ok) {
   process.exit(1);
 }
 const order = await response.json();
-if (!order.payment?.url) {
+if (order.status !== "awaiting_payment" || order.payment?.status !== "unpaid" || !order.payment.url) {
   console.error("The order has no payment link: it is not awaiting payment, or read it again.");
   process.exit(1);
 }

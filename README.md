@@ -37,22 +37,22 @@
 - **Book** an offer. The user reviews the terms and pays on Fortrip's payment page: the agent never sees a card.
 - **Follow** the order until the hotel confirms, cancel it under its terms, and list past orders.
 
-Hotels only for now. Every way to connect acts as a Fortrip account, signed in by OAuth in the browser (the HTTP API and the CLI also take an [API key](https://docs.fortrip.ai/api#api-keys)), and returns the same data.
+See the [live docs](https://docs.fortrip.ai) for the deployed version. Available tools depend on the connection and account.
 
 ## Get started
 
+Reuse an existing Fortrip connection. Prefer remote MCP even when the agent can run commands.
+
 | You use | Set it up |
 |---|---|
-| **claude.ai, Claude Desktop, ChatGPT** | Add `https://mcp.fortrip.ai/` as a connector and sign in to Fortrip. Steps for [claude.ai](https://docs.fortrip.ai/install#claude-ai), [Claude Desktop](https://docs.fortrip.ai/install#claude-desktop) and [ChatGPT](https://docs.fortrip.ai/install#chatgpt). |
-| **Claude Code** | `claude plugin marketplace add FortripEngineering/fortrip#stable`, then `claude plugin install fortrip@fortrip`. |
-| **Codex, Cursor, other MCP clients** | Connect the hosted server, `https://mcp.fortrip.ai/`. Steps for [Codex](https://docs.fortrip.ai/install#codex) and [Cursor](https://docs.fortrip.ai/install#cursor). A client that only starts local servers runs `npx -y fortrip mcp`. |
-| **Any agent with a shell** | `npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli` |
-| **A terminal** | `npx -y fortrip login`, then `npx -y fortrip hotels search`. See the [CLI's README](packages/cli/README.md). |
-| **Your own code** | The [HTTP API](https://docs.fortrip.ai/api-quickstart): sign in, search, get offers and create an order in five steps. |
+| **ChatGPT or Claude** | Add [Fortrip in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d) or [Fortrip in Claude](https://claude.ai/directory/fortrip) and sign in. |
+| **Codex, Claude Code, Cursor or another MCP client** | Add `https://mcp.fortrip.ai/` with OAuth. See [client setup](https://docs.fortrip.ai/install#clients). |
+| **Local MCP only** | Follow the [stdio bridge instructions](https://docs.fortrip.ai/install#local-mcp). |
+| **Shell agent without MCP** | `npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli` |
+| **A terminal** | [Install the matching CLI](https://docs.fortrip.ai/cli#install), then run `fortrip whoami --json` and `fortrip hotels search --place-name Kyoto --country JP --limit 3`. |
+| **Your own code** | [Check a credential, search and get an offer](https://docs.fortrip.ai/api-quickstart). Stop there. Merchant API keys reserve credit and book on order creation. |
 
-Then ask your agent for a stay:
-
-> Find a quiet hotel in Kyoto for two adults, two nights next month, with free cancellation.
+> Use Fortrip to find three hotels in Kyoto, Japan. Show only their names and areas. Skip prices and stop before booking.
 
 ## How a booking works
 

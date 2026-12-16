@@ -3,6 +3,8 @@ title: Response schemas
 description: Each object below is what the HTTP API answers and what the CLI prints with --json. An MCP tool returns the same answer as text.
 ---
 
+**Version note.** These tables and OpenAPI describe the published stable contract. Live coupon responses have changed. An order's `coupon` has `name` and `discount`. Do not require `coupon.code`. Search can return `coupons` and offers can include `coupon`. Use the live order's `total`.
+
 An MCP result has no JSON of its own: its text is written from these objects ([what a tool returns](/mcp#results)).
 
 ## Reading the tables [#reading]

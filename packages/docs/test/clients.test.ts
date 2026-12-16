@@ -1,11 +1,13 @@
 // Reads the output of `next build`, which the package's test script runs first.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { MCP_SERVER_URL } from "@fortrip/agent-contract";
 
+import { fact } from "../components/fact.tsx";
 import { CLIENT_IDS, CLIENT_SETUP } from "../lib/prose/clients.ts";
-import { pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
 describe("client setup", () => {
   it("covers each client once, in order", () => {
@@ -13,23 +15,48 @@ describe("client setup", () => {
     assert.deepEqual(CLIENT_IDS, ["codex", "claude-code", "cursor", "claude-desktop", "claude-ai", "chatgpt"]);
   });
 
-  it("promises no store listing", () => {
-    const all = JSON.stringify(CLIENT_SETUP);
-    assert.doesNotMatch(all, /\bsoon\b|\bstore\b|\blisting\b/i);
-  });
-
-  it("every client uses the MCP server URL; Claude Desktop adds it like claude.ai, with the local bridge as the fallback", () => {
-    for (const id of CLIENT_IDS) {
+  it("uses directory listings before custom setup in both languages", () => {
+    for (const prefix of ["", "/zh"]) {
+      for (const page of ["/quickstart", "/install"]) {
+        const html = pageHtml(prefix + page);
+        assert.ok(html.includes("https://claude.ai/directory/fortrip"));
+        assert.ok(html.includes("https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d"));
+        assert.doesNotMatch(html, /developer mode|开发者模式/i);
+        const markdown = pageMarkdown(prefix + page);
+        assert.ok(markdown.includes(MCP_SERVER_URL));
+        assert.ok(markdown.indexOf("MCP") < markdown.indexOf("CLI"));
+      }
+      assert.doesNotMatch(pageMarkdown(prefix + "/quickstart"), /npx |npm install/);
+      assert.match(pageMarkdown(prefix + "/install"), /hotels search --place-name Kyoto --country JP --limit 3/);
+    }
+    for (const id of ["codex", "claude-code", "cursor"] as const) {
       assert.ok(JSON.stringify(CLIENT_SETUP[id]).includes(MCP_SERVER_URL), id);
     }
-    const desktop = CLIENT_SETUP["claude-desktop"];
-    assert.equal(desktop.code?.text, MCP_SERVER_URL);
-    assert.match(desktop.steps[0] ?? "", /^The same as claude\.ai: go to Customize → Connectors/);
-    assert.match(desktop.note ?? "", /\[local bridge\]\(#local-mcp\)/);
   });
 
-  it("ChatGPT says it asks before an action that changes an order", () => {
-    assert.match(CLIENT_SETUP.chatgpt.note ?? "", /approve each action that creates, pays or cancels an order/);
+  it("keeps the CLI skill, terminal commands and local MCP bridge on one exact version", () => {
+    const pkg = fact("CLI_PACKAGE");
+    assert.match(pkg, /^fortrip@\d+\.\d+\.\d+(-rc\.\d+)?$/);
+    const skill = readFileSync(new URL("../../../skills/fortrip-cli/SKILL.md", import.meta.url), "utf8");
+    assert.ok(skill.includes(`npx -y ${pkg} <command>`));
+    assert.match(skill, /whoami --json[\s\S]*standard[\s\S]*merchant/);
+    for (const prefix of ["", "/zh"]) {
+      const install = pageMarkdown(prefix + "/install");
+      for (const command of ["login", "whoami --json", "hotels search --place-name Kyoto --country JP --limit 3"]) {
+        assert.ok(install.includes(`npx -y ${pkg} ${command}`), command);
+      }
+      assert.ok(install.includes(`"${pkg}",`));
+      assert.ok(pageMarkdown(prefix + "/cli").includes(`npm install -g ${pkg}`));
+      assert.doesNotMatch(install + skill, /npx (?:-y )?fortrip |fortrip@(?:latest|next)\b/);
+    }
+  });
+
+  it("explains recovery in Chinese alongside the CLI, HTTP and MCP steps", () => {
+    assert.match(pageMarkdown("/zh/errors"), /本地 MCP 桥接/);
+    for (const page of ["/zh/api", "/zh/mcp"]) {
+      assert.match(pageMarkdown(page), /先用 .get_order. 查单/);
+      assert.doesNotMatch(pageMarkdown(page), /after a timeout, read the order/i);
+    }
   });
 
   it("/install shows every client and the MCP Registry entry", () => {

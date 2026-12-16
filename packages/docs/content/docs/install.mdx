@@ -1,39 +1,24 @@
 ---
-title: Installation
-description: Install Fortrip as an agent skill, a CLI, a remote MCP server with OAuth, or a local stdio MCP server, and set it up in your client.
+title: Connect your agent
+description: Use the Fortrip plugin or remote MCP first. Choose a local bridge or the CLI only if your client needs it.
 ---
 
-## Choosing a setup [#choosing]
+## Choose one connection [#choosing]
 
-Coding agents (Claude Code, Codex and others) → [the skill](#skill). Instead of the skill, Claude Code can use [the plugin](#claude-code) and Codex [MCP](#codex). Chat apps → the remote MCP connector ([claude.ai](#claude-ai), [Claude Desktop](#claude-desktop), [ChatGPT](#chatgpt)). Install one per agent, not several. Each uses the same Fortrip account and returns the same data.
+Check the current conversation for Fortrip tools. If you see `search_hotels`, [test the connection](/quickstart#ask). Reconnect an expired account in the same app. Avoid adding a second copy.
 
-## Agent skill [#skill]
+1. **ChatGPT or Claude** · [Open the official listing](/quickstart#connect).
+2. **MCP with OAuth** · Use [remote MCP](#remote-mcp), even if your agent can run shell commands.
+3. **Local MCP only** · Start the [stdio bridge](#local-mcp).
+4. **Shell only** · Use the [CLI skill](#skill) or run the [CLI](#cli) yourself.
 
-For Codex, Claude Code, Muse, WorkBuddy and other agents that use skills and can run shell commands.
-
-<pre><code><Fact path="SKILL_INSTALL_COMMAND" /></code></pre>
-
-The installer finds the agents on your machine, asks which ones to add the skill to, and writes it to their skills folders in the current project; add `-g` to install it for every project.
-
-The skill tells your agent when to use Fortrip, the call order, and what to show you before you pay. The agent runs the CLI with `npx -y fortrip@latest`, so it may ask your permission to run those commands.
-
-## CLI [#cli]
-
-Needs Node.js <Fact path="CLI_NODE_MAJOR" /> or newer. Run it with `npx`, or install it globally:
-
-```sh
-npm install -g fortrip
-```
-
-The package and the command are both `fortrip`. Its source is at <Fact path="REPOSITORY_URL" />. See the [CLI reference](/cli).
+If none is available, open a supported app. Respect workspace restrictions. Never paste credentials into a conversation.
 
 ## Remote MCP [#remote-mcp]
 
-Nothing to install. Use a client that supports Streamable HTTP and MCP OAuth.
-
 <RemoteMcpTable />
 
-A `401` before you sign in is expected: authenticate through your client.
+Add this URL in your client's remote MCP settings. A `401` before sign-in is expected. Approve access in your browser, enable the tools and start a new conversation if needed. [Run the search](/quickstart#ask).
 
 ## Set up your client [#clients]
 
@@ -41,29 +26,35 @@ A `401` before you sign in is expected: authenticate through your client.
 
 ## Local MCP [#local-mcp]
 
-For clients that launch local commands. The CLI runs a stdio server that forwards to the hosted server. It uses the CLI's sign-in, so run `npx -y fortrip login` first, then add it to your client:
+The service currently uses <code><Fact path="CLI_PACKAGE" /></code>. Keep this version for sign-in and for the bridge, even if an older bridge suggests an unversioned login command.
 
-```json
-{
-  "mcpServers": {
-    "fortrip": {
-      "command": "npx",
-      "args": ["-y", "fortrip", "mcp"]
-    }
-  }
-}
-```
+Use this only for clients limited to stdio. With Node.js <Fact path="CLI_NODE_MAJOR" /> or newer, sign in from your terminal, then merge this server into the client configuration and restart the client.
 
-See [`fortrip mcp`](/cli/mcp).
+<pre><code>npx -y <Fact path="CLI_PACKAGE" /> login</code></pre>
 
-## Authentication [#authentication]
+<LocalBridge />
 
-| Connection | How it signs in |
-| --- | --- |
-| Skill, CLI, local MCP | `npx fortrip login` prints a link and a code; open the link, sign in to Fortrip and approve. You stay signed in until `npx fortrip logout`. In a remote agent environment or a CI run, set `FORTRIP_TOKEN` to an [API key](/api#api-keys) or an access token instead (local MCP takes only an access token); see [Environment](/cli#environment). |
-| Remote MCP | Your client opens a Fortrip sign-in page and you approve access. |
-| HTTP API | An [API key](/api#api-keys), which you ask <Fact path="SUPPORT_EMAIL" /> for, or an OAuth access token, sent as `Authorization: Bearer`. See [HTTP API](/api#authentication). |
+The [bridge](/cli/mcp) uses the CLI's OAuth session or an access token. It cannot use an API key.
 
-When a CLI command needs a sign-in it doesn't wait: it exits with [code <Fact path="CLI_EXIT.unauthenticated" />](/errors#exit-codes) and prints a `loginUrl` and a `userCode` (for a rejected `FORTRIP_TOKEN`, its `tokenSource` instead). An agent can give both to the user and run the command again once they have approved.
+## Agent skill [#skill]
 
-To disconnect, remove the connector in your client; the CLI signs out with `npx fortrip logout`.
+For a shell agent without MCP, run the installer in your project. Select the host when prompted.
+
+<pre><code><Fact path="SKILL_INSTALL_COMMAND" /></code></pre>
+
+The skill runs the CLI. Skip this step when a Fortrip connector is available.
+
+## CLI [#cli]
+
+Needs Node.js <Fact path="CLI_NODE_MAJOR" /> or newer. [CLI reference](/cli).
+
+<pre><code>npx -y <Fact path="CLI_PACKAGE" /> whoami --json</code></pre>
+
+<pre><code>npx -y <Fact path="CLI_PACKAGE" /> hotels search --place-name Kyoto --country JP --limit 3</code></pre>
+
+## Authentication and recovery [#authentication]
+
+- If the command exits with [code <Fact path="CLI_EXIT.unauthenticated" />](/errors#exit-codes) and returns `loginUrl` and `userCode`, show both to the user. After approval, repeat the command. Interactive `fortrip login` waits for the browser and is meant for people at a terminal.
+- A rejected `FORTRIP_TOKEN` reports its source. Fix it locally. An [API key](/api#api-keys) may act as a [merchant](/merchants#api-key). Check `tier` with the same credential before booking.
+- For `426 client_outdated`, use the exact CLI version in the service response, including in local MCP settings. Restart the bridge. Avoid guessing a release tag.
+- Disconnect in the app or run `fortrip logout` to clear a saved CLI session.

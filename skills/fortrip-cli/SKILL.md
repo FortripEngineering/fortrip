@@ -1,6 +1,6 @@
 ---
 name: fortrip-cli
-description: Searches hotels, compares live offers, creates a hotel order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, get_hotel_offers, create_order) aren't available. Not for flights, activities or changing an existing booking.
+description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.
 ---
 
 # Fortrip hotel stays
@@ -14,7 +14,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
-| `fortrip orders create` | An unpaid order for one offer, with its terms and a payment link |
+| `fortrip orders create` | A real order. Merchant API keys reserve credit and book immediately |
 | `fortrip orders get` | One order and its status, including whether the hotel confirmed it |
 | `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
@@ -28,9 +28,13 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 
 ## Setup
 
-Run every command as `npx -y fortrip@latest <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Reuse Fortrip tools. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then local MCP for stdio-only clients. When MCP is supported, skip the CLI steps. For a connection test only, search for three hotels in Kyoto, Japan.
 
-Running `fortrip whoami` when the user first asks about hotels lets the sign-in happen while they answer your follow-up questions.
+### Shell only
+
+Run every command as `npx -y fortrip@9.0.0-rc.1 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+
+Run `fortrip whoami --json` first. For a setup test run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. On exit 5 use the exact version the service recommends. If an environment token is rejected, have the user fix it locally.
 
 ## Sign-in
 
@@ -43,6 +47,12 @@ In a remote agent environment or a CI run without a browser, the user can set `F
 Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-in couldn't be saved): pass it on to the user.
 
 ## Workflow
+
+Stop at search for a list or live offers for a comparison. Keep the stay, currency and party fixed. Only collect guest and contact details when the user picks an offer and asks to book.
+
+For existing orders and after payment, check the order directly. List orders only if the ID or reference is missing. Reread incomplete results and stop if the terms are still unclear.
+
+For a lower price elsewhere, ask for the site and link. If price match is available, follow its check to completion instead of requesting it twice.
 
 1. **Search** with `fortrip hotels search` for candidate hotels: a destination, `--text` or both, and the stay's dates and rooms for indicative prices.
 
@@ -61,7 +71,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 
    ```bash
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --room 2 [--require-free-cancellation]
+     --check-out YYYY-MM-DD --room 2
    ```
 
 ## Search
@@ -118,8 +128,10 @@ Give the user, for each offer, what its line shows:
 
 ## Ordering
 
+Check `tier` with `fortrip whoami --json` using the same credential for offers and the order. Stop if unknown. For `standard`, follow the payment steps below. For `merchant`, show the stay, guests, contact, total, currency, terms and credit impact. Obtain explicit approval before creating an order. Creation reserves credit and submits a real reservation immediately. There is no payment link or token. Check status after submission.
+
 ```bash
-fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smith \
+fortrip orders create --offer <offerId> --guest 1:John:Smith \
   --name "John Smith" --email john@example.com \
   --phone "+8613800000000"
 ```
@@ -141,7 +153,7 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
 
 ## Paying without the link
 
-Only for an order whose text has a "Pay without the link" line; that text ends with the steps. `fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with the same token: it is never charged twice. A token pays one order only.
+Only for an order whose text has a "Pay without the link" line; that text ends with the steps. `fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. A token pays one order only.
 
 ## Errors
 

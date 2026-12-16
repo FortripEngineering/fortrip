@@ -1,28 +1,19 @@
 # fortrip
 
 Search hotels, compare live rates, book and pay securely, and cancel
-bookings, from the terminal or an AI agent. Hotels only for now. The npm package and the command
+bookings, from the terminal or an AI agent. The npm package and the command
 are both `fortrip`; they talk to Fortrip API v1, `https://api.fortrip.ai/v1`.
 The docs are at [docs.fortrip.ai](https://docs.fortrip.ai), with a
 [reference for every command](https://docs.fortrip.ai/cli).
 
-```bash
-npx -y fortrip login
-npx -y fortrip hotels search --place-name Bangkok --country TH --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2
-```
-
 ## Install and run
 
-Node.js 22 or newer. Run it with `npx`, which needs no install:
+Node.js 22 or newer. Use the [exact CLI version for the live service](https://docs.fortrip.ai/cli#install).
+On `client_outdated`, follow the service's version suggestion, including for local MCP.
 
 ```bash
-npx -y fortrip <command>
-```
-
-or install it once and run `fortrip <command>`:
-
-```bash
-npm install --global fortrip
+fortrip whoami --json
+fortrip hotels search --place-name Kyoto --country JP --limit 3
 ```
 
 `fortrip --help` lists the commands, `fortrip hotels --help` the hotel
@@ -98,7 +89,7 @@ child of 6, is `--room 2 --room 2:6`. `hotels search` accepts rooms that
 differ; `hotels offers` takes one party per call, so every room must be the
 same.
 
-`orders create` creates an unpaid order and prints a payment link for it.
+Check `fortrip whoami --json` with the same credential. Stop if the tier is unknown. For a merchant API key, get explicit permission to reserve credit and submit a real reservation before creating the order. For standard credentials, `orders create` creates an unpaid order and prints a payment link for it.
 Nothing is charged until the person pays on the page the link opens, or
 approves a shared payment token for `orders pay` in their wallet. Orders
 are paid in the currency of the offers they come from (`--currency`).
@@ -120,6 +111,8 @@ line, with the command to run. An order that can't be cancelled now answers
 `order_not_cancellable`, which says what blocks it, and the command exits 1.
 
 ## For AI agents
+
+Prefer the [remote MCP server](https://docs.fortrip.ai/install#remote-mcp) whenever supported. Only install the CLI skill for a shell agent without MCP.
 
 The agent guide is written once in
 [`@fortrip/agent-contract`](https://github.com/FortripEngineering/fortrip/tree/main/packages/contract/guide)
@@ -157,8 +150,9 @@ text says what happened and what to do next, with Fortrip's error envelope in
 You can add the bridge to a client before you sign in: signed out, it still
 starts and lists every tool, `pay_order` and the two price-match tools
 included. A tool call is then answered with a tool error (`isError: true`,
-code `unauthenticated`) whose text says to run `npx -y fortrip login` in a
-terminal, or to open the sign-in link it names and approve it. Once you have,
+code `unauthenticated`) whose text says to sign in. Use the
+[versioned login command](https://docs.fortrip.ai/install#local-mcp) in a
+terminal or open the sign-in link it names and approve it. Once you have,
 the next tool call works, with no restart, and from then on the tool list is
 the hosted server's for your account: the bridge tells the client the list may
 have changed. If a
@@ -180,8 +174,8 @@ or `.cursor/mcp.json` in a project):
 {
   "mcpServers": {
     "fortrip": {
-      "command": "npx",
-      "args": ["-y", "fortrip", "mcp"]
+      "command": "fortrip",
+      "args": ["mcp"]
     }
   }
 }
@@ -190,16 +184,16 @@ or `.cursor/mcp.json` in a project):
 Claude Code:
 
 ```bash
-claude mcp add fortrip -- npx -y fortrip mcp
+claude mcp add fortrip -- fortrip mcp
 ```
 
-Codex, with `codex mcp add fortrip -- npx -y fortrip mcp` or in
+Codex, with `codex mcp add fortrip -- fortrip mcp` or in
 `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.fortrip]
-command = "npx"
-args = ["-y", "fortrip", "mcp"]
+command = "fortrip"
+args = ["mcp"]
 ```
 
 ## Environment variables

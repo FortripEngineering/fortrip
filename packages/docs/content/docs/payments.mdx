@@ -5,13 +5,13 @@ description: From a live offer to a confirmed booking. Create the order, confirm
 
 ## The flow [#flow]
 
+[Check the same credential](/api#check) first. This flow is for `standard` only. A [merchant API key](/merchants#api-key) reserves credit and submits a booking at creation. Confirm the stay, price and terms before that call. Stop at offers if the tier is unknown.
+
 1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms.
 2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order for one offer. Nothing is charged.
 3. **Confirm with the user** ([what to show](#confirm)), and wait for a yes.
 4. **Pay.** The user pays on the order's payment link, or an agent pays with a token the user approved.
 5. **Follow.** Read the order with <code><Fact path="ROUTES.get_order" /></code> until the hotel confirms.
-
-A [merchant account](/merchants) skips the payment: each order is billed to its credit line and booked in the same call.
 
 The MCP tools and the CLI commands take the same steps: `get_hotel_offers`, `create_order` and `get_order`, or `fortrip hotels offers`, `fortrip orders create` and `fortrip orders get`. Over MCP, `pay_order` is offered [through the CLI's `fortrip mcp` alone](/mcp#tools).
 

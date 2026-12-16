@@ -7,24 +7,20 @@ description: "命令在 stdout 输出简洁的文本，加 --json 时输出单�
 
 ## 安装 [#install]
 
-```sh
-npm install -g fortrip
-```
+需要 Node.js <Fact path="CLI_NODE_MAJOR" /> 或更高版本。智能体支持 MCP 时，优先用[远程 MCP](/install#remote-mcp)。
 
-也可以用 `npx fortrip` 运行任何命令。需要 Node.js <Fact path="CLI_NODE_MAJOR" /> 或更高版本。用 [`fortrip login`](/cli/login) 登录。
+<pre><code>npm install -g <Fact path="CLI_PACKAGE" /></code></pre>
 
-## 手动完成一次预订 [#walkthrough]
+## 验证连接 [#walkthrough]
 
-每个响应都是简洁的文本，带有下一条命令需要的 ID。
+在终端中[登录](/cli/login)后，检查身份并搜索。智能体直接运行 `whoami`，按[授权说明](/install#authentication)处理退出码。
 
 ```sh
-npx fortrip hotels search --place-name Kyoto --country JP --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2
-npx fortrip hotels offers --hotel htl_… --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2 --require-free-cancellation
-npx fortrip orders create --offer off_… --guest 1:First:Last --name "First Last" --email you@example.com --phone +1…
-npx fortrip orders get ord_…
+fortrip whoami --json
+fortrip hotels search --place-name Kyoto --country JP --limit 3
 ```
 
-`--room 2` 表示一间房住两位成人；`--guest 1:First:Last` 表示 1 号房间的一位住客，姓名与护照一致。`orders create` 创建一笔未付款的订单，`orders get` 会输出它的支付链接：在你通过链接付款之前不会扣款。
+验证到搜索为止。预订前先检查当前凭证的 `tier`。普通账户按[订单流程](/payments#flow)操作。[商户 API key](/merchants#api-key) 会在建单时预占授信并发起预订，必须事前确认。身份不明时不要下单。
 
 ## 命令 [#commands]
 
@@ -50,4 +46,4 @@ CLI 本身的选项：
 
 ## 更新 [#updates]
 
-让 CLI 与服务的主版本保持一致：运行 `npm install -g fortrip@latest`，或以 `npx -y fortrip@latest` 运行。落后一个主版本的 CLI 会被以 [`client_outdated`](/errors#code-client_outdated) 拒绝。
+遇到 [`client_outdated`](/errors#code-client_outdated)，按服务端返回的版本更新 CLI 和本地 MCP。查看[当前版本命令](/install#cli)。

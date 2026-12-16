@@ -85,7 +85,7 @@ export function buildPostmanCollection() {
   return {
     info: {
       name: "Fortrip API",
-      description: `The Fortrip HTTP API v1. Set the \`token\` variable to an API key (\`ak_…\`) or an OAuth access token: [Authentication](${DOCS_ORIGIN}/api#authentication).`,
+      description: `Run individual requests only. This collection includes live bookings, payments and cancellations. Set the \`token\` variable to an API key (\`ak_…\`) or an OAuth access token: [Authentication](${DOCS_ORIGIN}/api#authentication).`,
       version: CONTRACT_VERSION,
       schema: SCHEMA,
     },

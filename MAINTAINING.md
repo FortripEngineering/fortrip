@@ -18,14 +18,12 @@ published and released.
 
 ## Generated files
 
-The skills (`SKILL.md` and `references/planning.md` in
-`plugins/claude/skills/fortrip` and `skills/fortrip-cli`) and the contract's
-`src/guide-data.generated.ts` are generated. Never edit them: change the
-guide's fragments in `packages/contract/guide/*.md` (or a skill's front
-matter in `scripts/generate.ts`), run `pnpm generate` and commit the result.
-The fragments say which surface states what, and the Claude skill, the MCP
-instructions and the CLI's guide all render from them, so they cannot drift
-apart.
+All four skills and the contract's `src/guide-data.generated.ts` are
+generated. The shared instructions live in `packages/contract/guide/*.md`.
+Edit `scripts/generate.ts` for front matter and the extra decisions embedded
+in the short OpenAI and WorkBuddy skills. Claude and the CLI also include
+`references/planning.md`. Run `pnpm generate`, check the result with
+`pnpm generate --check` and commit the generated files with their sources.
 
 ## Publishing
 
@@ -81,6 +79,29 @@ Claude directory plugin.
 ```bash
 npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli
 ```
+
+This docs-only hotfix keeps the released 8.3 reference intact. The CLI skill,
+installation commands and local MCP bridge target the deployed service via
+`scripts/live-cli.json`. The temporary skill overrides in `scripts/generate.ts`
+apply only to this branch. Do not merge them over the next contract's guide.
+
+### Changing the live CLI major
+
+Before the service switches, publish the matching CLI and prepare its exact
+install command, local MCP configuration and generated skill together. When
+the service uses an rc and npm still defaults to an older major, prepare a
+docs-only fix from `stable` targeting that rc. Keep the released contract
+source unchanged. Use the version the service pins, since a newer rc of the
+same major can have incompatible order data.
+
+Check `npm view fortrip dist-tags` and the published version. Probe
+`GET /v1/me` without credentials using `User-Agent: fortrip-cli/<version>`.
+A 426 blocks rollout. A 401 only verifies the version check. Replay search
+and order fixtures against the matching CLI and check the rendered result.
+Verify a read-only search after sign-in. Update the docs and `stable`
+together, and tell users of older installs to refresh the skill and local
+bridge. Record plugin versions and the submitted skill file hashes so the
+installed versions can be compared after review.
 
 ### The `stable` branch
 
