@@ -24,7 +24,16 @@ const MEANINGS: Record<ExitName, string> = {
     "This version of the CLI is too old for Fortrip (`client_outdated`). stderr is Fortrip's message, with the command that updates the CLI: update it, then run the command again.",
 };
 
+const MEANINGS_ZH: Record<ExitName, string> = {
+  ok: "成功。",
+  error: "其他错误。检查错误码、HTTP 状态和请求 ID。",
+  usage: "参数错误。检查选项和请求体，按提示修正 `invalid_request` 指出的字段。",
+  unauthenticated: "未登录或授权已失效。向用户展示 `loginUrl` 和 `userCode`，授权后重跑原命令。若仅返回 `tokenSource`，请在本地更新或移除 `FORTRIP_TOKEN`。",
+  rateLimited: "请求过多。按 stderr 提示的秒数等待，使用 `--json` 时读取 `retryAfterSeconds`。",
+  clientOutdated: "CLI 版本过旧。按提示更新到指定版本，本地 MCP 桥接也要更新并重启。",
+};
+
 /** One row per CLI exit code, in the CLI's order. */
-export const EXIT_ROWS: Array<{ code: number; meaning: string }> = (Object.keys(EXIT) as ExitName[]).map(
-  (name) => ({ code: EXIT[name], meaning: MEANINGS[name] }),
+export const EXIT_ROWS: Array<{ code: number; meaning: string; meaningZh: string }> = (Object.keys(EXIT) as ExitName[]).map(
+  (name) => ({ code: EXIT[name], meaning: MEANINGS[name], meaningZh: MEANINGS_ZH[name] }),
 );

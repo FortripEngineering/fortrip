@@ -24,13 +24,10 @@ describe("ways to pay", () => {
     assert.ok(pageText("/payments").includes("with sharedPaymentToken and total, the order's total. A token pays one order only."));
   });
 
-  it("/ names every way in one sentence", () => {
-    const names = PAY_WAYS.map((way) => PAY_WAY_DOCS[way].short);
-    assert.ok(
-      pageText("/").includes(`The user pays in one of these ways: ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}. Key terms`),
-    );
-    // That nothing is charged before the user pays is the Order term's to say.
-    assert.ok(pageText("/").includes("Order: what ordering one or more offers creates. Nothing is charged until the user pays."));
+  it("distinguishes standard and merchant orders before payment examples", () => {
+    assert.match(pageText("/"), /Merchant API keys book against a credit line/);
+    assert.match(pageText("/payments"), /Confirm the stay, price and terms before that call/);
+    assert.match(PAY_WAY_DOCS.payment_link.when, /non-null/);
   });
 
   it("the Link token way is for agents that can request one, and leaves its conditions to payment.tokenRequest", () => {

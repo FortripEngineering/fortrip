@@ -1,124 +1,28 @@
 ---
 title: API quickstart
-description: Order a hotel and an eSIM over HTTP in five steps, then each call in curl, TypeScript and Python.
+description: Verify your credential, find a hotel in Kyoto and read a live offer in three requests.
 ---
 
-Every call sends `FORTRIP_TOKEN`: your [API key](/api#api-keys), or an access token from [signing in](#sign-in). There is no test environment: any payment is real. See [Testing your integration](/faq#testing).
+Use Bash, curl 7.82+ and jq in one terminal. There is no test environment. These calls stop at an offer for every account type.
 
-Building with a [merchant account](/merchants)? Merchant orders skip the payment link and bill your credit line directly.
+## 1. Check your credential [#sign-in]
 
-The TypeScript examples use `fetch` on Node.js, and the Python examples use [`httpx`](https://www.python-httpx.org/).
+Set `FORTRIP_TOKEN` privately to your [API key](/api#api-keys) or an [OAuth access token](/examples#sign-in). Use the same credential throughout. Never paste secrets into chat.
 
-## End to end in five steps [#end-to-end]
+<ReadOnlyCall step="me" />
 
-You need curl and jq. Each call saves its answer to a file, and the next call takes its id from that file.
+Expect `standard` or `merchant`. If the check fails, [check authentication](/api#authentication) before continuing. A [merchant API key](/merchants#api-key) reserves credit and starts a booking at order creation. OAuth on the same account acts as standard.
 
-<EndToEnd />
+## 2. Find a hotel [#search]
 
-## Sign in without a key [#sign-in]
+Search Kyoto for two adults sharing one room for two nights. Replace the sample dates with future dates. Keep the first `hotelId`. If the result is empty, try different dates.
 
-Until you have an API key, sign in instead. This script runs the OAuth device flow and prints the access token and the refresh token: set `FORTRIP_TOKEN` to the access token. [Authentication](/api#authentication) explains the flow and when to use another.
+<ReadOnlyCall step="search" />
 
-<Example name="device-login" />
+## 3. Read an offer and stop [#offers]
 
-In curl, save the script as `device-login.sh` and keep its output in `token.json`, which [Refresh a token](#refresh) reads:
+Use the same stay and the hotel from step 2. Check the offer ID, whole-stay total and currency, cancellation terms and charges due at the property. If no offer comes back, try another hotel. A search estimate cannot be booked.
 
-```sh
-umask 077 # token.json is readable by you only
-bash device-login.sh > token.json
-export FORTRIP_TOKEN=$(jq -r .access_token token.json)
-```
+<ReadOnlyCall step="offers" />
 
-<code><Fact path="ROUTES.authConfig" /></code> answers, abridged. The values are examples: read them from it each time, as the script does.
-
-<ResponseExample name="device-login" />
-
-### Refresh a token [#refresh]
-
-Get a new access token with the refresh token, at the same token endpoint. Each refresh returns a new refresh token; keep only the newest ([why](/api#device-flow)).
-
-<RefreshTokenExample />
-
-## Search [#search]
-
-<Example name="search" />
-
-## Offers [#offers]
-
-<Example name="offers" />
-
-## Search eSIMs [#search-esims]
-
-Search by country code. The result covers every country given and lasts at least as many days as requested.
-
-<Example name="search-esims" />
-
-## Order [#order]
-
-This request orders one hotel stay and one eSIM with one payment. Ordering charges nothing; [confirm the order with the user](/payments#confirm) before anyone pays. The call can take a couple of minutes, and is [safe to send again](/api#retries) after a timeout.
-
-<Example name="order" />
-
-## Pay [#pay]
-
-The user pays on the order's payment link, or an agent pays with a token the user approved. [Orders and payment](/payments#pay) says when each applies.
-
-### Payment link [#pay-link]
-
-Give the user the order's `payment.url`, read from the order.
-
-<Example name="get-order" />
-
-The answer, abridged:
-
-<ResponseExample name="get-order" />
-
-### Link token [#pay-token]
-
-Only while the order's `payment.tokenRequest` is set. Request the token with that field's `handler` and `usageLimits`, then send it with the order's `total`.
-
-<Example name="pay-token" />
-
-The answer, abridged:
-
-<ResponseExample name="pay-token" />
-
-## List orders [#list]
-
-Orders come newest first. `expired` and `closed` orders older than 7 days are left out; [`get_order`](/reference/get_order) still returns them.
-
-<Example name="list-orders" />
-
-The answer, abridged:
-
-<ResponseExample name="list-orders" />
-
-## Cancel [#cancel]
-
-This example cancels only the eSIM on a paid order. Send its `itemId` in `items`, the approved order status, and the sum of the selected items' penalties. Leave out `items` for the whole order. See [Cancel an order](/payments#cancel).
-
-<Example name="cancel" />
-
-The answer, abridged:
-
-<ResponseExample name="cancel" />
-
-## Price match [#price-match]
-
-When the user says they saw an offer's stay cheaper on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `priceMatchId` and `status: "checking"`; a request can also be declined at once, with a `reason`, and such an answer's `priceMatchId` may be `null`. It is not a guarantee: the result can be that no match is available right now. If the offer's price changed since it was made, the request answers [`offer_changed`](/errors#code-offer_changed) with `changes` and the new `offer`, as [Create order](#order) does, and no check is started: show the user the changes and ask for a price match on the new offer.
-
-<Example name="price-match" />
-
-The answer, abridged:
-
-<ResponseExample name="price-match" />
-
-Read the price match again after `checkAgainAfterSeconds` for as long as its `status` is `checking`. Say nothing to the user about a match or a lower price until the status is `matched` or `partial`.
-
-<Example name="get-price-match" />
-
-The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a coupon in the user's account already takes off at least as much as a match could: order the original offer, and ordering applies the best coupon in the user's account by itself (`note` gives the total with it).
-
-<ResponseExample name="get-price-match" />
-
-Order the `matchedOffer.offerId` with [Create order](#order) as any offer, by `matchedOffer.totalValidUntil`: after it the offer is ordered at Fortrip's own price, and `create_order` answers [`offer_changed`](/errors#code-offer_changed).
+**Stop here.** No guest details or order are needed. See [code examples](/examples#search) for curl, TypeScript and Python. For a real booking, review [standard orders](/payments#flow) or [merchant credit](/merchants#api-key) before asking for consent.

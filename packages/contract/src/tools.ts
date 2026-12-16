@@ -328,7 +328,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, call it again with the same token: it is never charged twice.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,

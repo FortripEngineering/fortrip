@@ -54,7 +54,7 @@ const SKILLS: readonly {
     options: { tokenPay: false },
     name: "fortrip",
     description:
-      "Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
+      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.",
   },
   // The OpenAI plugin's skill: the MCP guide as ChatGPT is served it, without
   // payment by token. That guide is the server instructions, which point at
@@ -67,7 +67,7 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.",
+      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.",
   },
   // The WorkBuddy connector's skill: the MCP guide as the hosted server
   // gives it to every client but the Fortrip CLI, without payment by token.
@@ -78,14 +78,14 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、search_esims、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿与旅行 eSIM，从搜索到拿到订单的付款链接。用户想找酒店、买出行流量、比价、下单或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。",
+      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。如有 search_esims，也可查旅行 eSIM。不用于机票、活动、修改已有预订或写代码。",
   },
   {
     dir: "skills/fortrip-cli",
     surface: "cli",
     name: "fortrip-cli",
     description:
-      "Searches hotels and travel eSIMs, compares live offers, creates an order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, search_esims, create_order) aren't available. Not for flights, activities or changing an existing booking.",
+      "Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.",
   },
 ];
 
@@ -169,30 +169,29 @@ async function unifiedDiff(file: string, before: string, after: string) {
   }
 }
 
-/**
- * A skill's text for the CLI it is published with. The guide names the
- * package as `fortrip@latest`. While the CLI is a prerelease of a new major
- * (`6.0.0-rc.0`), npm's `latest` is still the major before it, which does not
- * speak this contract, so the skill names the exact version instead. A
- * prerelease of a minor or a patch (`6.5.0-rc.0`) only adds to what `latest`
- * speaks, and its exact version is not on npm between the merge to `main`,
- * where the skill is read from, and the publish: it keeps `latest`, as a
- * release does.
- */
-const pinsExactCli = (version: string) => /^\d+\.0\.0-/.test(version);
-
+// The installed skill, documentation and local bridge must speak the same
+// contract even while npm's default tag still points at the previous major.
 function forCliVersion(text: string): string {
-  return pinsExactCli(cliVersion) ? text.replaceAll("fortrip@latest", `fortrip@${cliVersion}`) : text;
+  return text.replaceAll(`fortrip@${CONTRACT_VERSION}`, `fortrip@${cliVersion}`);
 }
+
+// The short plugin skills also run when a host truncates a result or hides
+// server instructions. Keep these decisions in the installed file.
+const pluginDecisions = `
+For comparisons keep dates, currency and occupancy fixed. Ask for missing dates or agree on sample dates. Only live offers establish availability. Stop without guest details or an order.
+For an existing order or after payment, read it directly. Without its ID or reference use \`list_orders\`.
+Only order an offer the user selected and asked to book. Show the returned total, currency, guests, fees and terms. Wait for explicit confirmation before sharing the current payment link privately. Never reuse an old link during payment.
+Before cancelling a paid order, confirm the penalty and refund. Ask again if anything changes. Close an unpaid order only on request. Reread truncated results and stop if terms remain incomplete.
+`;
 
 // First, so that the contract below renders from the fresh fragments.
 await update(GUIDE_DATA, await embeddedGuide());
 
-const { renderGuide } = await import("../packages/contract/src/index.ts");
+const { CONTRACT_VERSION, renderGuide } = await import("../packages/contract/src/index.ts");
 for (const { dir, surface, options, planning, name, description } of guideDataOnly ? [] : SKILLS) {
   await update(
     `${dir}/SKILL.md`,
-    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${renderGuide(surface, "main", options)}`),
+    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${renderGuide(surface, "main", options)}${surface === "mcp" ? pluginDecisions : ""}`),
   );
   if (planning === false) continue;
   await update(`${dir}/references/planning.md`, forCliVersion(renderGuide(surface, "planning", options)));

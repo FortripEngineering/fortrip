@@ -15,7 +15,7 @@ import {
   renderGuide,
   renderText,
 } from "../src/guide.ts";
-import { ERROR_CODES } from "../src/index.ts";
+import { CONTRACT_VERSION, ERROR_CODES } from "../src/index.ts";
 import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import {
@@ -27,10 +27,6 @@ import {
   type ToolName,
   TOOLS,
 } from "../src/tools.ts";
-
-/** Tools the guide's fragments do not name yet: price match is taught by
- *  its tools' own descriptions and result text until the guide gets a line. */
-const PRICE_MATCH_TOOLS = new Set<string>(["request_price_match", "get_price_match"]);
 
 const SURFACES: readonly GuideSurface[] = ["mcp", "claude-skill", "cli"];
 const TOPICS: readonly GuideTopic[] = ["main", "planning"];
@@ -177,7 +173,7 @@ describe("the settled rules (design §3.4)", () => {
   const SETTLED: Record<string, RegExp> = {
     "order duration": /(?:create_order|orders create)` can take about two minutes/,
     // A token payment answers once the hotel has, as long as an order can take.
-    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, (?:call|run) it again with the same token: it is never charged twice\./,
+    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     "guest name": new RegExp(`1–${LIMITS.guestName} characters`),
     "search too broad": /`search_too_broad`/,
     "offer changed": /`offer_changed`/,
@@ -258,7 +254,7 @@ describe("the settled rules (design §3.4)", () => {
     );
     assert.match(
       tools,
-      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, call it again with the same token: it is never charged twice\./,
+      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     );
   });
 
@@ -582,7 +578,7 @@ describe("the MCP instructions", () => {
 
   it("carry the cross-tool rules", () => {
     for (const phrase of [
-      "Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`",
+      "Stop at offers unless asked to book (`create_order`). Orders: `get_order`.",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       "Follow the rules that end each result.",
       "Never ask the user to paste a token",
@@ -639,7 +635,6 @@ describe("the Claude skill", () => {
     const cli = renderGuide("cli", "main");
     assert.match(cli, /^\| Command \| Returns \|$/m);
     for (const { name } of TOOLS) {
-      if (PRICE_MATCH_TOOLS.has(name)) continue;
       const command = commandInvocation(COMMANDS.find((spec) => spec.tool === name)!);
       assert.match(cli, new RegExp(`^\\| \`${command}\` \\|`, "m"), name);
     }
@@ -726,12 +721,17 @@ describe("the CLI guide", () => {
     }
   });
 
+  it("pins the CLI in the guide even before skill packaging", () => {
+    assert.ok(main.includes(`npx -y fortrip@${CONTRACT_VERSION} <command>`));
+    assert.doesNotMatch(main, /fortrip@(?:latest|next)\b/);
+  });
+
   it("names only commands the CLI has, with their group", () => {
     const invocations = new Set(COMMANDS.map(commandInvocation));
     const groups = new Set<string>(COMMAND_GROUPS.map((group) => group.name));
     let named = 0;
     for (const text of [main, planning]) {
-      for (const [, first, second] of text.matchAll(/`fortrip ([a-z]+)(?: ([a-z]+))?/g)) {
+      for (const [, first, second] of text.matchAll(/`fortrip ([a-z-]+)(?: ([a-z-]+))?/g)) {
         // A group alone (`fortrip hotels --help`) is its help.
         if (groups.has(first as string) && second === undefined) continue;
         const invocation = groups.has(first as string)
@@ -1094,7 +1094,7 @@ describe("hotels and eSIMs", () => {
   it("names hotels and eSIMs while eSIMs are sold", () => {
     const text = renderGuide("mcp", "main", { tokenPay: false });
     assert.match(text, /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m);
-    assert.match(text, /`get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`\./);
+    assert.match(text, /Data: `search_esims`\./);
   });
 
   // Decision 48: each of these is said where the agent acts on it, and only there.

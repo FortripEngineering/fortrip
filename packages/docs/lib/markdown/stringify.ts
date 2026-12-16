@@ -77,9 +77,12 @@ function block(node: Block): string {
     }
     case "table": {
       // Unpadded: padding to column width is mostly spaces in a long table.
-      const [head = [], ...rows] = content.children.map((row) =>
-        row.children.map((cell) => phrasing(cell.children).replace(/\s*\n\s*/g, " ").replace(/(?<!\\)\|/g, "\\|")),
-      );
+      const [head = [], ...rows] = content.children.map((row) => {
+        const cells = row.children.map((cell) => phrasing(cell.children).replace(/\s*\n\s*/g, " ").replace(/(?<!\\)\|/g, "\\|"));
+        const id = row.data?.hProperties?.id;
+        if (id && cells.length) cells[0] += `<a id="${id}"></a>`;
+        return cells;
+      });
       const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
       return [line(head), line(head.map(() => "---")), ...rows.map(line)].join("\n");
     }

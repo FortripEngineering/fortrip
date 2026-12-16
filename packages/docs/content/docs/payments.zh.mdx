@@ -5,13 +5,13 @@ description: 酒店和 eSIM 可以一起下单、一次付款。订单可以整�
 
 ## 流程 [#flow]
 
+先用相同凭证[检查身份](/api#check)。下列流程仅适用于 `standard`。[商户 API key](/merchants#api-key) 在建单时就预占授信并提交预订，必须先确认酒店、金额和条款。身份未知时停在报价。
+
 1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。[搜索 eSIM](/reference/search_esims) 返回覆盖旅行国家的固定流量套餐。
 2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 创建包含最多 <Fact path="LIMITS.orderItems" /> 项的未付款订单。不会扣款。
 3. **和用户确认**（[要展示什么](#confirm)），等用户明确同意。
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。
 5. **跟踪。** 用 <code><Fact path="ROUTES.get_order" /></code> 读取订单，直到每一项都有结果。
-
-[商户账户](/merchants)跳过付款这一步：每张订单计入它的授信额度，并在同一次调用里提交预订。
 
 MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_order` 和 `get_order`，或 `fortrip hotels offers`、`fortrip orders create` 和 `fortrip orders get`。在 MCP 中，`pay_order` [只通过 CLI 的 `fortrip mcp` 提供](/mcp#tools)。
 
@@ -74,7 +74,7 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 - 如果订单处于 `awaiting_payment`、`payment.status` 为 `unpaid`，但 `payment.url` 为 `null`，说明有一笔付款正在处理：稍后再读取订单，不要给出之前的链接。
 - 链接会在 `payment.expiresAt`、订单被[关闭](#close)或令牌付款成功时失效。令牌付款失败不会让链接失效。
 
-<PayWays variant="full" />
+<PayWays variant="full" lang="zh" />
 
 金额与订单不一致时，返回 [`payment_total_mismatch`](/errors#code-payment_total_mismatch)，不会扣款。其他拒绝付款的情况都列在[错误码](/errors#codes)中。
 

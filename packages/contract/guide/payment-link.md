@@ -16,7 +16,7 @@
 {{#if token-pay}}
 ## Paying without the link
 
-{{#if cli}}Only for an order whose text has a "Pay without the link" line; that text ends with the steps. {{/if}}`{{tool:orders pay}}` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes{{#if cli}}: allow the command at least 3 minutes{{/if}}. If it times out, {{#if cli}}run it again with the same token{{/if}}{{#if claude-skill}}call it again with the same token{{/if}}: it is never charged twice. A token pays one order only.
+{{#if cli}}Only for an order whose text has a "Pay without the link" line; that text ends with the steps. {{/if}}`{{tool:orders pay}}` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes{{#if cli}}: allow the command at least 3 minutes{{/if}}. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown. A token pays one order only.
 
 {{/if}}
 {{/if}}

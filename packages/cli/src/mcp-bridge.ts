@@ -27,13 +27,13 @@ import { isEnvelope } from "./api.ts";
 import { refreshSession, requireToken } from "./auth.ts";
 import { loadSession } from "./credentials.ts";
 import { CliError, EXIT, localRequestId } from "./errors.ts";
-import { USER_AGENT } from "./version.ts";
+import { USER_AGENT, VERSION } from "./version.ts";
 
 /** JSON-RPC error codes of the bridge's own answers: the user has to sign in,
  *  or Fortrip couldn't be reached or failed (the standard internal error). */
 const SIGN_IN_REQUIRED = -32001;
 const INTERNAL_ERROR = -32603;
-const LOGIN_COMMAND = "npx -y fortrip login";
+const LOGIN_COMMAND = `npx -y fortrip@${VERSION} login`;
 
 type RpcError = { code: number; message: string; data?: unknown };
 

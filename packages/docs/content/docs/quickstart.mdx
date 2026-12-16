@@ -1,53 +1,40 @@
 ---
 title: Quickstart
-description: Use Fortrip from your AI app. Chat apps connect with no install; coding agents add a skill. Then ask for a stay and pay when you're ready.
+description: Connect Fortrip and try a read-only search. Already connected? Go straight to the search.
 ---
 
-No Fortrip account? Create one at [fortrip.ai](https://fortrip.ai).
+## Connect once [#connect]
 
-## Chat apps: no install [#chat-apps]
+- Open Fortrip in [ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d) or [Claude](https://claude.ai/directory/fortrip), add the plugin and sign in.
+- For other agents, prefer [remote MCP](/install#remote-mcp) with OAuth at <code><Fact path="MCP_SERVER_URL" /></code>.
 
-For claude.ai, ChatGPT and Claude Desktop. Add Fortrip as a connector and sign in to Fortrip when your app asks. Steps: [claude.ai](/install#claude-ai) · [Claude Desktop](/install#claude-desktop) · [ChatGPT](/install#chatgpt).
-
-## Coding agents [#coding-agents]
-
-For Claude Code, Codex and other agents that run shell commands. You need Node.js <Fact path="CLI_NODE_MAJOR" /> or newer.
-
-### 1. Install the skill [#install]
-
-Run this once in your project. It asks which of your agents to add the skill to.
-
-<pre><code><Fact path="SKILL_INSTALL_COMMAND" /></code></pre>
-
-Prefer the Claude Code plugin or MCP, or use Cursor? [Set up your client](/install#clients) instead. Use one setup per agent.
-
-### 2. Sign in [#sign-in]
-
-```sh
-npx fortrip login
-```
-
-The command opens your browser. Sign in to Fortrip, check that the code matches the one in your terminal, and approve. You can skip this step: the first time your agent needs access, it gives you a sign-in link.
-
-## Ask your agent [#ask]
+## Try a search [#ask]
 
 ```text
-Find a quiet hotel in Kyoto for two adults, two nights next month, with free cancellation.
+Use Fortrip to find three hotels
+in Kyoto, Japan. Show only names
+and areas. Skip prices and booking.
 ```
 
-You can ask it to find and compare hotels, check live prices and terms, book a stay, add a travel eSIM for the trip to the same order, look up your bookings and cancel one under its terms.
+Check the tool activity for a Fortrip hotel search. The names should come from that result. No dates or guest details are needed.
 
-## What to expect [#what-to-expect]
+## Compare live offers [#offers]
 
-- **The agent asks you** for at least one guest's name per room, as on their passport, and a contact's name, email and phone. The hotel gets these to make the booking, and the confirmation goes to the contact's email.
-- **Before you pay, you see** the total and its currency, the hotel, room and dates, the meals, the cancellation terms and any fees you pay at the hotel. The agent waits for your yes.
-- **For an eSIM, the agent first checks** that your phone supports eSIM and isn't locked to a carrier, and you see the plan's coverage, data and days.
+```text
+Compare the first two for two adults
+in one room, arriving 30 days from
+today for two nights. Show the total,
+currency, free cancellation deadline
+and charges due at the hotel.
+Just compare. Do not book.
+```
 
-## Paying [#paying]
+A search price is an estimate. Only a [live offer](/search) shows a room you can book. To reserve one, [review the booking steps](/payments#flow).
 
-- Nothing is charged until you pay. You pay on Fortrip's payment page: the agent never sees your card.
-- Prices are in the currency you ask for, USD (the default) or CNY, and you pay in it. A CNY price is paid through payment channels in mainland China. On a USD price, Alipay and WeChat Pay show the total in yuan.
-- On a USD price, a card is held until everything you ordered has its answer, then charged once for what was confirmed. Alipay, WeChat Pay and every CNY payment are charged when you pay. What can't be confirmed costs nothing: it is never charged, or is refunded in full.
-- The payment link is for you alone: anyone who has it can pay, so don't share it.
+## No tool activity? [#setup]
 
-Questions about a booking, or a payment that didn't go through? See [Help and support](/faq#support).
+Enable Fortrip in this conversation and approve access in your browser. If your workspace restricts integrations, ask its admin to enable Fortrip. Check the setup for [Codex](/install#codex), [Claude Code](/install#claude-code), [Cursor](/install#cursor) or [another client](/install#clients).
+
+For local MCP only, use the [stdio bridge](/install#local-mcp). For shell agents without MCP, use the [CLI skill](/install#skill).
+
+Building an integration? See the [MCP protocol](/mcp) or [HTTP quickstart](/api-quickstart).

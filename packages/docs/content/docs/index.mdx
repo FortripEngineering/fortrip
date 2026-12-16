@@ -6,16 +6,18 @@ description: Fortrip gives AI agents hotel search, live offers, travel eSIMs and
 ## Pick your path [#pick-your-path]
 
 <Cards>
-  <Card title="Use Fortrip in your AI app" href="/quickstart">
-    Connect Claude, ChatGPT, Codex or another agent and ask it for a stay.
+  <Card title="Use ChatGPT or Claude" href="/quickstart">
+    Open the official listing, connect your account and find three hotels in Kyoto.
   </Card>
-  <Card title="Build on the HTTP API" href="/api-quickstart">
-    Sign in, search, get offers and create an order in five steps.
+  <Card title="Connect another agent" href="/install">
+    Start with remote MCP. Find client setup, sign-in and local alternatives.
   </Card>
-  <Card title="Build an MCP client" href="/mcp">
-    Connect your own agent to Fortrip's MCP server.
+  <Card title="Build with HTTP" href="/api-quickstart">
+    Check a credential, find a hotel and read a live offer without placing an order.
   </Card>
 </Cards>
+
+Using a merchant API key? Read [merchant bookings and credit](/merchants#api-key) first. Implementing MCP? See the [MCP server](/mcp).
 
 ## What you can do [#what-you-can-do]
 
@@ -27,16 +29,16 @@ description: Fortrip gives AI agents hotel search, live offers, travel eSIMs and
 
 Flights, activities and changes to existing orders aren't supported.
 
-<PayWays variant="sentence" />
+For standard orders, [payment options](/payments#pay) depend on your client and the order status.
 
 ## Key terms [#key-terms]
 
 - **Offer**: a live, bookable room at a total price, with its terms, or an eSIM plan at its price. A hotel search's **indicative price** only shows roughly what a hotel costs; it can't be booked.
-- **Order**: what ordering one or more offers creates. Nothing is charged until the user pays.
+- **Order**: what ordering one or more offers creates. Standard orders await payment. Merchant API keys book against a credit line immediately.
 - **Payment link**: the order's `payment.url`, a Fortrip page where the user pays.
 - **Link token**: a shared payment token from the user's Stripe Link wallet. Some agents can pay an order with one, once the user approves it.
 - **Reference**: the order's number, starting `FT-`. The user quotes it to support.
 
 ## Ways to connect [#ways-to-connect]
 
-Fortrip connects as an [agent skill](/install#skill), a [CLI](/install#cli), a [remote MCP server](/install#remote-mcp), a [local MCP server](/install#local-mcp) or the [HTTP API](/api). Each signs in with a Fortrip account and returns the same data.
+Prefer [remote MCP](/install#remote-mcp). Use [local MCP](/install#local-mcp) or the [CLI skill](/install#skill) where needed. Discover available tools in the client. For JSON use the [HTTP API](/api) or the [CLI](/cli) with `--json`.

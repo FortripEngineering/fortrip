@@ -12,9 +12,9 @@ description: Fees and terms, testing an integration, your account, getting help,
 
 ## Testing your integration [#testing]
 
-- There is no test environment. Any payment is real, and so is any cancellation penalty.
-- Searching, reading offers and creating an order charge nothing. An unpaid order expires at its `payment.expiresAt`; to end it sooner, [cancel it](/payments#close), which costs nothing.
-- An offer in your unpaid order can be sent again: the same details answer the same order, and other details make a new order that replaces it. An offer in a paid order is not ordered again.
+- There is no test environment. Test with the [read-only quickstart](/api-quickstart) and stop after offers.
+- Standard credentials create a real order and may reserve a coupon. A [merchant API key](/merchants#api-key) also reserves credit and starts a real booking immediately. Payments and cancellation penalties are real.
+- [Close an unpaid order](/payments#close) only when the user no longer wants it.
 
 ## Your account [#account]
 

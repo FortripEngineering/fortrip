@@ -1,6 +1,6 @@
 ---
 name: fortrip-cli
-description: Searches hotels and travel eSIMs, compares live offers, creates an order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, search_esims, create_order) aren't available. Not for flights, activities or changing an existing booking.
+description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.
 ---
 
 # Fortrip
@@ -15,7 +15,9 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
 | `fortrip esims search` | Travel eSIM offers for the countries of a trip, one per data size |
-| `fortrip orders create` | An unpaid order of the offers given, with its terms and a payment link |
+| `fortrip hotels price-match` | A price check for one competing site, when available |
+| `fortrip hotels price-match-status` | The progress or result of that check |
+| `fortrip orders create` | A real order. A merchant API key reserves credit and books immediately |
 | `fortrip orders get` | One order: each item's status and terms |
 | `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
@@ -29,9 +31,13 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 
 ## Setup
 
+Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then a local MCP bridge for stdio-only clients. For a connection test only, search for three hotels in Kyoto, Japan. When MCP is supported, stop setup here and skip the CLI instructions. Never switch accounts or bypass a workspace restriction.
+
+### Shell only
+
 Run every command as `npx -y fortrip@9.0.0-rc.2 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
-Running `fortrip whoami` when the user first asks about hotels lets the sign-in happen while they answer your follow-up questions.
+Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 
 ## Sign-in
 
@@ -39,16 +45,22 @@ Sign-in happens only in the browser. Never ask the user to paste a token.
 
 If a command exits with code **3** and stderr has `loginUrl`, show it to the user as a link together with `userCode`, e.g. "Sign in to Fortrip: <loginUrl> (code <userCode>), then tell me when you're done." When they confirm, rerun the same command; it finishes the sign-in itself. Don't run `fortrip login`: it waits for up to 10 minutes. Commands that exit 3 together share one `loginUrl`; show it once. If the rerun gives a different `loginUrl`, show that one.
 
-In a remote agent environment or a CI run without a browser, the user can set `FORTRIP_TOKEN` instead.
+In a remote agent environment or a CI run without a browser, the user can set `FORTRIP_TOKEN` instead. If stderr names `tokenSource` without a link, have them fix that credential locally.
 
 Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-in couldn't be saved): pass it on to the user.
 
 ## Workflow
 
+Match the request. Stop at search for a list, at details for facts, or at live offers for a comparison. Keep dates, guests, rooms and currency consistent. Ask for guest and contact details only after the user picks an offer and asks to book.
+
+For an existing order or after payment, go directly to `fortrip orders get` with its ID or reference. Without one use `fortrip orders list`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
+
+For a lower price elsewhere, use `fortrip hotels price-match` only if available. Ask for the site and link. Follow the returned interval with `fortrip hotels price-match-status` instead of starting another check. Quote a new price only on a full or partial match.
+
 1. **Search** with `fortrip hotels search` for candidate hotels: a destination, `--text` or both, and the stay's dates and rooms for indicative prices.
 
    ```bash
-   fortrip hotels search --place-name Bangkok --country TH --check-in YYYY-MM-DD \
+   fortrip hotels search --place-name Kyoto --country JP --check-in YYYY-MM-DD \
      --check-out YYYY-MM-DD --room 2 --stars-min 4 --sort price_asc --limit 10
    ```
 
@@ -62,7 +74,7 @@ Output on stdout or stderr can carry `warning` (with `recoveryFile` when a sign-
 
    ```bash
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --room 2
+     --check-out YYYY-MM-DD --room 2
    ```
 4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries.
 
@@ -120,8 +132,13 @@ Give the user, for each offer, what its line shows:
 
 ## Ordering
 
+If all you have is an offer ID, recover its details from the conversation or fetch fresh offers. Confirm any new selection. Before creating any order, run `fortrip whoami --json` with the same credential used for offers and the order. Read `tier`. Stop if unknown.
+
+- `standard` (including browser sign-in) creates a real unpaid order. Follow the payment steps below.
+- `merchant` via `FORTRIP_TOKEN` reserves credit and submits a real reservation immediately. Show the stay, guests, contact, total, currency, terms and credit impact. Get explicit approval **before** creating the order. No payment link or token applies. Check status after submission.
+
 ```bash
-fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smith \
+fortrip orders create --offer <offerId> --guest 1:John:Smith \
   --name "John Smith" --email john@example.com \
   --phone "+8613800000000"
 ```
@@ -143,7 +160,7 @@ fortrip orders create --offer <offerId> --guest 1:John:Smith --guest 2:Mary:Smit
 
 ## Paying without the link
 
-Only for an order whose text has a "Pay without the link" line; that text ends with the steps. `fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, run it again with the same token: it is never charged twice. A token pays one order only.
+Only for an order whose text has a "Pay without the link" line; that text ends with the steps. `fortrip orders pay` answers once the hotel has answered: usually with the order confirmed; otherwise still confirming, or failed if the hotel refused, its payment released. Tell the user the status it answers. It can take about two minutes: allow the command at least 3 minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown. A token pays one order only.
 
 ## Errors
 

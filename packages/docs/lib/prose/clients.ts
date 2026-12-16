@@ -2,7 +2,6 @@ import { MCP_SERVER_URL, REPOSITORY_URL } from "@fortrip/agent-contract";
 
 import marketplace from "../../../../.claude-plugin/marketplace.json" with { type: "json" };
 import registry from "../../../../plugins/registry/server.json" with { type: "json" };
-import { fact } from "../../components/fact.tsx";
 
 export const CLIENT_IDS = ["codex", "claude-code", "cursor", "claude-desktop", "claude-ai", "chatgpt"] as const;
 export type ClientId = (typeof CLIENT_IDS)[number];
@@ -19,18 +18,6 @@ export interface ClientSetup {
 const repo = new URL(REPOSITORY_URL).pathname.slice(1);
 const plugin = `${marketplace.plugins[0]?.name}@${marketplace.name}`;
 
-/**
- * How to connect each client. Menu paths were checked against the vendors'
- * docs where they could be (claude.ai and Claude Desktop: support.claude.com
- * "custom connectors using remote MCP", 2026-11-06, which has custom
- * connectors on both, under Customize → Connectors, configured through the
- * Claude account; the Desktop bridge: modelcontextprotocol.io "connect local
- * servers"; Codex: `codex mcp add --url` / `codex mcp login` in openai/codex;
- * Claude Code: code.claude.com `/mcp`; ChatGPT: developers.openai.com
- * "developer mode", where a tool without `readOnlyHint` is a write action
- * the user confirms). ChatGPT's and Cursor's current menus couldn't be
- * confirmed, so their steps name no menu path.
- */
 export const CLIENT_SETUP: Record<ClientId, ClientSetup> = {
   codex: {
     name: "Codex",
@@ -60,37 +47,62 @@ export const CLIENT_SETUP: Record<ClientId, ClientSetup> = {
       "Enable Fortrip's tools, then ask for a stay in Agent mode.",
     ],
   },
-  "claude-desktop": {
-    name: "Claude Desktop",
-    code: { lang: "text", text: MCP_SERVER_URL },
-    steps: [
-      "The same as claude.ai: go to Customize → Connectors, click + Add, then Add custom connector.",
-      "Name it Fortrip, enter this URL and click Continue. Keep the detected sign-in settings (OAuth) and click Add.",
-      "Connect Fortrip, sign in to Fortrip in your browser and ask for a stay.",
-    ],
-    note: `Connectors are set up through your Claude account. Without custom connectors, run the [local bridge](#local-mcp) instead: sign in with \`npx -y fortrip login\` (Node.js ${fact("CLI_NODE_MAJOR")} or newer), add the bridge to \`claude_desktop_config.json\` (Settings, then Developer → Edit Config), and restart Claude Desktop.`,
-  },
-  "claude-ai": {
-    name: "claude.ai",
-    code: { lang: "text", text: MCP_SERVER_URL },
-    steps: [
-      "Go to Customize → Connectors, click + Add, then Add custom connector.",
-      "Name it Fortrip, enter this URL and click Continue. Keep the detected sign-in settings (OAuth) and click Add.",
-      "Connect Fortrip, sign in to Fortrip in your browser and ask for a stay.",
-    ],
-    note: "On Team and Enterprise plans, an Owner adds the connector under Organization settings → Connectors (Add, then Custom → Web); members then connect it from Customize → Connectors.",
-  },
+  "claude-desktop": claude("Claude Desktop"),
+  "claude-ai": claude("claude.ai"),
   chatgpt: {
     name: "ChatGPT",
-    code: { lang: "text", text: MCP_SERVER_URL },
+    code: null,
     steps: [
-      "In ChatGPT's settings, turn on developer mode. On a workspace, an admin may need to allow it.",
-      "Create an app with this URL and OAuth authentication, and sign in to Fortrip in your browser when ChatGPT asks.",
-      "Turn the app on in a conversation and ask for a stay.",
+      "Add [Fortrip in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d).",
+      "Sign in to Fortrip and enable it in the conversation.",
     ],
-    note: "ChatGPT asks you to approve each action that creates, pays or cancels an order.",
   },
 };
+
+function claude(name: string): ClientSetup {
+  return {
+    name,
+    code: null,
+    steps: [
+      "Add [Fortrip from the Claude directory](https://claude.ai/directory/fortrip).",
+      "Connect your Fortrip account in Claude and approve access in your browser.",
+    ],
+  };
+}
+
+export const CLIENT_SETUP_ZH: Record<ClientId, ClientSetup> = {
+  codex: {
+    ...CLIENT_SETUP.codex,
+    steps: ["运行第一条命令添加远程服务器。", "运行第二条命令，在浏览器里授权。", "新建对话并尝试搜索酒店。"],
+  },
+  "claude-code": {
+    ...CLIENT_SETUP["claude-code"],
+    steps: ["运行两条命令。插件会同时添加远程 MCP 和 Skill。", "打开新会话，运行 `/mcp`，在浏览器里登录 Fortrip。"],
+    note: `如果只需要服务器，改用 \`claude mcp add --transport http fortrip ${MCP_SERVER_URL}\`。`,
+  },
+  cursor: {
+    ...CLIENT_SETUP.cursor,
+    steps: [
+      "将配置合并到项目的 `.cursor/mcp.json`，或全局配置 `~/.cursor/mcp.json`。",
+      "在 MCP 设置里启用 Fortrip，按提示在浏览器里登录。",
+      "在 Agent 模式下搜索酒店。",
+    ],
+  },
+  "claude-desktop": claudeZh("Claude Desktop"),
+  "claude-ai": claudeZh("claude.ai"),
+  chatgpt: {
+    ...CLIENT_SETUP.chatgpt,
+    steps: ["添加 [ChatGPT 里的 Fortrip](https://chatgpt.com/plugins/plugin_asdk_app_6afb18bddaf081919144985d701f7c6d)。", "登录 Fortrip，在对话中启用插件。"],
+  },
+};
+
+function claudeZh(name: string): ClientSetup {
+  return {
+    name,
+    code: null,
+    steps: ["在 [Claude 目录](https://claude.ai/directory/fortrip)添加 Fortrip。", "在 Claude 中连接 Fortrip 账号，按提示在浏览器里授权。"],
+  };
+}
 
 /** The MCP Registry entry, by the name in `plugins/registry/server.json`. */
 export const MCP_REGISTRY = {

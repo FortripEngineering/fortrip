@@ -1,13 +1,18 @@
-# Order a hotel and an eSIM together. Nothing is charged until it is paid.
+# Order a hotel and an eSIM together. This creates a real order. Get approval first.
 # It can take a couple of minutes. A call that timed out is safe to send again:
 # https://docs.fortrip.ai/api#retries
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above), and httpx.
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token, and httpx.
 import json
 import os
 
 import httpx
 
 token = os.environ["FORTRIP_TOKEN"]
+
+me = httpx.get("https://api.fortrip.ai/v1/me", headers={"Authorization": f"Bearer {token}"}, timeout=60)
+me.raise_for_status()
+if me.json().get("tier") != "standard":
+    raise SystemExit("Use a standard credential for this example.")
 
 body = {
   "contact": {

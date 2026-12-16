@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.
+description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.
 ---
 
 # Fortrip
@@ -23,6 +23,12 @@ If none of these tools are available, Fortrip isn't connected: tell the user to 
 If a tool says the user isn't signed in, ask them to reconnect.
 
 ## Workflow
+
+Match the request. Stop at search for a list, at details for facts, or at live offers for a comparison. Keep dates, guests, rooms and currency consistent. Ask for guest and contact details only after the user picks an offer and asks to book.
+
+For an existing order or after payment, go directly to `fortrip:get_order` with its ID or reference. Without one use `fortrip:list_orders`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
+
+For a lower price elsewhere, use `fortrip:request_price_match` only if available. Ask for the site and link. Follow the returned interval with `fortrip:get_price_match` instead of starting another check. Quote a new price only on a full or partial match.
 
 1. **Search** with `fortrip:search_hotels` for candidate hotels: a destination, `text` or both, and the stay's dates and rooms for indicative prices.
 2. **Details** (optional) with `fortrip:get_hotel`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip:search_hotels`.

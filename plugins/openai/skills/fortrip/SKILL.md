@@ -1,11 +1,12 @@
 ---
 name: fortrip
-description: Finds, compares, prices, orders and cancels hotel stays and travel eSIMs with Fortrip's MCP tools (search_hotels, get_hotel, get_hotel_offers, search_esims, create_order, get_order, list_orders, cancel_order), from search to one order's payment link. Use when those tools are available and the user wants to find, compare, price, book or cancel a hotel stay or mobile data for a trip, including flexible dates, budgets, split stays or several destinations. Not for flights, activities, changing an existing booking, or coding work.
+description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.
 ---
 
 Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 
-Call order: `search_hotels` → (optional) `get_hotel` → `get_hotel_offers`, or `search_esims`; then `create_order`; after the user pays, `get_order`. Follow the rules that end each result.
+Hotels: `search_hotels` → optional `get_hotel` → `get_hotel_offers`. Data: `search_esims`.
+Stop at offers unless asked to book (`create_order`). Orders: `get_order`. Follow the rules that end each result.
 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 If a tool says the user isn't signed in, ask them to reconnect.
@@ -13,3 +14,8 @@ If a tool says the user isn't signed in, ask them to reconnect.
 - "Not listed" or "unknown" is not "no".
 - A name in parentheses after a hotel's or a place's name is its local name: the one signs and taxi drivers there use.
 - Never ask for, accept or pass on payment card details; payment happens only on the payment link.
+
+For comparisons keep dates, currency and occupancy fixed. Ask for missing dates or agree on sample dates. Only live offers establish availability. Stop without guest details or an order.
+For an existing order or after payment, read it directly. Without its ID or reference use `list_orders`.
+Only order an offer the user selected and asked to book. Show the returned total, currency, guests, fees and terms. Wait for explicit confirmation before sharing the current payment link privately. Never reuse an old link during payment.
+Before cancelling a paid order, confirm the penalty and refund. Ask again if anything changes. Close an unpaid order only on request. Reread truncated results and stop if terms remain incomplete.

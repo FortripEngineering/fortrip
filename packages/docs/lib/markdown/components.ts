@@ -23,12 +23,13 @@ import {
   type ToolName,
   renderError,
   renderToolResult,
-  SUPPORT_EMAIL,
   TOOLS,
 } from "@fortrip/agent-contract";
 import type { PhrasingContent } from "mdast";
 
-import { CLIENT_IDS, CLIENT_SETUP, MCP_REGISTRY } from "../prose/clients.ts";
+import sample from "../../examples/bodies/search.json" with { type: "json" };
+import { fact } from "../../components/fact.tsx";
+import { CLIENT_IDS, CLIENT_SETUP, CLIENT_SETUP_ZH, MCP_REGISTRY } from "../prose/clients.ts";
 import { PRE_RELEASE_POLICY } from "../prose/compatibility.ts";
 import { MCP_TEXT_RULES, META_KEY_DOCS, RULE_DOCS } from "../prose/mcp-content.ts";
 import {
@@ -38,7 +39,7 @@ import {
   PAYMENT_STATUS_DOCS,
 } from "../prose/order-statuses.ts";
 import { PAY_WAY_DOCS } from "../prose/pay-ways.ts";
-import { PAY_AFTER_TIMEOUT, RETRY_DOCS, RETRY_WAYS } from "../prose/retries.ts";
+import { PAY_AFTER_TIMEOUT, PAY_AFTER_TIMEOUT_ZH, RETRY_DOCS, RETRY_WAYS } from "../prose/retries.ts";
 import { ENDPOINTS, inputAnchor, referenceHref } from "../reference/api-docs.ts";
 import { CLI_COMMANDS, RAW_BODY_EXAMPLE } from "../reference/cli-commands.ts";
 import { ENVIRONMENT_ROWS } from "../reference/environment.ts";
@@ -47,8 +48,7 @@ import { EXIT_ROWS } from "../reference/exit-codes.ts";
 import { limitRows, OPERATION_NAMES, rateLimitRows } from "../reference/limits.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
 import { regionGroups } from "../reference/regions.ts";
-import { EXAMPLE_LANGUAGES, EXAMPLE_REQUESTS, exampleCode } from "../reference/examples.ts";
-import { abridgedAnswer, ERRORS, EXAMPLE_IDS, type OperationId, RESPONSES } from "../reference/responses.ts";
+import { abridgedAnswer, ERRORS, type OperationId, RESPONSES } from "../reference/responses.ts";
 import {
   RESPONSE_DOCS,
   type ResponseDoc,
@@ -109,56 +109,12 @@ function responseBody(doc: ResponseDoc): Block[] {
   return [fields(`response:${doc.id}`)];
 }
 
-/** The jq filters the quickstart's calls read their ids with: the first
- *  hotel found, and the first offer of any hotel offered, which is where
- *  `EXAMPLE_IDS` takes them from the example answers. */
-export const END_TO_END_IDS = {
-  hotel: { file: "search.json", path: ".data[0].hotelId", none: "No hotel found: search another place or other dates." },
-  offer: { file: "offers.json", path: "[.hotels[].offers[]][0].offerId", none: "No offer matches: pick another hotel from step 2." },
-  esim: { file: "esims.json", path: ".offers[0].offerId", none: "No eSIM offer covers the requested countries and days." },
-} as const;
-
-/** Reads an id into a shell variable with `jq -e`, which fails on `null`;
- *  when there is none it says so and fails too, without leaving the shell. */
-const readId = (name: string, { file, path, none }: (typeof END_TO_END_IDS)[keyof typeof END_TO_END_IDS]) =>
-  `${name}=$(jq -re '${path}' ${file}) || { echo "${none}" >&2; false; }`;
-
-/** One call of the quickstart in curl: its example's body and time limit,
- *  with the ids an earlier call gave as shell variables, and its answer
- *  saved to `file`. */
-function endToEndCall(op: "search_hotels" | "get_hotel_offers" | "search_esims" | "create_order", file: string): string {
-  const route = HTTP_ROUTES[op];
-  const example = EXAMPLE_REQUESTS[op][0];
-  const curl = EXAMPLE_LANGUAGES.find((language) => language.dir === "curl");
-  const maxTime = curl && example && /--max-time (\d+)/.exec(exampleCode(example.name, curl))?.[1];
-  if (!maxTime) throw new Error(`no curl time limit for ${op}`);
-  const body = JSON.stringify(example?.body, null, 2)
-    // An id an earlier step didn't find stops the call before it is sent.
-    .replaceAll(`"${EXAMPLE_IDS.hotelId}"`, '"${hotel:?no hotelId: run step 2 first}"')
-    .replaceAll(`"${EXAMPLE_IDS.offerId}"`, '"${offer:?no offerId: run step 3 first}"')
-    .replaceAll(`"${EXAMPLE_IDS.esimOfferId}"`, '"${esim:?no eSIM offerId: run step 3 first}"');
-  return [
-    `curl -sS --fail-with-body --max-time ${maxTime} -X ${route.method} "${PUBLIC_ORIGINS.api}${route.path}" \\`,
-    `  -H "Authorization: Bearer $FORTRIP_TOKEN" \\`,
-    `  -H "Content-Type: application/json" \\`,
-    `  --data @- > ${file} <<JSON`,
-    body,
-    "JSON",
-  ].join("\n");
-}
-
-/** The answer under a step, abridged. */
-const abridged = (name: string): Block[] => [
-  paragraph([text("The answer, abridged:")]),
-  codeBlock("json", json(abridgedAnswer(name))),
-];
-
 /** Components that stand on their own line, by name. */
 export const BLOCKS: Record<string, (props: Props) => Block[]> = {
   /** The ways to pay an order, in the contract's order: named in one
    *  sentence (`sentence`), or a section each with when it applies, when it
    *  charges and how (`full`). */
-  PayWays: ({ variant }) => {
+  PayWays: ({ variant, lang }) => {
     if (variant === "sentence") {
       const names = PAY_WAYS.map((way) => PAY_WAY_DOCS[way].short);
       return [
@@ -171,6 +127,18 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
     }
     if (variant !== "full") throw new Error(`<PayWays> variant must be "sentence" or "full", not ${variant}`);
     return PAY_WAYS.flatMap((way) => {
+      if (lang === "zh") {
+        const link = way === "payment_link";
+        return [
+          heading(3, [text(link ? "支付链接" : "Link 令牌")], `pay-${way.replaceAll("_", "-")}`),
+          paragraph(inline(link
+            ? "仅在普通订单待付款、用户已确认且 `payment.url` 非空时，向本人提供当前链接。支付处理中稍后重查订单，不要复用旧链接。"
+            : "仅限支持 Stripe Link 钱包的客户端和符合条件的美国、加拿大账户。订单的 `payment.tokenRequest` 必须非空。不要要求用户手动粘贴令牌。")),
+          paragraph(inline(link
+            ? "美元订单使用银行卡时先预授权，所有项目有结果后按确认项合计扣款。支付宝、微信支付和人民币订单即时扣款，失败项目退款。"
+            : "用户批准后，按 `payment.tokenRequest` 的参数请求令牌，通过 HTTP 或 CLI 支付，使用订单的 `total`。每个令牌只支付一单。先预授权，所有项目有结果后按确认项扣款，全部失败则释放预授权。")),
+        ];
+      }
       const doc = PAY_WAY_DOCS[way];
       return [
         heading(3, [text(doc.title)], `pay-${way.replaceAll("_", "-")}`),
@@ -181,61 +149,27 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
     });
   },
 
-  /** The API quickstart's five steps in curl, each step's answer abridged
-   *  under it. */
-  EndToEnd: () => {
-    const order = RESPONSES.create_order as { payment: { url: string } };
-    const { hotel, offer, esim } = END_TO_END_IDS;
-    return [
-      heading(3, [text("1. Set your API key")], "step-api-key"),
-      paragraph([
-        text("To get one, email "),
-        link(`mailto:${SUPPORT_EMAIL}`, text(SUPPORT_EMAIL)),
-        text(" (see "),
-        link("/api#api-keys", text("API keys")),
-        text("). Without a key, "),
-        link("#sign-in", text("sign in")),
-        text(" instead and set "),
-        code("FORTRIP_TOKEN"),
-        text(" to the access token."),
-      ]),
-      codeBlock(
-        "sh",
-        [
-          "umask 077 # the files the next steps save are readable by you only",
-          "export FORTRIP_TOKEN='ak_…' # your API key",
-        ].join("\n"),
-      ),
-      heading(3, [text("2. Search")], "step-search"),
-      paragraph([text("Search a city for the stay, and take the first hotel's "), code("hotelId"), text(".")]),
-      codeBlock("sh", `${endToEndCall("search_hotels", hotel.file)}\n${readId("hotel", hotel)}`),
-      ...abridged("search"),
-      heading(3, [text("3. Get offers")], "step-offers"),
-      paragraph([text("Get live offers for that hotel, and take the first offer's "), code("offerId"), text(".")]),
-      codeBlock("sh", `${endToEndCall("get_hotel_offers", offer.file)}\n${readId("offer", offer)}`),
-      ...abridged("offers"),
-      paragraph([text("Search for an eSIM that covers the trip and take the first offer's "), code("offerId"), text(".")]),
-      codeBlock("sh", `${endToEndCall("search_esims", esim.file)}\n${readId("esim", esim)}`),
-      heading(3, [text("4. Create the order")], "step-order"),
-      paragraph([
-        text("Order the hotel and eSIM together with the hotel guests and a contact. Nothing is charged. It can take a couple of minutes, so allow at least three."),
-      ]),
-      codeBlock("sh", endToEndCall("create_order", "order.json")),
-      ...abridged("order"),
-      paragraph(
-        inline(
-          "If the price or terms changed, the answer is `409 offer_changed` instead, and `order.json` holds the error. Read `error.details.offerId` for the offer that changed and show the changes. Use the new hotel offer when given, or search for a new eSIM offer. See [When the offer changed](/payments#offer-changed).",
-        ),
-      ),
-      heading(3, [text("5. Give the user the payment link")], "step-pay"),
-      paragraph([
-        text("Show the user the total and every term, and wait for a clear yes. Then give them "),
-        code("payment.url"),
-        text(", where they pay."),
-      ]),
-      codeBlock("sh", "jq -r .payment.url order.json"),
-      codeBlock("text", order.payment.url),
-    ];
+  /** These three requests share one shell. No secrets or responses on disk. */
+  ReadOnlyCall: ({ step }) => {
+    const url = (route: typeof ACCOUNT_ROUTES.me) => `${PUBLIC_ORIGINS.api}${route.path}`;
+    switch (step) {
+      case "me":
+        return [codeBlock("sh", `auth="Authorization: Bearer \${FORTRIP_TOKEN:?Set FORTRIP_TOKEN}"
+curl -fsS "${url(ACCOUNT_ROUTES.me)}" -H "$auth" |
+  jq -er '.tier | select(. == "standard" or . == "merchant")'`)];
+      case "search":
+        return [codeBlock("sh", `stay='${JSON.stringify(sample.stay)}'
+place='${JSON.stringify(sample.destination)}'
+hotel=$(curl -fsS "${url(HTTP_ROUTES.search_hotels)}" -H "$auth" \\
+  --json "{\\"destination\\":$place,\\"stay\\":$stay,\\"limit\\":3}" | jq -er '.data[0].hotelId // empty')
+echo "$hotel"`)];
+      case "offers":
+        return [codeBlock("sh", `curl -fsS "${url(HTTP_ROUTES.get_hotel_offers)}" -H "$auth" \\
+  --json "{\\"hotelIds\\":[\\"\${hotel:?Run step 2 first}\\"],\\"stay\\":$stay}" |
+  jq -e 'first(.hotels[].offers[]) // empty | {offerId, total, cancellation, payAtProperty}'`)];
+      default:
+        throw new Error(`Unknown read-only step: ${step}`);
+    }
   },
 
   /** Renewing the access token with the refresh token the sign-in kept,
@@ -258,18 +192,18 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
   ],
 
   /** What sending each call again does, for the HTTP API and the MCP tools. */
-  RetryTable: () => [
+  RetryTable: ({ lang }) => [
     table(
-      ["Call", "Sending it again"],
+      lang === "zh" ? ["调用", "重试方式"] : ["Call", "Sending it again"],
       RETRY_DOCS.map((doc) => ({
         cells: [
           doc.reads
-            ? [text("Reads: "), ...codeList([...doc.tools])]
+            ? [text(lang === "zh" ? "读取 " : "Reads: "), ...codeList([...doc.tools])]
             : doc.tools.flatMap((tool) => {
                 const route = HTTP_ROUTES[tool as keyof typeof HTTP_ROUTES];
                 return [code(`${route.method} ${route.path}`), lineBreak(), code(tool)];
               }),
-          inline(doc.again),
+          inline(lang === "zh" ? doc.againZh : doc.again),
         ],
       })),
     ),
@@ -277,8 +211,15 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
 
   /** What to do after each code a retry can help, from `RETRY_WAYS`: the
    *  one statement of it, on the API page. */
-  RetryCodes: () => {
+  RetryCodes: ({ lang }) => {
     const codes = (names: readonly string[]) => codeList(names);
+    if (lang === "zh") {
+      return [paragraph([
+        text("遇到 "), ...codes(RETRY_WAYS.once), text(" 时，等待 "), code("retryAfterSeconds"),
+        text(" 指定的秒数后原样重试一次。支付超时先查单。遇到 "), ...codes(RETRY_WAYS.readOrder),
+        text(" 时，等待后重新读取订单。其他错误请先按"), link("/errors#codes", text("错误码说明")), text("处理。"),
+      ])];
+    }
     const after = [code("retryAfterSeconds")];
     return [
       paragraph([
@@ -297,10 +238,14 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
     ];
   },
 
+  LocalBridge: () => [
+    codeBlock("json", json({ mcpServers: { fortrip: { command: "npx", args: ["-y", fact("CLI_PACKAGE"), "mcp"] } } })),
+  ],
+
   /** Setup for each client, a section each, in `CLIENT_IDS` order. */
-  ClientSetup: () =>
+  ClientSetup: ({ lang }) =>
     CLIENT_IDS.flatMap((id) => {
-      const client = CLIENT_SETUP[id];
+      const client = (lang === "zh" ? CLIENT_SETUP_ZH : CLIENT_SETUP)[id];
       return [
         heading(3, [text(client.name)], id),
         ...(client.code ? [codeBlock(client.code.lang, client.code.text)] : []),
@@ -310,18 +255,18 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
     }),
 
   /** How the remote server is reached, and where it is listed. */
-  RemoteMcpTable: () => [
+  RemoteMcpTable: ({ lang }) => [
     list([
-      [strong(text("Endpoint")), text(": "), code(MCP_SERVER_URL)],
-      [strong(text("Transport")), text(": Streamable HTTP")],
-      [strong(text("Authentication")), text(": OAuth sign-in with a Fortrip account. No API key.")],
+      [strong(text(lang === "zh" ? "端点" : "Endpoint")), text(": "), code(MCP_SERVER_URL)],
+      [strong(text(lang === "zh" ? "传输方式" : "Transport")), text(": Streamable HTTP")],
+      [strong(text(lang === "zh" ? "认证方式" : "Authentication")), text(lang === "zh" ? "：使用 Fortrip 账号通过 OAuth 登录，无需 API key。" : ": OAuth sign-in with a Fortrip account. No API key.")],
       [
-        strong(text("Listed in")),
-        text(": the "),
+        strong(text(lang === "zh" ? "目录" : "Listed in")),
+        text(lang === "zh" ? "：" : ": the "),
         link(MCP_REGISTRY.url, text("MCP Registry")),
-        text(" as "),
+        text(lang === "zh" ? " 中的 " : " as "),
         code(MCP_REGISTRY.name),
-        text(", and "),
+        text(lang === "zh" ? "，以及 " : ", and "),
         link(MCP_REGISTRY.glamaUrl, text("Glama")),
       ],
     ]),
@@ -469,17 +414,17 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
       ];
     }),
 
-  ErrorCodes: () => [
+  ErrorCodes: ({ lang }) => [
     table(
-      ["Code", "Status", "Retry", "Meaning and details"],
+      lang === "zh" ? ["错误码", "状态码", "可重试", "说明与详情"] : ["Code", "Status", "Retry", "Meaning and details"],
       ERROR_ROWS.map((row) => ({
         id: `code-${row.code}`,
         cells: [
           [code(row.code)],
           [text(String(row.status))],
-          [text(row.retryable ? "Yes" : "No")],
+          [text(lang === "zh" ? (row.retryable ? "是" : "否") : (row.retryable ? "Yes" : "No"))],
           [
-            ...inline(row.meaning),
+            ...inline(lang === "zh" ? row.meaningZh : row.meaning),
             ...(row.details ? [lineBreak(), code("details"), text(":"), ...row.details.flatMap((line) => [lineBreak(), ...inline(line)])] : []),
           ],
         ],
@@ -498,10 +443,10 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
   ],
 
   /** The CLI's exit codes, from the CLI, each with what it means. */
-  ExitCodes: () => [
+  ExitCodes: ({ lang }) => [
     table(
-      ["Code", "Meaning"],
-      EXIT_ROWS.map((row) => ({ cells: [[code(String(row.code))], inline(row.meaning)] })),
+      lang === "zh" ? ["退出码", "含义"] : ["Code", "Meaning"],
+      EXIT_ROWS.map((row) => ({ cells: [[code(String(row.code))], inline(lang === "zh" ? row.meaningZh : row.meaning)] })),
     ),
   ],
 
@@ -622,5 +567,5 @@ export const INLINE: Record<string, (props: Props) => PhrasingContent[]> = {
     return [text(others.length > 1 ? `${others.slice(0, -1).join(", ")} or ${others.at(-1)}` : others.join(""))];
   },
   /** What to do after a pay call timed out, as the retry table says it. */
-  PayAfterTimeout: () => inline(PAY_AFTER_TIMEOUT),
+  PayAfterTimeout: ({ lang }) => inline(lang === "zh" ? PAY_AFTER_TIMEOUT_ZH : PAY_AFTER_TIMEOUT),
 };

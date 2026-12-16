@@ -13,6 +13,7 @@
     "mcp",
     "cli",
     "api",
+    "examples",
     "reference",
     "schemas",
     "errors",
