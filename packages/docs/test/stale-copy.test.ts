@@ -76,9 +76,9 @@ describe("stale statements stay fixed", () => {
     }
   });
 
-  it("the quickstart sends Claude Desktop to client setup, not to the remote server", () => {
+  it("the quickstart points MCP clients at the hosted endpoint and client setup", () => {
     assert.match(pageHtml("/quickstart"), /href="\/install#clients"/);
-    assert.doesNotMatch(pageHtml("/quickstart"), /href="\/install#remote-mcp"/);
+    assert.match(pageHtml("/quickstart"), /href="\/install#remote-mcp"/);
   });
 
   it("an operation's MCP section says its result is one text block, and which clients are offered the tool", () => {

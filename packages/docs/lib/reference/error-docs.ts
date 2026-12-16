@@ -20,6 +20,7 @@ export interface ErrorRow {
    *  one each), or `null` when the code carries none. */
   details: string[] | null;
   meaning: string;
+  meaningZh: string;
 }
 
 /** When each code is answered and what to do. Keyed by the contract's codes,
@@ -80,6 +81,37 @@ const MEANINGS: Record<ErrorCode, string> = {
   internal: "An unexpected error. The `requestId` helps support find it.",
 };
 
+const MEANINGS_ZH: Record<ErrorCode, string> = {
+  invalid_request: "请求字段、层级或字段组合有误。检查 `pointer`。酒店拒绝住客姓名时，请核对证件，勿编造姓名。",
+  cursor_invalid: "游标过期、无效或属于其他请求或用户。从第一页重新查询。",
+  unauthenticated: "凭证缺失或失效。检查 API key 是否启用，使用 OAuth 时重新授权。",
+  not_found: "记录不存在或属于其他账户。请核对 ID 及当前身份。路径参数对应 404，请求体参数对应 422。",
+  offer_changed: "价格或条款已变化，未下单。展示 `changes` 并重新确认。比价申请遇到此错误时也未开始核查。",
+  offer_already_ordered: "报价已用于其他订单。有订单号时先查单，再次预订需重新获取报价。",
+  cancellation_changed: "状态变了或罚金超过已同意的上限，本次未取消。按 `cancel` 重新展示状态、罚金和退款，取得同意后再发起。若有 `blockedBy`，请先处理限制。",
+  order_not_cancellable: "当前无法取消。查看 `cancel.blockedBy`。确认、取消或支付处理中可稍后查单。其他情况见[取消条件](/payments#cancel-state)。",
+  order_not_payable: "订单已不在待支付状态，或为商户授信订单。本次未扣款。",
+  payment_in_progress: "支付处理中。等待 `retryAfterSeconds` 指定的秒数后重新查单，期间不要再付款或提供旧链接。",
+  payment_total_mismatch: "金额不符，本次未扣款。用 `details.total` 重新取得确认，再用该金额和原令牌付款。",
+  payment_credential_invalid: "令牌的币种或金额限制不匹配，或已用于其他支付。检查订单的 `payment.tokenRequest.usageLimits`，重新申请令牌。",
+  payment_declined: "银行拒付。查看 `declineCode`，请用户更换钱包里的付款方式，或在确认后使用订单当前的支付链接。",
+  payment_action_required: "发卡行要求额外验证。用户确认后在订单当前的支付页面完成验证。",
+  credit_unavailable: "商户授信余额不足或已暂停。未预订、未出账。查看 `reason` 和 `orderId`，必要时联系支持。",
+  payment_method_unavailable: "此单无法用令牌支付，本次未扣款。检查 `reason`，待用户确认后使用订单当前的支付链接。",
+  destination_ambiguous: "有多个同名地点。展示 `candidates` 请用户选择，再按 `placeId` 搜索。",
+  destination_not_found: "地点名称或 ID 无匹配。若原因为 `not_a_locality`，可用返回的 `locality`，或按城镇周边搜索。",
+  search_too_broad: "符合条件的酒店超过可定价上限。选择 `localities` 中的一个地区缩小范围。",
+  stay_unsupported: "各房间入住人数配置需一致，住宿晚数不能超过 `max`。需要拆分时先征得用户同意。",
+  stay_in_past: "入住日已过。核对酒店时区并请用户重新选择日期。",
+  offer_unavailable: "报价售罄或已失效。重新获取报价，请用户再选。",
+  currency_unavailable: "暂时无法按指定币种报价。询问用户是否接受美元报价。",
+  rate_limited: "本分钟调用次数已达上限。查看 `rateLimit`，等待 `retryAfterSeconds` 指定的秒数再试。",
+  ordering_paused: "暂时无法下单。仍可搜索、查报价和查单。按指定时间稍后重试。",
+  service_unavailable: "服务暂时没有响应，请求可能已生效。遵循[重试规则](/api#retries)，支付超时时先查单。",
+  client_outdated: "CLI 或本地 MCP 桥接的主版本过旧。按 `message` 给出的确切版本更新并重试。",
+  internal: "发生意外错误。联系支持时请提供 `requestId`。",
+};
+
 /** Objects the schemas page describes, which a detail links to rather than spells out. */
 const DESCRIBED: Array<[z.ZodType, string]> = [
   [offer, "[Offer](/schemas#offers)"],
@@ -137,4 +169,5 @@ export const ERROR_ROWS: ErrorRow[] = (
   retryable: ERROR_CODES[code].retryable,
   details: detailFields(ERROR_DETAILS[code] as z.ZodType | null),
   meaning: MEANINGS[code],
+  meaningZh: MEANINGS_ZH[code],
 }));

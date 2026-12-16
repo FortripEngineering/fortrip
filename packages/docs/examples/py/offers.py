@@ -1,5 +1,5 @@
 # Get live offers for a hotel.
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above), and httpx.
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token, and httpx.
 import json
 import os
 

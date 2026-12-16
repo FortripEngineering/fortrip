@@ -40,7 +40,7 @@ import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
 import { ENABLED_REGIONS } from "../lib/reference/regions.ts";
 import { RESPONSE_DOCS, responseDoc } from "../lib/reference/response-docs.ts";
 import { inputRows } from "../lib/reference/schema-rows.ts";
-import { mdxRoute, pageHtml, pageMarkdown, pageRoutes, routeBody, withoutCode, withoutFences } from "./built-page.ts";
+import { allPageRoutes, mdxRoute, pageHtml, pageMarkdown, pageRoutes, routeBody, withoutCode, withoutFences } from "./built-page.ts";
 
 const routes = pageRoutes();
 const absolute = (route: string) => new URL(route, DOCS_ORIGIN).href;
@@ -150,7 +150,9 @@ describe("Markdown pages", () => {
     assert.match(line ?? "", /^- \[Enabled regions\]\(https:\/\/[^)]+\/regions\.md\)$/);
   });
 
-  it("has no heading anchors and no relative links outside code", () => {
+  it("replaces MDX heading markers with link targets and makes links absolute", () => {
+    assert.ok(pageMarkdown("/zh/install").includes('<a id="clients"></a>'));
+    assert.ok(pageMarkdown("/reference/get_hotel").includes('<a id="cli"></a>'));
     const bad: string[] = [];
     for (const route of routes) {
       const text = withoutCode(pageMarkdown(route));
@@ -162,6 +164,19 @@ describe("Markdown pages", () => {
     assert.deepEqual(bad, []);
     // llms-full.txt is these pages joined, so it has neither either.
     assert.doesNotMatch(withoutCode(routeBody("/llms-full.txt")), /\[#[\w-]+\]$|\]\(\/|\]\(#/m);
+  });
+
+  it("every Markdown section link resolves in its language, including error table rows", () => {
+    const pages = new Map(allPageRoutes().map((route) => [
+      `${DOCS_ORIGIN}${route === "/" ? "/index" : route === "/zh" ? "/zh/index" : route}.md`,
+      withoutFences(pageMarkdown(route)),
+    ]));
+    for (const [source, markdown] of pages) {
+      for (const [, url, id] of markdown.matchAll(/\]\((https:\/\/[^# )]+\.md)#([\w.-]+)\)/g)) {
+        if (!url?.startsWith(`${DOCS_ORIGIN}/`)) continue;
+        assert.ok(pages.get(url)?.includes(`<a id="${id}"></a>`), `${source} → ${url}#${id}`);
+      }
+    }
   });
 
   it("links a page on the docs origin to its Markdown, keeping a #section", () => {
@@ -303,8 +318,8 @@ describe("Markdown pages", () => {
     assert.ok(pageMarkdown("/faq").includes(link));
   });
 
-  it("/api-quickstart.md: each example in fenced code, in every language", () => {
-    const markdown = pageMarkdown("/api-quickstart");
+  it("/examples.md: each example in fenced code, in every language", () => {
+    const markdown = pageMarkdown("/examples");
     for (const [dir, ext] of [
       ["curl", "sh"],
       ["ts", "ts"],
@@ -318,7 +333,7 @@ describe("Markdown pages", () => {
 
   it("/index.md: the ways to pay and the ways to connect; /api.md: the currencies", () => {
     const markdown = pageMarkdown("/");
-    includesAll(markdown, PAY_WAYS.map((way) => PAY_WAY_DOCS[way].short), "pay ways");
+    assert.ok(markdown.includes(`](${DOCS_ORIGIN}/payments.md#pay)`));
     assert.ok(markdown.includes(`](${DOCS_ORIGIN}/install.md#remote-mcp)`));
     includesAll(pageMarkdown("/api"), CURRENCIES.filter((c) => c !== "USD"), "currencies");
   });

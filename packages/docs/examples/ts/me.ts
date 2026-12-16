@@ -17,4 +17,4 @@ if (!response.ok) {
   process.exit(1);
 }
 const me = await response.json();
-console.log(me.userId, me.email);
+console.log(me.userId, me.tier);

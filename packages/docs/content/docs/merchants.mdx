@@ -27,6 +27,8 @@ Everything else is the same: the [error envelope](/errors), [rate limits](/error
 
 ## Authenticate with an API key [#api-key]
 
+Test only through [offers](/api-quickstart). For a real order verify `tier: merchant` with the same key. Get explicit approval of the hotel, dates, guests, charges, cancellation terms and credit use before submitting. Creation reserves credit and starts the reservation. Confirmation triggers billing. There is no payment link.
+
 The account acts as a merchant only on requests sent with one of its [API keys](/api#api-keys): calls to the API, and CLI commands with `FORTRIP_TOKEN` set to an API key.
 
 With an access token from signing in (the [MCP server](/mcp), `fortrip login`, or an access token in `FORTRIP_TOKEN`), the same account acts as a standard one, whether the request goes to the API or the MCP server:
@@ -89,6 +91,8 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 - An offer keeps the price it was shown at. If your rates change after you got an offer, ordering it still bills the offer's `total`.
 
 ## Create an order [#create]
+
+**This request reserves credit and starts a real booking.** Verify merchant access with the same key and get approval for the hotel, dates, guests, charges and cancellation terms first. For testing, stop at [offers](/api-quickstart#offers).
 
 Send the same body as any order ([Orders and payment](/payments#order)). `contact` is your customer: the hotel uses it for the stay. Fortrip's emails go to your account instead.
 

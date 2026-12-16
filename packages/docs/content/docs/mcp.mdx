@@ -7,7 +7,9 @@ description: Search hotels, compare live offers and create orders with a payment
 
 <pre><code><Fact path="MCP_SERVER_URL" /></code></pre>
 
-Streamable HTTP with OAuth sign-in to a Fortrip account; no API key. Clients that only launch local commands can run [`npx -y fortrip mcp`](/cli/mcp) instead, a stdio bridge to this server. Setup for each client is in [Installation](/install#remote-mcp).
+Prefer Streamable HTTP with OAuth. For stdio-only clients use the [local bridge](/install#local-mcp). See [client setup](/install#clients).
+
+After authorization, discover available tools with `tools/list`. [Test the connection](/quickstart#ask) with `search_hotels` and stop before creating an order.
 
 ## Tools [#tools]
 

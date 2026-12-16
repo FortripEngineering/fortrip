@@ -14,4 +14,4 @@ response = httpx.get(
 if response.is_error:
     raise SystemExit(f"HTTP {response.status_code}: {response.text}")
 me = response.json()
-print(me["userId"], me["email"])
+print(me["userId"], me["tier"])

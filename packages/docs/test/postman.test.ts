@@ -78,10 +78,10 @@ describe("built Postman collection", () => {
   });
 
   it("is offered on the API pages and every operation's page, and not elsewhere", () => {
-    for (const route of ["/api", "/api-quickstart", ...OPERATIONS.map((op) => `/reference/${op.id}`)]) {
+    for (const route of ["/api", "/examples", ...OPERATIONS.map((op) => `/reference/${op.id}`)]) {
       assert.ok(pageHtml(route).includes(">Postman</button>"), route);
     }
-    for (const route of ["/", "/quickstart", "/mcp", "/errors"]) {
+    for (const route of ["/", "/quickstart", "/api-quickstart", "/zh/api-quickstart", "/mcp", "/errors"]) {
       assert.ok(!pageHtml(route).includes(">Postman</button>"), route);
     }
   });

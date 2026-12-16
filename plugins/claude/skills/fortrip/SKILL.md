@@ -24,6 +24,12 @@ If a tool says the user isn't signed in, ask them to reconnect.
 
 ## Workflow
 
+Stop at search for a list or live offers for a comparison. Keep the stay, currency and party fixed. Only collect guest and contact details when the user picks an offer and asks to book.
+
+For existing orders and after payment, check the order directly. List orders only if the ID or reference is missing. Reread incomplete results and stop if the terms are still unclear.
+
+For a lower price elsewhere, ask for the site and link. If price match is available, follow its check to completion instead of requesting it twice.
+
 1. **Search** with `fortrip:search_hotels` for candidate hotels: a destination, `text` or both, and the stay's dates and rooms for indicative prices.
 2. **Details** (optional) with `fortrip:get_hotel`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip:search_hotels`.
 3. **Offers** with `fortrip:get_hotel_offers` for a few shortlisted hotels, with the dates and rooms the user will order. It takes about 15 seconds. A hotel is available only once this returns an offer for it.

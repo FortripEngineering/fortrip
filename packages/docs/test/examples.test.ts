@@ -3,8 +3,7 @@
 // tests hold them to the contract so they can't drift from it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
@@ -19,9 +18,9 @@ import {
 } from "@fortrip/agent-contract";
 
 import { EXAMPLE_LANGUAGES, EXAMPLE_REQUESTS } from "../lib/reference/examples.ts";
-import { BLOCKS, END_TO_END_IDS } from "../lib/markdown/components.ts";
+import { BLOCKS } from "../lib/markdown/components.ts";
 import { EXAMPLE_IDS, RESPONSES } from "../lib/reference/responses.ts";
-import { pageHtml, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
 const root = new URL("../examples/", import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -42,7 +41,7 @@ interface Example {
   fromUrl?: Record<string, unknown>;
   /** The shared body, examples/bodies/<name>.json. */
   body?: boolean;
-  /** The page that shows it, when not the API quickstart. */
+  /** The page that shows it, when not the examples page. */
   page?: "api";
 }
 
@@ -248,6 +247,65 @@ describe("examples", () => {
     });
   }
 
+  it("the standalone order scripts check the same credential and refuse non-standard tiers", (t) => {
+    if (!hasPython || spawnSync("jq", ["--version"]).error) return t.skip("requires python3 and jq");
+    for (const tier of ["standard", "merchant", "unknown"]) {
+      const env: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: process.env.PATH, FORTRIP_TOKEN: "example", TIER: tier };
+      // Use local stubs for every transport. A successful POST prints a marker.
+      const runs = [
+        spawnSync("bash", [], { env, input: `
+curl() {
+  [[ "$*" == *"Authorization: Bearer example"* ]] || exit 96
+  case "$*" in
+    *"/v1/me "*) echo '{"tier":"${tier}"}' ;;
+    *"/v1/orders "*) echo ordered ;;
+    *) exit 97 ;;
+  esac
+}
+${read("curl/order.sh")}` }),
+        spawnSync(process.execPath, ["--input-type=module"], { env, input: `
+globalThis.fetch = async (url, { headers }) => {
+  if (headers.Authorization !== "Bearer example") throw Error("credential");
+  return Response.json(url.endsWith("/me") ? { tier: process.env.TIER } : "ordered");
+};
+${read("ts/order.ts")}` }),
+        spawnSync("python3", ["-I", "-"], { env, input: `
+import os, sys, types
+def call(url, headers, **kwargs):
+    assert headers["Authorization"] == "Bearer example"
+    value = {"tier": os.environ["TIER"]} if url.endswith("/me") else "ordered"
+    return types.SimpleNamespace(is_error=False, raise_for_status=lambda: None, json=lambda: value)
+sys.modules["httpx"] = types.SimpleNamespace(get=call, post=call)
+${read("py/order.py")}` }),
+      ];
+      for (const result of runs) {
+        assert.equal(result.status, tier === "standard" ? 0 : 1, String(result.stderr));
+        assert.equal(String(result.stdout).includes("ordered"), tier === "standard");
+        if (tier !== "standard") assert.match(String(result.stderr), /standard credential/);
+      }
+    }
+  });
+
+  it("prints a payment link only for an unpaid order with a current URL", (t) => {
+    if (spawnSync("jq", ["--version"]).error) return t.skip("requires jq");
+    const url = "https://example.com/pay";
+    for (const [status, payment, expected] of [
+      ["awaiting_payment", { status: "unpaid", url }, url],
+      ["awaiting_payment", { status: "unpaid", url: null }, ""],
+      ["awaiting_payment", { status: "authorized", url }, ""],
+      ["confirmed", { status: "unpaid", url }, ""],
+      ["confirmed", null, ""],
+    ] as const) {
+      const run = spawnSync("bash", [], {
+        encoding: "utf8",
+        env: { NODE_ENV: "test", PATH: process.env.PATH, FORTRIP_TOKEN: "example" },
+        input: `curl() { echo '${JSON.stringify({ status, payment })}'; }\n${read("curl/get-order.sh")}`,
+      });
+      assert.equal(run.status, expected ? 0 : 1, run.stderr);
+      assert.equal(run.stdout.trim(), expected);
+    }
+  });
+
   it("the Python examples compile", (t) => {
     const probe = spawnSync("python3", ["--version"]);
     if (probe.error) return t.skip("python3 is not installed");
@@ -269,11 +327,11 @@ describe("examples", () => {
 
 describe("the API quickstart", () => {
   const mdxOf = (page: string) => readFileSync(new URL(`../content/docs/${page}.mdx`, import.meta.url), "utf8");
-  const pageOf = (example: Example) => example.page ?? "api-quickstart";
+  const pageOf = (example: Example) => example.page ?? "examples";
 
-  it("shows every example once, by name, on its page and no other", () => {
+  it("shows every example on its examples or reference page", () => {
     for (const example of EXAMPLES) {
-      for (const page of ["api-quickstart", "api"]) {
+      for (const page of ["examples", "api-quickstart", "api", "payments"]) {
         const count = mdxOf(page).split(`<Example name="${example.name}" />`).length - 1;
         assert.equal(count, page === pageOf(example) ? 1 : 0, `${example.name} on ${page}`);
       }
@@ -283,9 +341,13 @@ describe("the API quickstart", () => {
 
   // A list leaves out old expired and closed orders; reading one by id still works.
   it("says which orders a list leaves out, and that get_order still returns them, in both languages and on the operation's page", () => {
-    assert.match(pageText("/api-quickstart"), /Orders come newest first\. expired and closed orders older than 7 days are left out; get_order still returns them\./);
-    assert.match(pageText("/zh/api-quickstart"), /超过 7 天的 expired 和 closed 订单不在列表中； ?get_order 仍会返回它们。/);
+    assert.match(pageText("/examples"), /Orders come newest first\. expired and closed orders older than 7 days are left out; get_order still returns them\./);
+    assert.match(pageText("/zh/examples"), /超过 7 天的 expired 和 closed 订单不在列表中； ?get_order 仍会返回它们。/);
     assert.match(pageText("/reference/list_orders"), /Expired and closed orders older than 7 days are left out; get_order still returns them\./);
+  });
+
+  it("keeps token files private", () => {
+    assert.match(BLOCKS.RefreshTokenExample?.({})?.flatMap((node) => (node.type === "code" ? [node.value] : []))[0] ?? "", /^umask 077\b/);
   });
 
   it("renders each example's curl and links to /payments", () => {
@@ -296,44 +358,52 @@ describe("the API quickstart", () => {
     assert.match(pageHtml("/api-quickstart"), /href="\/payments/);
   });
 
-  it("runs end to end in curl: each call parses, sends its example body, and takes the next id where the answer has it", (t) => {
-    const block = BLOCKS.EndToEnd?.({}) ?? [];
-    const scripts = block.flatMap((node) => (node.type === "code" && node.lang === "sh" ? [node.value] : []));
-    assert.equal(scripts.length, 5);
-    for (const [name, script] of [["search", scripts[1]], ["offers", scripts[2]], ["order", scripts[3]]] as const) {
-      const body = /<<JSON\n([\s\S]*?)\nJSON/.exec(script ?? "")?.[1] ?? "";
-      const sent = JSON.parse(body.replace(/"\$\{hotel:\?[^}]*\}"/g, `"${HOTEL}"`).replace(/"\$\{offer:\?[^}]*\}"/g, `"${OFFER}"`));
-      assert.deepEqual(sent, bodyOf(name), name);
-      assert.ok(script?.includes(`--max-time ${SLOW.has(name) ? 180 : 60} `), name);
-    }
-    // The first step sets an API key, and the quickstart's sign-in is the way without one.
-    assert.match(scripts[0] ?? "", /^export FORTRIP_TOKEN='ak_…'/m);
-    assert.match(pageText("/api-quickstart"), /Without a key, sign in instead/);
-    const probe = spawnSync("bash", ["--version"]);
-    if (probe.error) return t.skip("bash is not installed");
-    for (const script of scripts) {
-      const run = spawnSync("bash", ["-n"], { input: script });
-      assert.equal(run.status, 0, `${script}: ${run.stderr}`);
-    }
-    // The files holding tokens and the order are created readable by their owner only.
-    assert.match(scripts[0] ?? "", /^umask 077\b/);
-    assert.match(BLOCKS.RefreshTokenExample?.({})?.flatMap((node) => (node.type === "code" ? [node.value] : []))[0] ?? "", /^umask 077\b/);
-    // A call whose id an earlier step didn't find sends nothing.
-    const cwd = mkdtempSync(join(tmpdir(), "end-to-end-"));
-    try {
-      for (const script of [scripts[2], scripts[3]]) {
-        const run = spawnSync("bash", ["-c", `curl() { echo sent; }\nunset hotel offer\n${script}`], { cwd, encoding: "utf8" });
-        assert.notEqual(run.status, 0, script);
-        assert.doesNotMatch(run.stdout, /sent/, script);
+  for (const prefix of ["", "/zh"]) {
+    it(`${prefix}/api-quickstart executes only identity, search and offers, with the same stay`, (t) => {
+      const markdown = pageMarkdown(`${prefix}/api-quickstart`);
+      const scripts = [...markdown.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map((m) => m[1]);
+      assert.equal(scripts.length, 3);
+      assert.doesNotMatch(markdown, /\/v1\/orders|create_order|\.payment\.url/);
+      assert.match(markdown, /merchant/);
+      for (const script of scripts) assert.equal(spawnSync("bash", ["-n"], { input: script }).status, 0);
+      if (spawnSync("jq", ["--version"]).error) return t.skip("jq is not installed");
+
+      // Intercept curl in the shell. Reject any unlisted route and record actual JSON bodies.
+      const run = (tier: string, search: unknown = RESPONSES.search_hotels, offers: unknown = RESPONSES.get_hotel_offers) =>
+        spawnSync("bash", ["-e"], {
+          encoding: "utf8",
+          env: { NODE_ENV: "test", PATH: process.env.PATH, FORTRIP_TOKEN: "example" },
+          input: `set -o pipefail
+curl() {
+  [[ "$*" == *"Authorization: Bearer example"* ]] || exit 98
+  case "$*" in
+    *"${PUBLIC_ORIGINS.api}${ACCOUNT_ROUTES.me.path} "*) echo '{"tier":"${tier}"}' ;;
+    *"${PUBLIC_ORIGINS.api}${HTTP_ROUTES.search_hotels.path} "*) echo "\${!#}" >&2; echo '${JSON.stringify(search)}' ;;
+    *"${PUBLIC_ORIGINS.api}${HTTP_ROUTES.get_hotel_offers.path} "*) echo "\${!#}" >&2; echo '${JSON.stringify(offers)}' ;;
+    *) exit 99 ;;
+  esac
+}
+${scripts.join("\n")}`,
+        });
+      for (const tier of ["standard", "merchant"]) {
+        const result = run(tier);
+        assert.equal(result.status, 0, result.stderr);
+        const requests = result.stderr.trim().split("\n").map((line) => JSON.parse(line));
+        assert.equal(requests.length, 2);
+        for (const [i, name] of (["search_hotels", "get_hotel_offers"] as const).entries()) {
+          const tool = TOOLS.find((tool) => tool.name === name);
+          assert.ok(tool);
+          tool.input.parse(requests[i]);
+        }
+        assert.deepEqual(requests[0].stay, requests[1].stay);
+        assert.deepEqual(requests[1].hotelIds, [HOTEL]);
+        assert.ok(result.stdout.includes(OFFER));
       }
-    } finally {
-      rmSync(cwd, { recursive: true, force: true });
-    }
-    // jq's filters read the ids the next calls send, and fail on an answer with none.
-    if (spawnSync("jq", ["--version"]).error) return t.skip("jq is not installed");
-    const jq = (filter: string, value: unknown) => spawnSync("jq", ["-re", filter], { input: JSON.stringify(value), encoding: "utf8" });
-    assert.equal(jq(END_TO_END_IDS.hotel.path, RESPONSES.search_hotels).stdout.trim(), HOTEL);
-    assert.equal(jq(END_TO_END_IDS.offer.path, RESPONSES.get_hotel_offers).stdout.trim(), OFFER);
-    assert.notEqual(jq(END_TO_END_IDS.offer.path, { ...RESPONSES.get_hotel_offers, hotels: [] }).status, 0);
-  });
+      const unknown = run("unknown");
+      assert.notEqual(unknown.status, 0);
+      assert.equal(unknown.stderr, "");
+      assert.notEqual(run("standard", { data: [] }).status, 0);
+      assert.notEqual(run("standard", undefined, { hotels: [] }).status, 0);
+    });
+  }
 });

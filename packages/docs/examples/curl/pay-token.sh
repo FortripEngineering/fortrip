@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pay an order with a Link token.
-# Needs FORTRIP_TOKEN, a Fortrip API key or access token (see step 1 above).
+# Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 set -euo pipefail
 
 curl -sS --fail-with-body --max-time 180 -X POST "https://api.fortrip.ai/v1/orders/ord_Wr4tY7uI0oPa3SdF6gHj/pay" \

@@ -5,4 +5,4 @@ set -euo pipefail
 
 curl -sS --fail-with-body --max-time 60 "https://api.fortrip.ai/v1/me" \
   -H "Authorization: Bearer $FORTRIP_TOKEN" \
-  | jq '{userId, email}'
+  | jq '{userId, tier}'

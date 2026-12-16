@@ -7,12 +7,16 @@ export interface RetryDoc {
   /** Read calls, named together in one row. */
   reads?: true;
   again: string;
+  againZh: string;
 }
 
 /** What to do after a pay call timed out. The one statement of it: the retry
  *  table and the MCP page's timeouts both render it. */
 export const PAY_AFTER_TIMEOUT =
-  "read the order (`get_order`). If it is still `awaiting_payment`, pay again with the same token, never a new one.";
+  "read the order (`get_order`). If it is still `awaiting_payment` and no payment is processing, retry with the same token, never a new one.";
+
+export const PAY_AFTER_TIMEOUT_ZH =
+  "先用 `get_order` 查单。只有订单仍为 `awaiting_payment` 且没有支付在处理时，才能用原令牌重试一次。不要更换令牌或同时发送支付链接。";
 
 /**
  * How to retry each code a retry can help: once with the same details, or by
@@ -37,23 +41,28 @@ export const RETRY_WAYS = {
 export const RETRY_DOCS: readonly RetryDoc[] = [
   {
     tools: ["create_order"],
+    againZh: `原样重发会返回同一订单。核对报价 ID、联系人、各房间住客和特殊要求。重复请求在 HTTP 中返回 ${ORDER_HTTP.replayedStatus} 和 \`${ORDER_HTTP.replayedHeader}: true\`，在 MCP 中查看 \`_meta["ai.fortrip/replayed"]\`。`,
     again: `Safe. The same details answer the same order: HTTP ${ORDER_HTTP.replayedStatus} with \`${ORDER_HTTP.replayedHeader}: true\`, or \`_meta["ai.fortrip/replayed"]\` over MCP. The same details are the same \`offerId\`, contact, guests in each room and special requests; spacing in a name, the email's letter case, and spaces and punctuation in the phone don't count (a leading \`+\` does). Other details answer \`offer_already_ordered\`. A call with the same details made while the first is still running answers the same order too.`,
   },
   {
     tools: ["pay_order"],
+    againZh: `超时后，${PAY_AFTER_TIMEOUT_ZH} 遇到 \`payment_in_progress\` 时，等待 \`retryAfterSeconds\` 指定的秒数再查单。`,
     again: `Safe with the same token: it answers what the first call answered, and the order is never charged twice. After a timeout, ${PAY_AFTER_TIMEOUT} While another payment of the order is under way, the answer is \`payment_in_progress\`: read the order after \`retryAfterSeconds\`.`,
   },
   {
     tools: ["request_price_match"],
+    againZh: `用 \`priceMatchId\` 在 \`checkAgainAfterSeconds\` 指定的时间后调用 \`get_price_match\`。重复提交有可能发起新核查并占用次数。`,
     again: "Answers the same price match, with the same `priceMatchId`, while its check runs, while its matched total is valid, and after a decline that judged the site (`not_lower`, `not_offered`, `site_unreadable`, `site_not_covered`). With a new link, or after any other decline (`unfinished`, `code_lower`, a limit, `unavailable`), the same call can start a new check, and each check counts against the account's checks. After `code_lower` a new check ends the same way until that code is on another order or gone from the account. To follow a check, read it with `get_price_match` after `checkAgainAfterSeconds`; don't send the request again to ask how it is going.",
   },
   {
     tools: ["cancel_order"],
+    againZh: `保留原来的 \`expectedStatus\`、\`maximumPenalty\`。重复调用会返回当前订单。状态或费用变化时，重新展示罚金和退款并取得用户同意。`,
     again: "Keep the original `expectedStatus` and `maximumPenalty`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now: `cancelling`, then `cancelled`, or `closed` for an order that was unpaid. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
   },
   {
     tools: ["search_hotels", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],
     reads: true,
+    againZh: "可以重试。每次读取都计入[速率限制](/errors#rate-limits)。",
     again: "Safe. They change nothing; each call counts against its [rate limit](/errors#rate-limits).",
   },
 ];

@@ -15,7 +15,7 @@
  *     --only guide-data            only the contract's embedded guide data,
  *                                  not the skills
  *     --cli-version <version>      render the CLI skill for this version of
- *                                  the CLI instead of the package's own (the
+ *                                  the CLI instead of the live version (the
  *                                  tests use it)
  *     --root <dir>                 read and write <dir> instead of the
  *                                  repository (the tests use it)
@@ -78,14 +78,14 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel、get_hotel_offers、create_order、get_order、list_orders、cancel_order）搜索、比较、预订和取消酒店住宿，从搜索酒店到拿到订单的付款链接。用户想找酒店、比价、订房或取消订单时使用，包括日期灵活、有预算或有多个目的地的情况。不用于机票、活动、修改已有订单或写代码。",
+      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。不用于机票、活动、修改已有预订或写代码。",
   },
   {
     dir: "skills/fortrip-cli",
     surface: "cli",
     name: "fortrip-cli",
     description:
-      "Searches hotels, compares live offers, creates a hotel order with a payment link and cancels an order through the Fortrip command-line tool (npx fortrip). Use when the user wants to find, compare, price, book or cancel a hotel stay through Fortrip, you can run shell commands, and Fortrip's MCP tools (search_hotels, get_hotel_offers, create_order) aren't available. Not for flights, activities or changing an existing booking.",
+      "Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.",
   },
 ];
 
@@ -94,7 +94,7 @@ let guideDataOnly = false;
 const repository = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let root = repository;
 let cliVersion = (
-  JSON.parse(readFileSync(path.join(repository, "packages/cli/package.json"), "utf8")) as { version: string }
+  JSON.parse(readFileSync(path.join(repository, "scripts/live-cli.json"), "utf8")) as { version: string }
 ).version;
 const args = process.argv.slice(2);
 for (let n = 0; n < args.length; n++) {
@@ -169,20 +169,44 @@ async function unifiedDiff(file: string, before: string, after: string) {
   }
 }
 
-/**
- * A skill's text for the CLI it is published with. The guide names the
- * package as `fortrip@latest`. While the CLI is a prerelease of a new major
- * (`6.0.0-rc.0`), npm's `latest` is still the major before it, which does not
- * speak this contract, so the skill names the exact version instead. A
- * prerelease of a minor or a patch (`6.5.0-rc.0`) only adds to what `latest`
- * speaks, and its exact version is not on npm between the merge to `main`,
- * where the skill is read from, and the publish: it keeps `latest`, as a
- * release does.
- */
-const pinsExactCli = (version: string) => /^\d+\.0\.0-/.test(version);
-
+// The installed skill, documentation and local bridge must speak the same
+// contract even while npm's default tag still points at the previous major.
 function forCliVersion(text: string): string {
-  return pinsExactCli(cliVersion) ? text.replaceAll("fortrip@latest", `fortrip@${cliVersion}`) : text;
+  return text.replaceAll("fortrip@latest", `fortrip@${cliVersion}`);
+}
+
+// The short plugin skills also run when a host truncates a result or hides
+// server instructions. Keep these decisions in the installed file.
+const pluginDecisions = `
+For comparisons keep dates, currency and occupancy fixed. Ask for missing dates or agree on sample dates. Only live offers establish availability. Stop without guest details or an order.
+For an existing order or after payment, read it directly. Without its ID or reference use \`list_orders\`.
+Only order an offer the user selected and asked to book. Show the returned total, currency, guests, fees and terms. Wait for explicit confirmation before sharing the current payment link privately. Never reuse an old link during payment.
+Before cancelling a paid order, confirm the penalty and refund. Ask again if anything changes. Close an unpaid order only on request. Reread truncated results and stop if terms remain incomplete.
+`;
+
+// Hotfix for the stable distribution only. Keep the released contract's
+// embedded guide byte-identical. The next release renders these policies
+// directly from guide/*.md and no longer needs these overrides.
+function liveSkill(text: string, surface: GuideSurface): string {
+  if (surface === "mcp") {
+    return text.replace(/^Call order: .*$/m,
+      "Find hotels with `search_hotels`, check facts with `get_hotel` and prices with `get_hotel_offers`. Use `create_order` only on request and `get_order` for an existing order. Follow the rules that end each result.") + pluginDecisions;
+  }
+  const workflow = [
+    "Stop at search for a list or live offers for a comparison. Keep the stay, currency and party fixed. Only collect guest and contact details when the user picks an offer and asks to book.",
+    "For existing orders and after payment, check the order directly. List orders only if the ID or reference is missing. Reread incomplete results and stop if the terms are still unclear.",
+    "For a lower price elsewhere, ask for the site and link. If price match is available, follow its check to completion instead of requesting it twice.",
+  ].join("\n\n");
+  const guide = text.replace("## Workflow", "## Workflow\n\n" + workflow);
+  if (surface !== "cli") return guide;
+  return guide
+    .replace("## Setup", "## Setup\n\nReuse Fortrip tools. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then local MCP for stdio-only clients. When MCP is supported, skip the CLI steps. For a connection test only, search for three hotels in Kyoto, Japan.\n\n### Shell only")
+    .replace(/^Running `fortrip whoami`.*$/m, "Run `fortrip whoami --json` first. For a setup test run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. On exit 5 use the exact version the service recommends. If an environment token is rejected, have the user fix it locally.")
+    .replace("An unpaid order for one offer, with its terms and a payment link", "A real order. Merchant API keys reserve credit and book immediately")
+    .replace("--room 2 --room 2 [--require-free-cancellation]", "--room 2")
+    .replace(" --guest 2:Mary:Smith", "")
+    .replace("## Ordering", "## Ordering\n\nCheck `tier` with `fortrip whoami --json` using the same credential for offers and the order. Stop if unknown. For `standard`, follow the payment steps below. For `merchant`, show the stay, guests, contact, total, currency, terms and credit impact. Obtain explicit approval before creating an order. Creation reserves credit and submits a real reservation immediately. There is no payment link or token. Check status after submission.")
+    .replace("run it again with the same token: it is never charged twice.", "read the order first. Retry once with the same token only if still awaiting payment with no payment in progress.");
 }
 
 // First, so that the contract below renders from the fresh fragments.
@@ -192,7 +216,7 @@ const { renderGuide } = await import("../packages/contract/src/index.ts");
 for (const { dir, surface, options, planning, name, description } of guideDataOnly ? [] : SKILLS) {
   await update(
     `${dir}/SKILL.md`,
-    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${renderGuide(surface, "main", options)}`),
+    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${liveSkill(renderGuide(surface, "main", options), surface)}`),
   );
   if (planning === false) continue;
   await update(`${dir}/references/planning.md`, forCliVersion(renderGuide(surface, "planning", options)));
