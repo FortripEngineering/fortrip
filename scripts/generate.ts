@@ -14,9 +14,6 @@
  *                                  them differs from a fresh render (CI)
  *     --only guide-data            only the contract's embedded guide data,
  *                                  not the skills
- *     --cli-version <version>      render the CLI skill for this version of
- *                                  the CLI instead of the live version (the
- *                                  tests use it)
  *     --root <dir>                 read and write <dir> instead of the
  *                                  repository (the tests use it)
  *
@@ -25,7 +22,6 @@
  * its front matter, edit `SKILLS` here. Never edit a generated file.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -93,9 +89,6 @@ let check = false;
 let guideDataOnly = false;
 const repository = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let root = repository;
-let cliVersion = (
-  JSON.parse(readFileSync(path.join(repository, "scripts/live-cli.json"), "utf8")) as { version: string }
-).version;
 const args = process.argv.slice(2);
 for (let n = 0; n < args.length; n++) {
   const arg = args[n];
@@ -106,11 +99,9 @@ for (let n = 0; n < args.length; n++) {
     n++;
   } else if (arg === "--root" && args[n + 1] !== undefined) {
     root = path.resolve(args[++n] as string);
-  } else if (arg === "--cli-version" && args[n + 1] !== undefined) {
-    cliVersion = args[++n] as string;
   } else {
     console.error(
-      `Unknown option ${arg}\nUsage: generate.ts [--check] [--only guide-data] [--root <dir>] [--cli-version <version>]`,
+      `Unknown option ${arg}\nUsage: generate.ts [--check] [--only guide-data] [--root <dir>]`,
     );
     process.exit(2);
   }
@@ -169,12 +160,6 @@ async function unifiedDiff(file: string, before: string, after: string) {
   }
 }
 
-// The installed skill, documentation and local bridge must speak the same
-// contract even while npm's default tag still points at the previous major.
-function forCliVersion(text: string): string {
-  return text.replaceAll("fortrip@latest", `fortrip@${cliVersion}`);
-}
-
 // The short plugin skills also run when a host truncates a result or hides
 // server instructions. Keep these decisions in the installed file.
 const pluginDecisions = `
@@ -200,6 +185,7 @@ function liveSkill(text: string, surface: GuideSurface): string {
   const guide = text.replace("## Workflow", "## Workflow\n\n" + workflow);
   if (surface !== "cli") return guide;
   return guide
+    .replaceAll("fortrip@latest", "fortrip@live")
     .replace("## Setup", "## Setup\n\nReuse Fortrip tools. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then local MCP for stdio-only clients. When MCP is supported, skip the CLI steps. For a connection test only, search for three hotels in Kyoto, Japan.\n\n### Shell only")
     .replace(/^Running `fortrip whoami`.*$/m, "Run `fortrip whoami --json` first. For a setup test run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. On exit 5 use the exact version the service recommends. If an environment token is rejected, have the user fix it locally.")
     .replace("An unpaid order for one offer, with its terms and a payment link", "A real order. Merchant API keys reserve credit and book immediately")
@@ -216,10 +202,10 @@ const { renderGuide } = await import("../packages/contract/src/index.ts");
 for (const { dir, surface, options, planning, name, description } of guideDataOnly ? [] : SKILLS) {
   await update(
     `${dir}/SKILL.md`,
-    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${liveSkill(renderGuide(surface, "main", options), surface)}`),
+    `---\nname: ${name}\ndescription: ${description}\n---\n\n${liveSkill(renderGuide(surface, "main", options), surface)}`,
   );
   if (planning === false) continue;
-  await update(`${dir}/references/planning.md`, forCliVersion(renderGuide(surface, "planning", options)));
+  await update(`${dir}/references/planning.md`, renderGuide(surface, "planning", options));
 }
 
 if (stale.length > 0) {

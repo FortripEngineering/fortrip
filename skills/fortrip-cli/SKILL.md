@@ -32,7 +32,7 @@ Reuse Fortrip tools. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, 
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.1 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@live <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Run `fortrip whoami --json` first. For a setup test run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. On exit 5 use the exact version the service recommends. If an environment token is rejected, have the user fix it locally.
 
