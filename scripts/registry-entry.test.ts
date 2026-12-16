@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { publishedEntry, registryEntryProblems } from "./registry-entry.mjs";
+import { listingBase, publishedEntry, registryEntryProblems } from "./registry-entry.mjs";
 
 const NAME = "io.github.FortripEngineering/fortrip";
 
@@ -90,7 +90,27 @@ describe("the MCP Registry entry against packages/cli", () => {
   });
 });
 
-describe("the entry on origin/main", () => {
+describe("the listing comparison base", () => {
+  it("uses the PR target, defaulting to main unless stable is selected", () => {
+    assert.equal(listingBase("stable", "origin/main"), "stable");
+    assert.equal(listingBase("main", "origin/stable"), "main");
+    assert.equal(listingBase("another-branch", "origin/stable"), "main");
+    assert.equal(listingBase(undefined, "origin/stable"), "stable");
+    assert.equal(listingBase(undefined, "origin/feature"), "main");
+    assert.equal(listingBase(undefined, undefined), "main");
+  });
+
+  it("accepts an unchanged stable listing even when main is ahead, but still requires a bump for edits", () => {
+    const branches = { stable: server(), main: server({ version: "1.2.0" }) };
+    const base = listingBase("stable", undefined);
+    const { published } = publishedEntry(() => JSON.stringify(branches[base]), true, base);
+    assert.deepEqual(registryEntryProblems(server(), cli(), published), []);
+    assert.match(registryEntryProblems(server({ title: "Updated" }), cli(), published)[0] ?? "", /not greater/);
+    assert.match(registryEntryProblems(server(), cli(), branches.main)[0] ?? "", /not greater/);
+  });
+});
+
+describe("reading the registry entry on the base branch", () => {
   const unreadable = () => {
     throw new Error("fatal: invalid object name 'origin/main'");
   };
@@ -105,6 +125,11 @@ describe("the entry on origin/main", () => {
     const result = publishedEntry(unreadable, false);
     assert.equal(result.problem, undefined);
     assert.match(result.skipped ?? "", /registry version check: origin\/main.*not readable/);
+  });
+
+  it("fails in CI when the stable base is missing", () => {
+    const result = publishedEntry(unreadable, true, "stable");
+    assert.match(result.problem ?? "", /origin\/stable.*CI has to fetch stable/);
   });
 
   it("fails when git can't read it in CI, so the check can't be skipped silently", () => {

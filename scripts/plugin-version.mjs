@@ -5,18 +5,18 @@ import { isGreater, parseVersion } from "./registry-entry.mjs";
 
 /**
  * @param {string} version plugin.json's version here
- * @param {{ version: string, changed: boolean } | undefined} main plugin.json's version on
- *   origin/main, and whether anything under plugins/claude differs from it; undefined when git
+ * @param {{ version: string, changed: boolean } | undefined} base plugin.json's version on
+ *   the base branch, and whether anything under plugins/claude differs from it; undefined when git
  *   can't say
  * @returns {string | null} the problem, or null
  */
-export function pluginVersionProblem(version, main) {
-  if (!main?.changed) return null;
+export function pluginVersionProblem(version, base) {
+  if (!base?.changed) return null;
   const next = parseVersion(version);
   if (!next) return `plugins/claude version ${version} is not a.b.c`;
-  const current = parseVersion(main.version);
+  const current = parseVersion(base.version);
   if (current && !isGreater(next, current)) {
-    return `plugins/claude changed since origin/main, but its version ${version} is not greater than ${main.version} there`;
+    return `plugins/claude changed since the base branch, but its version ${version} is not greater than ${base.version} there`;
   }
   return null;
 }

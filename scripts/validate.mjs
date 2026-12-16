@@ -12,7 +12,7 @@ import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { pluginVersionProblem } from "./plugin-version.mjs";
-import { publishedEntry, registryEntryProblems } from "./registry-entry.mjs";
+import { listingBase, publishedEntry, registryEntryProblems } from "./registry-entry.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read = (file) => fs.readFileSync(path.join(repo, file), "utf8");
@@ -72,37 +72,43 @@ function withoutServerExtensions(data) {
 const server = load("plugins/registry/server.json");
 check("registry name", server.name === "io.github.FortripEngineering/fortrip", server.name);
 check("registry remote", server.remotes?.some((r) => r.url === MCP_URL), JSON.stringify(server.remotes));
-// The entry lists the package that is released, so a release has to move it.
-// The version it must beat is the one on origin/main, when git can say.
+// The registry and the Claude plugin must both be compared to the target
+// branch. A stable docs fix may be several releases behind main.
+const git = (...args) =>
+  execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+const ci = process.env.CI === "true";
+let upstream;
+if (!ci && !process.env.GITHUB_BASE_REF) {
+  try {
+    upstream = git("rev-parse", "--abbrev-ref", "@{upstream}").trim();
+  } catch {
+    // A new branch or detached checkout has no upstream. Default to main.
+  }
+}
+const branch = listingBase(process.env.GITHUB_BASE_REF, upstream);
+const base = `origin/${branch}`;
+console.log(`Checking listing versions against ${base}`);
 const { published, skipped, problem } = publishedEntry(
-  () =>
-    execFileSync("git", ["show", "origin/main:plugins/registry/server.json"], {
-      cwd: repo,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }),
-  process.env.CI === "true",
+  () => git("show", `${base}:plugins/registry/server.json`),
+  ci,
+  branch,
 );
 if (skipped) console.log(`SKIP ${skipped}`);
 check("registry version check ran", !problem, problem);
 const registryProblems = registryEntryProblems(server, load("packages/cli/package.json"), published);
 check("registry entry matches packages/cli", registryProblems.length === 0, registryProblems.join("; "));
 check("plugins/claude/.mcp.json url", load("plugins/claude/.mcp.json").mcpServers?.fortrip?.url === MCP_URL);
-// Claude Code keeps users on plugins/claude's version: a change under it since
-// origin/main has to raise it. Like the registry's, the check runs in CI.
-let claudeMain;
+let claudeBase;
 try {
-  const git = (...args) =>
-    execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  claudeMain = {
-    version: JSON.parse(git("show", "origin/main:plugins/claude/.claude-plugin/plugin.json")).version,
-    changed: git("diff", "--name-only", "origin/main", "--", "plugins/claude").trim() !== "",
+  claudeBase = {
+    version: JSON.parse(git("show", `${base}:plugins/claude/.claude-plugin/plugin.json`)).version,
+    changed: git("diff", "--name-only", base, "--", "plugins/claude").trim() !== "",
   };
 } catch {
-  if (process.env.CI === "true") check("plugins/claude version check ran", false, "CI has to fetch main first");
-  else console.log("SKIP plugins/claude version check: origin/main is not readable with git");
+  if (ci) check("plugins/claude version check ran", false, `CI has to fetch ${branch} first`);
+  else console.log(`SKIP plugins/claude version check: ${base} is not readable with git`);
 }
-const claudeVersion = pluginVersionProblem(load("plugins/claude/.claude-plugin/plugin.json").version, claudeMain);
+const claudeVersion = pluginVersionProblem(load("plugins/claude/.claude-plugin/plugin.json").version, claudeBase);
 check("plugins/claude version raised with its changes", !claudeVersion, claudeVersion ?? "");
 // `claude plugin validate` doesn't follow a marketplace entry's source.
 for (const entry of load(".claude-plugin/marketplace.json").plugins) {
