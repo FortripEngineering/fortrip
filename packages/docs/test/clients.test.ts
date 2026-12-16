@@ -7,7 +7,7 @@ import { MCP_SERVER_URL } from "@fortrip/agent-contract";
 
 import { fact } from "../components/fact.tsx";
 import { CLIENT_IDS, CLIENT_SETUP } from "../lib/prose/clients.ts";
-import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText, routeBody } from "./built-page.ts";
 
 describe("client setup", () => {
   it("covers each client once, in order", () => {
@@ -34,9 +34,9 @@ describe("client setup", () => {
     }
   });
 
-  it("keeps the CLI skill, terminal commands and local MCP bridge on one exact version", () => {
+  it("keeps the CLI skill, terminal commands and local MCP bridge on the live tag", () => {
     const pkg = fact("CLI_PACKAGE");
-    assert.match(pkg, /^fortrip@\d+\.\d+\.\d+(-rc\.\d+)?$/);
+    assert.equal(pkg, "fortrip@live");
     const skill = readFileSync(new URL("../../../skills/fortrip-cli/SKILL.md", import.meta.url), "utf8");
     assert.ok(skill.includes(`npx -y ${pkg} <command>`));
     assert.match(skill, /whoami --json[\s\S]*standard[\s\S]*merchant/);
@@ -45,10 +45,16 @@ describe("client setup", () => {
       for (const command of ["login", "whoami --json", "hotels search --place-name Kyoto --country JP --limit 3"]) {
         assert.ok(install.includes(`npx -y ${pkg} ${command}`), command);
       }
-      assert.ok(install.includes(`"${pkg}",`));
+      assert.ok(install.replace(/\s+/g, "").includes(`"args":["-y","${pkg}","mcp"]`));
+      assert.ok(pageText(prefix + "/install").includes(`npx -y ${pkg} login`));
+      assert.ok(pageText(prefix + "/cli").includes(`npm install -g ${pkg}`));
       assert.ok(pageMarkdown(prefix + "/cli").includes(`npm install -g ${pkg}`));
-      assert.doesNotMatch(install + skill, /npx (?:-y )?fortrip |fortrip@(?:latest|next)\b/);
+      assert.doesNotMatch(install + skill + pageMarkdown(prefix + "/cli"), /npx (?:-y )?fortrip |fortrip@(?:latest|next|\d)/);
     }
+    const full = routeBody("/llms-full.txt");
+    assert.ok(full.includes(`npx -y ${pkg} login`));
+    assert.ok(full.includes(`npm install -g ${pkg}`));
+    assert.doesNotMatch(full, /fortrip@(?:latest|next|\d)/);
   });
 
   it("explains recovery in Chinese alongside the CLI, HTTP and MCP steps", () => {

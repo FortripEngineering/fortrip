@@ -9,7 +9,7 @@ The docs are at [docs.fortrip.ai](https://docs.fortrip.ai), with a
 
 ## Install and run
 
-Node.js 22 or newer. Use the [exact CLI version for the live service](https://docs.fortrip.ai/cli#install).
+Node.js 22 or newer. Install the CLI for the production service with `npm install -g fortrip@live`.
 On `client_outdated`, follow the service's version suggestion, including for local MCP.
 
 ```bash
@@ -160,7 +160,7 @@ You can add the bridge to a client before you sign in: signed out, it still
 starts and lists every tool, `pay_order` and the two price-match tools
 included. A tool call is then answered with a tool error (`isError: true`,
 code `unauthenticated`) whose text says to sign in. Use the
-[versioned login command](https://docs.fortrip.ai/install#local-mcp) in a
+[login command for the live CLI](https://docs.fortrip.ai/install#local-mcp) in a
 terminal or open the sign-in link it names and approve it. Once you have,
 the next tool call works, with no restart, and from then on the tool list is
 the hosted server's for your account: the bridge tells the client the list may

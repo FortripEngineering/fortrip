@@ -55,6 +55,9 @@ jobs:
       - name: Check the changelog has the contract's entry
         run: node --import tsx scripts/changelog-gate.ts
 
+      - name: Check that fortrip@live matches the running service
+        run: node scripts/live-cli.ts
+
       - name: Pull the Vercel project settings
         run: npx --yes vercel@65.11.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
         env:

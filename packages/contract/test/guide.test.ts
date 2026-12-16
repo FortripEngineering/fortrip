@@ -15,7 +15,7 @@ import {
   renderGuide,
   renderText,
 } from "../src/guide.ts";
-import { CONTRACT_VERSION, ERROR_CODES } from "../src/index.ts";
+import { ERROR_CODES } from "../src/index.ts";
 import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import {
@@ -721,8 +721,8 @@ describe("the CLI guide", () => {
     }
   });
 
-  it("pins the CLI in the guide even before skill packaging", () => {
-    assert.ok(main.includes(`npx -y fortrip@${CONTRACT_VERSION} <command>`));
+  it("uses the production CLI tag in the guide before skill packaging", () => {
+    assert.ok(main.includes("npx -y fortrip@live <command>"));
     assert.doesNotMatch(main, /fortrip@(?:latest|next)\b/);
   });
 
