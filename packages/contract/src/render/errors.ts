@@ -489,7 +489,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "payment_declined": {
       const declined = e.details.declineCode ? ours`Declined (${token("id", e.details.declineCode)})` : ours`Declined`;
       return [
-        ours`${declined}: the user picks another card in their Link wallet for a new token, or pays by link: read ${orderWith(e.details.orderId)} and give its payment link.`,
+        ours`${declined}: the user pays by link instead: read ${orderWith(e.details.orderId)} and give its payment link.`,
       ];
     }
     case "payment_action_required":

@@ -544,7 +544,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
     for (const surface of RENDER_SURFACES) {
       const read = surface === "cli" ? `the order with \`fortrip orders get ${TOKEN_PAY}\`` : `order ${TOKEN_PAY} with get_order`;
       assert.ok(error("payment_method_unavailable", { orderId: TOKEN_PAY, reason: "token_not_offered" }, surface).includes(`Read ${read}. This call charged nothing.`), surface);
-      assert.ok(error("payment_declined", { orderId: TOKEN_PAY, declineCode: null }, surface).includes(`or pays by link: read ${read} and give its payment link.`), surface);
+      assert.ok(error("payment_declined", { orderId: TOKEN_PAY, declineCode: null }, surface).includes(`Declined: the user pays by link instead: read ${read} and give its payment link.`), surface);
       assert.ok(error("payment_action_required", { orderId: TOKEN_PAY }, surface).includes(`The user pays by link instead: read ${read} and give its payment link.`), surface);
     }
   });

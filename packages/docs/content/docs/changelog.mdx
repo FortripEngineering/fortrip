@@ -58,6 +58,10 @@ What changed, and what to do:
 - **A hotel's lowest price shows even when a filter leaves its offer out.** On `get_hotel_offers`, each hotel has `fromTotal`: the lowest total quoted for the stay, before the request's filters, the room types it named and its limit. It is a price to compare, not an offer. When the filters left out every offer that cheap, the text says so under the hotel ("Cheaper without the filters: …"), and a call without the filters, naming no room types, returns the offer. A hotel the filters or the room types named left with no offer carries it too, in `unavailable`, where it is `null` when none of the hotel's offers was read. Before, such an answer gave only how many offers the filters removed. The field is absent from a server before 9.0.
 - **Send a filter only when the user asked for it.** `requireBreakfast` and `requireFreeCancellation` leave out a hotel's cheaper offers, and an answer without them already has each hotel's cheapest offer with breakfast and its cheapest that is free to cancel, unless `limitPerHotel` is under 3. Each filter's description now says so. The lines about offers not shown no longer name a filter as a way to see them, and the examples in these docs send none.
 
+### Payments
+
+- **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `charge_refused`. A new account's orders offer no token either.
+
 ### CLI
 
 - **`fortrip esims search`.** Repeat `--country` and optionally give `--days`.

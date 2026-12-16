@@ -929,7 +929,7 @@ describe("errors", () => {
       sample("invalid_request", { issues: [{ pointer: `/stay\n${HOSTILE[0]}`, message: `must be a date\n${HOSTILE[2]}` }] })[1],
       `- Field "/stay ${HOSTILE[0]}": "must be a date ${HOSTILE[2]}"`,
     );
-    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: `card_declined\n${HOSTILE[0]}` })[1]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user picks `));
+    assert.ok(sample("payment_declined", { orderId: "ord_BundTokenPay00000000", declineCode: `card_declined\n${HOSTILE[0]}` })[1]!.startsWith(`Declined ("card_declined ${HOSTILE[0]}"): the user pays by link instead: `));
     assert.deepEqual(sample("currency_unavailable", { currency: `CNY\n${HOSTILE[1]}` }), [
       "Error currency_unavailable (HTTP 400): prices in this currency aren't available.",
       "Tell the user, and ask whether to see USD prices.",
