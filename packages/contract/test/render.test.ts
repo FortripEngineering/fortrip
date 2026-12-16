@@ -2770,7 +2770,7 @@ describe("the CLI surface", () => {
       renderError({ error: { code, message: "m", retryable: false, requestId: "req_1", details } }, undefined, "cli");
     assert.match(error("order_not_payable", { orderId: order, status: "confirmed" }), new RegExp(`read it with \`fortrip orders get ${order}\`; this call charged nothing`));
     assert.match(error("payment_in_progress", { orderId: order }), new RegExp(`read it with \`fortrip orders get ${order}\` in a few seconds`));
-    assert.match(error("payment_declined", { orderId: order, declineCode: null }), new RegExp(`the user picks another card in their Link wallet for a new token, or pays by link: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
+    assert.match(error("payment_declined", { orderId: order, declineCode: null }), new RegExp(`The user pays by link instead: read the order with \`fortrip orders get ${order}\` and give its payment link\\.`));
     assert.match(
       error("payment_total_mismatch", { orderId: order, total: { amount: "365.00", currency: "USD" } }),
       new RegExp(`Confirm this total with the user, then run the same \`fortrip orders pay ${order}\` command again with \`--total 365\\.00\`\\.$`, "m"),

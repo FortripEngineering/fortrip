@@ -51,7 +51,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   payment_credential_invalid:
     "The shared payment token can't pay the order (`orderId`): request a new one. `currency` and `amount` mean its limits don't fit the order's `payment.tokenRequest.usageLimits`; `used` means it paid or tried an order before, and a token pays one order only.",
   payment_declined:
-    "The card was declined; `declineCode` is the bank's reason when it gives one. The user can pick another payment method in their wallet, or pay by the `payment.url` of the order (`orderId`), which stays open.",
+    "The card was declined; `declineCode` is the bank's reason when it gives one. After a declined card the account takes no token for a while: the user pays by the `payment.url` of the order (`orderId`), which stays open.",
   payment_action_required:
     "The card needs a verification (such as 3-D Secure) that a token payment can't give. The user pays by the `payment.url` of the order (`orderId`), which stays open.",
   credit_unavailable: `Only for a merchant account: the order can't be billed to its credit line, and nothing was booked or billed. \`reason\`: \`limit_reached\` (the credit \`available\` is less than the order's total) or \`account_suspended\` (the credit line takes no new order). \`orderId\` is \`null\` when the order was refused before any was made, or the order that was made and closed unbilled when the credit ran out at the last step. Paying Fortrip what the account owes frees credit; for a higher line or a suspended account, the merchant emails ${SUPPORT_EMAIL}.`,

@@ -512,7 +512,7 @@ export const order = openObject({
     tokenRequest: paymentTokenRequest
       .nullable()
       .describe(
-        `What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $${LIMITS.tokenPaymentMaxUsd}, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url.`,
+        `What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $${LIMITS.tokenPaymentMaxUsd}, an account that is new or had a card declined recently, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url.`,
       ),
   }),
   cancel: orderCancel.describe(
