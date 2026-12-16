@@ -5,7 +5,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@{{version}} <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@live <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `{{tool:whoami}} --json`. For a connection test, run `{{tool:hotels search}} --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 

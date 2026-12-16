@@ -14,9 +14,6 @@
  *                                  them differs from a fresh render (CI)
  *     --only guide-data            only the contract's embedded guide data,
  *                                  not the skills
- *     --cli-version <version>      render the CLI skill for this version of
- *                                  the CLI instead of the package's own (the
- *                                  tests use it)
  *     --root <dir>                 read and write <dir> instead of the
  *                                  repository (the tests use it)
  *
@@ -25,7 +22,6 @@
  * its front matter, edit `SKILLS` here. Never edit a generated file.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -93,9 +89,6 @@ let check = false;
 let guideDataOnly = false;
 const repository = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let root = repository;
-let cliVersion = (
-  JSON.parse(readFileSync(path.join(repository, "packages/cli/package.json"), "utf8")) as { version: string }
-).version;
 const args = process.argv.slice(2);
 for (let n = 0; n < args.length; n++) {
   const arg = args[n];
@@ -106,11 +99,9 @@ for (let n = 0; n < args.length; n++) {
     n++;
   } else if (arg === "--root" && args[n + 1] !== undefined) {
     root = path.resolve(args[++n] as string);
-  } else if (arg === "--cli-version" && args[n + 1] !== undefined) {
-    cliVersion = args[++n] as string;
   } else {
     console.error(
-      `Unknown option ${arg}\nUsage: generate.ts [--check] [--only guide-data] [--root <dir>] [--cli-version <version>]`,
+      `Unknown option ${arg}\nUsage: generate.ts [--check] [--only guide-data] [--root <dir>]`,
     );
     process.exit(2);
   }
@@ -169,12 +160,6 @@ async function unifiedDiff(file: string, before: string, after: string) {
   }
 }
 
-// The installed skill, documentation and local bridge must speak the same
-// contract even while npm's default tag still points at the previous major.
-function forCliVersion(text: string): string {
-  return text.replaceAll(`fortrip@${CONTRACT_VERSION}`, `fortrip@${cliVersion}`);
-}
-
 // The short plugin skills also run when a host truncates a result or hides
 // server instructions. Keep these decisions in the installed file.
 const pluginDecisions = `
@@ -187,14 +172,14 @@ Before cancelling a paid order, confirm the penalty and refund. Ask again if any
 // First, so that the contract below renders from the fresh fragments.
 await update(GUIDE_DATA, await embeddedGuide());
 
-const { CONTRACT_VERSION, renderGuide } = await import("../packages/contract/src/index.ts");
+const { renderGuide } = await import("../packages/contract/src/index.ts");
 for (const { dir, surface, options, planning, name, description } of guideDataOnly ? [] : SKILLS) {
   await update(
     `${dir}/SKILL.md`,
-    forCliVersion(`---\nname: ${name}\ndescription: ${description}\n---\n\n${renderGuide(surface, "main", options)}${surface === "mcp" ? pluginDecisions : ""}`),
+    `---\nname: ${name}\ndescription: ${description}\n---\n\n${renderGuide(surface, "main", options)}${surface === "mcp" ? pluginDecisions : ""}`,
   );
   if (planning === false) continue;
-  await update(`${dir}/references/planning.md`, forCliVersion(renderGuide(surface, "planning", options)));
+  await update(`${dir}/references/planning.md`, renderGuide(surface, "planning", options));
 }
 
 if (stale.length > 0) {

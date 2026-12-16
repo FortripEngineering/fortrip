@@ -60,36 +60,13 @@ function rendered() {
 const read = (root: string, file: string) =>
   readFileSync(path.join(root, file), "utf8");
 
-describe("the CLI version a skill runs", () => {
-  /** A fresh render for a CLI of `version`. */
-  function renderedFor(version: string) {
-    const root = mkdtempSync(path.join(tmpdir(), "fortrip-generate-"));
-    roots.push(root);
-    const run = generate(root, "--cli-version", version);
-    assert.equal(run.status, 0, run.output);
-    return root;
+it("uses the production CLI tag in both the generated and committed skill", () => {
+  for (const root of [rendered(), repo]) {
+    const cli = read(root, CLI_SKILL);
+    assert.ok(cli.includes("npx -y fortrip@live <command>"));
+    assert.doesNotMatch(cli + read(root, CLI_PLANNING), /fortrip@(?!live\b)/);
+    assert.doesNotMatch(read(root, CLAUDE_SKILL), /fortrip@/);
   }
-
-  it("all releases use the exact version, wherever the skill names the package", () => {
-    for (const version of ["6.0.0", "7.2.0", "6.5.0-rc.0", "7.0.0-beta.2", "10.0.0-rc.1"]) {
-      const root = renderedFor(version);
-      const cli = read(root, CLI_SKILL);
-      assert.ok(cli.includes(`Run every command as \`npx -y fortrip@${version} <command>\``), version);
-      for (const file of [CLI_SKILL, CLI_PLANNING]) assert.doesNotMatch(read(root, file), /fortrip@latest/, `${version} ${file}`);
-    }
-  });
-
-  it("without the option, the version is the CLI package's own, and the committed skill follows it", () => {
-    const { version } = JSON.parse(readFileSync(path.join(repo, "packages/cli/package.json"), "utf8")) as { version: string };
-    assert.ok(read(rendered(), CLI_SKILL).includes(`npx -y fortrip@${version} <command>`), version);
-    assert.ok(read(repo, CLI_SKILL).includes(`npx -y fortrip@${version} <command>`), version);
-  });
-
-  it("the Claude skill names no package either way", () => {
-    for (const version of ["6.0.0-rc.0", "6.0.0"]) {
-      assert.doesNotMatch(read(renderedFor(version), CLAUDE_SKILL), /fortrip@/, version);
-    }
-  });
 });
 
 describe("pnpm generate", () => {

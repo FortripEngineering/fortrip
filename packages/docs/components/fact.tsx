@@ -38,7 +38,7 @@ const OAUTH_METADATA_URL = new URL("/.well-known/oauth-authorization-server", PU
  *  the CLI's Node.js floor from its published package metadata; and the
  *  CLI's exit codes from its source. */
 const FACTS = {
-  CLI_PACKAGE: `fortrip@${cli.version}`,
+  CLI_PACKAGE: "fortrip@live",
   CLI_NODE_MAJOR: Number(nodeRange[1]),
   CLI_EXIT,
   API_BASE_URL,

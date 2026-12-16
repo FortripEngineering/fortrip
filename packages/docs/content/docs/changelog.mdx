@@ -446,7 +446,7 @@ The schemas, the tools, the commands and the errors keep their shape. The change
 
 Released 2026-11-14.
 
-A major release, with no compatibility with earlier versions. Update the CLI with `npm install -g fortrip@latest`.
+A major release, with no compatibility with earlier versions. See [CLI installation](/cli#install) for the current command.
 
 - **MCP results are text only.** A result's `content` is one text block, written for the model, and an error's envelope is in `_meta["ai.fortrip/error"]`. Code that needs the object calls the HTTP API or runs the CLI with `--json`. See [What a tool returns](/mcp#results).
 - **Orders are created with `create_order`** (`fortrip orders create`), and the contact has one `name`.

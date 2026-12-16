@@ -54,5 +54,5 @@ description: 优先使用官方插件或远程 MCP。客户端受限时，再选
 
 - [退出码 <Fact path="CLI_EXIT.unauthenticated" />](/errors#exit-codes) 并带有 `loginUrl` 和 `userCode` 时，智能体应展示链接和验证码，等用户批准后重跑同一条命令。交互式 `fortrip login` 会等待浏览器操作，适合用户在终端中运行。
 - 如果 `FORTRIP_TOKEN` 被拒绝，检查提示的凭证来源，在本地修正。[API key](/api#api-keys) 可能使用[商户身份](/merchants#api-key)，预订前用相同凭证检查 `tier`。
-- 遇到 `426 client_outdated` 时，使用服务端提示的确切 CLI 版本。本地 MCP 配置也要同步更新并重启，不要猜测版本标签。
+- `live` 标签指向与生产服务匹配的 CLI。遇到 `426 client_outdated` 时，请[更新 CLI](/cli#updates) 并重启本地桥接。
 - 在应用里断开连接，或用 `fortrip logout` 清除 CLI 保存的会话。

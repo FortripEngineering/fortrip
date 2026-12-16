@@ -1,0 +1,70 @@
+name: Check and sync fortrip@live
+
+on:
+  schedule:
+    - cron: "3-58/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: live-cli
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      target: ${{ steps.check.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - id: check
+        run: |
+          target=$(node scripts/live-cli.ts --target)
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+  sync:
+    needs: check
+    if: needs.check.outputs.target != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm-live
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      # OIDC for dist-tags requires npm >=11.21 on the 11.x line.
+      - run: npm install --global --ignore-scripts npm@11.21.3
+      - name: Move only the live CLI tag if the deployment still matches
+        env:
+          TARGET: ${{ needs.check.outputs.target }}
+        run: |
+          current=$(node scripts/live-cli.ts --target)
+          if [[ -z "$current" ]]; then exit 0; fi
+          test "$current" = "$TARGET"
+          npm dist-tag add "fortrip@$TARGET" live
+      - name: Verify production and the registry agree
+        run: |
+          for delay in 0 5 10 20; do
+            sleep "$delay"
+            if node scripts/live-cli.ts; then exit 0; fi
+          done
+          exit 1
