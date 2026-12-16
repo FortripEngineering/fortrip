@@ -80,28 +80,28 @@ Claude directory plugin.
 npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli
 ```
 
-This docs-only hotfix keeps the released 8.3 reference intact. The CLI skill,
-installation commands and local MCP bridge target the deployed service via
-`scripts/live-cli.json`. The temporary skill overrides in `scripts/generate.ts`
-apply only to this branch. Do not merge them over the next contract's guide.
+This branch keeps the released reference intact. The temporary overrides
+in `scripts/generate.ts` apply only to this branch.
 
-### Changing the live CLI major
+### The production CLI
 
-Before the service switches, publish the matching CLI and prepare its exact
-install command, local MCP configuration and generated skill together. When
-the service uses an rc and npm still defaults to an older major, prepare a
-docs-only fix from `stable` targeting that rc. Keep the released contract
-source unchanged. Use the version the service pins, since a newer rc of the
-same major can have incompatible order data.
+Installation, local MCP and the CLI skill use `fortrip@live`. Global installs
+need another install to upgrade. Restart an existing bridge to pick up a
+new CLI. Use the exact version from a `client_outdated` response if the tag
+has not caught up yet.
 
-Check `npm view fortrip dist-tags` and the published version. Probe
-`GET /v1/me` without credentials using `User-Agent: fortrip-cli/<version>`.
-A 426 blocks rollout. A 401 only verifies the version check. Replay search
-and order fixtures against the matching CLI and check the rendered result.
-Verify a read-only search after sign-in. Update the docs and `stable`
-together, and tell users of older installs to refresh the skill and local
-bridge. Record plugin versions and the submitted skill file hashes so the
-installed versions can be compared after review.
+Publish both packages before switching the service. The
+[CLI workflow](https://github.com/FortripEngineering/fortrip/actions/workflows/live-cli.yml)
+runs on `main` every five minutes and on demand. It reads
+`Fortrip-Contract-Version` on an anonymous `GET https://api.fortrip.ai/v1/me`
+(401), including any RC suffix. On a mismatch, it verifies both packages
+exist on npm, rechecks production and moves only the CLI's `live` tag.
+Rollbacks use the same path. Run `node scripts/live-cli.ts` to check without
+writing. A missing header or unpublished version stops the workflow.
+
+The release workflow still manages `latest` and `next`. Changes to API
+behaviour, examples or skill instructions still go through the regular docs
+release process below. A tag change alone needs no docs deploy.
 
 ### The `stable` branch
 

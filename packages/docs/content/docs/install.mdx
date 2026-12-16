@@ -26,7 +26,7 @@ Add this URL in your client's remote MCP settings. A `401` before sign-in is exp
 
 ## Local MCP [#local-mcp]
 
-The service currently uses <code><Fact path="CLI_PACKAGE" /></code>. Keep this version for sign-in and for the bridge, even if an older bridge suggests an unversioned login command.
+Use `@live` for both sign-in and the bridge, even if an older bridge suggests an unversioned login command.
 
 Use this only for clients limited to stdio. With Node.js <Fact path="CLI_NODE_MAJOR" /> or newer, sign in from your terminal, then merge this server into the client configuration and restart the client.
 
@@ -56,5 +56,5 @@ Needs Node.js <Fact path="CLI_NODE_MAJOR" /> or newer. [CLI reference](/cli).
 
 - If the command exits with [code <Fact path="CLI_EXIT.unauthenticated" />](/errors#exit-codes) and returns `loginUrl` and `userCode`, show both to the user. After approval, repeat the command. Interactive `fortrip login` waits for the browser and is meant for people at a terminal.
 - A rejected `FORTRIP_TOKEN` reports its source. Fix it locally. An [API key](/api#api-keys) may act as a [merchant](/merchants#api-key). Check `tier` with the same credential before booking.
-- For `426 client_outdated`, use the exact CLI version in the service response, including in local MCP settings. Restart the bridge. Avoid guessing a release tag.
+- The `live` tag tracks the CLI for the production service. For `426 client_outdated`, [update the CLI](/cli#updates) and restart the local bridge.
 - Disconnect in the app or run `fortrip logout` to clear a saved CLI session.

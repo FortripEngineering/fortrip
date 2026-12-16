@@ -16,7 +16,6 @@ import {
   SUPPORT_EMAIL,
 } from "@fortrip/agent-contract";
 
-import liveCli from "../../../scripts/live-cli.json" with { type: "json" };
 import cli from "../../cli/package.json" with { type: "json" };
 import { EXIT as CLI_EXIT } from "../../cli/src/exit-codes.ts";
 import { API_BASE_URL } from "../lib/reference/api-docs.ts";
@@ -39,7 +38,7 @@ const OAUTH_METADATA_URL = new URL("/.well-known/oauth-authorization-server", PU
  *  the CLI's Node.js floor from its published package metadata; and the
  *  CLI's exit codes from its source. */
 const FACTS = {
-  CLI_PACKAGE: `fortrip@${liveCli.version}`,
+  CLI_PACKAGE: "fortrip@live",
   CLI_NODE_MAJOR: Number(nodeRange[1]),
   CLI_EXIT,
   API_BASE_URL,
