@@ -10,7 +10,7 @@ Keep track of: dates (or the flexible window), nights, destination(s) with their
 Offers take one party per call, every room the same, so if the party doesn't split evenly across the rooms, ask how it splits. Rooms for different parties are priced separately, then ordered together.
 
 {{/if}}
-Ask only for what changes which hotels qualify or how they rank.{{#if mcp}} "4 stars" as `{ min: 4, max: 4 }` leaves out 4.5: unless the user means exactly 4, use `{ min: 4 }` or ask. If children come along, ask each child's age; `{{tool:hotels offers}}` needs it. When a place name is ambiguous, ask which place the user means.{{/if}} Don't ask for trip type or style: infer it from the conversation or leave it general.
+Ask only for what changes which hotels qualify or how they rank.{{#if mcp}} "4 stars" as `{ min: 4, max: 4 }` leaves out 4.5: unless the user means exactly 4, use `{ min: 4 }` or ask. If children come along, ask each child's age; `{{tool:hotels offers}}` needs it. When a place name is ambiguous, ask which place the user means, unless what they said or what travellers usually mean by it makes that clear.{{/if}} Don't ask for trip type or style: infer it from the conversation or leave it general.
 
 ## Evidence
 

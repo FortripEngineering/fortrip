@@ -2759,7 +2759,7 @@ describe("the CLI surface", () => {
     assert.ok(broad.includes("Localities: pass one back as --locality <placeId>, never the name."), broad);
     assert.ok(broad.includes("name one with --place-name and --country."), broad);
     assert.ok(broad.includes("the same destination with --radius-meters (up to"), broad);
-    assert.match(cli(load("error-destination-ambiguous-suzhou")), /then search with --place <id>:/);
+    assert.match(cli(load("error-destination-ambiguous-suzhou")), /search it with --place <id>; otherwise ask the user which one first:/);
     const patong = cli(load("error-not-a-locality-patong"));
     assert.match(patong, /Search --locality plc_\d+ for those, or --place plc_\d+ for an 8 km circle/);
   });

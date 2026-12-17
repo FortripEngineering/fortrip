@@ -360,7 +360,7 @@ describe("the settled rules (design §3.4)", () => {
     assert.match(rooms.items.properties.guests.description, /^Guests staying in this room: at least one, .* Never invent a guest\.$/);
   });
 
-  it("destinations: a name needs its country (the skills and the field); ambiguity means asking the user (the error's text)", () => {
+  it("destinations: a name needs its country (the skills and the field); ambiguity means asking the user unless their words settle it (the error's text)", () => {
     for (const surface of SKILLS) {
       const text = flat(renderGuide(surface, "main"));
       // D9: the API never guesses a country, so neither does the agent.
@@ -370,11 +370,11 @@ describe("the settled rules (design §3.4)", () => {
     // The error says what to do with several places of one name, and the fields of a place by name the rest.
     assert.ok(
       overMcp("error-destination-ambiguous-suzhou").includes(
-        'Ask the user which one (never pick one yourself), then search with destination { kind: "place", placeId: "<id>" }:',
+        'If what the user said, or what travellers usually mean by the name, makes clear which one they mean, search it with destination { kind: "place", placeId: "<id>" }; otherwise ask the user which one first:',
       ),
     );
     assert.ok(
-      textOn("cli", "error-destination-ambiguous-suzhou").includes("Ask the user which one (never pick one yourself), then search with --place <id>:"),
+      textOn("cli", "error-destination-ambiguous-suzhou").includes("makes clear which one they mean, search it with --place <id>; otherwise ask the user which one first:"),
     );
     const byName = inputOf("search_hotels").properties.destination.oneOf.find(
       (kind: { properties: { kind: { const: string } } }) => kind.properties.kind.const === "place_name",
