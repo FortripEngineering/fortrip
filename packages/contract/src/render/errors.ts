@@ -297,7 +297,7 @@ function ambiguous(d: Details<"destination_ambiguous">, surface: RenderSurface):
       ? ours`${d.candidates.length} of ${d.candidatesTotal} shown`
       : ours`${d.candidatesTotal}`;
   const lines = [
-    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). Ask the user which one (never pick one yourself), then search with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}:`,
+    ours`Places named ${theirs(d.name)} in ${token("country", d.countryCode)} (${shown}). If what the user said, or what travellers usually mean by the name, makes clear which one they mean, search it with ${surface === "cli" ? "--place <id>" : 'destination { kind: "place", placeId: "<id>" }'}; otherwise ask the user which one first:`,
   ];
   for (const c of d.candidates) {
     const hotels =

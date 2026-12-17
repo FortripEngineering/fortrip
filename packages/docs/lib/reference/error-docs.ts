@@ -57,7 +57,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   credit_unavailable: `Only for a merchant account: the order can't be billed to its credit line, and nothing was booked or billed. \`reason\`: \`limit_reached\` (the credit \`available\` is less than the order's total) or \`account_suspended\` (the credit line takes no new order). \`orderId\` is \`null\` when the order was refused before any was made, or the order that was made and closed unbilled when the credit ran out at the last step. Paying Fortrip what the account owes frees credit; for a higher line or a suspended account, the merchant emails ${SUPPORT_EMAIL}.`,
   payment_method_unavailable: `No token can pay the order (\`orderId\`), whatever the token. \`reason\`: \`token_not_offered\` (the order's \`payment.tokenRequest\` is \`null\`, or its payment window closes within ${LIMITS.payCutoffMinutes} minutes) or \`charge_refused\` (Stripe refused the charge for a reason a new token wouldn't fix). The user pays by \`payment.url\`. This call charged nothing.`,
   destination_ambiguous:
-    `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. Ask the user which one is meant, then search it by \`placeId\`.`,
+    `Several places carry the name. \`candidates\` lists up to ${LIMITS.candidatesShown} with their hotel counts, \`candidatesTotal\` how many there are, and \`nameAsText\` how many hotels match the name as text. When what the user said, or what travellers usually mean by the name, makes clear which one they mean, search it by \`placeId\`; otherwise ask the user first.`,
   destination_not_found:
     "`no_match`: no place in the country carries the name. `unknown_id`: the `placeId` isn't known. `not_a_locality`: the place isn't a locality; `locality` is the one it belongs to, and searching the town itself with `place` gives a radius around it.",
   search_too_broad:
@@ -98,7 +98,7 @@ const MEANINGS_ZH: Record<ErrorCode, string> = {
   payment_action_required: "发卡行要求额外验证。用户确认后在订单当前的支付页面完成验证。",
   credit_unavailable: "商户授信余额不足或已暂停。未预订、未出账。查看 `reason` 和 `orderId`，必要时联系支持。",
   payment_method_unavailable: "此单无法用令牌支付，本次未扣款。检查 `reason`，待用户确认后使用订单当前的支付链接。",
-  destination_ambiguous: "有多个同名地点。展示 `candidates` 请用户选择，再按 `placeId` 搜索。",
+  destination_ambiguous: "有多个同名地点。用户的话或这个地名的通常所指能说明是哪一个时，按 `placeId` 搜索它；否则展示 `candidates` 请用户选择。",
   destination_not_found: "地点名称或 ID 无匹配。若原因为 `not_a_locality`，可用返回的 `locality`，或按城镇周边搜索。",
   search_too_broad: "符合条件的酒店超过可定价上限。选择 `localities` 中的一个地区缩小范围。",
   stay_unsupported: "各房间入住人数配置需一致，住宿晚数不能超过 `max`。需要拆分时先征得用户同意。",

@@ -38,7 +38,7 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 1. **没有匹配**：返回 `destination_not_found`。
 2. **只剩一个地点**：当下面的规则筛到只剩一个，或者其中一个的人口远多于其他时，就使用它。说明 `area_absorbed` 和 `place_resolved_dominant` 会指出是哪条规则选中的。
-3. **其他情况**：返回 `destination_ambiguous`，附最多 <Fact path="LIMITS.candidatesShown" /> 个候选，每个都带 `placeId` 和它覆盖的酒店数。先问用户，再以 `{ kind: "place", placeId }` 搜索用户选的那个。
+3. **其他情况**：返回 `destination_ambiguous`，附最多 <Fact path="LIMITS.candidatesShown" /> 个候选，每个都带 `placeId` 和它覆盖的酒店数；只拿这个名字当别名、又没有酒店的地方不列出。用户说的话，或旅行者对这个地名的通常理解，能说明指的是哪一个时，以 `{ kind: "place", placeId }` 搜索它；否则先问用户。
 
 <details>
 <summary>解析规则</summary>

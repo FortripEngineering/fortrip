@@ -912,7 +912,7 @@ describe("errors", () => {
     const ambiguous = text("error-destination-ambiguous-suzhou", (e) => {
       e.details.name = name;
     }).split("\n");
-    assert.ok(ambiguous[2]!.startsWith(`Places named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN (2). Ask the user which one`), ambiguous[2]);
+    assert.ok(ambiguous[2]!.startsWith(`Places named "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in CN (2). If what the user said`), ambiguous[2]);
     assert.ok(ambiguous[5]!.startsWith(`Also: 57 hotels have "Suzhou\\" in CN (2). ${HOSTILE[2]}. Places named \\"x" in their name or address`), ambiguous[5]);
     const none = renderError(
       { error: { code: "destination_not_found", message: "m", retryable: false, details: { reason: "no_match", name, countryCode: "CN", nameAsText: 3 }, requestId: "req_1" } },

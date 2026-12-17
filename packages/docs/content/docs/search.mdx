@@ -38,7 +38,7 @@ A name with a comma that no place carries whole, such as "Otaru, Hokkaido" or "S
 
 1. **No match** answers `destination_not_found`.
 2. **One place** is used when the rules below leave one, or when one is far more populous than the rest. The notes `area_absorbed` and `place_resolved_dominant` say when a rule picked it.
-3. **Otherwise** the answer is `destination_ambiguous`, with up to <Fact path="LIMITS.candidatesShown" /> candidates, each with its `placeId` and how many hotels it covers. Ask the user, then search the chosen one as `{ kind: "place", placeId }`.
+3. **Otherwise** the answer is `destination_ambiguous`, with up to <Fact path="LIMITS.candidatesShown" /> candidates, each with its `placeId` and how many hotels it covers; a place that carries the name only as an alternate name and has no hotels is left out. When what the user said, or what travellers usually mean by the name, makes clear which place they mean, search it as `{ kind: "place", placeId }`; otherwise ask the user first.
 
 <details>
 <summary>Resolution rules</summary>
