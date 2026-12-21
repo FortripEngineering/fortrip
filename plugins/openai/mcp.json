@@ -8,6 +8,8 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
+            "authorizationUrl": "https://clerk.fortrip.ai/oauth/authorize",
+            "tokenUrl": "https://clerk.fortrip.ai/oauth/token",
             "client": {
               "mode": "cimd"
             }

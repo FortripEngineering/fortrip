@@ -124,6 +124,9 @@ check("plugins/openai/mcp.json url", load("plugins/openai/mcp.json").mcpServers?
 // asks for that.
 const auth = load("plugins/openai/mcp.json").mcpServers?.fortrip?.extensions?.["com.openai"]?.auth;
 check("plugins/openai/mcp.json declares OAuth by client metadata document", auth?.type === "oauth" && auth?.client?.mode === "cimd", JSON.stringify(auth));
+// OpenAI requires both endpoints even when the issuer publishes discovery metadata.
+check("plugins/openai/mcp.json OAuth authorizationUrl", auth?.authorizationUrl === "https://clerk.fortrip.ai/oauth/authorize");
+check("plugins/openai/mcp.json OAuth tokenUrl", auth?.tokenUrl === "https://clerk.fortrip.ai/oauth/token");
 
 // The WorkBuddy connector (open.workbuddy.cn, "MCP + Skill"): one server,
 // the hosted one, with sign-in held by WorkBuddy's cloud after it registers
