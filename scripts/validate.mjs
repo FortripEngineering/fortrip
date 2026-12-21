@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -119,14 +120,33 @@ for (const entry of load(".claude-plugin/marketplace.json").plugins) {
   }
 }
 check("plugins/openai/mcp.json url", load("plugins/openai/mcp.json").mcpServers?.fortrip?.url === MCP_URL);
-// The server is OAuth-protected, and ChatGPT names itself by its client
-// metadata document, which registers nothing per connection: the package
-// asks for that.
+// An update can clear settings missing from the ZIP, even when Clerk
+// advertises them in discovery. Keep the published connection intact.
 const auth = load("plugins/openai/mcp.json").mcpServers?.fortrip?.extensions?.["com.openai"]?.auth;
-check("plugins/openai/mcp.json declares OAuth by client metadata document", auth?.type === "oauth" && auth?.client?.mode === "cimd", JSON.stringify(auth));
-// OpenAI requires both endpoints even when the issuer publishes discovery metadata.
-check("plugins/openai/mcp.json OAuth authorizationUrl", auth?.authorizationUrl === "https://clerk.fortrip.ai/oauth/authorize");
-check("plugins/openai/mcp.json OAuth tokenUrl", auth?.tokenUrl === "https://clerk.fortrip.ai/oauth/token");
+const issuer = "https://clerk.fortrip.ai";
+const mcpScopes = ["email", "profile"];
+const publishedAuth = {
+  type: "oauth",
+  client: { mode: "cimd" },
+  authorizationUrl: `${issuer}/oauth/authorize`,
+  tokenUrl: `${issuer}/oauth/token`,
+  authorizationServerBase: issuer,
+  resource: MCP_URL,
+  defaultScopes: mcpScopes,
+  baseScopes: [],
+  scopesSupported: mcpScopes,
+  registrationUrl: `${issuer}/oauth/register`,
+  revocationUrl: `${issuer}/oauth/token/revoke`,
+  tokenEndpointAuthMethodsSupported: ["client_secret_basic", "client_secret_post", "none"],
+  authorizationResponseIssParameterSupported: true,
+  oidcEnabled: true,
+  oidcConfigurationUrl: `${issuer}/.well-known/openid-configuration`,
+  oidcUserinfoEndpoint: `${issuer}/oauth/userinfo`,
+  oidcScopesSupported: ["email", "offline_access", "openid", "private_metadata", "profile", "public_metadata"],
+};
+for (const [key, expected] of Object.entries(publishedAuth)) {
+  check(`plugins/openai/mcp.json OAuth ${key}`, isDeepStrictEqual(auth?.[key], expected));
+}
 
 // The WorkBuddy connector (open.workbuddy.cn, "MCP + Skill"): one server,
 // the hosted one, with sign-in held by WorkBuddy's cloud after it registers
