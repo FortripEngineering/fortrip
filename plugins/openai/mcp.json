@@ -8,9 +8,24 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
+            "authorizationServerBase": "https://clerk.fortrip.ai",
+            "resource": "https://mcp.fortrip.ai/",
+            "authorizationUrl": "https://clerk.fortrip.ai/oauth/authorize",
+            "tokenUrl": "https://clerk.fortrip.ai/oauth/token",
+            "registrationUrl": "https://clerk.fortrip.ai/oauth/register",
+            "revocationUrl": "https://clerk.fortrip.ai/oauth/token/revoke",
             "client": {
               "mode": "cimd"
-            }
+            },
+            "defaultScopes": ["email", "profile"],
+            "baseScopes": [],
+            "scopesSupported": ["email", "profile"],
+            "tokenEndpointAuthMethodsSupported": ["client_secret_basic", "client_secret_post", "none"],
+            "authorizationResponseIssParameterSupported": true,
+            "oidcEnabled": true,
+            "oidcConfigurationUrl": "https://clerk.fortrip.ai/.well-known/openid-configuration",
+            "oidcUserinfoEndpoint": "https://clerk.fortrip.ai/oauth/userinfo",
+            "oidcScopesSupported": ["email", "offline_access", "openid", "private_metadata", "profile", "public_metadata"]
           }
         }
       }
