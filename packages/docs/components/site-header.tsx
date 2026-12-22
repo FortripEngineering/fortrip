@@ -14,9 +14,9 @@ type Section = "guide" | "api" | "mcp" | "cli" | "resources";
 /** The top links, each to its section's first page. */
 const SECTIONS = [
   { id: "guide", text: "guide", url: "/" },
-  { id: "api", text: "api", url: "/api" },
   { id: "mcp", text: "mcp", url: "/mcp" },
   { id: "cli", text: "cli", url: "/cli" },
+  { id: "api", text: "api", url: "/api" },
 ] as const satisfies readonly { id: Section; text: keyof UIText; url: string }[];
 
 /** The section a page is in, by the first part of its path; the rest is the guide. */
@@ -84,7 +84,11 @@ export function SiteHeader() {
       <div className="ms-auto flex items-center gap-2 md:gap-3">
         {Search && <Search.full hideIfDisabled className="h-9 gap-2 border-transparent bg-fd-muted px-3 max-md:hidden [&>div]:ms-3" />}
         {Search && <Search.sm hideIfDisabled className="p-2 md:hidden" />}
-        {Theme && <Theme className="max-md:hidden" />}
+        {Theme && (
+          <div className="flex max-md:hidden">
+            <Theme />
+          </div>
+        )}
         {Language && (
           <Language.root className={`${ICON} p-0 max-md:hidden`}>
             <LanguagesIcon />
