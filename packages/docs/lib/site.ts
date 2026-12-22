@@ -11,6 +11,11 @@ export const POLICIES = {
   bookingConditions: "https://fortrip.ai/booking-conditions",
 } as const;
 
+/** An MDX page's source on GitHub, on the branch the live docs come from.
+ *  `source` is its path under `content/docs`. */
+export const contentOnGitHub = (repositoryUrl: string, source: string) =>
+  `${repositoryUrl}/blob/stable/packages/docs/content/docs/${source}`;
+
 /** The footer on every page, in order. */
 export const FOOTER_LINKS = [
   { key: "terms", text: "Terms", url: POLICIES.terms },

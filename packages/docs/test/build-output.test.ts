@@ -77,13 +77,29 @@ describe("built site", () => {
     assert.match(css, /:where\(table\) :is\(td,\s*th\)\{vertical-align:top\}/);
   });
 
+  it("names each code block's language, written in a page or from an example file", () => {
+    const languages = (route: string) => [...pageHtml(route).matchAll(/<figure\b[^>]*\bdata-lang="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(languages("/payments"), ["bash", "json"]);
+    assert.deepEqual(languages("/quickstart"), ["text", "text"]);
+  });
+
+  it("puts the page's actions in the article, not beside the table of contents", () => {
+    for (const route of ["/quickstart", "/api", "/reference/me"]) {
+      const html = pageHtml(route);
+      const start = html.indexOf('<article id="nd-page"');
+      const end = html.indexOf("</article>", start);
+      assert.ok(html.slice(start, end).includes("Copy Markdown") && html.slice(start, end).includes("Ask ChatGPT"), route);
+      assert.ok(!html.slice(end, html.indexOf("<footer", end)).includes("Copy Markdown"), route);
+    }
+  });
+
   it("shows the previous and next pages by direction and title only, never their description", () => {
     const routes = pageRoutes();
     const cards: string[] = [];
     for (const route of routes) {
       const html = pageHtml(route).replaceAll("<!-- -->", "");
       for (const card of html.matchAll(/<a\b[^>]*class="flex flex-col gap-2 rounded-lg border[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
-        const muted = /<p class="text-fd-muted-foreground">([\s\S]*?)<\/p>/.exec(card[1] as string)?.[1];
+        const muted = /<p class="text-fd-muted-foreground\b[^"]*">([\s\S]*?)<\/p>/.exec(card[1] as string)?.[1];
         if (muted !== "Previous Page" && muted !== "Next Page") cards.push(`${route}: ${muted}`);
       }
     }

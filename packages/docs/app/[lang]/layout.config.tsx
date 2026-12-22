@@ -1,6 +1,13 @@
+import { REPOSITORY_URL } from "@fortrip/agent-contract";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 
+import { GitHubIcon } from "@/components/icons";
 import { type Lang, localize, UI } from "@/lib/i18n";
+
+/** The theme switch as one track: the knob is a sun, and slides across to be
+ *  a moon in dark mode. */
+const THEME_SWITCH =
+  "h-5.5 w-10 shrink-0 cursor-pointer bg-fd-muted p-px [&>svg]:size-4.5 [&>svg]:bg-fd-background [&>svg]:fill-none [&>svg]:p-[3px] [&>svg]:text-fd-muted-foreground [&>svg]:transition-[translate,opacity] [&>svg:last-child]:-ms-4.5 [&>svg:last-child]:opacity-0 dark:[&>svg:last-child]:opacity-100 dark:[&>svg]:translate-x-4.5 rtl:dark:[&>svg]:-translate-x-4.5";
 
 export function baseOptions(lang: Lang): BaseLayoutProps {
   const t = UI[lang];
@@ -12,10 +19,10 @@ export function baseOptions(lang: Lang): BaseLayoutProps {
       ),
       url: localize(lang, "/"),
     },
-    // Both sit above each page's table of contents instead (`PageControls`).
-    slots: { languageSelect: false, themeSwitch: false },
+    themeSwitch: { className: THEME_SWITCH },
     links: [
-      { text: t.forAgents, url: "https://fortrip.ai/agents", external: true },
+      { text: t.forAgents, url: "https://fortrip.ai/agents", external: true, on: "menu" },
+      { type: "icon", text: "GitHub", label: "GitHub", url: REPOSITORY_URL, icon: <GitHubIcon />, external: true },
     ],
   };
 }

@@ -1,5 +1,4 @@
 "use client";
-import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import { useState } from "react";
@@ -18,13 +17,9 @@ import {
 } from "@/components/icons";
 import type { UIText } from "@/lib/i18n";
 
-export const TRIGGER = buttonVariants({
-  variant: "secondary",
-  size: "sm",
-  // As tall and as rounded as the toolbar above the table of contents.
-  className:
-    "h-8 gap-2 rounded-lg bg-fd-secondary/50 px-3 text-[13px] shadow-xs [&_svg]:size-3.5 [&_svg:not([data-brand])]:text-fd-muted-foreground data-[state=open]:bg-fd-accent data-[state=open]:text-fd-accent-foreground",
-});
+/** One of a page's actions: grey text with its icon, blue under the pointer. */
+export const ACTION =
+  "inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-fd-primary disabled:opacity-50 data-[state=open]:text-fd-primary [&_svg]:size-4 [&_svg]:shrink-0";
 
 export const MENU_ITEM =
   "text-sm p-2 rounded-lg inline-flex items-center gap-2 text-start hover:text-fd-accent-foreground hover:bg-fd-accent [&_svg]:size-4";
@@ -52,42 +47,47 @@ export function CopyMarkdownButton({ t, markdownUrl }: { t: UIText; markdownUrl:
     }
   });
   return (
-    <button type="button" disabled={loading} aria-live="polite" onClick={onClick} className={TRIGGER}>
+    <button type="button" disabled={loading} aria-live="polite" onClick={onClick} className={ACTION}>
       {checked ? <CheckIcon /> : <CopyIcon />}
       {checked ? t.copiedMarkdown : t.copyMarkdown}
     </button>
   );
 }
 
-/** Where to open the page: its source on GitHub, its Markdown, or an AI chat
- *  asked to read `pageUrl`. */
-export function OpenMenu({
-  t,
-  markdownUrl,
-  githubUrl,
-  pageUrl,
-}: {
-  t: UIText;
-  markdownUrl: string;
-  githubUrl?: string;
-  pageUrl: string;
-}) {
-  const q = t.askPrompt.replace("{url}", pageUrl);
+const prompt = (t: UIText, pageUrl: string) => t.askPrompt.replace("{url}", pageUrl);
+
+/** Ask ChatGPT or Claude about the page at `pageUrl`. */
+export function AskLinks({ t, pageUrl }: { t: UIText; pageUrl: string }) {
+  const q = prompt(t, pageUrl);
   const items = [
-    ...(githubUrl ? [{ title: t.openInGitHub, href: githubUrl, Icon: GitHubIcon }] : []),
+    { text: t.askChatGPT, title: t.openInChatGPT, href: `https://chatgpt.com/?${new URLSearchParams({ prompt: q, hints: "search" })}`, Icon: ChatGPTIcon },
+    { text: t.askClaude, title: t.openInClaude, href: `https://claude.ai/new?${new URLSearchParams({ q })}`, Icon: ClaudeIcon },
+  ];
+  return items.map(({ text, title, href, Icon }) => (
+    <a key={href} href={href} title={title} rel="noreferrer noopener" target="_blank" className={ACTION}>
+      <Icon />
+      {text}
+    </a>
+  ));
+}
+
+/** Where else to open the page: its Markdown, its source on GitHub, or
+ *  another AI app asked to read `pageUrl`. */
+export function MoreMenu({ t, markdownUrl, githubUrl, pageUrl }: { t: UIText; markdownUrl: string; githubUrl?: string; pageUrl: string }) {
+  const q = prompt(t, pageUrl);
+  const items = [
     { title: t.viewAsMarkdown, href: markdownUrl, Icon: MarkdownIcon },
-    { title: t.openInScira, href: `https://scira.ai/?${new URLSearchParams({ q })}`, Icon: SciraIcon },
-    { title: t.openInChatGPT, href: `https://chatgpt.com/?${new URLSearchParams({ prompt: q, hints: "search" })}`, Icon: ChatGPTIcon },
-    { title: t.openInClaude, href: `https://claude.ai/new?${new URLSearchParams({ q })}`, Icon: ClaudeIcon },
+    ...(githubUrl ? [{ title: t.openInGitHub, href: githubUrl, Icon: GitHubIcon }] : []),
     { title: t.openInCursor, href: `https://cursor.com/link/prompt?${new URLSearchParams({ text: q })}`, Icon: CursorIcon },
+    { title: t.openInScira, href: `https://scira.ai/?${new URLSearchParams({ q })}`, Icon: SciraIcon },
   ];
   return (
     <Popover>
-      <PopoverTrigger className={TRIGGER}>
-        {t.open}
+      <PopoverTrigger className={ACTION}>
+        {t.more}
         <ChevronDownIcon />
       </PopoverTrigger>
-      <PopoverContent className="flex flex-col">
+      <PopoverContent align="start" className="flex flex-col">
         {items.map(({ title, href, Icon }) => (
           <a key={href} href={href} rel="noreferrer noopener" target="_blank" className={MENU_ITEM}>
             <Icon />

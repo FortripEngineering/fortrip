@@ -31,7 +31,7 @@ async function compile(source: string) {
     remarkPlugins: [remarkHeading, remarkFacts, remarkComponents, [remarkStructure, { exportAs: "structuredData" }], remarkLLMs],
   });
   const search = (structuredData as { contents: { content: string; heading?: string }[] }).contents;
-  const html = renderToStaticMarkup(createElement(Content, { components: { Cards: Box, Card: Box, pre: CodeBlock } }));
+  const html = renderToStaticMarkup(createElement(Content, { components: { Cards: Box, Card: Box, Note: Box, pre: CodeBlock } }));
   return { html, search, markdown: _markdown as string };
 }
 
@@ -69,6 +69,12 @@ describe("remarkComponents", () => {
     );
     assert.equal(markdown.trim(), `- [Remote](/install#remote): At ${fact("MCP_SERVER_URL")}.`);
     assert.match(html, /^<div><div>/);
+  });
+
+  it("writes a note as its text, and keeps it on the page", async () => {
+    const { html, markdown } = await compile("<Note>\nRead [this](/mcp) first.\n</Note>");
+    assert.equal(markdown.trim(), "Read [this](/mcp) first.");
+    assert.match(html, /^<div>/);
   });
 
   it("indexes a link as its text and writes it as a Markdown link", async () => {
