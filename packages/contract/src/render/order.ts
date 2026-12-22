@@ -394,24 +394,26 @@ function endLines(item: KnownItem, among?: { sameAs?: number; o: Order }): Ours[
   }
   if (item.status === "cancelled") {
     const c = item.cancelled;
+    const held = c && among ? beforeCharge(among.o, c.at) : false;
     lines.push(
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
-        : among && beforeCharge(among.o, c.at)
-          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged`
-          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`,
+        : held === false
+          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`
+          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or was refunded` : ours``}`,
     );
   }
   return lines;
 }
 
 /** Whether an item was cancelled, at `at`, while the payment was only held:
- *  its share was then never charged, so nothing was refunded. */
-function beforeCharge(o: Order, at: string): boolean {
+ *  its share was then never charged, so nothing was refunded. null when the
+ *  money was taken since and no history says when. */
+function beforeCharge(o: Order, at: string): boolean | null {
   const paid = o.history?.find((e) => e.type === "paid")?.at;
-  return typeof paid === "string"
-    ? Date.parse(at) < Date.parse(paid)
-    : o.payment.status === "authorized" || o.payment.status === "released";
+  if (typeof paid === "string") return Date.parse(at) < Date.parse(paid);
+  if (o.payment.status === "authorized" || o.payment.status === "released") return true;
+  return o.history ? false : null;
 }
 
 /** Whether an order is paid and holds two or more items still standing:

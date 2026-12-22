@@ -4237,6 +4237,10 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       return get(o);
     };
     assert.deepEqual(line(charged("2026-11-01T11:00:00Z"), "Cancelled"), [never]);
+    // The history couldn't be read: whether the charge had been made isn't known.
+    const unread = two(cancelled, { status: "confirmed", cancel: open("200.00") }, { status: "partial", cancel: open("200.00"), history: null });
+    unread.payment = { ...unread.payment, status: "paid", charged: usd("200.00") };
+    assert.deepEqual(line(get(unread), "Cancelled"), [`${never}, or was refunded`]);
     assert.match(charged("2026-11-01T11:00:00Z"), /\(itm_First\): cancelled: penalty kept USD 0\.00, and USD 250\.00 was never charged$/m);
     // Cancelled after the charge: refunded.
     assert.deepEqual(line(charged("2026-11-01T09:00:00Z"), "Cancelled"), ["Cancelled 2026-11-01 10:00 UTC: penalty kept USD 0.00, refund USD 250.00"]);
