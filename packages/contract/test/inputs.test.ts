@@ -1169,7 +1169,9 @@ describe("cancelOrderInput", () => {
   });
 
   it("requires the status the user saw and refuses non-cancellable statuses", () => {
-    for (const expectedStatus of [undefined, "confirming", "closed"]) {
+    // An order still with a supplier: an item already confirmed can be cancelled.
+    assertAccepted(cancelOrderInput, { orderId, expectedStatus: "confirming", items: ["itm_0123456789abcdefABCD"], maximumPenalty: { amount: "0.00", currency: "USD" } });
+    for (const expectedStatus of [undefined, "cancelling", "closed"]) {
       assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: penalty, expectedStatus }, "expectedStatus");
     }
   });

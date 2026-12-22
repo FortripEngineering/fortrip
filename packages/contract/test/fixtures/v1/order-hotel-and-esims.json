@@ -26,13 +26,18 @@
           "place": "Hangzhou, China"
         },
         "total": {
-          "amount": "361.28",
+          "amount": "360.00",
+          "currency": "USD"
+        },
+        "discount": {
+          "amount": "20.00",
           "currency": "USD"
         },
         "cancel": {
           "blockedBy": "payment_in_progress",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -137,13 +142,21 @@
           "place": "Japan"
         },
         "total": {
-          "amount": "12.35",
+          "amount": "12.99",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
-          "blockedBy": "payment_in_progress",
-          "penalty": null,
-          "refund": null
+          "blockedBy": null,
+          "penalty": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "12.99",
+            "currency": "USD"
+          },
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -168,13 +181,15 @@
           "place": "Japan"
         },
         "total": {
-          "amount": "12.35",
+          "amount": "12.99",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
-          "blockedBy": "payment_in_progress",
+          "blockedBy": "order_status",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -211,7 +226,8 @@
     "cancel": {
       "blockedBy": "payment_in_progress",
       "penalty": null,
-      "refund": null
+      "refund": null,
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_TokyoBundle000000000",
     "history": [

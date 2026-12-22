@@ -123,7 +123,7 @@ function unpaidOrder(): Record<string, any> {
 
 /** An order's cancel that `blockedBy` blocks. */
 function blocked(blockedBy: string) {
-  return { blockedBy, penalty: null, refund: null };
+  return { blockedBy, penalty: null, refund: null, returnsCoupon: null };
 }
 
 function render(fixture: Fixture): string {
@@ -298,7 +298,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off an order's hotels when they come to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -317,7 +317,7 @@ describe("search results", () => {
       { ...coupons[0], name: "Fifth" },
     ];
     const many = render(fixture);
-    assert.match(many, /; 5% off an order's hotels and eSIMs when they come to USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
+    assert.match(many, /; 5% off an order's hotels and eSIMs that each come to USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
     assert.doesNotMatch(many, /Fourth|Fifth/);
     data.coupons = [{ ...coupons[0], off: { kind: "nights_free", nights: 1 }, minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
@@ -326,11 +326,11 @@ describe("search results", () => {
     assertClean(unknown);
     // A ceiling is on what the coupon takes off, not on the order it needs.
     data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
-    assert.match(render(fixture), /: 10% off an order's hotels and eSIMs when they come to USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
+    assert.match(render(fixture), /: 10% off an order's hotels and eSIMs that each come to USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
     // What it covers is named by its type; a type this build doesn't know, by its code.
     data.coupons = [{ ...coupons[0], categories: ["esim", "activity", "Not A Code"], minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
-    assert.match(render(fixture), /: USD 20\.00 off an order's eSIMs, items of type activity and items of type unknown, named "Welcome coupon"\. Ordering/);
+    assert.match(render(fixture), /: USD 20\.00 off one of an order's eSIMs, items of type activity and items of type unknown, named "Welcome coupon"\. Ordering/);
   });
 
   it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
@@ -2029,7 +2029,7 @@ describe("orders and the consent rule", () => {
   it("a paid order past its free deadline can still be cancelled: the whole total kept, nothing refunded", () => {
     const fixture = load("order-rooms-differ") as ToolFixture;
     const data = fixture.data as Record<string, any>;
-    assert.deepEqual(data.cancel, { blockedBy: null, penalty: data.total, refund: { amount: "0.00", currency: "EUR" } });
+    assert.deepEqual(data.cancel, { blockedBy: null, penalty: data.total, refund: { amount: "0.00", currency: "EUR" }, returnsCoupon: null });
     const text = render(fixture);
     assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
     assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
@@ -2132,7 +2132,7 @@ describe("orders and the consent rule", () => {
   it("an unpaid order costs nothing to cancel, which closes it: the same call, its penalty 0, and no cancel rule", () => {
     const data = unpaidOrder();
     const zero = { amount: "0.00", currency: "USD" };
-    assert.deepEqual(data.cancel, { blockedBy: null, penalty: zero, refund: zero });
+    assert.deepEqual(data.cancel, { blockedBy: null, penalty: zero, refund: zero, returnsCoupon: null });
     strictOutput(outputOf("get_order")).parse(data);
     for (const surface of ["mcp", "cli"] as const) {
       const call =
@@ -2155,7 +2155,7 @@ describe("orders and the consent rule", () => {
   });
 
   it("the raw fallback carries the cancel rule only for a paid order that can be cancelled, not one awaiting payment", () => {
-    const unpaid = { status: "awaiting_payment", cancel: { blockedBy: null, penalty: null, refund: null } };
+    const unpaid = { status: "awaiting_payment", cancel: { blockedBy: null, penalty: null, refund: null, returnsCoupon: null } };
     const text = renderToolResult("get_order", { ...unpaid, junk: 1 });
     assert.match(text, /^This get_order result is not in the expected shape/);
     assert.ok(!text.includes(CANCEL_NEXT_STEP));
@@ -2493,7 +2493,7 @@ describe("orders and the consent rule", () => {
       for (const cancelled of [
         { at: "yesterday", penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "246.00", currency: "USD" } },
         { at: "2026-11-03T10:00:00Z", penalty: "120.00", refund: "246.00" },
-        { at: "2026-11-03T10:00:00Z", penalty: { amount: 120, currency: "USD" }, refund: null },
+        { at: "2026-11-03T10:00:00Z", penalty: { amount: 120, currency: "USD" }, refund: null, returnsCoupon: null },
         "kept 120.00",
         7,
       ]) {
@@ -2898,7 +2898,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const result = renderToolResult(fixture.tool, fixture.data, surface);
         if (!result.includes(cancelNextStep(surface))) continue;
         withRule++;
-        const call = surface === "mcp" ? /^Cancel: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirmed|partial)", maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} --max-penalty [\d.]+ --expected-status (?:confirmed|partial)`\)$/m;
+        const call = surface === "mcp" ? /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirming|confirmed|partial)", (?:items: \["itm_[0-9A-Za-z]{20}"\], )?maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} (?:--item itm_[0-9A-Za-z]{20} )?--max-penalty [\d.]+ --expected-status (?:confirming|confirmed|partial)`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
         // Every amount in the text is one the data holds.
         const held = new Set(stringsAt(fixture.data, "amount"));
@@ -3013,7 +3013,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
 
     it("cancellation_changed: the call it gives is for the order it names", () => {
       const orderId = "ord_KataNoLink0000000000";
-      const cancel = { blockedBy: null, penalty: { amount: "91.50", currency: "USD" }, refund: { amount: "274.50", currency: "USD" } };
+      const cancel = { blockedBy: null, penalty: { amount: "91.50", currency: "USD" }, refund: { amount: "274.50", currency: "USD" }, returnsCoupon: null };
       const envelope = { error: { code: "cancellation_changed", message: "m", retryable: false, requestId: "req_1", details: { orderId, status: "confirmed", cancel, items: [] } } };
       strictOutput(errorEnvelope).parse(envelope);
       const [call, ...more] = calls(renderError(envelope, 409));
@@ -3347,7 +3347,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // call made while the first is running, and cancel_order one answer for an
   // order still being confirmed, its blocker.
   it("cancelling an order still being confirmed answers order_not_cancellable, with its blocker", () => {
-    const cancel = { blockedBy: "order_status", penalty: null, refund: null };
+    const cancel = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null };
     const confirming = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "confirming", cancel, items: [] } });
     strictOutput(errorEnvelope).parse(confirming);
     for (const surface of ["mcp", "cli"] as const) {
@@ -3362,7 +3362,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // payment_in_progress is pay_order's alone: a cancel while a payment is
   // under way answers order_not_cancellable with that blocker.
   it("cancelling an order while a payment is under way answers order_not_cancellable, with its blocker", () => {
-    const cancel = { blockedBy: "payment_in_progress", penalty: null, refund: null };
+    const cancel = { blockedBy: "payment_in_progress", penalty: null, refund: null, returnsCoupon: null };
     const paying = error({ code: "order_not_cancellable", details: { orderId: "ord_0123456789abcdefABCD", status: "awaiting_payment", cancel, items: [] } });
     strictOutput(errorEnvelope).parse(paying);
     for (const surface of ["mcp", "cli"] as const) {
@@ -3507,10 +3507,10 @@ describe("orders of several items, and eSIMs", () => {
         details: {
           orderId: "ord_TwoEsims000000000000",
           status: "confirmed",
-          cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null },
+          cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null, returnsCoupon: null },
           items: [
-            { itemId: "itm_esim1", cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null } },
-            { itemId: "itm_esim2", cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("12.35") } },
+            { itemId: "itm_esim1", cancel: { blockedBy: "cancellation_not_allowed", penalty: null, refund: null, returnsCoupon: null } },
+            { itemId: "itm_esim2", cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("12.35"), returnsCoupon: null } },
           ],
         },
       },
@@ -3530,19 +3530,19 @@ describe("orders of several items, and eSIMs", () => {
 /* What the review of 9.0's first draft asked for. */
 describe("after the review of 9.0", () => {
   const usd = (amount: string) => ({ amount, currency: "USD" });
-  const free = (refund: string) => ({ blockedBy: null, penalty: usd("0.00"), refund: usd(refund) });
+  const free = (refund: string) => ({ blockedBy: null, penalty: usd("0.00"), refund: usd(refund), returnsCoupon: null });
   const envelope = (code: string, details: unknown) => ({ error: { code, message: "m", retryable: false, requestId: "req_1", details } });
   const mixed = () => copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
 
   it("says what a partly failed order charged, and that its coupon went back", () => {
     const lines = render(load("order-mixed-outcome")).split("\n");
     const total = lines.findIndex((l) => l.startsWith("Total: USD 385.98"));
-    assert.equal(lines[total + 1], "Charged: USD 24.70, for the items that went through; the rest was never charged, or was refunded");
-    assert.match(lines[total + 2]!, /^Coupon: .*; an item failed, so the coupon went back to the user's account; the items that went through keep their part of its discount$/);
+    assert.equal(lines[total + 1], "Charged: USD 25.98, for the items that went through; the rest was never charged, or was refunded");
+    assert.match(lines[total + 2]!, /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1; it went back to the user's account, since no item it was on still stands$/);
     // When every item this build knows failed, an item of a type it doesn't know may be what was charged for.
     const o = mixed();
     o.items = [{ ...o.items[0] }, { itemId: "itm_Pass1", type: "pass", status: "confirmed", display: { title: "Tokyo city pass" } }];
-    assert.match(renderToolResult("get_order", o), /^Charged: USD 24\.70, for the items that went through; /m);
+    assert.match(renderToolResult("get_order", o), /^Charged: USD 25\.98, for the items that went through; /m);
     o.items[1].status = "failed";
     assert.doesNotMatch(renderToolResult("get_order", o), /^Charged: /m);
     // An order that charged its total says nothing more.
@@ -3551,10 +3551,10 @@ describe("after the review of 9.0", () => {
 
   it("answers cancellation_changed for some items with those items alone", () => {
     const items = [
-      { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35") } },
-      { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85") } },
+      { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35"), returnsCoupon: null } },
+      { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85"), returnsCoupon: null } },
     ];
-    const details = { orderId: "ord_TokyoMixed0000000000", status: "partial", cancel: free("24.70"), items };
+    const details = { orderId: "ord_TokyoMixed0000000000", status: "partial", cancel: free("25.98"), items };
     strictOutput(errorEnvelope).parse(envelope("cancellation_changed", details));
     const text = renderError(envelope("cancellation_changed", details), 409);
     assert.ok(text.includes('Cancel these items: can cancel now: penalty USD 6.50, refund USD 18.20 (only after the user\'s yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", items: ["itm_b", "itm_c"], maximumPenalty: { amount: "6.50", currency: "USD" } })'), text);
@@ -3570,7 +3570,7 @@ describe("after the review of 9.0", () => {
     assert.match(again, /^Item itm_c can't be cancelled now: the supplier takes no cancellation/m);
     assert.match(again, /items: \["itm_b"\], maximumPenalty: \{ amount: "5\.00"/);
     assert.match(again, /^Item itm_b can be cancelled now: penalty USD 5\.00, refund USD 7\.35 /m);
-    assert.match(again, /^The user agreed to cancel another set: show them this item, the penalty and the refund, and ask again\.$/m);
+    assert.match(again, /^The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again\.$/m);
     // An item blocked by its status says only that it is: what the order's status says of it comes first.
     for (const [status, why] of [
       ["needs_attention", "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference"],
@@ -3578,7 +3578,7 @@ describe("after the review of 9.0", () => {
     ] as const) {
       const byStatus = { ...details, status, cancel: blocked("order_status"), items: [{ itemId: "itm_b", cancel: blocked("order_status") }, items[1]] };
       strictOutput(errorEnvelope).parse(envelope("cancellation_changed", byStatus));
-      assert.deepEqual(renderError(envelope("cancellation_changed", byStatus), 409).split("\n").slice(1), [
+      assert.deepEqual(renderError(envelope("cancellation_changed", byStatus), 409).split("\n").slice(1, 4), [
         `Order ord_TokyoMixed0000000000 now reads ${status}.`,
         `What the order's status says: ${why}.`,
         "Item itm_b can't be cancelled now: its status does not allow it.",
@@ -3596,8 +3596,8 @@ describe("after the review of 9.0", () => {
       cancel: blocked("cancellation_not_allowed"),
       items: [
         { itemId: "itm_a", cancel: blocked("cancellation_not_allowed") },
-        { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35") } },
-        { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85") } },
+        { itemId: "itm_b", cancel: { blockedBy: null, penalty: usd("5.00"), refund: usd("7.35"), returnsCoupon: null } },
+        { itemId: "itm_c", cancel: { blockedBy: null, penalty: usd("1.50"), refund: usd("10.85"), returnsCoupon: null } },
       ],
     };
     const text = renderError(envelope("order_not_cancellable", details), 409);
@@ -3739,7 +3739,7 @@ describe("after the review of 9.0", () => {
     o.items[2] = { ...o.items[2], status: "confirming", cancel: blocked("order_status") };
     assert.doesNotMatch(renderToolResult("get_order", o), /The items ended differently/);
     // Nor that the coupon went back: that is at the charge, once every item has its answer.
-    assert.doesNotMatch(renderToolResult("get_order", o), /coupon went back/);
+    assert.match(renderToolResult("get_order", o), /^Coupon: .*, all on item 1; it goes back to the user's account, since no item it was on still stands$/m);
   });
 
   it("says nothing of why an eSIM search found no offer", () => {
@@ -3814,7 +3814,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
         { itemId: "itm_b", cancel: blocked("cancellation_not_allowed") },
         { itemId: "itm_c", cancel: blocked("service_ended") },
         { itemId: "itm_d", cancel: blocked("service_ended") },
-        { itemId: "itm_e", cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("12.35") } },
+        { itemId: "itm_e", cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd("12.35"), returnsCoupon: null } },
       ],
     };
     strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
@@ -3826,14 +3826,14 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     // What the error leads with is one of those lines: it is not said again.
     assert.doesNotMatch(lines.join("\n"), /^What blocks it: /m);
     assert.match(lines[3]!, /^Item itm_e can be cancelled now: penalty USD 0\.00, refund USD 12\.35 .*items: \["itm_e"\]/);
-    assert.equal(lines[4], "The user agreed to cancel another set: show them this item, the penalty and the refund, and ask again.");
+    assert.equal(lines[4], "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again.");
     // cancellation_changed for some items groups them the same way.
     const changed = renderError(envelope("cancellation_changed", { ...details, items: details.items.slice(2) }), 409).split("\n");
     assert.equal(changed[2], "Items itm_c and itm_d can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.");
   });
 
   it("still says what blocks the cancellation when no listed item's line says it", () => {
-    const open = (itemId: string, refund: string) => ({ itemId, cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd(refund) } });
+    const open = (itemId: string, refund: string) => ({ itemId, cancel: { blockedBy: null, penalty: usd("0.00"), refund: usd(refund), returnsCoupon: null } });
     const lines = (details: unknown) => {
       strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
       return renderError(envelope("order_not_cancellable", details), 409).split("\n").slice(1);
@@ -3904,7 +3904,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
       cancelled: /it is already cancelled/,
     };
     const blockers = [...CANCEL_BLOCKERS, "made_up_blocker"];
-    const open = { blockedBy: null, penalty: usd("0.00"), refund: usd("11.00") };
+    const open = { blockedBy: null, penalty: usd("0.00"), refund: usd("11.00"), returnsCoupon: null };
     const faults: string[] = [];
     for (const code of ["order_not_cancellable", "cancellation_changed"] as const) {
       for (const status of [...ORDER_STATUSES, "made_up_status"]) {
@@ -3985,7 +3985,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     // One hotel ordered for two stays, the first failed and the second standing.
     const twice = copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
     const stay = twice.items.find((i: Record<string, any>) => i.type === "hotel");
-    twice.items.splice(1, 0, { ...copy(stay), itemId: "itm_second", offerId: "off_second", status: "confirmed", failure: null, cancel: { blockedBy: null, penalty: usd("0.00"), refund: stay.total } });
+    twice.items.splice(1, 0, { ...copy(stay), itemId: "itm_second", offerId: "off_second", status: "confirmed", failure: null, cancel: { blockedBy: null, penalty: usd("0.00"), refund: stay.total, returnsCoupon: null } });
     const hotel = JSON.stringify(stay.display.title);
     assert.ok(said(twice).includes(`Item 1 (${hotel}) could not be booked, and the user doesn't pay for it. Item 2 (${hotel}) can be cancelled for a full refund. `), said(twice));
   });
@@ -4156,5 +4156,184 @@ describe("an order says a thing once, and an order that replaces it keeps every 
       assert.equal(text.split("\n")[0], "Orders, newest first: 25 on this page.");
       assert.doesNotMatch(text, /shortened/);
     });
+  });
+});
+
+/* Cancelling before the charge, and the coupon by item (9.0.0-rc.4). */
+describe("an item cancelled before the charge, and the coupon by item", () => {
+  const usd = (amount: string) => ({ amount, currency: "USD" });
+  const open = (refund: string, returnsCoupon: boolean | null = null, penalty = "0.00") => ({ blockedBy: null, penalty: usd(penalty), refund: usd(refund), returnsCoupon });
+  const envelope = (code: string, details: unknown) => ({ error: { code, message: "m", retryable: false, requestId: "req_1", details } });
+  const output = TOOLS.find((t) => t.name === "get_order")!.output;
+  const get = (o: unknown, surface: "mcp" | "cli" = "mcp") => {
+    strictOutput(output).parse(o);
+    return renderToolResult("get_order", o, surface);
+  };
+  const line = (text: string, start: string) => text.split("\n").filter((l) => l.startsWith(start));
+
+  /** Two hotels at USD 300.00 and 200.00, USD 50.00 off the first, the payment held: the first confirmed, the second still with its supplier. */
+  function two(first: Record<string, unknown> = {}, second: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, any> {
+    const o = copy((load("order-confirming") as ToolFixture).data) as Record<string, any>;
+    const [hotel] = o.items;
+    return {
+      ...o,
+      items: [
+        { ...hotel, itemId: "itm_First", status: "confirmed", total: usd("250.00"), discount: usd("50.00"), cancel: open("250.00", true), ...first },
+        { ...hotel, itemId: "itm_Second", status: "confirming", total: usd("200.00"), discount: null, cancel: blocked("order_status"), ...second },
+      ],
+      total: usd("450.00"),
+      subtotal: usd("500.00"),
+      coupon: { name: "Fifty off", discount: usd("50.00") },
+      cancel: blocked("order_status"),
+      history: null,
+      ...rest,
+    };
+  }
+
+  it("gives a confirmed item's call while another item waits, and says the amount will not be charged", () => {
+    const calls = {
+      mcp: `call cancel_order { orderId: "ord_BundConfirming000000", expectedStatus: "confirming", items: ["itm_First"], maximumPenalty: { amount: "0.00", currency: "USD" } }`,
+      cli: "run `fortrip orders cancel ord_BundConfirming000000 --item itm_First --max-penalty 0.00 --expected-status confirming`",
+    };
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = get(two(), surface);
+      // The item still with its supplier has no line: the order's says what blocks it.
+      assert.deepEqual(line(text, "Cancel"), [
+        `Cancel this item: can cancel now: penalty USD 0.00, and USD 250.00 will not be charged; the coupon goes back to the user's account (only after the user's yes: ${calls[surface]})`,
+        "Cancel: not available: an item is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
+      ]);
+      assert.ok(text.endsWith(`\n\n${cancelNextStep(surface)}`));
+    }
+    // Money taken at once is refunded.
+    const paid = two();
+    paid.payment.status = "paid";
+    assert.match(get(paid), /^Cancel this item: can cancel now: penalty USD 0\.00, refund USD 250\.00; the coupon goes back /m);
+  });
+
+  it("adds no line and no rule to a confirming order none of whose items can be cancelled", () => {
+    const text = get(two({ cancel: blocked("payment_in_progress") }, {}, { cancel: blocked("payment_in_progress") }));
+    assert.deepEqual(line(text, "Cancel"), [
+      "Cancel: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks",
+    ]);
+    assert.ok(!text.includes(CANCEL_NEXT_STEP));
+  });
+
+  it("a page of orders says an item of a confirming order can be cancelled, and where", () => {
+    const text = renderToolResult("list_orders", { data: [two()], nextCursor: null });
+    assert.deepEqual(line(text, "Cancel"), ["Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."]);
+    // Its items have no numbers there, so the Coupon line names none.
+    assert.deepEqual(line(text, "Coupon"), [`Coupon: USD 50.00 off USD 500.00, named "Fifty off"`]);
+  });
+
+  it("says of an item cancelled before the charge that it was never charged, on its line and in the history", () => {
+    const cancelled = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
+    const cancelledEvent = { type: "cancelled", at: "2026-11-01T10:00:00Z", itemId: "itm_First", penalty: usd("0.00"), refund: usd("250.00") };
+    const never = "Cancelled 2026-11-01 10:00 UTC: penalty kept USD 0.00, and USD 250.00 was never charged";
+    // While the payment is held, and after its charge.
+    assert.deepEqual(line(get(two(cancelled)), "Cancelled"), [never]);
+    const charged = (paidAt: string) => {
+      const o = two(cancelled, { status: "confirmed", cancel: open("200.00") }, { status: "partial", cancel: open("200.00"), history: [cancelledEvent, { type: "paid", at: paidAt, amount: usd("200.00") }] });
+      o.payment = { ...o.payment, status: "paid", charged: usd("200.00") };
+      return get(o);
+    };
+    assert.deepEqual(line(charged("2026-11-01T11:00:00Z"), "Cancelled"), [never]);
+    // The history couldn't be read: whether the charge had been made isn't known.
+    const unread = two(cancelled, { status: "confirmed", cancel: open("200.00") }, { status: "partial", cancel: open("200.00"), history: null });
+    unread.payment = { ...unread.payment, status: "paid", charged: usd("200.00") };
+    assert.deepEqual(line(get(unread), "Cancelled"), [`${never}, or was refunded`]);
+    assert.match(charged("2026-11-01T11:00:00Z"), /\(itm_First\): cancelled: penalty kept USD 0\.00, and USD 250\.00 was never charged$/m);
+    // Cancelled after the charge: refunded.
+    assert.deepEqual(line(charged("2026-11-01T09:00:00Z"), "Cancelled"), ["Cancelled 2026-11-01 10:00 UTC: penalty kept USD 0.00, refund USD 250.00"]);
+  });
+
+  it("says on a Cancel line whether the coupon comes back, and nothing when it is on nothing cancelled", () => {
+    const paid = (first: unknown, second: unknown, whole: unknown) => {
+      const o = two({ cancel: first }, { status: "confirmed", cancel: second }, { status: "confirmed", cancel: whole });
+      o.payment.status = "paid";
+      return line(get(o), "Cancel").map((l) => l.replace(/ \(only after .*$/, ""));
+    };
+    assert.deepEqual(paid(open("250.00", true), open("200.00"), open("450.00", true)), [
+      "Cancel this item: can cancel now: penalty USD 0.00, refund USD 250.00; the coupon goes back to the user's account",
+      "Cancel this item: can cancel now: penalty USD 0.00, refund USD 200.00",
+      "Cancel: can cancel now, every item still standing: penalty USD 0.00, refund USD 450.00; the coupon goes back to the user's account",
+    ]);
+    assert.deepEqual(paid(open("150.00", false, "100.00"), open("200.00"), open("350.00", false, "100.00"))[0], "Cancel this item: can cancel now: penalty USD 100.00, refund USD 150.00; the coupon does not come back");
+  });
+
+  it("the Coupon line says which items it is on, and what becomes of it when they go", () => {
+    const coupon = (o: Record<string, any>) => line(get(o), "Coupon")[0]!.replace(`Coupon: USD 50.00 off USD 500.00, named "Fifty off"`, "");
+    const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
+    const failed = { status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } };
+    const stands = { status: "confirmed", cancel: open("200.00") };
+    const settled = (first: Record<string, unknown>, second: Record<string, unknown>, payment = "paid") => {
+      const o = two(first, second, { status: "partial", cancel: open("200.00") });
+      o.payment.status = payment;
+      return o;
+    };
+    // Until every item has its answer.
+    assert.equal(coupon(two()), ", all on item 1; it goes back to the user's account if that item fails or is cancelled free of charge");
+    assert.equal(
+      coupon(two({ discount: usd("30.00") }, { discount: usd("20.00") })),
+      ", USD 30.00 on item 1, USD 20.00 on item 2; it goes back to the user's account if each of them fails or is cancelled free of charge",
+    );
+    // Then each item's Cancel line says it.
+    assert.equal(coupon(settled({ status: "confirmed" }, stands)), ", all on item 1");
+    // The item it was on is gone: not before the charge, nor before its refund.
+    const back = (verb: string) => `, all on item 1; it ${verb} back to the user's account, since no item it was on still stands`;
+    assert.equal(coupon(two(failed)), back("goes"));
+    assert.equal(coupon(two(gone)), back("goes"));
+    assert.equal(coupon(settled(gone, stands, "refund_pending")), back("goes"));
+    assert.equal(coupon(settled(gone, stands)), back("went"));
+    assert.equal(coupon(settled(failed, stands)), back("went"));
+    // Another item failed, or a penalty was kept: it stays used.
+    assert.equal(coupon(settled({ status: "confirmed" }, failed)), ", all on item 1");
+    assert.equal(coupon(settled({ ...gone, cancelled: { ...gone.cancelled, penalty: usd("100.00") } }, stands)), ", all on item 1");
+    assert.equal(coupon(two({ ...gone, cancelled: { ...gone.cancelled, penalty: usd("100.00") } })), ", all on item 1");
+    // Every item failed: as an order of one says it.
+    const none = two(failed, failed, { status: "failed", cancel: blocked("order_status") });
+    none.payment.status = "released";
+    assert.equal(coupon(none), "; nothing was booked, so the coupon went back to the user's account");
+    // An item of a type this build doesn't know has its number and its share too.
+    const pass = settled({ discount: usd("30.00") }, stands);
+    pass.items.push({ itemId: "itm_Pass", type: "pass", status: "confirmed", total: usd("10.00"), discount: usd("20.00") });
+    assert.match(renderToolResult("get_order", pass), /named "Fifty off", USD 30\.00 on item 1, USD 20\.00 on item 3$/m);
+  });
+
+  it("an order of one item names no item on its Coupon line, and says when nothing was booked", () => {
+    const one = (item: Record<string, unknown>, rest: Record<string, unknown>) => {
+      const o = two(item, {}, rest);
+      o.items = [o.items[0]];
+      return line(get(o), "Coupon");
+    };
+    const base = `Coupon: USD 50.00 off USD 500.00, named "Fifty off"`;
+    assert.deepEqual(one({ status: "confirming", cancel: blocked("order_status") }, {}), [base]);
+    assert.deepEqual(one({ status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } }, { status: "failed" }), [`${base}; nothing was booked, so the coupon went back to the user's account`]);
+  });
+
+  it("order_not_cancellable on a confirming order offers the items that can be cancelled", () => {
+    const details = (items: unknown[]) => ({ orderId: "ord_1", status: "confirming", cancel: blocked("order_status"), items });
+    const text = (items: unknown[]) => {
+      strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details(items)));
+      return renderError(envelope("order_not_cancellable", details(items)), 409).split("\n").slice(1);
+    };
+    // The error carries no payment: the amount may have been charged already.
+    assert.deepEqual(text([{ itemId: "itm_a", cancel: open("250.00", true) }, { itemId: "itm_b", cancel: blocked("order_status") }]), [
+      "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.",
+      "Item itm_b can't be cancelled now: its status does not allow it.",
+      `Item itm_a can be cancelled now: penalty USD 0.00, and USD 250.00 will not be charged, or is refunded if it was; the coupon goes back to the user's account (only after the user's yes: call cancel_order { orderId: "ord_1", expectedStatus: "confirming", items: ["itm_a"], maximumPenalty: { amount: "0.00", currency: "USD" } }).`,
+      "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again.",
+    ]);
+    // Several together: any that brings the coupon back does; two that don't alone may together.
+    const together = (...returns: (boolean | null)[]) =>
+      /refunded if it was(.*?) \(only after/.exec(text([...returns.map((r, i) => ({ itemId: `itm_${i}`, cancel: open("10.00", r) })), { itemId: "itm_b", cancel: blocked("order_status") }])[2]!)![1];
+    assert.equal(together(null, null), "");
+    assert.equal(together(null, true), "; the coupon goes back to the user's account");
+    assert.equal(together(null, false), "; the coupon does not come back");
+    assert.equal(together(false, false), "; the coupon may not come back");
+  });
+
+  it("below_min_spend says no single item reaches the minimum", () => {
+    const o = two({}, {}, { couponRefused: { code: "FIFTY", reason: "below_min_spend" } });
+    assert.match(get(o), /^Coupon code "FIFTY" not applied: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order\. Tell the user\.$/m);
   });
 });

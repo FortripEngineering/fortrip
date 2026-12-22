@@ -156,7 +156,7 @@ export const CALLS = {
  */
 export function cancelNextStep(surface: RenderSurface): string {
   const c = CALLS[surface];
-  return `Before you ${c.cancel}, show the user what is cancelled (for a hotel: hotel, dates) and the penalty and the refund on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty and a refund.`;
+  return `Before you ${c.cancel}, show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then ${c.cancelWith}. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty.`;
 }
 
 /** `cancelNextStep` over MCP. */
@@ -314,7 +314,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "cancel_order",
     title: "Cancel order",
     description:
-      "Use this when the user asks to cancel an order or some of its items, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some. Keep those values on a retry. A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the supplier refuses. The same call again answers the order as it is.",
+      "Use this when the user asks to cancel an order or some of its items, or says they no longer want one that is not paid yet. Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some. Keep those values on a retry. A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way (if charged), or confirmed again if the supplier refuses. The same call again answers the order as it is.",
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,

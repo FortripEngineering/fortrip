@@ -29,10 +29,12 @@
           "amount": "366.00",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": "service_ended",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -134,7 +136,8 @@
     "cancel": {
       "blockedBy": "service_ended",
       "penalty": null,
-      "refund": null
+      "refund": null,
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_LakeStayOver00000000"
   }

@@ -88,7 +88,7 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   used_up: "the code has been redeemed as many times as it can be",
   already_used: "the user redeemed this code before, and has used its coupon",
   held: "another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page",
-  below_min_spend: "the items the coupon covers come to less than its minimum spend; the coupon is in the user's account for a later order",
+  below_min_spend: "no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order",
   currency_unsupported: "the coupon can't be used in the order's currency; it is in the user's account for a later order",
   category_unsupported: "the coupon covers none of the order's items; it is in the user's account for a later order",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
@@ -113,14 +113,18 @@ const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   support_only: `the booking stands, and it can't be cancelled here; to cancel it, the user emails ${SUPPORT_EMAIL} with the order's reference`,
 };
 
+const STILL_CONFIRMING = "is still being confirmed by its supplier; read the order again when the user next asks, not in a loop";
+
+/** The same, of an order of several beside the items' own Cancel lines. */
+const ITEM_STILL_CONFIRMING = `an item ${STILL_CONFIRMING}`;
+
 /** Why an order's status keeps it from being cancelled, by the
  *  status: what the blocker `order_status` says. */
 const STATUS_BLOCKER_WORDS: Record<string, string> = {
   expired: "its time to pay ran out, so there is nothing to cancel",
   closed: "it was closed unpaid, so there is nothing to cancel",
   failed: "nothing was booked, so there is nothing to cancel",
-  confirming:
-    "it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
+  confirming: `it ${STILL_CONFIRMING}`,
   cancelling: "a cancellation is already under way; read the order again later",
   cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
@@ -374,7 +378,7 @@ function outcomeLines(o: Order): Ours[] {
 /** Why a failed item booked nothing, and what a cancelled item kept and
  *  returned: a cancelled item's line alone, since on any other status
  *  figures of a cancellation are not its outcome. */
-function endLines(item: KnownItem, among?: { sameAs?: number }): Ours[] {
+function endLines(item: KnownItem, among?: { sameAs?: number; o: Order }): Ours[] {
   const lines: Ours[] = [];
   if (item.failure) {
     const unknown = item.failure.reason === "unknown";
@@ -389,18 +393,35 @@ function endLines(item: KnownItem, among?: { sameAs?: number }): Ours[] {
     );
   }
   if (item.status === "cancelled") {
+    const c = item.cancelled;
+    const held = c && among ? beforeCharge(among.o, c.at) : false;
     lines.push(
-      item.cancelled
-        ? ours`Cancelled ${when(item.cancelled.at)}: penalty kept ${money(item.cancelled.penalty)}, refund ${money(item.cancelled.refund)}`
-        : ours`Cancelled: the penalty kept and the refund are not on record`,
+      c === null
+        ? ours`Cancelled: the penalty kept and the refund are not on record`
+        : held === false
+          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`
+          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or was refunded` : ours``}`,
     );
   }
   return lines;
 }
 
+/** Whether an item was cancelled, at `at`, while the payment was only held:
+ *  its share was then never charged, so nothing was refunded. null when the
+ *  money was taken since and no history says when. */
+function beforeCharge(o: Order, at: string): boolean | null {
+  const paid = o.history?.find((e) => e.type === "paid")?.at;
+  if (typeof paid === "string") return Date.parse(at) < Date.parse(paid);
+  if (o.payment.status === "authorized" || o.payment.status === "released") return true;
+  return o.history ? false : null;
+}
+
 /** Whether an order is paid and holds two or more items still standing:
- *  then each standing item has its own Cancel line. */
+ *  then each standing item has its own Cancel line. While an item is still
+ *  with its supplier, only those that can be cancelled now have one: the
+ *  order's own says what blocks the others. */
 function cancelsByItem(o: Order): boolean {
+  if (o.status === "confirming") return o.items.length > 1;
   if (o.status !== "confirmed" && o.status !== "partial") return false;
   return o.items.filter((i) => isKnown(i) && !OVER.has(i.status)).length >= 2;
 }
@@ -450,12 +471,12 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
     ),
     ...itemLines(item),
     // Why several items failed alike is said under the first of them.
-    ...endLines(item, { sameAs: first >= 0 && first < index ? first + 1 : undefined }),
+    ...endLines(item, { sameAs: first >= 0 && first < index ? first + 1 : undefined, o }),
   ];
-  if (cancelsByItem(o) && !OVER.has(item.status)) {
+  if (cancelsByItem(o) && !OVER.has(item.status) && (o.status !== "confirming" || item.cancel.blockedBy === null)) {
     // An item's status, not the order's, is why its own cancel is blocked.
     const why = item.cancel.blockedBy === "order_status" ? item.status : o.status;
-    lines.push(cancelLine(item.cancel, o.orderId, surface, why, item.itemId));
+    lines.push(cancelLine(item.cancel, o.orderId, surface, why, { itemId: item.itemId, payment: o.payment.status }));
   }
   return lines;
 }
@@ -492,15 +513,38 @@ function itemSummary(item: Item): Ours {
   );
 }
 
-/** What an order's coupon became when an item failed: it went back to the
- *  user's account, once every item had its answer (the charge). */
-function couponReturned(o: Order): Ours | null {
-  const known = o.items.filter(isKnown);
-  const failed = known.filter((i) => i.status === "failed").length;
-  if (!failed || known.some((i) => i.status === "confirming")) return null;
-  return failed === known.length && known.length === o.items.length
-    ? ours`nothing was booked, so the coupon went back to the user's account`
-    : ours`an item failed, so the coupon went back to the user's account; the items that went through keep their part of its discount`;
+/** What follows an order's coupon on its line: on an order of several, which
+ *  items it is on, by number, and what becomes of it when they go. It goes
+ *  back to the user's account once no item it is on stands, each failed or
+ *  cancelled free of charge, and every item has its answer (the charge). A
+ *  page of orders (`list`) numbers no items, so it says only that it goes
+ *  back. */
+function couponFate(o: Order, list: boolean): Ours {
+  // Of an item of a type this build doesn't know too: it may have a discount.
+  const items = o.items as Partial<KnownItem>[];
+  if (items.every((i) => i.status === "failed")) return ours`; nothing was booked, so the coupon went back to the user's account`;
+  if (items.length === 1) return ours``;
+  const on = items.flatMap((item, i) => {
+    const discount = moneyValue.safeParse(item.discount);
+    return discount.success ? [{ item, n: num(i + 1), discount: money(discount.data) }] : [];
+  });
+  if (!on.length) return ours``;
+  const free = (i: Partial<KnownItem>) =>
+    i.status === "failed" || (i.status === "cancelled" && Number(i.cancelled?.penalty?.amount) === 0);
+  const where = list
+    ? ours``
+    : on.length === 1
+      ? ours`, all on item ${on[0]!.n}`
+      : ours`, ${joined(on.map((x) => ours`${x.discount} on item ${x.n}`), ", ")}`;
+  const answered = !items.some((i) => i.status === "confirming");
+  if (on.every((x) => free(x.item))) {
+    // A cancelled item's coupon waits for its refund.
+    const went = answered && !(o.payment.status === "refund_pending" && on.some((x) => x.item.status === "cancelled"));
+    return ours`${where}; it ${went ? ours`went` : ours`goes`} back to the user's account, since no item it was on still stands`;
+  }
+  const mayFail = o.status === "awaiting_payment" || !answered;
+  if (list || !mayFail || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
+  return ours`${where}; it goes back to the user's account if ${on.length === 1 ? ours`that item` : ours`each of them`} fails or is cancelled free of charge`;
 }
 
 /** "Charged: …": what the user pays, once it differs from the total and
@@ -533,11 +577,10 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
   if (charged) lines.push(charged);
   if (o.coupon) {
     const { name, discount } = o.coupon;
-    const returned = couponReturned(o);
     const coupon = o.subtotal
       ? ours`Coupon: ${money(discount)} off ${money(o.subtotal)}, named ${theirs(name)}`
       : ours`Coupon: ${money(discount)} off, named ${theirs(name)}`;
-    lines.push(returned ? ours`${coupon}; ${returned}` : coupon);
+    lines.push(ours`${coupon}${couponFate(o, list)}`);
   }
   if (o.couponRefused) {
     lines.push(
@@ -581,7 +624,7 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
         ? surface === "cli"
           ? ours`Cancel: ${alone} can be cancelled now, not all: \`fortrip orders get ${token("id", o.orderId)}\` shows each item's own Cancel line.`
           : ours`Cancel: ${alone} can be cancelled now, not all: get_order shows each item's own Cancel line.`
-        : cancelLine(o.cancel, o.orderId, surface, o.status, undefined, cancelsByItem(o)),
+        : cancelLine(o.cancel, o.orderId, surface, o.status, { everyItem: cancelsByItem(o), payment: p.status }),
   );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
@@ -620,16 +663,35 @@ type OpenCancel = OrderCancel & {
   refund: NonNullable<OrderCancel["refund"]>;
 };
 
-/** "penalty USD 120.00, refund USD 246.00": what cancelling now keeps and
- *  returns. Figures are only ever the order's own. */
-function cancelFigures(c: OpenCancel): Ours {
-  return ours`penalty ${money(c.penalty)}, refund ${money(c.refund)}`;
+/** "penalty USD 120.00, refund USD 246.00; the coupon does not come back":
+ *  what cancelling now keeps and returns. Figures are only ever the order's
+ *  own. On a payment only held, the amount is not charged rather than
+ *  refunded; an error carries no payment, so of an order still with its
+ *  suppliers it says both. */
+export function cancelFigures(c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon">, status: string, payment?: string): Ours {
+  const refund =
+    payment === "authorized"
+      ? ours`and ${money(c.refund)} will not be charged`
+      : payment === undefined && status === "confirming"
+        ? ours`and ${money(c.refund)} will not be charged, or is refunded if it was`
+        : ours`refund ${money(c.refund)}`;
+  return ours`penalty ${money(c.penalty)}, ${refund}${couponAfter(c)}`;
 }
 
-/** The statuses a cancel call can expect: an order not paid, or a paid one. */
-type CancelStatus = "awaiting_payment" | "confirmed" | "partial";
+/** What a cancel does to the coupon: nothing is said when it is on nothing
+ *  the cancel takes. */
+function couponAfter(c: Pick<OrderCancel, "returnsCoupon">): Ours {
+  if (c.returnsCoupon === null) return ours``;
+  return c.returnsCoupon ? ours`; the coupon goes back to the user's account` : ours`; the coupon does not come back`;
+}
 
-const CANCEL_STATUSES = new Set<string>(["awaiting_payment", "confirmed", "partial"]);
+/** The statuses a cancel call can expect: an order not paid, or a paid one,
+ *  an item of it still with its supplier or not. */
+type CancelStatus = "awaiting_payment" | "confirming" | "confirmed" | "partial";
+
+const CANCEL_STATUSES: readonly string[] = ["awaiting_payment", "confirming", "confirmed", "partial"] satisfies CancelStatus[];
+
+export const isCancelStatus = (status: string): status is CancelStatus => CANCEL_STATUSES.includes(status);
 
 /** The call that cancels an order for `penalty`, as `surface` makes it,
  *  whole: the order's own id and penalty are in it, so on a page of orders
@@ -653,7 +715,9 @@ export function cancelCall(
 
 /**
  * The "Cancel: …" line: whether `cancel_order` can cancel an order now, or,
- * with `itemId`, one item of it ("Cancel this item: …").
+ * with `itemId`, one item of it ("Cancel this item: …"). `everyItem` says
+ * the order's items have lines of their own beside it, and `payment` is the
+ * order's payment status, which an error doesn't carry.
  * When it can: the penalty, the refund and the call that passes that
  * penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
@@ -668,22 +732,25 @@ export function cancelLine(
   orderId: string,
   surface: RenderSurface,
   status?: string,
-  itemId?: string,
-  everyItem = false,
+  { itemId, everyItem = false, payment }: { itemId?: string; everyItem?: boolean; payment?: string } = {},
 ): Ours {
   const name = itemId === undefined ? ours`Cancel` : ours`Cancel this item`;
   // Beside each item's own line, the order's says what it cancels.
   const now = everyItem ? ours`can cancel now, every item still standing` : ours`can cancel now`;
-  if (c.blockedBy !== null) return ours`${name}: not available: ${blockerText(c, status)}`;
-  if (status === undefined || !CANCEL_STATUSES.has(status))
+  if (c.blockedBy !== null) {
+    // Beside an item that can be cancelled, "it" would read as that item.
+    const why = everyItem && status === "confirming" && c.blockedBy === "order_status" ? ours`${ITEM_STILL_CONFIRMING}` : blockerText(c, status);
+    return ours`${name}: not available: ${why}`;
+  }
+  if (status === undefined || !isCancelStatus(status))
     return ours`${name}: read the order again before cancelling; its status does not support this command.`;
   const open = c as OpenCancel;
-  const call = cancelCall(orderId, status as CancelStatus, open.penalty, surface, itemId === undefined ? [] : [itemId]);
+  const call = cancelCall(orderId, status, open.penalty, surface, itemId === undefined ? [] : [itemId]);
   // An unpaid order's yes is the one its payment link waits for, so its
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
-    ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`
-    : ours`${name}: ${now}: ${cancelFigures(open)} (only after the user's yes: ${call})`;
+    ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order${couponAfter(c)} (only after the user says they no longer want it: ${call})`
+    : ours`${name}: ${now}: ${cancelFigures(open, status, payment)} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the
@@ -806,7 +873,9 @@ function eventText(e: HistoryEvent, o: Order): Ours {
       return ours`the supplier refused the cancellation; the booking stood`;
     case "cancelled": {
       const c = e as Extract<HistoryEvent, { type: "cancelled" }>;
-      return ours`cancelled: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
+      return beforeCharge(o, c.at)
+        ? ours`cancelled: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged`
+        : ours`cancelled: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
     }
     case "refund": {
       const r = e as Extract<HistoryEvent, { type: "refund" }>;

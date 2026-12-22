@@ -29,6 +29,7 @@
           "amount": "366.00",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": null,
           "penalty": {
@@ -38,7 +39,8 @@
           "refund": {
             "amount": "246.00",
             "currency": "USD"
-          }
+          },
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -153,7 +155,8 @@
       "refund": {
         "amount": "246.00",
         "currency": "USD"
-      }
+      },
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_LakeConfirmed0000000"
   }

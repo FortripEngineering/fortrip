@@ -29,10 +29,12 @@
           "amount": "366.00",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": "order_status",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": {
           "at": "2026-11-02T09:41:00Z",
@@ -151,7 +153,8 @@
     "cancel": {
       "blockedBy": "order_status",
       "penalty": null,
-      "refund": null
+      "refund": null,
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_LakeCancelled0000000"
   }

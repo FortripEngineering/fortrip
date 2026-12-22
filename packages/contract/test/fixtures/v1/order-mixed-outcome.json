@@ -26,13 +26,18 @@
           "place": "Hangzhou, China"
         },
         "total": {
-          "amount": "361.28",
+          "amount": "360.00",
+          "currency": "USD"
+        },
+        "discount": {
+          "amount": "20.00",
           "currency": "USD"
         },
         "cancel": {
           "blockedBy": "order_status",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": {
@@ -139,9 +144,10 @@
           "place": "Japan"
         },
         "total": {
-          "amount": "12.35",
+          "amount": "12.99",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": null,
           "penalty": {
@@ -149,9 +155,10 @@
             "currency": "USD"
           },
           "refund": {
-            "amount": "12.35",
+            "amount": "12.99",
             "currency": "USD"
-          }
+          },
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -176,9 +183,10 @@
           "place": "Japan"
         },
         "total": {
-          "amount": "12.35",
+          "amount": "12.99",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": null,
           "penalty": {
@@ -186,9 +194,10 @@
             "currency": "USD"
           },
           "refund": {
-            "amount": "12.35",
+            "amount": "12.99",
             "currency": "USD"
-          }
+          },
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -218,7 +227,7 @@
     "payment": {
       "status": "paid",
       "charged": {
-        "amount": "24.70",
+        "amount": "25.98",
         "currency": "USD"
       },
       "url": null,
@@ -232,9 +241,10 @@
         "currency": "USD"
       },
       "refund": {
-        "amount": "24.70",
+        "amount": "25.98",
         "currency": "USD"
-      }
+      },
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_TokyoMixed0000000000",
     "history": [
@@ -271,7 +281,7 @@
         "type": "paid",
         "at": "2026-10-20T03:30:00Z",
         "amount": {
-          "amount": "24.70",
+          "amount": "25.98",
           "currency": "USD"
         }
       },
@@ -279,7 +289,7 @@
         "type": "hold_released",
         "at": "2026-10-20T03:30:00Z",
         "amount": {
-          "amount": "361.28",
+          "amount": "360.00",
           "currency": "USD"
         }
       }

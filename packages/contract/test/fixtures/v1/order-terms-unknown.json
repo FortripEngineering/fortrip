@@ -29,10 +29,12 @@
           "amount": "236.00",
           "currency": "EUR"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": "terms_unknown",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -125,7 +127,8 @@
     "cancel": {
       "blockedBy": "terms_unknown",
       "penalty": null,
-      "refund": null
+      "refund": null,
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_CanalTermsUnknown000"
   }

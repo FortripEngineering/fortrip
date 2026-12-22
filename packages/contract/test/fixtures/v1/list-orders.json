@@ -31,10 +31,12 @@
               "amount": "410.00",
               "currency": "EUR"
             },
+            "discount": null,
             "cancel": {
               "blockedBy": "order_status",
               "penalty": null,
-              "refund": null
+              "refund": null,
+              "returnsCoupon": null
             },
             "cancelled": null,
             "failure": null,
@@ -119,7 +121,8 @@
           "refund": {
             "amount": "0.00",
             "currency": "EUR"
-          }
+          },
+          "returnsCoupon": null
         },
         "manageUrl": "https://fortrip.ai/orders/ord_OtherStore0000000000"
       },
@@ -152,10 +155,12 @@
               "amount": "1235.50",
               "currency": "USD"
             },
+            "discount": null,
             "cancel": {
               "blockedBy": "order_status",
               "penalty": null,
-              "refund": null
+              "refund": null,
+              "returnsCoupon": null
             },
             "cancelled": null,
             "failure": null,
@@ -296,7 +301,8 @@
         "cancel": {
           "blockedBy": "payment_in_progress",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "manageUrl": "https://fortrip.ai/orders/ord_KataNoLink0000000000"
       },
@@ -329,10 +335,12 @@
               "amount": "365.00",
               "currency": "USD"
             },
+            "discount": null,
             "cancel": {
               "blockedBy": "order_status",
               "penalty": null,
-              "refund": null
+              "refund": null,
+              "returnsCoupon": null
             },
             "cancelled": null,
             "failure": null,
@@ -436,7 +444,8 @@
           "refund": {
             "amount": "0.00",
             "currency": "USD"
-          }
+          },
+          "returnsCoupon": null
         },
         "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000"
       },
@@ -469,6 +478,7 @@
               "amount": "366.00",
               "currency": "USD"
             },
+            "discount": null,
             "cancel": {
               "blockedBy": null,
               "penalty": {
@@ -478,7 +488,8 @@
               "refund": {
                 "amount": "274.50",
                 "currency": "USD"
-              }
+              },
+              "returnsCoupon": null
             },
             "cancelled": null,
             "failure": null,
@@ -593,7 +604,8 @@
           "refund": {
             "amount": "274.50",
             "currency": "USD"
-          }
+          },
+          "returnsCoupon": null
         },
         "manageUrl": "https://fortrip.ai/orders/ord_LakeConfirmed0000000"
       }

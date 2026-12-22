@@ -92,7 +92,7 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the items the coupon covers come to less than its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
@@ -209,7 +209,7 @@ export type TokenUsageLimits = z.infer<typeof tokenUsageLimits>;
 /** `order.cancel`, and what `order_not_cancellable` carries: whether
  *  `cancel_order` can cancel the order now, and for what. It can exactly
  *  when `blockedBy` is null, and then `penalty` and `refund` are both set;
- *  with a blocker both are null. An order not paid that can be cancelled
+ *  with a blocker both are null, and `returnsCoupon` too. An order not paid that can be cancelled
  *  reads 0 for both: nothing was paid, so nothing is kept or returned, and
  *  cancelling it closes it. */
 export const orderCancel = openObject({
@@ -226,12 +226,22 @@ export const orderCancel = openObject({
   refund: money
     .nullable()
     .describe(
-      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total.",
+      "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned.",
+    ),
+  returnsCoupon: z
+    .boolean()
+    .nullable()
+    .describe(
+      "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount.",
     ),
 })
-  .refine((c) => (c.blockedBy === null ? c.penalty !== null && c.refund !== null : c.penalty === null && c.refund === null), {
-    error: "a null blockedBy comes with penalty and refund; a blocker comes with neither",
-  })
+  .refine(
+    (c) =>
+      c.blockedBy === null
+        ? c.penalty !== null && c.refund !== null
+        : c.penalty === null && c.refund === null && c.returnsCoupon === null,
+    { error: "a null blockedBy comes with penalty and refund; a blocker comes with neither, nor with returnsCoupon" },
+  )
   .describe(
     "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it.",
   );
@@ -265,7 +275,9 @@ const orderRoom = stayEcho.shape.rooms.element.extend({
 export const orderCancelled = openObject({
   at: instant,
   penalty: money.describe("What the cancellation kept, in the total's currency."),
-  refund: money.describe("What the cancellation returned; payment.status says whether it has been."),
+  refund: money.describe(
+    "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged.",
+  ),
 });
 
 /** Why a failed item booked nothing. */
@@ -306,7 +318,12 @@ const itemShape = {
     "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken.",
   ),
   display: orderItemDisplay,
-  total: money.describe("The item's share of the order's total, after its part of the coupon."),
+  total: money.describe("The item's share of the order's total, after its discount."),
+  discount: money
+    .nullable()
+    .describe(
+      "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers.",
+    ),
   cancel: orderCancel.describe(
     "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status.",
   ),
@@ -328,6 +345,12 @@ const failureFitsStatus = (i: { status: string; failure: unknown }) =>
 const failedSaysWhy = {
   error: "a failed item says why, and only a failed one: failure is set exactly when status is failed, with the reason unknown when no more specific one is available",
 };
+
+/** Cancelling an item the coupon took nothing off leaves the coupon as it is. */
+const couponFitsDiscount = (i: { discount: unknown; cancel?: { returnsCoupon?: unknown } }) =>
+  i.discount !== null || i.cancel?.returnsCoupon == null;
+
+const noDiscountNoCoupon = { error: "an item without a discount has a null cancel.returnsCoupon" };
 
 const hotelItem = openObject({
   itemId: itemIdField,
@@ -357,14 +380,18 @@ const hotelItem = openObject({
       .nullable()
       .describe("The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."),
   }),
-}).refine(failureFitsStatus, failedSaysWhy);
+})
+  .refine(failureFitsStatus, failedSaysWhy)
+  .refine(couponFitsDiscount, noDiscountNoCoupon);
 
 const esimItem = openObject({
   itemId: itemIdField,
   type: z.literal("esim"),
   ...itemShape,
   esim: esimFields,
-}).refine(failureFitsStatus, failedSaysWhy);
+})
+  .refine(failureFitsStatus, failedSaysWhy)
+  .refine(couponFitsDiscount, noDiscountNoCoupon);
 
 /** An item of a type this build knows. An item of another type is checked
  *  only for its `type`: its fields are a later version's. */
@@ -477,7 +504,7 @@ export const order = openObject({
     .nullable()
     .optional()
     .describe(
-      "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+      "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   couponRefused: couponRefused
     .optional()
@@ -496,7 +523,7 @@ export const order = openObject({
     charged: money
       .nullable()
       .describe(
-        "What the user pays once every item has its outcome: the totals of the items that went through, after their part of the coupon; less than total when an item failed, whose share was released or refunded, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it.",
+        "What the user pays once every item has its outcome: the totals of the items that went through; less than total when an item failed, whose share was released or refunded, or was cancelled before the charge, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it.",
       ),
     url: z
       .string()
@@ -516,7 +543,7 @@ export const order = openObject({
       ),
   }),
   cancel: orderCancel.describe(
-    "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it.",
+    "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up and whether the coupon comes back, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it.",
   ),
   canAdd: z
     .array(openUnion("type", [openObject({ type: z.literal("esim"), countries: z.array(z.string()), days: z.number().int() })]))
