@@ -80,13 +80,7 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
   }
 
   const MDX = page.data.body;
-  const actions = {
-    lang,
-    url: page.url,
-    markdownUrl: markdownPath(page.url),
-    source: page.type === "docs" ? page.path : undefined,
-    postman: API_PAGES.has(page.slugs.join("/")),
-  };
+  const file = page.type === "docs" ? page.path : undefined;
 
   return (
     <DocsPage
@@ -94,13 +88,18 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
       full={page.data.full}
       className={`pb-18 xl:pt-12 ${page.data.full ? "" : "mx-auto w-full max-w-[752px] md:px-8"}`}
       breadcrumb={{ enabled: false }}
-      tableOfContent={{ single: true, container: { className: "border-s ps-7 pe-7 pt-8" }, footer: <PageActions {...actions} rail className="mt-6" /> }}
-      footer={{ component: <PageEnd lang={lang} source={actions.source} items={neighbours(page.url, lang)} /> }}
+      tableOfContent={{ single: true, container: { className: "border-s ps-7 pe-7 pt-8" } }}
+      footer={{ component: <PageEnd lang={lang} source={file} items={neighbours(page.url, lang)} /> }}
     >
       <DocsTitle className={TITLE}>{page.data.title}</DocsTitle>
       <DocsDescription className={DESCRIPTION}>{page.data.description}</DocsDescription>
-      {/* Where the table of contents is hidden, its actions head the page. */}
-      <PageActions {...actions} className={page.data.full ? "" : "xl:hidden"} />
+      <PageActions
+        lang={lang}
+        url={page.url}
+        markdownUrl={markdownPath(page.url)}
+        source={file}
+        postman={API_PAGES.has(page.slugs.join("/"))}
+      />
       {!isTranslated(page) && <Untranslated lang={lang} />}
       <DocsBody>
         <MDX components={localizedComponents(lang, createRelativeLink(source, page))} />

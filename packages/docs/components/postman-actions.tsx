@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 
 import { CheckIcon, DownloadIcon, LinkIcon, PostmanIcon } from "@/components/icons";
-import { MENU_ITEM, TRIGGER } from "@/components/page-menus";
+import { ACTION, MENU_ITEM } from "@/components/page-menus";
 import type { UIText } from "@/lib/i18n";
 
 /** The API's Postman collection: download it, or copy its URL for Postman's
@@ -12,7 +12,7 @@ export function PostmanActions({ t, path, url, filename }: { t: UIText; path: st
   const [checked, copy] = useCopyButton(() => navigator.clipboard.writeText(url));
   return (
     <Popover>
-      <PopoverTrigger className={TRIGGER}>
+      <PopoverTrigger className={ACTION}>
         <PostmanIcon />
         Postman
       </PopoverTrigger>

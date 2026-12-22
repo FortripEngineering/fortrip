@@ -142,7 +142,8 @@
   }
 }
 
-/* The table of contents: links only, the section being read in blue. */
+/* The table of contents: links only. A mark on the column's line slides to the
+   section being read. */
 #toc-title {
   margin-bottom: 4px;
   font-size: 11px;
@@ -151,15 +152,145 @@
   text-transform: uppercase;
 }
 
+#nd-toc > div {
+  margin-inline-start: -28px;
+  padding-inline-start: 28px;
+}
+
 #nd-toc a[href^="#"] > svg,
 #nd-toc div:has(+ a[href^="#"]) {
   display: none;
 }
 
 #nd-toc a[href^="#"] {
+  flex-shrink: 0;
   margin-inline-start: -20px;
-  padding-block: 4px;
+  padding-block: 0;
+  overflow: hidden;
   font-size: 13px;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#nd-toc a[href^="#"] code {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+@supports (anchor-name: --a) {
+  #nd-toc a[data-active="true"] {
+    anchor-name: --toc-active;
+  }
+
+  #nd-toc > div > div:has(a[data-active="true"])::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: -28px;
+    top: calc(anchor(--toc-active top) + 5px);
+    width: 2px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--color-fd-primary);
+    transition: top 0.25s cubic-bezier(0, 1, 0.5, 1);
+  }
+}
+
+/* A code block: a grey ground with no border, its language in the corner, and
+   the copy button in the language's place under the pointer. */
+figure.shiki[data-lang] {
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--color-fd-muted);
+}
+
+figure.shiki[data-lang] > [role="region"] {
+  padding-block: 20px;
+  font-size: 14px;
+  line-height: 24px;
+  font-variant-ligatures: none;
+}
+
+figure.shiki[data-lang] .line {
+  padding-inline: 24px;
+}
+
+figure.shiki[data-lang]:not([data-lang="text"], [data-lang="plaintext"])::before {
+  content: attr(data-lang);
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-fd-muted-foreground);
+  transition: opacity 0.25s;
+}
+
+figure.shiki[data-lang] > div:has(> button) {
+  top: 10px;
+  right: 10px;
+  border-radius: 6px;
+}
+
+figure.shiki[data-lang] > div > button {
+  padding: 8px;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 6px;
+  background-color: var(--color-fd-background);
+}
+
+@media (hover: hover) {
+  figure.shiki[data-lang] > div:has(> button) {
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  figure.shiki[data-lang]:is(:hover, :focus-within) > div:has(> button) {
+    opacity: 1;
+  }
+
+  figure.shiki[data-lang]:is(:hover, :focus-within)::before {
+    opacity: 0;
+  }
+}
+
+@media (hover: none) {
+  figure.shiki[data-lang]::before {
+    display: none;
+  }
+}
+
+/* One example in several languages: tabs on the block's own ground. */
+.code-tabs > [role="tablist"] {
+  gap: 0;
+  padding-inline: 12px;
+  box-shadow: inset 0 -1px var(--color-fd-border);
+}
+
+.code-tabs > [role="tablist"] > button {
+  position: relative;
+  padding: 0 12px;
+  border: 0;
+  line-height: 48px;
+}
+
+.code-tabs > [role="tablist"] > button[data-state="active"] {
+  color: var(--color-fd-foreground);
+}
+
+.code-tabs > [role="tablist"] > button[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-fd-primary);
+}
+
+.code-tabs > [role="tabpanel"] {
+  background: none;
 }
 
 /* The article: a line above each section, blue links, blue inline code. */
