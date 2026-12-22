@@ -1102,8 +1102,9 @@ describe("hotels and eSIMs", () => {
     assert.match(descriptionOf("create_order"), /Every offer goes in one call/);
     assert.doesNotMatch(inputOf("create_order").properties.items.description, /one call|every offer/i);
     assert.doesNotMatch(renderGuide("mcp", "main", { tokenPay: false }), /create_order` with every offer/);
+    // Cancelling an eSIM is for its order's text, not for a search.
     assert.doesNotMatch(descriptionOf("search_esims"), /refund/i);
-    assert.match(overMcp("esim-search"), /full refund/);
+    assert.doesNotMatch(overMcp("esim-search"), /refund/i);
   });
 
   it("keeps the hotel-only lines while eSIMs are off", () => {

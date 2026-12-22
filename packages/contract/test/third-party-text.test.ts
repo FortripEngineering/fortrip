@@ -1156,10 +1156,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     // search_esims
     /^eSIM offers: /,
     /^- Offer /,
-    /^No eSIM offers cover /,
+    /^No eSIM offers were found /,
     /^Before ordering, check the user's phone supports eSIM/,
     /^One eSIM per phone: /,
-    /^An eSIM can be cancelled for a full refund until it is installed\.$/,
     // search_hotels
     /^Place: /,
     /^Text "/,

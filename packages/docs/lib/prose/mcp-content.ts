@@ -60,7 +60,7 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
   esimReadiness: {
     name: "the eSIM ordering rules",
     when: "the answer shows eSIM offers",
-    says: "check device compatibility and carrier lock, use quantity for multiple eSIMs, and explain the full refund before installation",
+    says: "check device compatibility and carrier lock, and use quantity for multiple eSIMs",
   },
   consent: {
     name: "the consent rule",
