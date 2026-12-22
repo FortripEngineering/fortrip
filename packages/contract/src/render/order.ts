@@ -244,13 +244,16 @@ function offerOf(item: Item): Ours | null {
 
 function esimLines(item: EsimItem, offer = false): Ours[] {
   const e = item.esim;
+  // Not paid, or over: nothing is being prepared, and nothing is there to
+  // install. Its status, on another line, says where it stands.
+  const stands = item.status !== "awaiting_payment" && !OVER.has(item.status);
   const lines = [
     joined(
       [
         ours`eSIM: ${displayLine(item)}`,
         offer && offerOf(item),
-        label(ESIM_STATE_WORDS, e.state, ours`state not recognized`),
-        e.installBy && ours`install by ${when(e.installBy)}`,
+        stands && label(ESIM_STATE_WORDS, e.state, ours`state not recognized`),
+        stands && e.installBy && ours`install by ${when(e.installBy)}`,
       ],
       " · ",
     ),

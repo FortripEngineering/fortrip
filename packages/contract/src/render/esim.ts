@@ -29,12 +29,14 @@ export function esimSearchRules(surface: RenderSurface): string {
   return [
     "Before ordering, check the user's phone supports eSIM and isn't locked to a carrier.",
     `One eSIM per phone: for several travellers, order the offer with ${quantity}.`,
-    "An eSIM can be cancelled for a full refund until it is installed.",
   ].join("\n");
 }
 
+/** The answer doesn't echo the request: what it says of a search that found
+ *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
-  if (result.offers.length === 0) return ours`No eSIM offers were found for these countries.`;
+  if (result.offers.length === 0)
+    return ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`;
   return [
     [ours`eSIM offers: one per data size, the cheapest of each, smallest first.`, ...result.offers.map(offerLine)].join("\n"),
     esimSearchRules(surface),

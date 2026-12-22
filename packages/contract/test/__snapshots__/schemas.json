@@ -1948,7 +1948,7 @@
                       "returnsCoupon"
                     ],
                     "additionalProperties": {},
-                    "description": "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns."
+                    "description": "The cancel asked for as it is now (the listed items' together, or the order's), with the penalty a cancellation now keeps and the refund it returns."
                   },
                   "items": {
                     "type": "array",
@@ -8071,7 +8071,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "preparing: being made. ready: can be installed. installed, in_use, used_up, expired, cancelled."
+                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled."
                     },
                     "installUrl": {
                       "anyOf": [
@@ -10852,7 +10852,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "preparing: being made. ready: can be installed. installed, in_use, used_up, expired, cancelled."
+                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled."
                           },
                           "installUrl": {
                             "anyOf": [

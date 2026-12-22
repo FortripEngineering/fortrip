@@ -236,6 +236,8 @@ describe("Markdown pages", () => {
       const line = mcp.split("\n").find((l) => l.startsWith("- ") && l.includes(` end with ${RULE_DOCS[rule].name}`)) ?? "";
       includesAll(line, tools.map((tool) => `\`${tool}\``), rule);
     }
+    // A search's rules say nothing of cancelling an eSIM: its order's text does.
+    assert.doesNotMatch(RULE_DOCS.esimReadiness.says, /refund|cancel/i);
     const cli = pageMarkdown("/cli");
     includesAll(
       cli,

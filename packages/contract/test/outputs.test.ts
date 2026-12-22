@@ -10,6 +10,7 @@ import { LIMITS } from "../src/limits.ts";
 import { authConfig, meResult } from "../src/outputs/account.ts";
 import { accountCoupon } from "../src/outputs/coupon.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
+import { esimFields } from "../src/outputs/esim.ts";
 import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import {
@@ -770,6 +771,14 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(errorEnvelope.safeParse(envelope("cancellation_changed", undefined)).success, false);
   });
 
+  it("both cancel errors say their cancel is the one asked for", () => {
+    for (const code of ["cancellation_changed", "order_not_cancellable"] as const) {
+      const said = ERROR_DETAILS[code].shape.cancel.description ?? "";
+      assert.ok(said.startsWith("The cancel asked for as it is now (the listed items' together, or the order's)"), `${code}: ${said}`);
+    }
+    assert.match(ERROR_DETAILS.cancellation_changed.shape.cancel.description ?? "", /the penalty a cancellation now keeps and the refund it returns\.$/);
+  });
+
   it("every error of a payment names its order", () => {
     for (const code of ["payment_credential_invalid", "payment_declined", "payment_action_required", "payment_method_unavailable"] as const) {
       assert.ok(Object.keys(ERROR_DETAILS[code].shape).includes("orderId"), code);
@@ -1399,6 +1408,10 @@ describe("the 9.0 order", () => {
     assert.equal(order.safeParse({ ...orderFixture, items: [wrong] }).success, false);
     const untitled = { ...hotelItemFixture, display: { ...hotelItemFixture.display, title: "" } };
     assert.equal(order.safeParse({ ...orderFixture, items: [untitled] }).success, false);
+  });
+
+  it("says a ready eSIM can be one taken off a phone unused", () => {
+    assert.match(esimFields.shape.state.description ?? "", / ready: can be installed, including one taken off a phone before it was used\. /);
   });
 
   it("takes an eSIM's install-by as an instant", () => {

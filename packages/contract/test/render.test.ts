@@ -3488,7 +3488,34 @@ describe("orders of several items, and eSIMs", () => {
     const text = render(load("esim-search"));
     assert.match(text, /check the user's phone supports eSIM and isn't locked to a carrier/);
     assert.match(text, /One eSIM per phone: for several travellers, order the offer with quantity\./);
-    assert.match(text, /cancelled for a full refund until it is installed/);
+    // Cancelling is for an order's own text: nobody asked about it here.
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.doesNotMatch(renderToolResult("search_esims", (load("esim-search") as ToolFixture).data, surface), /cancel|refund/i, surface);
+    }
+  });
+
+  it("says where an eSIM stands only while its item does", () => {
+    const line = (status: string, state: string, surface: "mcp" | "cli" = "mcp") => {
+      const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
+      const item = o.items[2];
+      o.items = [{ ...item, status, failure: status === "failed" ? { reason: "unknown" } : null, cancel: blocked("order_status"), esim: { ...item.esim, state, installBy: state === "preparing" ? null : "2027-01-09T08:30:00Z" } }];
+      o.status = status;
+      if (status === "awaiting_payment") o.payment = { ...o.payment, status: "unpaid" };
+      return renderToolResult("get_order", o, surface).split("\n").find((l) => l.startsWith("eSIM: "))!;
+    };
+    const plan = `eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan"`;
+    // Not paid, or over: nothing is being prepared, and there is nothing to install.
+    for (const status of ["awaiting_payment", "expired", "closed", "failed", "cancelled"]) {
+      for (const state of ["preparing", "ready", "cancelled"]) {
+        for (const surface of ["mcp", "cli"] as const) {
+          const shown = line(status, state, surface);
+          assert.ok(shown.startsWith(plan), shown);
+          assert.doesNotMatch(shown, /being prepared|install|cancelled/, `${status} ${state} ${surface}`);
+        }
+      }
+    }
+    assert.equal(line("confirming", "preparing"), `${plan} · being prepared`);
+    assert.equal(line("confirmed", "ready"), `${plan} · ready to install · install by 2027-01-09 08:30 UTC`);
   });
 
   it("writes each standing item's own cancel call on a partial order", () => {
@@ -3742,8 +3769,16 @@ describe("after the review of 9.0", () => {
     assert.match(renderToolResult("get_order", o), /^Coupon: .*, all on item 1; it goes back to the user's account, since no item it was on still stands$/m);
   });
 
-  it("says nothing of why an eSIM search found no offer", () => {
-    assert.equal(renderToolResult("search_esims", { offers: [] }), "No eSIM offers were found for these countries.");
+  // The answer doesn't echo the request, so its words hold with days and
+  // without, for one country and for several.
+  it("says an eSIM search that found no offer may have asked for too many days or countries", () => {
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.equal(
+        renderToolResult("search_esims", { offers: [] }, surface),
+        "No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.",
+        surface,
+      );
+    }
   });
 });
 
