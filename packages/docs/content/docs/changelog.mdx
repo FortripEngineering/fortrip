@@ -41,7 +41,7 @@ What changed, and what to do:
 ### eSIMs
 
 - **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window. When none is found, fewer days or a search for each country may find some.
-- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
+- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
 
 ### Coupons
 

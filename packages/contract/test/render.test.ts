@@ -3494,6 +3494,30 @@ describe("orders of several items, and eSIMs", () => {
     }
   });
 
+  it("says where an eSIM stands only while its item does", () => {
+    const line = (status: string, state: string, surface: "mcp" | "cli" = "mcp") => {
+      const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
+      const item = o.items[2];
+      o.items = [{ ...item, status, failure: status === "failed" ? { reason: "unknown" } : null, cancel: blocked("order_status"), esim: { ...item.esim, state, installBy: state === "preparing" ? null : "2027-01-09T08:30:00Z" } }];
+      o.status = status;
+      if (status === "awaiting_payment") o.payment = { ...o.payment, status: "unpaid" };
+      return renderToolResult("get_order", o, surface).split("\n").find((l) => l.startsWith("eSIM: "))!;
+    };
+    const plan = `eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan"`;
+    // Not paid, or over: nothing is being prepared, and there is nothing to install.
+    for (const status of ["awaiting_payment", "expired", "closed", "failed", "cancelled"]) {
+      for (const state of ["preparing", "ready", "cancelled"]) {
+        for (const surface of ["mcp", "cli"] as const) {
+          const shown = line(status, state, surface);
+          assert.ok(shown.startsWith(plan), shown);
+          assert.doesNotMatch(shown, /being prepared|install|cancelled/, `${status} ${state} ${surface}`);
+        }
+      }
+    }
+    assert.equal(line("confirming", "preparing"), `${plan} · being prepared`);
+    assert.equal(line("confirmed", "ready"), `${plan} · ready to install · install by 2027-01-09 08:30 UTC`);
+  });
+
   it("writes each standing item's own cancel call on a partial order", () => {
     const text = render(load("order-mixed-outcome"));
     assert.match(text, /cancel_order \{ orderId: .*expectedStatus: .*partial.*items: .*itm_/);
