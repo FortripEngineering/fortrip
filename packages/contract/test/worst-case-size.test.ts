@@ -273,7 +273,7 @@ describe("the largest page of orders", () => {
     const page = (order: unknown) => renderToolResult("list_orders", pageOf(order, LIMITS.ordersPageSizeMax));
 
     const usd = (amount: number) => ({ amount: amount.toFixed(2), currency: "USD" });
-    const blocked = (blockedBy: string) => ({ blockedBy, penalty: null, refund: null });
+    const blocked = (blockedBy: string) => ({ blockedBy, penalty: null, refund: null, returnsCoupon: null });
     const at = "2027-01-09T08:30:00Z";
     /** An item in `status`, with what that status comes with. */
     const itemIn = (item: Order["items"][number], status: ItemStatus, n: number) => ({
@@ -283,7 +283,7 @@ describe("the largest page of orders", () => {
       total: usd(48.99),
       cancel:
         status === "confirmed"
-          ? { blockedBy: null, penalty: usd(0), refund: usd(48.99) }
+          ? { blockedBy: null, penalty: usd(0), refund: usd(48.99), returnsCoupon: null }
           : blocked(status === "confirming" ? "payment_in_progress" : "order_status"),
       cancelled: status === "cancelled" ? { at, penalty: usd(0), refund: usd(48.99) } : null,
       failure: status === "failed" ? { reason: "supplier_refused" } : null,
@@ -325,7 +325,7 @@ describe("the largest page of orders", () => {
         },
         cancel:
           status === "confirmed" || status === "partial"
-            ? { blockedBy: null, penalty: usd(0), refund: usd(48.99 * standing) }
+            ? { blockedBy: null, penalty: usd(0), refund: usd(48.99 * standing), returnsCoupon: null }
             : blocked(status === "confirming" ? "payment_in_progress" : "order_status"),
         replaces: undefined,
         couponRefused: undefined,

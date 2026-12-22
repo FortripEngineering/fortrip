@@ -80,13 +80,13 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   cancellation_changed: {
     orderId: "ord_BundTokenPay00000000",
     status: "confirmed",
-    cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" } },
+    cancel: { blockedBy: null, penalty: { amount: "120.00", currency: "USD" }, refund: { amount: "245.00", currency: "USD" }, returnsCoupon: null },
     items: [],
   },
   order_not_cancellable: {
     orderId: "ord_BundTokenPay00000000",
     status: "confirming",
-    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null },
     items: [],
   },
   order_not_payable: { orderId: ORDER, status: "confirmed" },

@@ -668,7 +668,7 @@ export const cancelOrderInput = strictInput({
     .max(LIMITS.orderItems, { error: cancelItemsError })
     .optional()
     .describe("To cancel only some items of a paid order: their itemIds. Leave it out to cancel every item that still stands."),
-  expectedStatus: z.enum(["awaiting_payment", "confirmed", "partial"], {
+  expectedStatus: z.enum(["awaiting_payment", "confirming", "confirmed", "partial"], {
     error: "Read the order and use the status shown to the user when they agreed to cancel. Refresh the tool or upgrade the CLI if this field is missing.",
   }).describe("The order status shown when the user agreed to cancel. Send the same status on retries."),
   maximumPenalty: echoedMoney(

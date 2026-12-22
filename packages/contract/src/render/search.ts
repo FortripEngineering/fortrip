@@ -223,7 +223,7 @@ type Off<K extends string> = Extract<Coupon["off"], { kind: K }>;
 /** The items of a type a coupon covers, in words. */
 const COVERED_WORDS: Record<string, string> = { hotel: "hotels", esim: "eSIMs" };
 
-/** "an order's hotels and eSIMs": what a coupon takes off. A type this build
+/** "an order's hotels and eSIMs": what a coupon covers. A type this build
  *  has no words for is named by its code. */
 function coveredWords(categories: readonly string[]): Ours {
   const words = categories.map((t) =>
@@ -238,17 +238,21 @@ function couponWords(c: Coupon): Ours {
   // A kind this build does not know still has a name and an end.
   let takes = ours`a discount on`;
   let most: Coupon["minSpend"] = null;
-  if (c.off.kind === "amount") takes = ours`${money((c.off as Off<"amount">).amount)} off`;
+  // An amount comes off one item, a percentage off each.
+  const one = c.off.kind === "amount";
+  if (one) takes = ours`${money((c.off as Off<"amount">).amount)} off one of`;
   if (c.off.kind === "percent") {
     const { percent, max } = c.off as Off<"percent">;
     takes = ours`${num(percent)}% off`;
     most = max;
   }
-  // The minimum spend is on the items it covers, not on the whole order.
+  // The minimum spend is on each item alone, not on the whole order.
   const covered = coveredWords(c.categories);
-  const terms = c.minSpend
-    ? ours`${takes} ${covered} when they come to ${money(c.minSpend)} or more`
-    : ours`${takes} ${covered}`;
+  const terms = !c.minSpend
+    ? ours`${takes} ${covered}`
+    : one
+      ? ours`${takes} ${covered}, when it comes to ${money(c.minSpend)} or more`
+      : ours`${takes} ${covered} that each come to ${money(c.minSpend)} or more`;
   return joined(
     [
       // The ceiling is on what the coupon takes off, not on what it needs.

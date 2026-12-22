@@ -1,20 +1,21 @@
 Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · confirming · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
 Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.
-Item 1 of 3: itm_TokyoHotel0000000000 · confirmed · USD 361.28
+Item 1 of 3: itm_TokyoHotel0000000000 · confirmed · USD 360.00
 Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-11-20 → 2026-11-23 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: partial penalty now: USD 120.00 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
-Item 2 of 3: itm_JapanEsim10000000000 · confirmed · USD 12.35
+Item 2 of 3: itm_JapanEsim10000000000 · confirmed · USD 12.99
 eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · ready to install · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
-Item 3 of 3: itm_JapanEsim20000000000 · confirming · USD 12.35
+Cancel this item: can cancel now: penalty USD 0.00, and USD 12.99 will not be charged (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirming", items: ["itm_JapanEsim10000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
+Item 3 of 3: itm_JapanEsim20000000000 · confirming · USD 12.99
 eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · being prepared
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 385.98 · payment authorized (held, not yet charged)
-Coupon: USD 20.00 off USD 405.98, named "Spring coupon"
+Coupon: USD 20.00 off USD 405.98, named "Spring coupon", all on item 1; it goes back to the user's account if that item fails or is cancelled free of charge
 Cancel: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks
 Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
 
@@ -25,3 +26,5 @@ What happened, oldest first:
 - 2026-10-20 03:40 UTC: "Lakeside Garden Resort" (itm_TokyoHotel0000000000): confirmed by the supplier
 
 Each install link installs one eSIM: give each traveller their own.
+
+Before you call cancel_order with maximumPenalty, show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty.

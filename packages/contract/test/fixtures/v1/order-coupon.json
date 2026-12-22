@@ -29,10 +29,15 @@
           "amount": "365.00",
           "currency": "USD"
         },
+        "discount": {
+          "amount": "20.00",
+          "currency": "USD"
+        },
         "cancel": {
           "blockedBy": "order_status",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -140,7 +145,8 @@
       "refund": {
         "amount": "0.00",
         "currency": "USD"
-      }
+      },
+      "returnsCoupon": true
     },
     "manageUrl": "https://fortrip.ai/orders/ord_BundAwaiting00000000",
     "coupon": {

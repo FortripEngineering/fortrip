@@ -174,7 +174,7 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "CNY" } });
 
     requests = [];
-    order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
+    order.cancel = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null };
     replies = [{ status: 200, body: order }, reply];
     assert.equal((await cli(["orders", "cancel", ORDER, "--max-penalty", "12.50", "--expected-status", "confirmed"])).code, 0);
     assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "CNY" } });
@@ -245,7 +245,7 @@ describe("requests", () => {
     closed.status = "closed";
     closed.payment.url = null;
     closed.payment.expiresAt = null;
-    closed.cancel = { blockedBy: "order_status", penalty: null, refund: null };
+    closed.cancel = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null };
     replies = [{ status: 200, body: data }, { status: 200, body: closed }];
     // As the order's Cancel line gives it.
     const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
@@ -280,7 +280,7 @@ describe("requests", () => {
         message: "This order can't be cancelled now.",
         retryable: false,
         requestId: "req_1",
-        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null }, items: [] },
+        details: { orderId: ORDER, status: "awaiting_payment", cancel: { blockedBy: "payment_in_progress", penalty: null, refund: null, returnsCoupon: null }, items: [] },
       },
     };
     strictOutput(errorEnvelope).parse(envelope);
@@ -302,7 +302,7 @@ describe("requests", () => {
       order.status = ended;
       order.payment.url = null;
       order.payment.expiresAt = null;
-      order.cancel = { blockedBy: "order_status", penalty: null, refund: null };
+      order.cancel = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null };
       strictOutput(orderSchema).parse(order);
       reply = { status: 200, body: order };
       const { code, stdout, stderr } = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);

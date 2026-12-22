@@ -126,7 +126,7 @@ test("a usage line lists the positionals and the flags of required fields", () =
   assert.equal(usage("esims-search"), "fortrip esims search --country <code>... [options]");
   assert.equal(usage("orders-get"), "fortrip orders get <orderId> [options]");
   // --max-penalty cancels any order, an unpaid one for 0; without it the command changes nothing.
-  assert.equal(usage("orders-cancel"), "fortrip orders cancel <orderId> --expected-status awaiting_payment|confirmed|partial --max-penalty <amount> [options]");
+  assert.equal(usage("orders-cancel"), "fortrip orders cancel <orderId> --expected-status awaiting_payment|confirming|confirmed|partial --max-penalty <amount> [options]");
   assert.equal(usage("logout"), "fortrip logout");
 });
 

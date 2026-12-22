@@ -29,10 +29,12 @@
           "amount": "365.00",
           "currency": "USD"
         },
+        "discount": null,
         "cancel": {
           "blockedBy": "order_status",
           "penalty": null,
-          "refund": null
+          "refund": null,
+          "returnsCoupon": null
         },
         "cancelled": null,
         "failure": null,
@@ -126,7 +128,8 @@
     "cancel": {
       "blockedBy": "order_status",
       "penalty": null,
-      "refund": null
+      "refund": null,
+      "returnsCoupon": null
     },
     "manageUrl": "https://fortrip.ai/orders/ord_BundExpired000000000"
   }

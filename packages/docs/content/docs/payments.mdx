@@ -51,7 +51,7 @@ Through HTTP, `error.details.offerId` identifies the original offer that changed
 
 The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon. `coupon` is `{ name, discount }`, the applied coupon's name and the amount it takes off, or `null` when none applies. A coupon has no code. Fees paid at the hotel are separate.
 
-Each item has an `itemId`, a status, its share of the total after any coupon, and its own cancellation terms. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
+Each item has an `itemId`, a status, its share of the total after any coupon, its `discount` (what the coupon takes off it, or `null`) and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 
 ## Confirm with the user [#confirm]
 
@@ -88,7 +88,7 @@ Read the order ([`get_order`, `fortrip orders get`](/reference/get_order)) until
 
 <OrderStatuses />
 
-For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what the user pays once every item has its outcome: the total of the items that went through, so less than `total` when an item failed. It is `null` until then. Read each item's status on a `partial` order.
+For payment methods that support a hold, Fortrip waits for every item to have an outcome, then charges once for the confirmed items. Failed items cost nothing. If the payment method charged up front, the failed items' shares are refunded. `payment.charged` is what the user pays once every item has its outcome: the total of the items that went through, so less than `total` when an item failed or was cancelled before the charge. It is `null` until then. Read each item's status on a `partial` order.
 
 Its `payment.status` says where the money is:
 
@@ -108,14 +108,14 @@ A failed item's `failure.reason` says why. It is `unknown` when the reason is un
 
 [Cancel order](/reference/cancel_order) takes the order ID, `expectedStatus` shown to the user, and `maximumPenalty` they agreed to. For selected items of a paid order, send their IDs in `items` (repeat `--item` on the CLI) and sum their penalties. Leave `items` out to cancel the whole order.
 
-Show the user the penalty and refund and wait for their agreement. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
+Show the user the penalty, the refund and what happens to the coupon, and wait for their agreement. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
 
 ### What `cancel` shows [#cancel-state]
 
-The order and each item give `cancel` as `{ blockedBy, penalty, refund }`. The order’s figures add up all remaining items when all can be cancelled.
+The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsCoupon }`. The order’s figures add up all remaining items when all can be cancelled.
 
-- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0.
-- **`blockedBy` set**: the cancellation is blocked, `penalty` and `refund` are `null`, and `blockedBy` says why:
+- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved.
+- **`blockedBy` set**: the cancellation is blocked, `penalty`, `refund` and `returnsCoupon` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
 
@@ -129,6 +129,10 @@ An eSIM can be cancelled for a full refund before installation, within its insta
 
 An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
 
-While payment is under way or a hold has yet to be charged, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
+While a payment is under way, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
+
+### Cancel an item before the charge [#cancel-held]
+
+While the order is `confirming` and its payment is only held, a confirmed item whose penalty is 0 can be cancelled: send its ID in `items` with `expectedStatus: "confirming"`. Its share is then never charged. An item with a penalty has the blocker `payment_in_progress` until the charge, and an item still confirming has `order_status`.
 
 For help, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

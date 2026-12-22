@@ -18,7 +18,7 @@ import {
   mealsText,
   offerLine,
 } from "./offers.ts";
-import { blockerText, cancelCall, cancelLine, NOTHING_STANDS, ORDER_STATUS_WORDS, statusSaysWhy } from "./order.ts";
+import { blockerText, cancelCall, cancelFigures, cancelLine, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, statusSaysWhy } from "./order.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -177,10 +177,32 @@ function saidByItem(items: readonly ItemCancel[], blockedBy: string | null, stat
  *  support), where an item's line says only that its status blocks it and
  *  the line the error leads with (`head`) is not that already. */
 function statusLines(items: readonly ItemCancel[], status: string, head: string | null): Ours[] {
-  const byStatus = { blockedBy: "order_status", penalty: null, refund: null };
+  const byStatus = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null };
   return head !== "order_status" && statusSaysWhy(status) && items.some((i) => i.cancel.blockedBy === "order_status")
     ? [ours`What the order's status says: ${blockerText(byStatus, status)}.`]
     : [];
+}
+
+/** What cancelling `open` items in one call keeps, returns and does to the
+ *  coupon, and the call; null when the order's status takes none, or when
+ *  they don't add up. */
+function togetherText(
+  d: { orderId: string; status: string },
+  open: readonly ItemCancel[],
+  surface: RenderSurface,
+): Ours | null {
+  const penalty = sum(open.map((i) => i.cancel.penalty!));
+  const refund = sum(open.map((i) => i.cancel.refund!));
+  if (!penalty || !refund || !isCancelStatus(d.status)) return null;
+  const call = cancelCall(d.orderId, d.status, penalty, surface, open.map((i) => i.itemId));
+  // Each item's own answer is for cancelling it alone. The coupon comes back
+  // with any that brings it back; two that don't may bring it back together.
+  const coupon = open.map((i) => i.cancel.returnsCoupon).filter((c) => c !== null);
+  const returnsCoupon = coupon.includes(true) ? true : coupon.length === 1 ? false : null;
+  const together = cancelFigures({ penalty, refund, returnsCoupon }, d.status);
+  return coupon.length > 1 && !returnsCoupon
+    ? ours`${together}; the coupon may not come back (only after the user's yes: ${call})`
+    : ours`${together} (only after the user's yes: ${call})`;
 }
 
 /** The items that can be cancelled now, in one call: their penalties and
@@ -193,15 +215,12 @@ function openItemsLines(
   surface: RenderSurface,
 ): Ours[] {
   const open = d.items.filter((i) => i.cancel.blockedBy === null && i.cancel.penalty && i.cancel.refund);
-  const status = d.status === "confirmed" ? "confirmed" : d.status === "partial" ? "partial" : null;
-  const penalty = sum(open.map((i) => i.cancel.penalty!));
-  const refund = sum(open.map((i) => i.cancel.refund!));
-  if (!open.length || open.length === d.items.length || !penalty || !refund || !status) return [];
-  const call = cancelCall(d.orderId, status, penalty, surface, open.map((i) => i.itemId));
+  const together = open.length < d.items.length ? togetherText(d, open, surface) : null;
+  if (!together) return [];
   const one = open.length === 1;
   return [
-    ours`${one ? ours`Item ${token("id", open[0]!.itemId)}` : ours`These items`} can be cancelled now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call}).`,
-    ours`The user agreed to cancel another set: show them ${one ? ours`this item` : ours`these items`}, the penalty and the refund, and ask again.`,
+    ours`${one ? ours`Item ${token("id", open[0]!.itemId)}` : ours`These items`} can be cancelled now: ${together}.`,
+    ours`The user agreed to cancel another set: show them ${one ? ours`this item` : ours`these items`}, the penalty, the refund and any coupon, and ask again.`,
   ];
 }
 
@@ -216,17 +235,14 @@ function itemsCancelLines(
   if (d.items.some((i) => i.cancel.blockedBy !== null)) {
     return [head, ...statusLines(d.items, d.status, null), ...blockedItemLines(d.items, d.status), ...openItemsLines(d, surface)];
   }
-  const penalty = sum(d.items.map((i) => i.cancel.penalty!));
-  const refund = sum(d.items.map((i) => i.cancel.refund!));
-  const status = d.status === "confirmed" ? "confirmed" : d.status === "partial" ? "partial" : null;
-  if (!penalty || !refund || !status) {
+  const together = togetherText(d, d.items, surface);
+  if (!together) {
     return [head, ours`Read the order again before cancelling; its status does not support this command.`];
   }
-  const call = cancelCall(d.orderId, status, penalty, surface, d.items.map((i) => i.itemId));
   const these = d.items.length === 1 ? ours`this item` : ours`these items`;
   return [
     ours`${head} The Cancel line of ${these}:`,
-    ours`Cancel ${these}: can cancel now: penalty ${money(penalty)}, refund ${money(refund)} (only after the user's yes: ${call})`,
+    ours`Cancel ${these}: can cancel now: ${together}`,
     ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
     own(cancelNextStep(surface)),
   ];

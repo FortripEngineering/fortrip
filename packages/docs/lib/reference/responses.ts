@@ -98,7 +98,7 @@ const MERCHANT_CANCELLED_AT = "2027-09-01T03:16:02Z";
 const merchantHotel = order.items[0]!;
 const merchantTotal = merchantHotel.total;
 const merchantOrder = { ...order, subtotal: merchantTotal, total: merchantTotal };
-const blockedCancel = { blockedBy: "order_status", penalty: null, refund: null } as const;
+const blockedCancel = { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null } as const;
 const merchantReserved = [...order.history, { type: "payment_held", at: order.createdAt, amount: merchantTotal }];
 const merchantConfirmed = [
   ...merchantReserved,
@@ -109,6 +109,7 @@ const merchantFreeCancel = {
   blockedBy: null,
   penalty: { amount: "0.00", currency: "USD" },
   refund: merchantTotal,
+  returnsCoupon: null,
 } as const;
 const merchantCancelling = [...merchantConfirmed, { type: "cancellation_requested", at: cancelling.updatedAt, by: "assistant", itemId: merchantHotel.itemId }];
 
@@ -122,7 +123,7 @@ export const MERCHANT_ORDER_RESPONSES = {
     items: [{ ...merchantHotel, status: "confirming", cancel: blockedCancel }],
     billing: "merchant",
     payment: { status: "authorized", charged: null, url: null, expiresAt: null, tokenRequest: null },
-    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null },
     history: merchantReserved,
   },
   confirmed: {
@@ -143,7 +144,7 @@ export const MERCHANT_ORDER_RESPONSES = {
     updatedAt: "2027-08-28T08:04:15Z",
     billing: "merchant",
     payment: { status: "released", charged: { ...merchantTotal, amount: "0.00" }, url: null, expiresAt: null, tokenRequest: null },
-    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null },
     history: [
       ...merchantReserved,
       { type: "failed", at: "2027-08-28T08:04:14Z", reason: "offer_unavailable", itemId: merchantHotel.itemId },
@@ -156,7 +157,7 @@ export const MERCHANT_ORDER_RESPONSES = {
     items: [{ ...merchantHotel, status: "closed", cancel: blockedCancel }],
     billing: "merchant",
     payment: { status: "unpaid", charged: null, url: null, expiresAt: null, tokenRequest: null },
-    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null },
     history: [...order.history, { type: "closed", at: order.createdAt }],
   },
   cancelling: {
@@ -181,7 +182,7 @@ export const MERCHANT_ORDER_RESPONSES = {
     updatedAt: MERCHANT_CANCELLED_AT,
     billing: "merchant",
     payment: { status: "refunded", charged: merchantTotal, url: null, expiresAt: null, tokenRequest: null },
-    cancel: { blockedBy: "order_status", penalty: null, refund: null },
+    cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null },
     history: [
       ...merchantCancelling,
       {

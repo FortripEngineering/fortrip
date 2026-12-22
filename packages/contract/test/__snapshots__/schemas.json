@@ -1927,13 +1927,25 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                      },
+                      "returnsCoupon": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                       }
                     },
                     "required": [
                       "blockedBy",
                       "penalty",
-                      "refund"
+                      "refund",
+                      "returnsCoupon"
                     ],
                     "additionalProperties": {},
                     "description": "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns."
@@ -2027,13 +2039,25 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                              "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                            },
+                            "returnsCoupon": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                             }
                           },
                           "required": [
                             "blockedBy",
                             "penalty",
-                            "refund"
+                            "refund",
+                            "returnsCoupon"
                           ],
                           "additionalProperties": {},
                           "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
@@ -2200,13 +2224,25 @@
                             "type": "null"
                           }
                         ],
-                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                        "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                      },
+                      "returnsCoupon": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                       }
                     },
                     "required": [
                       "blockedBy",
                       "penalty",
-                      "refund"
+                      "refund",
+                      "returnsCoupon"
                     ],
                     "additionalProperties": {},
                     "description": "The cancel asked for as it is now (the listed items' together, or the order's): blockedBy says what blocks it."
@@ -2300,13 +2336,25 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                              "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                            },
+                            "returnsCoupon": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                             }
                           },
                           "required": [
                             "blockedBy",
                             "penalty",
-                            "refund"
+                            "refund",
+                            "returnsCoupon"
                           ],
                           "additionalProperties": {},
                           "description": "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it."
@@ -6727,7 +6775,33 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The item's share of the order's total, after its part of the coupon."
+                  "description": "The item's share of the order's total, after its discount."
+                },
+                "discount": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
                 },
                 "cancel": {
                   "type": "object",
@@ -6809,13 +6883,25 @@
                           "type": "null"
                         }
                       ],
-                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                    },
+                    "returnsCoupon": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                     }
                   },
                   "required": [
                     "blockedBy",
                     "penalty",
-                    "refund"
+                    "refund",
+                    "returnsCoupon"
                   ],
                   "additionalProperties": {},
                   "description": "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status."
@@ -6865,7 +6951,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What the cancellation returned; payment.status says whether it has been."
+                          "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                         }
                       },
                       "required": [
@@ -7597,6 +7683,7 @@
                 "status",
                 "display",
                 "total",
+                "discount",
                 "cancel",
                 "cancelled",
                 "failure",
@@ -7738,7 +7825,33 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The item's share of the order's total, after its part of the coupon."
+                  "description": "The item's share of the order's total, after its discount."
+                },
+                "discount": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
                 },
                 "cancel": {
                   "type": "object",
@@ -7820,13 +7933,25 @@
                           "type": "null"
                         }
                       ],
-                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                      "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                    },
+                    "returnsCoupon": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                     }
                   },
                   "required": [
                     "blockedBy",
                     "penalty",
-                    "refund"
+                    "refund",
+                    "returnsCoupon"
                   ],
                   "additionalProperties": {},
                   "description": "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status."
@@ -7876,7 +8001,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What the cancellation returned; payment.status says whether it has been."
+                          "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                         }
                       },
                       "required": [
@@ -8026,6 +8151,7 @@
                 "status",
                 "display",
                 "total",
+                "discount",
                 "cancel",
                 "cancelled",
                 "failure",
@@ -8088,7 +8214,7 @@
         "additionalProperties": {}
       },
       "coupon": {
-        "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+        "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "object",
@@ -8160,7 +8286,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the items the coupon covers come to less than its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -8230,7 +8356,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the user pays once every item has its outcome: the totals of the items that went through, after their part of the coupon; less than total when an item failed, whose share was released or refunded, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it."
+            "description": "What the user pays once every item has its outcome: the totals of the items that went through; less than total when an item failed, whose share was released or refunded, or was cancelled before the charge, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it."
           },
           "url": {
             "anyOf": [
@@ -8471,16 +8597,28 @@
                 "type": "null"
               }
             ],
-            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+          },
+          "returnsCoupon": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
           }
         },
         "required": [
           "blockedBy",
           "penalty",
-          "refund"
+          "refund",
+          "returnsCoupon"
         ],
         "additionalProperties": {},
-        "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
+        "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up and whether the coupon comes back, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
       },
       "canAdd": {
         "description": "Only on an unpaid order: what the user can still add before paying. Search for it, then call create_order with this order's offers and the new ones; the new order replaces this one.",
@@ -9418,7 +9556,33 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The item's share of the order's total, after its part of the coupon."
+                        "description": "The item's share of the order's total, after its discount."
+                      },
+                      "discount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
                       },
                       "cancel": {
                         "type": "object",
@@ -9500,13 +9664,25 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                          },
+                          "returnsCoupon": {
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                           }
                         },
                         "required": [
                           "blockedBy",
                           "penalty",
-                          "refund"
+                          "refund",
+                          "returnsCoupon"
                         ],
                         "additionalProperties": {},
                         "description": "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status."
@@ -9556,7 +9732,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "What the cancellation returned; payment.status says whether it has been."
+                                "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                               }
                             },
                             "required": [
@@ -10288,6 +10464,7 @@
                       "status",
                       "display",
                       "total",
+                      "discount",
                       "cancel",
                       "cancelled",
                       "failure",
@@ -10429,7 +10606,33 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The item's share of the order's total, after its part of the coupon."
+                        "description": "The item's share of the order's total, after its discount."
+                      },
+                      "discount": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
                       },
                       "cancel": {
                         "type": "object",
@@ -10511,13 +10714,25 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                            "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                          },
+                          "returnsCoupon": {
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                           }
                         },
                         "required": [
                           "blockedBy",
                           "penalty",
-                          "refund"
+                          "refund",
+                          "returnsCoupon"
                         ],
                         "additionalProperties": {},
                         "description": "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status."
@@ -10567,7 +10782,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "What the cancellation returned; payment.status says whether it has been."
+                                "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                               }
                             },
                             "required": [
@@ -10717,6 +10932,7 @@
                       "status",
                       "display",
                       "total",
+                      "discount",
                       "cancel",
                       "cancelled",
                       "failure",
@@ -10779,7 +10995,7 @@
               "additionalProperties": {}
             },
             "coupon": {
-              "description": "The coupon the total is priced with, and what it takes off: until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+              "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
               "anyOf": [
                 {
                   "type": "object",
@@ -10851,7 +11067,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: the items the coupon covers come to less than its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -10921,7 +11137,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What the user pays once every item has its outcome: the totals of the items that went through, after their part of the coupon; less than total when an item failed, whose share was released or refunded, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it."
+                  "description": "What the user pays once every item has its outcome: the totals of the items that went through; less than total when an item failed, whose share was released or refunded, or was cancelled before the charge, and 0 when none went through. On a merchant order, what the credit line was billed. null until then. A later cancellation's refund doesn't change it."
                 },
                 "url": {
                   "anyOf": [
@@ -11162,16 +11378,28 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total."
+                  "description": "What a cancellation now returns: what was paid less the penalty, in the total's currency; 0 when the penalty is the whole total. While the payment is only held (payment.status authorized), this amount is not charged, rather than returned."
+                },
+                "returnsCoupon": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount."
                 }
               },
               "required": [
                 "blockedBy",
                 "penalty",
-                "refund"
+                "refund",
+                "returnsCoupon"
               ],
               "additionalProperties": {},
-              "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
+              "description": "Cancelling every item still standing: when each can be cancelled now, their penalties and refunds added up and whether the coupon comes back, otherwise the first blocker; an order not paid is cancelled for nothing, which closes it."
             },
             "canAdd": {
               "description": "Only on an unpaid order: what the user can still add before paying. Search for it, then call create_order with this order's offers and the new ones; the new order replaces this one.",
@@ -13214,7 +13442,7 @@
                       }
                     ]
                   },
-                  "description": "The types of item it covers, as an item's type. Only an order's items of these types count toward minSpend and take its discount; an order with none of them can't take it."
+                  "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
                 },
                 "off": {
                   "anyOf": [
@@ -13242,7 +13470,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What it takes off the items it covers, converted when the order is in another currency."
+                          "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
                         }
                       },
                       "required": [
@@ -13260,7 +13488,7 @@
                         },
                         "percent": {
                           "type": "number",
-                          "description": "The part of the covered items' total it takes off, in percent."
+                          "description": "The part of each covered item's total it takes off, in percent."
                         },
                         "max": {
                           "anyOf": [
@@ -13286,7 +13514,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "The most it takes off, converted when the order is in another currency; null when it has no ceiling."
+                          "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
                         }
                       },
                       "required": [
@@ -13309,7 +13537,7 @@
                       "additionalProperties": {}
                     }
                   ],
-                  "description": "What the coupon takes off the items it covers: a fixed amount, or a percentage of their total."
+                  "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
                 },
                 "minSpend": {
                   "anyOf": [
@@ -13335,7 +13563,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The least the items it covers must come to in an order, before the coupon, for the order to take it, converted when the order is in another currency; null when it states none. An order must also leave something to pay after the coupon."
+                  "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
                 },
                 "expiresAt": {
                   "anyOf": [

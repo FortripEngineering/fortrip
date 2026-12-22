@@ -300,6 +300,14 @@ const CASES: {
     body: { items: ["itm_1", "itm_2"], expectedStatus: "partial", maximumPenalty: { amount: "0.00", currency: "USD" } },
     inPath: { orderId: ORDER },
   },
+  {
+    name: "orders cancel",
+    argv: [ORDER, "--item", "itm_1", "--max-penalty", "0.00", "--expected-status", "confirming"],
+    method: "POST",
+    path: `/v1/orders/${ORDER}/cancel`,
+    body: { items: ["itm_1"], expectedStatus: "confirming", maximumPenalty: { amount: "0.00", currency: "USD" } },
+    inPath: { orderId: ORDER },
+  },
   // The penalty's currency is the order's, which the CLI reads first: USD
   // stands in for it here.
   {

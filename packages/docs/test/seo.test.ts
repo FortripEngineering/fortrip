@@ -256,7 +256,7 @@ describe("Markdown pages", () => {
       ...payable,
       status: "confirmed",
       payment: { ...payable.payment, status: "paid", url: null, expiresAt: null, tokenRequest: null },
-      cancel: { blockedBy: null, penalty: { amount: "10.00", currency: "USD" }, refund: { amount: "122.40", currency: "USD" } },
+      cancel: { blockedBy: null, penalty: { amount: "10.00", currency: "USD" }, refund: { amount: "122.40", currency: "USD" }, returnsCoupon: null },
     };
     const paragraphs: Record<string, string> = {
       cancel: cancelNextStep("mcp"),

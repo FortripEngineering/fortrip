@@ -242,7 +242,7 @@ const orderFixture = {
     expiresAt: "2026-10-25T08:00:00Z",
     tokenRequest: null,
   },
-  cancel: { blockedBy: null, penalty: { amount: "0.00", currency: "USD" }, refund: { amount: "0.00", currency: "USD" } },
+  cancel: { blockedBy: null, penalty: { amount: "0.00", currency: "USD" }, refund: { amount: "0.00", currency: "USD" }, returnsCoupon: null },
   cancelled: null,
   failure: null,
   manageUrl: "https://fortrip.ai/orders/ord_0123456789abcdefABCD",
@@ -672,13 +672,13 @@ describe("TOOLS", () => {
     // of the JSON it doesn't.
     assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some\./);
     assert.doesNotMatch(description, /clear yes|only after the user/);
-    assert.match(description, /A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way, or confirmed again if the supplier refuses\./);
+    assert.match(description, /A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way \(if charged\), or confirmed again if the supplier refuses\./);
     assert.match(description, /The same call again answers the order as it is\.$/);
     assert.match(
       errorText("cancellation_changed", 409, {
         orderId: "ord_LakeConfirmed0000000",
         status: "confirmed",
-        cancel: { blockedBy: null, penalty: { amount: "150.00", currency: "USD" }, refund: { amount: "216.00", currency: "USD" } },
+        cancel: { blockedBy: null, penalty: { amount: "150.00", currency: "USD" }, refund: { amount: "216.00", currency: "USD" }, returnsCoupon: null },
         items: [],
       }),
       /^Error cancellation_changed \(HTTP 409\): the status or cancellation terms changed since consent; nothing was cancelled\.$/m,
@@ -699,7 +699,7 @@ describe("TOOLS", () => {
       errorText("order_not_cancellable", 409, {
         orderId: "ord_LakeConfirmed0000000",
         status: "confirmed",
-        cancel: { blockedBy: "service_ended", penalty: null, refund: null },
+        cancel: { blockedBy: "service_ended", penalty: null, refund: null, returnsCoupon: null },
         items: [],
       }),
       /^Error order_not_cancellable \(HTTP 409\): the order can't be cancelled now, and nothing changed\.\nWhat blocks it: the service is over \(for a hotel, from the day after check-out\); /,
@@ -771,7 +771,7 @@ describe("CANCEL_NEXT_STEP", () => {
   it("tells the model to show the stay, the penalty and the refund, ask, and wait for a yes", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user [^.]*hotel, dates[^.]*the penalty and the refund on its Cancel line \(amount and currency\)/,
+      /^Before you call cancel_order with maximumPenalty, show the user [^.]*hotel, dates[^.]*the penalty, the refund and any coupon on its Cancel line \(amount and currency\)/,
     );
     assert.match(CANCEL_NEXT_STEP, /end your reply by asking them to confirm the cancellation, and wait for a clear yes/);
     // The penalty is the order's own, by the call on its Cancel line: the
@@ -789,7 +789,7 @@ describe("CANCEL_NEXT_STEP", () => {
   // line says how it is cancelled, on the user's word.
   it("says the rule is for a paid order; an unpaid order's Cancel line says how that one is cancelled", () => {
     for (const rule of [CANCEL_NEXT_STEP, cancelNextStep("cli")]) {
-      assert.match(rule, /This is for a paid order, one whose Cancel line shows a penalty and a refund\.$/);
+      assert.match(rule, /This is for a paid order, one whose Cancel line shows a penalty\.$/);
       assert.doesNotMatch(rule, /unpaid/);
     }
     assert.match(

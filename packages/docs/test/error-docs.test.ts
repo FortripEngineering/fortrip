@@ -49,9 +49,9 @@ test("details are listed field by field, as the contract's shapes", () => {
   assert.deepEqual(details("invalid_request"), ["`issues[]`: `{ pointer: string; message: string }`"]);
   // order_not_cancellable carries the order's cancel, by its fields' names.
   const ORDER_STATUS = '"awaiting_payment" | "expired" | "closed" | "confirming" | "confirmed" | "failed" | "cancelling" | "cancelled" | "needs_attention" | "partial"';
-  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`", "`items[]`: `{ itemId; cancel }`"]);
+  assert.deepEqual(details("order_not_cancellable"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund; returnsCoupon }`", "`items[]`: `{ itemId; cancel }`"]);
   // cancellation_changed carries it too: the penalty and the refund now.
-  assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund }`", "`items[]`: `{ itemId; cancel }`"]);
+  assert.deepEqual(details("cancellation_changed"), ["`orderId`: `string`", `\`status\`: \`${ORDER_STATUS}\``, "`cancel`: `{ blockedBy; penalty; refund; returnsCoupon }`", "`items[]`: `{ itemId; cancel }`"]);
   // Every error of a payment names its order.
   assert.deepEqual(details("payment_method_unavailable"), [
     "`orderId`: `string`",
@@ -93,7 +93,7 @@ test("the meanings say what the contract and its guide say", () => {
   const cancelAgain = RETRY_DOCS.find((doc) => doc.tools.includes("cancel_order"))?.again ?? "";
   assert.match(cancelAgain, / Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel\.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting\.$/);
   assert.match(meaning("order_not_cancellable"), /Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`\./);
-  assert.match(meaning("cancellation_changed"), /`cancel` is the order's `cancel` as it is now, with the new `penalty` and `refund`: show the status, penalty and refund, and ask again before sending the new status and penalty\. No second read is needed\./);
+  assert.match(meaning("cancellation_changed"), /`cancel` is the order's `cancel` as it is now, with the new `penalty`, `refund` and `returnsCoupon`: show the status, the penalty, the refund and what happens to the coupon, and ask again before sending the new status and penalty\. No second read is needed\./);
   // A price-match request on an offer whose price moved: offer_changed, as for an order.
   assert.match(meaning("offer_changed"), /A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`\.$/);
   assert.doesNotMatch(meaning("offer_unavailable"), /price|price-match/);

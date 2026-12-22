@@ -27,6 +27,7 @@
         "amount": "132.40",
         "currency": "USD"
       },
+      "discount": null,
       "cancel": {
         "blockedBy": null,
         "penalty": {
@@ -36,7 +37,8 @@
         "refund": {
           "amount": "132.40",
           "currency": "USD"
-        }
+        },
+        "returnsCoupon": null
       },
       "cancelled": null,
       "failure": null,
@@ -143,10 +145,12 @@
         "amount": "5.99",
         "currency": "USD"
       },
+      "discount": null,
       "cancel": {
         "blockedBy": "order_status",
         "penalty": null,
-        "refund": null
+        "refund": null,
+        "returnsCoupon": null
       },
       "cancelled": null,
       "failure": null,
@@ -181,7 +185,8 @@
   "cancel": {
     "blockedBy": "order_status",
     "penalty": null,
-    "refund": null
+    "refund": null,
+    "returnsCoupon": null
   },
   "manageUrl": "https://fortrip.ai/orders/ord_Wr4tY7uI0oPa3SdF6gHj",
   "history": [

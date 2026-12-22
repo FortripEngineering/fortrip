@@ -48,7 +48,7 @@ export const PAYMENT_STATUS_DOCS: Record<PaymentStatus, string> = {
   released: "A hold was let go; nothing was charged.",
   refund_pending: "A refund is under way and hasn't completed yet.",
   refunded:
-    "Refunded. Failed items are refunded in full; a cancelled item's refund is its paid share less its penalty.",
+    "Refunded. Failed items are refunded in full; a cancelled item's refund is its paid share less its penalty. An item cancelled before the charge is never charged.",
 };
 
 const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``;
@@ -59,8 +59,8 @@ const SUPPORT = `the user emails ${SUPPORT_LINK} with the order's \`reference\``
  * renames fails the typecheck until it is described.
  */
 export const CANCEL_BLOCKER_DOCS: Record<CancelBlocker, string> = {
-  payment_in_progress: "A payment is under way: read the order again shortly. On a `confirming` order, a held payment is not charged yet while an item waits for its supplier, which can take up to one day: read the order again when the user next asks.",
-  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: all items failed. \`confirming\`: paid or held, and an item is still confirming; read the order again later. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and each item records what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}. \`partial\`: the statuses of its items do not allow it; each item's \`cancel\` says its own. On an item's \`cancel\`, the item's own \`status\` is why; an unpaid order is closed whole, so each of its items has this blocker.`,
+  payment_in_progress: "A payment is under way: read the order again shortly. On a `confirming` order, a held payment is not charged yet while an item waits for its supplier, which can take up to one day; until the charge, only a confirmed item with no penalty can be cancelled. Read the order again when the user next asks.",
+  order_status: `The order's \`status\` is why. \`expired\` or \`closed\`: unpaid, so nothing is booked and there is nothing to cancel. \`failed\`: all items failed. \`confirming\`: paid or held, and an item is still confirming; read the order again later. A confirmed item's own \`cancel\` may already allow it. \`cancelling\`: a cancellation is already under way; read the order again later. \`cancelled\`: it is already cancelled, and each item records what that kept and returned. \`needs_attention\`: Fortrip is looking into it; for help, ${SUPPORT}. \`partial\`: the statuses of its items do not allow it; each item's \`cancel\` says its own. On an item's \`cancel\`, the item's own \`status\` is why; an unpaid order is closed whole, so each of its items has this blocker.`,
   service_ended: `The service has ended. For help, ${SUPPORT}.`,
   cancellation_not_allowed: `The item cannot be cancelled under its terms. An installed eSIM has this blocker. A hotel rate that allows cancellation with no refund has \`blockedBy: null\` and a penalty equal to its total. For help, ${SUPPORT}.`,
   cancellation_refused: `The supplier refused a cancellation, and the item stands. For help, ${SUPPORT}.`,
