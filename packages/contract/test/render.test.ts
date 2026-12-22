@@ -4315,6 +4315,42 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.equal(line(get(stuck), "Cancel").length, 1);
   });
 
+  it("while Fortrip looks into an item and the payment is only held, says nothing is refunded, back or under way", () => {
+    const looking = { status: "needs_attention" };
+    // A hold with a penalty first: the order's own blocker is the charge that waits.
+    const o = two({ cancel: blocked("payment_in_progress") }, looking, { ...looking, cancel: blocked("payment_in_progress") });
+    const waits = "a held payment is not charged yet while Fortrip looks into an item; read the order again when the user next asks";
+    assert.deepEqual(line(get(o), "Cancel"), [`Cancel: not available: ${waits}`]);
+    // The error of a call for the whole order: one item can go, and it carries no payment.
+    const details = { orderId: "ord_1", ...looking, cancel: blocked("payment_in_progress"), items: [{ itemId: "itm_a", cancel: open("250.00") }, { itemId: "itm_b", cancel: blocked("payment_in_progress") }] };
+    strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
+    const error = renderError(envelope("order_not_cancellable", details), 409);
+    assert.ok(error.includes(`Item itm_b can't be cancelled now: ${waits}.`), error);
+    assert.match(error, /^Item itm_a can be cancelled now: penalty USD 0\.00, and USD 250\.00 will not be charged, or is refunded if it was \(only after/m);
+    // The coupon is free once the hold is settled, not when the item is gone.
+    const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
+    const settled = two(gone, looking, looking);
+    assert.match(line(get(settled), "Coupon")[0]!, /; it goes back to the user's account, since no item it was on still stands$/);
+    settled.payment = { ...settled.payment, status: "paid", charged: usd("200.00") };
+    assert.match(line(get(settled), "Coupon")[0]!, /; it went back to the user's account, since no item it was on still stands$/);
+    // Beside a failed item, one that can go is free of charge, not refunded.
+    const failed = { status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } };
+    const three = two(failed, looking, looking);
+    three.items.push({ ...three.items[0], itemId: "itm_Third", status: "confirmed", failure: null, discount: null, cancel: open("250.00") });
+    assert.match(get(three), /can be cancelled free of charge\. Ask the user whether to keep it\./);
+    three.payment.status = "paid";
+    assert.match(get(three), /can be cancelled for a full refund\. Ask the user whether to keep it\./);
+  });
+
+  it("says nothing of a charge when the whole hold was let go, and promises no coupon the user couldn't use again", () => {
+    const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
+    const failed = { status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } };
+    const o = two(gone, failed, { status: "partial", cancel: blocked("order_status") });
+    o.payment = { ...o.payment, status: "released", charged: usd("0.00") };
+    assert.deepEqual(line(get(o), "Charged"), []);
+    assert.deepEqual(line(get(two({ cancel: open("250.00") })), "Coupon"), [`Coupon: USD 50.00 off USD 500.00, named "Fifty off", all on item 1`]);
+  });
+
   it("says on a Cancel line whether the coupon comes back, and nothing when it is on nothing cancelled", () => {
     const paid = (first: unknown, second: unknown, whole: unknown) => {
       const o = two({ cancel: first }, { status: "confirmed", cancel: second }, { status: "confirmed", cancel: whole });

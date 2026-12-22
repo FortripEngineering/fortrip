@@ -1050,6 +1050,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
       assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
       assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
       assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks.");
+      assert.equal(blocked(surface, "needs_attention", "payment_in_progress"), "What blocks it: a held payment is not charged yet while Fortrip looks into an item; read the order again when the user next asks.");
       assert.equal(blocked(surface, "confirmed", "service_ended"), `What blocks it: the service is over (for a hotel, from the day after check-out); for help, the user emails ${SUPPORT_EMAIL} with the order's reference.`);
     }
   });

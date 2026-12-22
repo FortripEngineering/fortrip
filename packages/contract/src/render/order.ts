@@ -148,6 +148,10 @@ export const NOTHING_STANDS = "none of its items still stands, so there is nothi
 const PAYMENT_WAITS_FOR_ITEMS =
   "a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks";
 
+/** The same, once every item left waiting waits for Fortrip instead. */
+const PAYMENT_WAITS_FOR_FORTRIP =
+  "a held payment is not charged yet while Fortrip looks into an item; read the order again when the user next asks";
+
 /** Why a failed order booked nothing, and what to do next. */
 const FAILURE_WORDS: Record<string, string> = {
   offer_unavailable:
@@ -545,14 +549,20 @@ function couponFate(o: Order, list: boolean): Ours {
     : on.length === 1
       ? ours`, all on item ${on[0]!.n}`
       : ours`, ${joined(on.map((x) => ours`${x.discount} on item ${x.n}`), ", ")}`;
-  const answered = !items.some((i) => i.status === "confirming");
+  // Before the charge, an item Fortrip looks into has no answer yet either.
+  const answered = !items.some(
+    (i) => i.status === "confirming" || (i.status === "needs_attention" && o.payment.charged === null),
+  );
   if (on.every((x) => free(x.item))) {
     // A cancelled item's coupon waits for its refund.
     const went = answered && !(o.payment.status === "refund_pending" && on.some((x) => x.item.status === "cancelled"));
     return ours`${where}; it ${went ? ours`went` : ours`goes`} back to the user's account, since no item it was on still stands`;
   }
   const mayFail = o.status === "awaiting_payment" || !answered;
-  if (list || !mayFail || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
+  // An item that can be cancelled says whether the coupon comes back; when
+  // it doesn't, the coupon couldn't be used again.
+  const unusable = on.some((x) => x.item.cancel?.blockedBy === null && x.item.cancel.returnsCoupon === null);
+  if (list || !mayFail || unusable || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
   return ours`${where}; it goes back to the user's account if ${on.length === 1 ? ours`that item` : ours`each of them`} fails or is cancelled free of charge`;
 }
 
@@ -562,8 +572,8 @@ function couponFate(o: Order, list: boolean): Ours {
 function chargedLine(o: Order): Ours | null {
   const charged = o.payment.charged;
   if (!charged || Number(charged.amount) === Number(o.total.amount)) return null;
-  // An order of one item charged nothing went through and was cancelled: its Cancelled line says so.
-  if (o.items.length === 1 && Number(charged.amount) === 0) return null;
+  // Charged nothing: no item went through, or each that did was cancelled before the charge, and its Cancelled line says so.
+  if (Number(charged.amount) === 0) return null;
   // An item of a type this build doesn't know went through unless its status says it failed.
   if (!o.items.some((i) => (i as { status?: unknown }).status !== "failed")) return null;
   return o.billing === "merchant"
@@ -677,13 +687,13 @@ type OpenCancel = OrderCancel & {
 /** "penalty USD 120.00, refund USD 246.00; the coupon does not come back":
  *  what cancelling now keeps and returns. Figures are only ever the order's
  *  own. On a payment only held, the amount is not charged rather than
- *  refunded; an error carries no payment, so of an order still with its
- *  suppliers it says both. */
+ *  refunded; an error carries no payment, so while an item still waits it
+ *  says both. */
 export function cancelFigures(c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon">, status: string, payment?: string): Ours {
   const refund =
     payment === "authorized"
       ? ours`and ${money(c.refund)} will not be charged`
-      : payment === undefined && status === "confirming"
+      : payment === undefined && ITEM_WAITS.includes(status)
         ? ours`and ${money(c.refund)} will not be charged, or is refunded if it was`
         : ours`refund ${money(c.refund)}`;
   return ours`penalty ${money(c.penalty)}, ${refund}${couponAfter(c)}`;
@@ -768,6 +778,7 @@ export function cancelLine(
  *  of its own says only that the status is why. */
 export function blockerText(c: OrderCancel, status?: string): Ours {
   if (c.blockedBy === "payment_in_progress" && status === "confirming") return ours`${PAYMENT_WAITS_FOR_ITEMS}`;
+  if (c.blockedBy === "payment_in_progress" && status === "needs_attention") return ours`${PAYMENT_WAITS_FOR_FORTRIP}`;
   if (c.blockedBy === "order_status") {
     return status !== undefined && Object.hasOwn(STATUS_BLOCKER_WORDS, status)
       ? label(STATUS_BLOCKER_WORDS, status)
@@ -1003,9 +1014,11 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
       ),
       ...alike(kept, (i) => `${titleOf(i)}\u0000${installBy(i) ?? ""}`).map((group) => {
         const by = installBy(group[0]!);
+        // A hold is let go, not refunded.
+        const free = o.payment.status === "authorized" ? ours`free of charge` : ours`for a full refund`;
         return by
-          ? ours`${named(group)} can be cancelled for a full refund until installed, by ${when(by)}.`
-          : ours`${named(group)} can be cancelled for a full refund.`;
+          ? ours`${named(group)} can be cancelled ${free} until installed, by ${when(by)}.`
+          : ours`${named(group)} can be cancelled ${free}.`;
       }),
       ...(kept.length ? [ours`Ask the user whether to keep ${kept.length === 1 ? ours`it` : ours`them`}.`] : []),
     ];

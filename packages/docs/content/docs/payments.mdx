@@ -125,6 +125,8 @@ The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsC
 
 An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`, or is `null` when the figures are not on record. The refund goes back to the original payment method.
 
+While Fortrip looks into one item, the order reads `needs_attention`. Another item whose own `cancel` has no blocker can still be cancelled: send its ID in `items` with `expectedStatus: "needs_attention"`.
+
 ### Cancel an unpaid order [#close]
 
 An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
@@ -134,7 +136,5 @@ While a payment is under way, cancellation returns [`order_not_cancellable`](/er
 ### Cancel an item before the charge [#cancel-held]
 
 While the order is `confirming` and its payment is only held, a confirmed item whose penalty is 0 can be cancelled: send its ID in `items` with `expectedStatus: "confirming"`. Its share is then never charged. An item with a penalty has the blocker `payment_in_progress` until the charge, and an item still confirming has `order_status`.
-
-While Fortrip looks into one item, the order reads `needs_attention`. Another item whose own `cancel` has no blocker can still be cancelled: send its ID in `items` with `expectedStatus: "needs_attention"`.
 
 For help, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

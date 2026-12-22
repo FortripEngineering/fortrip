@@ -109,8 +109,8 @@ the person agreed to exactly as shown; if the order status changed or the penalt
 nothing changes and the command exits 1 with `cancellation_changed`, which
 shows the penalty and the refund now. To cancel selected items on a paid
 order, repeat `--item <itemId>` and use the sum of their penalties. Use
-`--expected-status confirming` or `partial` when the order has that status. An unpaid order
-costs nothing to cancel.
+`--expected-status confirming`, `partial` or `needs_attention` when the order
+has that status. An unpaid order costs nothing to cancel.
 Only once the person says they no longer want it,
 `orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment` closes it: nothing is charged, and it
 becomes `closed`. Keep the approved status and ceiling on a retry. Without either required flag the command is
