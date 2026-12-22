@@ -489,9 +489,9 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     flag: "expected-status",
     field: "expectedStatus",
     type: "string",
-    placeholder: "awaiting_payment|confirming|confirmed|partial",
+    placeholder: "awaiting_payment|confirming|confirmed|partial|needs_attention",
     required: "always",
-    description: "Order status shown when the user agreed: awaiting_payment, confirming, confirmed or partial. Keep it on retries.",
+    description: "Order status shown when the user agreed: awaiting_payment, confirming, confirmed, partial or needs_attention. Keep it on retries.",
   },
   {
     flag: "item",

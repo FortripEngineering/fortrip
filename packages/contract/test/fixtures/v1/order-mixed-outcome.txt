@@ -17,7 +17,7 @@ Install link: https://fortrip.ai/esims/itm_JapanEsim40000000000?k=Qx84
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 12.99 (only after the user's yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", items: ["itm_JapanEsim40000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 385.98 · payment paid
-Charged: USD 25.98, for the items that went through; the rest was never charged, or was refunded
+Charged: USD 25.98, for the items that went through; the rest was never charged, or goes back to the user
 Coupon: USD 20.00 off USD 405.98, named "Spring coupon", all on item 1; it went back to the user's account, since no item it was on still stands
 Cancel: can cancel now, every item still standing: penalty USD 0.00, refund USD 25.98 (only after the user's yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_TokyoMixed0000000000

@@ -114,7 +114,7 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 订单和每一项都有 `cancel`，结构为 `{ blockedBy, penalty, refund, returnsCoupon }`。所有剩余项都能取消时，订单会汇总这些项的罚金和退款。
 
-- **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。`payment.status` 为 `authorized` 时，`refund` 是不会扣款的金额。`returnsCoupon` 表示优惠券会不会退回用户账户：享受优惠的各项都已失败或免费取消时，优惠券才会退回。不涉及优惠时为 `null`。
+- **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。`payment.status` 为 `authorized` 时，`refund` 是不会扣款的金额。`returnsCoupon` 表示优惠券会不会退回用户账户：享受优惠的各项都已失败或免费取消时，优惠券才会退回。不涉及优惠，或用户已不能再用这张券时，为 `null`。
 - **`blockedBy` 有值**：现在不能取消，`penalty`、`refund` 和 `returnsCoupon` 为 `null`，`blockedBy` 说明原因：
 
 <CancelBlockers />
@@ -124,6 +124,8 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 `maximumPenalty` 是罚金上限。如果订单状态变化或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何项。向用户展示当前条款并重新确认。重试时保留原来的状态、罚金上限和项 ID。
 
 在安装期限内，eSIM 安装前取消可全额退款。已取消项的 `cancelled` 记录 `{ at, penalty, refund }`；金额没有记录时为 `null`。退款原路退回。
+
+Fortrip 正在人工核实某一项时，订单为 `needs_attention`。其他项自己的 `cancel` 没有阻塞原因时仍可取消：在 `items` 中发送它的 ID，`expectedStatus` 设为 `"needs_attention"`。
 
 ### 取消未付款的订单 [#close]
 

@@ -232,7 +232,7 @@ export const orderCancel = openObject({
     .boolean()
     .nullable()
     .describe(
-      "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, and when nothing it cancels has a discount.",
+      "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say).",
     ),
 })
   .refine(

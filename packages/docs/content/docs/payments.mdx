@@ -114,7 +114,7 @@ Show the user the penalty, the refund and what happens to the coupon, and wait f
 
 The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsCoupon }`. The order’s figures add up all remaining items when all can be cancelled.
 
-- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved.
+- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved, or when the user could no longer use the coupon.
 - **`blockedBy` set**: the cancellation is blocked, `penalty`, `refund` and `returnsCoupon` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
@@ -124,6 +124,8 @@ The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsC
 `maximumPenalty` is a ceiling. If the status changes or the penalty rises above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the current terms and ask again. A retry keeps the original status, ceiling and item IDs.
 
 An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`, or is `null` when the figures are not on record. The refund goes back to the original payment method.
+
+While Fortrip looks into one item, the order reads `needs_attention`. Another item whose own `cancel` has no blocker can still be cancelled: send its ID in `items` with `expectedStatus: "needs_attention"`.
 
 ### Cancel an unpaid order [#close]
 
