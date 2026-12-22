@@ -507,7 +507,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
       // The yes the user gave was for the lower penalty: only this line says
       // it no longer counts, so it stands although the rule after it also
       // says to show the figures and to ask.
-      assert.equal(lines[at + 2], "Show the user the penalty and the refund on that line, and ask them again before cancelling.");
+      assert.equal(lines[at + 2], "Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.");
       assert.match(lines[at + 2]!, /ask them again/);
       // The cancel rule ends it, as it ends the order's own text.
       assert.equal(lines[at + 3], cancelNextStep(surface));

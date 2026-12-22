@@ -243,7 +243,7 @@ function itemsCancelLines(
   return [
     ours`${head} The Cancel line of ${these}:`,
     ours`Cancel ${these}: can cancel now: ${together}`,
-    ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+    ours`Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.`,
     own(cancelNextStep(surface)),
   ];
 }
@@ -449,7 +449,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ? [
             ours`Order ${token("id", e.details.orderId)} now reads ${code(e.details.status, ours`unknown`)}. Its Cancel line:`,
             cancelLine(e.details.cancel, e.details.orderId, surface, e.details.status),
-            ours`Show the user the penalty and the refund on that line, and ask them again before cancelling.`,
+            ours`Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.`,
             own(cancelNextStep(surface)),
           ]
         : [

@@ -1352,7 +1352,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     // cancellation_changed
     /^The Cancel line of order /,
     /^Cancel: /,
-    /^Show the user the penalty and the refund on that line, and ask them again before cancelling\.$/,
+    /^Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling\.$/,
     CANCEL_RULE,
     // order_not_cancellable
     /^What blocks it: /,
