@@ -52,7 +52,7 @@ export const ERROR_DETAILS = {
     orderId,
     status: openEnum(ORDER_STATUSES),
     cancel: orderCancel.describe(
-      "The order's cancel as it is now, with the penalty a cancellation now keeps and the refund it returns.",
+      "The cancel asked for as it is now (the listed items' together, or the order's), with the penalty a cancellation now keeps and the refund it returns.",
     ),
     items: z
       .array(openObject({ itemId, cancel: orderCancel }))

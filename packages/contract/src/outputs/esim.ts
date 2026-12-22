@@ -8,7 +8,8 @@ import { instant } from "../conventions/time.ts";
 /* eSIMs: an order's eSIM item, and the offers `search_esims` answers. */
 
 /** Where an eSIM stands. `preparing`: its supplier is making it. `ready`:
- *  it can be installed. */
+ *  it can be installed, including one taken off a phone before it was
+ *  used. */
 export const ESIM_STATES = ["preparing", "ready", "installed", "in_use", "used_up", "expired", "cancelled"] as const;
 
 export type EsimState = (typeof ESIM_STATES)[number];
@@ -16,7 +17,7 @@ export type EsimState = (typeof ESIM_STATES)[number];
 /** An order item's own eSIM fields. */
 export const esimFields = openObject({
   state: openEnum(ESIM_STATES).describe(
-    "preparing: being made. ready: can be installed. installed, in_use, used_up, expired, cancelled.",
+    "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled.",
   ),
   installUrl: z
     .string()
