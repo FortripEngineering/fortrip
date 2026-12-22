@@ -1,16 +1,14 @@
-import { REPOSITORY_URL } from "@fortrip/agent-contract";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { flattenTree } from "fumadocs-core/page-tree";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { OpenAPIPage } from "@/components/api-page";
 import { localizedComponents } from "@/components/mdx";
 import { PageActions } from "@/components/page-actions";
-import { PageControls } from "@/components/page-controls";
 import { MerchantNote, ModelReads, OperationSurfaces, SurfaceLinks } from "@/components/reference";
-import { SiteFooter } from "@/components/site-footer";
+import { PageEnd } from "@/components/site-footer";
 import { markdownPath } from "@/lib/llms";
 import { OPERATIONS } from "@/lib/openapi/build";
 import { MCP_TOOLS } from "@/lib/reference/mcp-tools";
@@ -38,9 +36,8 @@ function Untranslated({ lang }: { lang: Lang }) {
   return <p className="rounded-lg border bg-fd-card px-4 py-3 text-sm text-fd-muted-foreground">{UI[lang].untranslated}</p>;
 }
 
-/** The language and theme controls on a page with no table of contents: its
- *  top right corner, inside the page's padding, level with the breadcrumb. */
-const TOP_RIGHT = "absolute end-4 top-6 md:end-6 md:top-8 xl:end-8 xl:top-14";
+const TITLE = "text-[28px] leading-9 tracking-[-0.02em] md:text-[32px] md:leading-10";
+const DESCRIPTION = "mb-0 text-base leading-7";
 
 /** The page at `slug` in `lang`, or a 404. */
 function pageOf(lang: string, slug: string[] | undefined) {
@@ -64,12 +61,11 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
       <DocsPage
         toc={page.data.toc}
         full
-        className="relative"
-        footer={{ component: <SiteFooter lang={lang} items={neighbours(page.url, lang)} /> }}
+        className="pb-18 xl:pt-12"
+        footer={{ component: <PageEnd lang={lang} items={neighbours(page.url, lang)} /> }}
       >
-        <PageControls repositoryUrl={REPOSITORY_URL} className={TOP_RIGHT} />
-        <DocsTitle>{page.data.title}</DocsTitle>
-        <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+        <DocsTitle className={TITLE}>{page.data.title}</DocsTitle>
+        <DocsDescription className={DESCRIPTION}>{page.data.description}</DocsDescription>
         <PageActions lang={lang} url={page.url} markdownUrl={markdownPath(page.url)} postman />
         {!isTranslated(page) && <Untranslated lang={lang} />}
         <DocsBody>
@@ -84,26 +80,27 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
   }
 
   const MDX = page.data.body;
+  const actions = {
+    lang,
+    url: page.url,
+    markdownUrl: markdownPath(page.url),
+    source: page.type === "docs" ? page.path : undefined,
+    postman: API_PAGES.has(page.slugs.join("/")),
+  };
 
   return (
     <DocsPage
       toc={page.data.toc}
       full={page.data.full}
-      className="relative"
-      tableOfContent={{ header: <PageControls repositoryUrl={REPOSITORY_URL} className="mb-6" /> }}
-      footer={{ component: <SiteFooter lang={lang} items={neighbours(page.url, lang)} /> }}
+      className={`pb-18 xl:pt-12 ${page.data.full ? "" : "mx-auto w-full max-w-[752px] md:px-8"}`}
+      breadcrumb={{ enabled: false }}
+      tableOfContent={{ single: true, container: { className: "border-s ps-7 pe-7 pt-8" }, footer: <PageActions {...actions} rail className="mt-6" /> }}
+      footer={{ component: <PageEnd lang={lang} source={actions.source} items={neighbours(page.url, lang)} /> }}
     >
-      {/* Where the table of contents is hidden, the controls head the page. */}
-      <PageControls repositoryUrl={REPOSITORY_URL} className={page.data.full ? TOP_RIGHT : "xl:hidden"} />
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
-      <PageActions
-        lang={lang}
-        url={page.url}
-        markdownUrl={markdownPath(page.url)}
-        source={page.type === "docs" ? page.path : undefined}
-        postman={API_PAGES.has(page.slugs.join("/"))}
-      />
+      <DocsTitle className={TITLE}>{page.data.title}</DocsTitle>
+      <DocsDescription className={DESCRIPTION}>{page.data.description}</DocsDescription>
+      {/* Where the table of contents is hidden, its actions head the page. */}
+      <PageActions {...actions} className={page.data.full ? "" : "xl:hidden"} />
       {!isTranslated(page) && <Untranslated lang={lang} />}
       <DocsBody>
         <MDX components={localizedComponents(lang, createRelativeLink(source, page))} />

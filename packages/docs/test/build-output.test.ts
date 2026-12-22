@@ -83,7 +83,7 @@ describe("built site", () => {
     for (const route of routes) {
       const html = pageHtml(route).replaceAll("<!-- -->", "");
       for (const card of html.matchAll(/<a\b[^>]*class="flex flex-col gap-2 rounded-lg border[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
-        const muted = /<p class="text-fd-muted-foreground">([\s\S]*?)<\/p>/.exec(card[1] as string)?.[1];
+        const muted = /<p class="text-fd-muted-foreground\b[^"]*">([\s\S]*?)<\/p>/.exec(card[1] as string)?.[1];
         if (muted !== "Previous Page" && muted !== "Next Page") cards.push(`${route}: ${muted}`);
       }
     }

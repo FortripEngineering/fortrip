@@ -1,5 +1,7 @@
+import { REPOSITORY_URL } from "@fortrip/agent-contract";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 
+import { GitHubIcon } from "@/components/icons";
 import { type Lang, localize, UI } from "@/lib/i18n";
 
 export function baseOptions(lang: Lang): BaseLayoutProps {
@@ -12,10 +14,9 @@ export function baseOptions(lang: Lang): BaseLayoutProps {
       ),
       url: localize(lang, "/"),
     },
-    // Both sit above each page's table of contents instead (`PageControls`).
-    slots: { languageSelect: false, themeSwitch: false },
     links: [
-      { text: t.forAgents, url: "https://fortrip.ai/agents", external: true },
+      { text: t.forAgents, url: "https://fortrip.ai/agents", external: true, on: "menu" },
+      { type: "icon", text: "GitHub", label: "GitHub", url: REPOSITORY_URL, icon: <GitHubIcon />, external: true },
     ],
   };
 }

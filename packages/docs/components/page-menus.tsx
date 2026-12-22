@@ -33,7 +33,7 @@ const cache = new Map<string, string>();
 
 /** Fumadocs' Markdown copy button with the site's icons: the Markdown is
  *  fetched inside the clipboard write, so Safari keeps the user's gesture. */
-export function CopyMarkdownButton({ t, markdownUrl }: { t: UIText; markdownUrl: string }) {
+export function CopyMarkdownButton({ t, markdownUrl, className = TRIGGER }: { t: UIText; markdownUrl: string; className?: string }) {
   const [loading, setLoading] = useState(false);
   const [checked, onClick] = useCopyButton(async () => {
     const cached = cache.get(markdownUrl);
@@ -52,38 +52,50 @@ export function CopyMarkdownButton({ t, markdownUrl }: { t: UIText; markdownUrl:
     }
   });
   return (
-    <button type="button" disabled={loading} aria-live="polite" onClick={onClick} className={TRIGGER}>
+    <button type="button" disabled={loading} aria-live="polite" onClick={onClick} className={className}>
       {checked ? <CheckIcon /> : <CopyIcon />}
       {checked ? t.copiedMarkdown : t.copyMarkdown}
     </button>
   );
 }
 
-/** Where to open the page: its source on GitHub, its Markdown, or an AI chat
- *  asked to read `pageUrl`. */
-export function OpenMenu({
-  t,
-  markdownUrl,
-  githubUrl,
-  pageUrl,
-}: {
+type OpenTargets = {
   t: UIText;
   markdownUrl: string;
   githubUrl?: string;
   pageUrl: string;
-}) {
-  const q = t.askPrompt.replace("{url}", pageUrl);
+};
+
+const prompt = ({ t, pageUrl }: OpenTargets) => t.askPrompt.replace("{url}", pageUrl);
+
+const askChatGPT = (o: OpenTargets) => ({
+  title: o.t.openInChatGPT,
+  href: `https://chatgpt.com/?${new URLSearchParams({ prompt: prompt(o), hints: "search" })}`,
+  Icon: ChatGPTIcon,
+});
+
+const askClaude = (o: OpenTargets) => ({
+  title: o.t.openInClaude,
+  href: `https://claude.ai/new?${new URLSearchParams({ q: prompt(o) })}`,
+  Icon: ClaudeIcon,
+});
+
+/** Where to open the page: its source on GitHub, its Markdown, or an AI chat
+ *  asked to read `pageUrl`. */
+export function OpenMenu({ className = TRIGGER, ...targets }: OpenTargets & { className?: string }) {
+  const { t, markdownUrl, githubUrl } = targets;
+  const q = prompt(targets);
   const items = [
     ...(githubUrl ? [{ title: t.openInGitHub, href: githubUrl, Icon: GitHubIcon }] : []),
     { title: t.viewAsMarkdown, href: markdownUrl, Icon: MarkdownIcon },
     { title: t.openInScira, href: `https://scira.ai/?${new URLSearchParams({ q })}`, Icon: SciraIcon },
-    { title: t.openInChatGPT, href: `https://chatgpt.com/?${new URLSearchParams({ prompt: q, hints: "search" })}`, Icon: ChatGPTIcon },
-    { title: t.openInClaude, href: `https://claude.ai/new?${new URLSearchParams({ q })}`, Icon: ClaudeIcon },
+    askChatGPT(targets),
+    askClaude(targets),
     { title: t.openInCursor, href: `https://cursor.com/link/prompt?${new URLSearchParams({ text: q })}`, Icon: CursorIcon },
   ];
   return (
     <Popover>
-      <PopoverTrigger className={TRIGGER}>
+      <PopoverTrigger className={className}>
         {t.open}
         <ChevronDownIcon />
       </PopoverTrigger>
@@ -97,5 +109,27 @@ export function OpenMenu({
         ))}
       </PopoverContent>
     </Popover>
+  );
+}
+
+const RAIL_ITEM =
+  "flex w-full items-center gap-2.5 bg-fd-muted px-3.5 py-2.5 text-start text-[13px] font-medium transition-colors hover:text-fd-primary disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+
+/** The page's actions as a block under the table of contents. */
+export function RailActions(targets: OpenTargets) {
+  return (
+    <div className="flex flex-col gap-0.5 overflow-hidden rounded-xl">
+      <CopyMarkdownButton t={targets.t} markdownUrl={targets.markdownUrl} className={RAIL_ITEM} />
+      {[
+        { ...askChatGPT(targets), text: targets.t.askChatGPT },
+        { ...askClaude(targets), text: targets.t.askClaude },
+      ].map(({ title, text, href, Icon }) => (
+        <a key={href} href={href} title={title} rel="noreferrer noopener" target="_blank" className={RAIL_ITEM}>
+          <Icon />
+          {text}
+        </a>
+      ))}
+      <OpenMenu {...targets} className={`${RAIL_ITEM} justify-between`} />
+    </div>
   );
 }
