@@ -1,6 +1,7 @@
 import { offerId } from "../conventions/ids.ts";
 import { money as moneyValue } from "../conventions/money.ts";
 import { instant } from "../conventions/time.ts";
+import { type CancelOrderInput, cancelOrderInput } from "../inputs.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
 import {
   ITEM_STATUSES,
@@ -367,7 +368,7 @@ function outcomeLines(o: Order): Ours[] {
     );
   }
   const single = o.items.length === 1 && isKnown(o.items[0]!) ? (o.items[0] as KnownItem) : null;
-  if (single) lines.push(...endLines(single));
+  if (single) lines.push(...endLines(single, o));
   if ((single?.failure || (!single && o.status === "failed"))) {
     // A status not recognized says nothing here: the Total line shows it.
     const words = o.billing === "merchant" ? FAILED_CREDIT_WORDS : FAILED_MONEY_WORDS;
@@ -381,7 +382,7 @@ function outcomeLines(o: Order): Ours[] {
 /** Why a failed item booked nothing, and what a cancelled item kept and
  *  returned: a cancelled item's line alone, since on any other status
  *  figures of a cancellation are not its outcome. */
-function endLines(item: KnownItem, among?: { sameAs?: number; o: Order }): Ours[] {
+function endLines(item: KnownItem, o: Order, among?: { sameAs?: number }): Ours[] {
   const lines: Ours[] = [];
   if (item.failure) {
     const unknown = item.failure.reason === "unknown";
@@ -397,7 +398,7 @@ function endLines(item: KnownItem, among?: { sameAs?: number; o: Order }): Ours[
   }
   if (item.status === "cancelled") {
     const c = item.cancelled;
-    const held = c && among ? beforeCharge(among.o, c.at) : false;
+    const held = c && beforeCharge(o, c.at);
     lines.push(
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
@@ -411,20 +412,25 @@ function endLines(item: KnownItem, among?: { sameAs?: number; o: Order }): Ours[
 
 /** Whether an item was cancelled, at `at`, while the payment was only held:
  *  its share was then never charged, so nothing was refunded. null when the
- *  money was taken since and no history says when. */
+ *  money was taken since and no history says when: of an order of one item,
+ *  money taken since is money it was charged. */
 function beforeCharge(o: Order, at: string): boolean | null {
   const paid = o.history?.find((e) => e.type === "paid")?.at;
   if (typeof paid === "string") return Date.parse(at) < Date.parse(paid);
   if (o.payment.status === "authorized" || o.payment.status === "released") return true;
-  return o.history ? false : null;
+  return o.history || o.items.length === 1 ? false : null;
 }
 
+/** Statuses an order of several reads while one item of it waits, for its
+ *  supplier or for a person at Fortrip, and others may be cancelled. */
+const ITEM_WAITS: readonly string[] = ["confirming", "needs_attention"];
+
 /** Whether an order is paid and holds two or more items still standing:
- *  then each standing item has its own Cancel line. While an item is still
- *  with its supplier, only those that can be cancelled now have one: the
+ *  then each standing item has its own Cancel line. While an item waits
+ *  (`ITEM_WAITS`), only those that can be cancelled now have one: the
  *  order's own says what blocks the others. */
 function cancelsByItem(o: Order): boolean {
-  if (o.status === "confirming") return o.items.length > 1;
+  if (ITEM_WAITS.includes(o.status)) return o.items.length > 1;
   if (o.status !== "confirmed" && o.status !== "partial") return false;
   return o.items.filter((i) => isKnown(i) && !OVER.has(i.status)).length >= 2;
 }
@@ -474,9 +480,9 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
     ),
     ...itemLines(item),
     // Why several items failed alike is said under the first of them.
-    ...endLines(item, { sameAs: first >= 0 && first < index ? first + 1 : undefined, o }),
+    ...endLines(item, o, { sameAs: first >= 0 && first < index ? first + 1 : undefined }),
   ];
-  if (cancelsByItem(o) && !OVER.has(item.status) && (o.status !== "confirming" || item.cancel.blockedBy === null)) {
+  if (cancelsByItem(o) && !OVER.has(item.status) && (!ITEM_WAITS.includes(o.status) || item.cancel.blockedBy === null)) {
     // An item's status, not the order's, is why its own cancel is blocked.
     const why = item.cancel.blockedBy === "order_status" ? item.status : o.status;
     lines.push(cancelLine(item.cancel, o.orderId, surface, why, { itemId: item.itemId, payment: o.payment.status }));
@@ -556,11 +562,13 @@ function couponFate(o: Order, list: boolean): Ours {
 function chargedLine(o: Order): Ours | null {
   const charged = o.payment.charged;
   if (!charged || Number(charged.amount) === Number(o.total.amount)) return null;
+  // An order of one item charged nothing went through and was cancelled: its Cancelled line says so.
+  if (o.items.length === 1 && Number(charged.amount) === 0) return null;
   // An item of a type this build doesn't know went through unless its status says it failed.
   if (!o.items.some((i) => (i as { status?: unknown }).status !== "failed")) return null;
   return o.billing === "merchant"
     ? ours`Billed: ${money(charged)} to the credit line, for the items that went through`
-    : ours`Charged: ${money(charged)}, for the items that went through; the rest was never charged, or was refunded`;
+    : ours`Charged: ${money(charged)}, for the items that went through; the rest was never charged, or goes back to the user`;
 }
 
 /** The payment's lines. On a page of orders (`list`), no payment link and
@@ -688,11 +696,10 @@ function couponAfter(c: Pick<OrderCancel, "returnsCoupon">): Ours {
   return c.returnsCoupon ? ours`; the coupon goes back to the user's account` : ours`; the coupon does not come back`;
 }
 
-/** The statuses a cancel call can expect: an order not paid, or a paid one,
- *  an item of it still with its supplier or not. */
-type CancelStatus = "awaiting_payment" | "confirming" | "confirmed" | "partial";
+/** The statuses a cancel call can expect (`cancelOrderInput`). */
+type CancelStatus = CancelOrderInput["expectedStatus"];
 
-const CANCEL_STATUSES: readonly string[] = ["awaiting_payment", "confirming", "confirmed", "partial"] satisfies CancelStatus[];
+const CANCEL_STATUSES: readonly string[] = cancelOrderInput.shape.expectedStatus.options;
 
 export const isCancelStatus = (status: string): status is CancelStatus => CANCEL_STATUSES.includes(status);
 

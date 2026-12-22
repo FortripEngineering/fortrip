@@ -114,7 +114,7 @@ Show the user the penalty, the refund and what happens to the coupon, and wait f
 
 The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsCoupon }`. The order’s figures add up all remaining items when all can be cancelled.
 
-- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved.
+- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved, or when the user could no longer use the coupon.
 - **`blockedBy` set**: the cancellation is blocked, `penalty`, `refund` and `returnsCoupon` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
@@ -134,5 +134,7 @@ While a payment is under way, cancellation returns [`order_not_cancellable`](/er
 ### Cancel an item before the charge [#cancel-held]
 
 While the order is `confirming` and its payment is only held, a confirmed item whose penalty is 0 can be cancelled: send its ID in `items` with `expectedStatus: "confirming"`. Its share is then never charged. An item with a penalty has the blocker `payment_in_progress` until the charge, and an item still confirming has `order_status`.
+
+While Fortrip looks into one item, the order reads `needs_attention`. Another item whose own `cancel` has no blocker can still be cancelled: send its ID in `items` with `expectedStatus: "needs_attention"`.
 
 For help, the user emails <Fact path="SUPPORT_EMAIL" /> with the order's `reference`.

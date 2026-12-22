@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
+import { cancelOrderInput } from "../src/inputs.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
@@ -3564,7 +3565,7 @@ describe("after the review of 9.0", () => {
   it("says what a partly failed order charged, and that its coupon went back", () => {
     const lines = render(load("order-mixed-outcome")).split("\n");
     const total = lines.findIndex((l) => l.startsWith("Total: USD 385.98"));
-    assert.equal(lines[total + 1], "Charged: USD 25.98, for the items that went through; the rest was never charged, or was refunded");
+    assert.equal(lines[total + 1], "Charged: USD 25.98, for the items that went through; the rest was never charged, or goes back to the user");
     assert.match(lines[total + 2]!, /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1; it went back to the user's account, since no item it was on still stands$/);
     // When every item this build knows failed, an item of a type it doesn't know may be what was charged for.
     const o = mixed();
@@ -4279,6 +4280,39 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.match(charged("2026-11-01T11:00:00Z"), /\(itm_First\): cancelled: penalty kept USD 0\.00, and USD 250\.00 was never charged$/m);
     // Cancelled after the charge: refunded.
     assert.deepEqual(line(charged("2026-11-01T09:00:00Z"), "Cancelled"), ["Cancelled 2026-11-01 10:00 UTC: penalty kept USD 0.00, refund USD 250.00"]);
+  });
+
+  it("says of an order of one item cancelled while its payment was only held that it was never charged, and no charge of nothing beside it", () => {
+    const o = copy((load("order-cancelled") as ToolFixture).data) as Record<string, any>;
+    o.items[0].cancelled = { at: "2026-11-02T09:41:00Z", penalty: usd("0.00"), refund: usd("366.00") };
+    o.payment = { ...o.payment, status: "released", charged: usd("0.00") };
+    for (const history of [o.history, null]) {
+      const text = get({ ...o, history });
+      assert.deepEqual(line(text, "Cancelled"), ["Cancelled 2026-11-02 09:41 UTC: penalty kept USD 0.00, and USD 366.00 was never charged"]);
+      assert.deepEqual(line(text, "Charged"), []);
+      // On a page of orders too, whose history is not read.
+      assert.doesNotMatch(renderToolResult("list_orders", { data: [{ ...o, history }], nextCursor: null }), /refund USD|Charged:/);
+    }
+    // Its money was taken: refunded, whether or not its history could be read.
+    const paid = { ...o, payment: { ...o.payment, status: "refund_pending", charged: usd("366.00") }, history: null };
+    assert.deepEqual(line(get(paid), "Cancelled"), ["Cancelled 2026-11-02 09:41 UTC: penalty kept USD 0.00, refund USD 366.00"]);
+  });
+
+  it("gives a confirmed item's call while Fortrip looks into another", () => {
+    const o = two({}, { status: "needs_attention" }, { status: "needs_attention" });
+    o.payment.status = "paid";
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = get(o, surface);
+      const [alone, whole] = line(text, "Cancel");
+      assert.match(alone!, surface === "mcp" ? /^Cancel this item: can cancel now: penalty USD 0\.00, refund USD 250\.00; .* expectedStatus: "needs_attention", items: \["itm_First"\]/ : /^Cancel this item: .* --item itm_First --max-penalty 0\.00 --expected-status needs_attention`\)$/);
+      assert.equal(whole, "Cancel: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference");
+      assert.ok(text.endsWith(`\n\n${cancelNextStep(surface)}`));
+    }
+    assert.deepEqual(line(renderToolResult("list_orders", { data: [o], nextCursor: null }), "Cancel"), ["Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."]);
+    cancelOrderInput.parse({ orderId: o.orderId, items: ["itm_First"], expectedStatus: "needs_attention", maximumPenalty: usd("0.00") });
+    // Nothing of it can be cancelled: the order's line alone.
+    const stuck = two({ cancel: blocked("order_status") }, { status: "needs_attention" }, { status: "needs_attention" });
+    assert.equal(line(get(stuck), "Cancel").length, 1);
   });
 
   it("says on a Cancel line whether the coupon comes back, and nothing when it is on nothing cancelled", () => {
