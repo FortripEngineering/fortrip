@@ -33,7 +33,7 @@ const textOf = (node: Nodes): string =>
  * since generated nodes have no source position for Fumadocs to slice.
  *
  * Elements kept as JSX get a Markdown form too: `<Example>` its code,
- * `<Cards>` a list of links, `<code>` Markdown inline code. A `<pre>` becomes
+ * `<Cards>` a list of links, `<Note>` its text, `<code>` Markdown inline code. A `<pre>` becomes
  * a Markdown code block on the page too. Any other
  * component fails the compilation, and with it the build, so no page's
  * Markdown is left holding JSX. Runs after `remarkFacts`.
@@ -95,6 +95,10 @@ export function remarkComponents() {
       }
       // A card is written by the <Cards> around it.
       if (name === "Card" && isJsx(parent) && parent.name === "Cards") return null;
+      if (name === "Note" && flow) {
+        setMarkdown(node, (s) => s.inner(node as unknown as Nodes).trim());
+        return null;
+      }
       if (name === "code") {
         setMarkdown(node, phrasing([{ type: "inlineCode", value: textOf(node as unknown as Nodes) }]));
         return null;

@@ -104,6 +104,22 @@ export const LinkIcon = line(
 
 export const ChevronDownIcon = line(<path d="m6 9 6 6 6-6" />);
 
+export const MenuIcon = line(<path d="M4 7h16M4 12h16M4 17h16" />);
+
+export const EditIcon = line(
+  <>
+    <path d="M12 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+    <path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z" />
+  </>,
+);
+
+export const InfoIcon = line(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </>,
+);
+
 export const LanguagesIcon = line(
   <>
     <path d="m5 8 6 6" />

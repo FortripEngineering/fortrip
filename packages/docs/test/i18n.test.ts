@@ -97,14 +97,23 @@ describe("built Chinese site", () => {
     }
   });
 
-  it("puts GitHub, the language and the theme above the table of contents, not in the sidebar", () => {
-    for (const route of ["/quickstart", "/zh/quickstart"]) {
+  it("puts the sections, the theme, the language and GitHub in the header, not in the sidebar", () => {
+    for (const [route, lang, current] of [
+      ["/quickstart", "en", "/"],
+      ["/zh/quickstart", "zh", "/zh"],
+      ["/errors", "en", "/api"],
+      ["/zh/reference/me", "zh", "/zh/api"],
+      ["/cli/login", "en", "/cli"],
+    ] as const) {
       const html = pageHtml(route);
-      const toc = html.slice(html.indexOf('id="nd-toc"'));
+      const header = /<header id="nd-subnav"[\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
       const sidebar = html.slice(html.indexOf('id="nd-sidebar"'), html.indexOf('id="nd-page"'));
-      assert.ok(toc.indexOf('aria-label="Choose a language"') !== -1 || toc.indexOf('aria-label="选择语言"') !== -1, route);
-      assert.ok(!/aria-label="(Choose a language|选择语言)"/.test(sidebar), route);
-      assert.ok(toc.includes(`href="${REPOSITORY_URL}"`) && toc.includes('aria-label="GitHub"'), `${route}: GitHub`);
+      const language = `aria-label="${lang === "zh" ? "选择语言" : "Choose a language"}"`;
+      assert.ok(header.includes(language) && !sidebar.includes(language), `${route}: language`);
+      assert.ok(header.includes("data-theme-toggle"), `${route}: theme`);
+      assert.ok(header.includes(`href="${REPOSITORY_URL}"`) && header.includes('aria-label="GitHub"'), `${route}: GitHub`);
+      const active = [...header.matchAll(/<a\b[^>]*data-active="true"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
+      assert.deepEqual(active, [current], `${route}: section`);
     }
   });
 });
