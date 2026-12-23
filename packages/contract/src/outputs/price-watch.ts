@@ -74,7 +74,7 @@ const hotelPriceWatch = openObject({
       "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse.",
     ),
     confirmation: confirmation.describe(
-      "How the hotel confirms a booking of the offer it watches. A lower price counts only when it confirms the same way.",
+      "How the hotel confirms a booking of the offer it watches. A lower price counts only when it is confirmed as fast or faster.",
     ),
     payAtProperty,
   }),
@@ -93,7 +93,7 @@ export const priceWatches = openObject({
   reason: openEnum(PRICE_WATCH_REFUSALS)
     .nullable()
     .describe(
-      "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today or has started. already_booked: the user already has a booking that covers it: the same hotel, say, for all or some of the same dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise.",
+      "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today, or too soon for a look at the price before then, or has started. already_booked: the user already has a booking that covers it: the same hotel, say, for all or some of the same dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise.",
     ),
   watch: priceWatch.nullable().describe("The watch started, updated or stopped; null when listed or refused."),
   watches: z

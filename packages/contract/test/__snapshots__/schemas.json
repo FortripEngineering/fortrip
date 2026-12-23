@@ -12549,7 +12549,7 @@
             "type": "null"
           }
         ],
-        "description": "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today or has started. already_booked: the user already has a booking that covers it: the same hotel, say, for all or some of the same dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise."
+        "description": "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today, or too soon for a look at the price before then, or has started. already_booked: the user already has a booking that covers it: the same hotel, say, for all or some of the same dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise."
       },
       "watch": {
         "anyOf": [
@@ -13125,7 +13125,7 @@
                           "withinMinutes"
                         ],
                         "additionalProperties": {},
-                        "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it confirms the same way."
+                        "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it is confirmed as fast or faster."
                       },
                       "payAtProperty": {
                         "type": "object",
@@ -13835,7 +13835,7 @@
                         "withinMinutes"
                       ],
                       "additionalProperties": {},
-                      "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it confirms the same way."
+                      "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it is confirmed as fast or faster."
                     },
                     "payAtProperty": {
                       "type": "object",
