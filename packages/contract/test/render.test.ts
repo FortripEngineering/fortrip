@@ -3082,6 +3082,22 @@ describe("ordering_paused", () => {
     const lines = paused();
     assert.deepEqual(lines.slice(1), ["Tell the user, and try again later."]);
   });
+
+  it("an eSIM search says that eSIMs are off sale, not that ordering is paused", () => {
+    const envelope = { error: { code: "ordering_paused", message: "m", retryable: true, requestId: "req_1", retryAfterSeconds: 600 } };
+    const head = (tool?: "search_esims" | "create_order") => renderError(envelope, 503, "mcp", { tool }).split("\n")[0];
+    assert.equal(head("search_esims"), "Error ordering_paused (HTTP 503): eSIMs aren't on sale right now.");
+    assert.equal(head("create_order"), "Error ordering_paused (HTTP 503): ordering is paused on Fortrip's side.");
+  });
+
+  it("at one item, says that the others can be ordered without it", () => {
+    const envelope = { error: { code: "ordering_paused", message: "m", retryable: true, requestId: "req_1", retryAfterSeconds: 600, pointer: "/items/1/offerId" } };
+    assert.deepEqual(renderError(envelope, 503, "mcp", { tool: "create_order" }).split("\n").slice(2), [
+      "Field: /items/1/offerId",
+      "Only that item can't be ordered now: others can be ordered without it.",
+      "Tell the user, and try again later: no sooner than the retry line above says.",
+    ]);
+  });
 });
 
 describe("results for a client not offered payment by token", () => {

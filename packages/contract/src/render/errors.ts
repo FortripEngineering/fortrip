@@ -106,6 +106,9 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
     offer_changed: "the price or terms changed since the offer, and no price check was started.",
     offer_unavailable: "no price check was started.",
   },
+  search_esims: {
+    ordering_paused: "eSIMs aren't on sale right now.",
+  },
   get_price_match: {
     internal: "Fortrip could not retrieve the result of this price match.",
     not_found: "no such price match for this user.",
@@ -563,6 +566,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "ordering_paused":
       // The wait is on the retry line, when there is one.
       return [
+        ...(e.pointer ? [ours`Only that item can't be ordered now: others can be ordered without it.`] : []),
         waitLine(e.retryable, e.retryAfterSeconds) !== null
           ? ours`Tell the user, and try again later: no sooner than the retry line above says.`
           : ours`Tell the user, and try again later.`,
