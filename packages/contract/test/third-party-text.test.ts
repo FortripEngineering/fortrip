@@ -1335,6 +1335,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^The user signs in again through the browser\. /,
     // ordering_paused, internal
     /^Tell the user(?:, and try again later(?:\.$|: no sooner than the retry line above says\.$)|; for help they email )/,
+    /^Only that item can't be ordered now: others can be ordered without it\.$/,
     // not_found
     /^Use an id an earlier answer showed, exactly as shown\.$/,
     // offer_unavailable, and the new offer of offer_changed

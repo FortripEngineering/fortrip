@@ -2069,7 +2069,7 @@
                       ],
                       "additionalProperties": {}
                     },
-                    "description": "The items the cancel listed, each with its own cancel as it is now; empty when it listed none."
+                    "description": "The items the cancel covers, each with its own cancel as it is now; empty when it covers the whole order."
                   }
                 },
                 "required": [

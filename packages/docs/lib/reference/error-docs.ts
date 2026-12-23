@@ -73,7 +73,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   rate_limited:
     "Too many calls of one kind in a minute; `rateLimit` names the [rate limit](#rate-limits) that was hit. Retry after `retryAfterSeconds`.",
   ordering_paused:
-    "Ordering is paused for now. Search and offers still work, and an order already made can still be read. Retry after `retryAfterSeconds`.",
+    "Ordering is paused for now; from an eSIM search, or at one item (`pointer`), eSIMs alone aren't on sale. Hotel search and offers still work, and an order already made can still be read. Retry after `retryAfterSeconds`.",
   service_unavailable:
     "Fortrip, or a service it depends on, couldn't answer this time; the call may or may not have taken effect. Sending the same call again is safe ([retries](/api#retries)): wait `retryAfterSeconds` when it is given. After `pay_order`, read the order first.",
   client_outdated:
@@ -106,7 +106,7 @@ const MEANINGS_ZH: Record<ErrorCode, string> = {
   offer_unavailable: "报价售罄或已失效。重新获取报价，请用户再选。",
   currency_unavailable: "暂时无法按指定币种报价。询问用户是否接受美元报价。",
   rate_limited: "本分钟调用次数已达上限。查看 `rateLimit`，等待 `retryAfterSeconds` 指定的秒数再试。",
-  ordering_paused: "暂时无法下单。仍可搜索、查报价和查单。按指定时间稍后重试。",
+  ordering_paused: "暂时无法下单；如果来自 eSIM 搜索，或 `pointer` 指向某一项，则只是 eSIM 暂时停售。仍可搜索酒店、查报价和查单。按指定时间稍后重试。",
   service_unavailable: "服务暂时没有响应，请求可能已生效。遵循[重试规则](/api#retries)，支付超时时先查单。",
   client_outdated: "CLI 或本地 MCP 桥接的主版本过旧。按 `message` 给出的确切版本更新并重试。",
   internal: "发生意外错误。联系支持时请提供 `requestId`。",
