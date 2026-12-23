@@ -79,7 +79,7 @@ describe("built site", () => {
 
   it("names each code block's language, written in a page or from an example file", () => {
     const languages = (route: string) => [...pageHtml(route).matchAll(/<figure\b[^>]*\bdata-lang="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(languages("/payments"), ["bash", "json"]);
+    assert.deepEqual(languages("/payments"), ["text", "json"]);
     assert.deepEqual(languages("/quickstart"), ["text", "text"]);
   });
 
