@@ -12,6 +12,7 @@
         "amount": "320.00",
         "currency": "USD"
       },
+      "dropPercent": 5,
       "seenAt": "2026-11-01T09:00:00Z",
       "checkedAt": null,
       "droppedTotal": null,
@@ -69,6 +70,14 @@
               }
             }
           ]
+        },
+        "confirmation": {
+          "mode": "instant",
+          "withinMinutes": null
+        },
+        "payAtProperty": {
+          "disclosure": "complete",
+          "items": []
         }
       }
     },
@@ -82,6 +91,7 @@
           "amount": "320.00",
           "currency": "USD"
         },
+        "dropPercent": 5,
         "seenAt": "2026-11-01T09:00:00Z",
         "checkedAt": null,
         "droppedTotal": null,
@@ -139,12 +149,19 @@
                 }
               }
             ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": []
           }
         }
       }
     ],
     "limit": 5,
-    "dropPercent": 5,
     "emailTo": "alex.chen@example.com"
   }
 }

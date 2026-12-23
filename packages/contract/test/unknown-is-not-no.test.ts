@@ -74,6 +74,8 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
     "errorEnvelope.error.details.offer.payAtProperty.items.mandatory",
     "errorEnvelope.error.details.changes.previous.items.mandatory",
     "errorEnvelope.error.details.changes.current.items.mandatory",
+    "priceWatches.watch.hotel.payAtProperty.items.mandatory",
+    "priceWatches.watches.hotel.payAtProperty.items.mandatory",
   ],
   worse: ["errorEnvelope.error.details.changes.worse"],
   available_instruments: [

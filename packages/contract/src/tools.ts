@@ -282,7 +282,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "watch_price",
     title: "Watch a price",
     description:
-      "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay replaces the price and terms it goes by. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call to book it from.",
+      "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay replaces the price and terms it goes by. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call for its live offers.",
     // A write that destroys nothing: it orders and pays for nothing, and a
     // watch stopped can be started again. The same call again changes nothing.
     annotations: {

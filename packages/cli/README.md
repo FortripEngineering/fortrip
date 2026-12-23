@@ -137,8 +137,9 @@ Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
 `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
 `cancel_order`, the same for every account: one that can't be used now says so
-in its answer. The user pays on the page an order's payment link opens. Through the CLI's bridge, below, there is also
-`pay_order`, which pays an order with a token the user approved.
+in its answer. The user pays on the page an order's payment link opens. Through
+the CLI's bridge, below, there is also `pay_order`, which pays an order with a
+token the user approved.
 
 Clients that support remote MCP servers with OAuth don't need the CLI: add
 `https://mcp.fortrip.ai/` as a remote server and sign in to Fortrip in the

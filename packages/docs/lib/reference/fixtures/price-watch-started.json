@@ -10,6 +10,7 @@
       "amount": "132.40",
       "currency": "USD"
     },
+    "dropPercent": 5,
     "seenAt": "2027-08-28T08:00:00Z",
     "checkedAt": null,
     "droppedTotal": null,
@@ -68,6 +69,23 @@
             }
           }
         ]
+      },
+      "confirmation": {
+        "mode": "instant",
+        "withinMinutes": null
+      },
+      "payAtProperty": {
+        "disclosure": "complete",
+        "items": [
+          {
+            "kind": "tax",
+            "amount": {
+              "amount": "200",
+              "currency": "JPY"
+            },
+            "mandatory": true
+          }
+        ]
       }
     }
   },
@@ -81,6 +99,7 @@
         "amount": "132.40",
         "currency": "USD"
       },
+      "dropPercent": 5,
       "seenAt": "2027-08-28T08:00:00Z",
       "checkedAt": null,
       "droppedTotal": null,
@@ -139,11 +158,27 @@
               }
             }
           ]
+        },
+        "confirmation": {
+          "mode": "instant",
+          "withinMinutes": null
+        },
+        "payAtProperty": {
+          "disclosure": "complete",
+          "items": [
+            {
+              "kind": "tax",
+              "amount": {
+                "amount": "200",
+                "currency": "JPY"
+              },
+              "mandatory": true
+            }
+          ]
         }
       }
     }
   ],
   "limit": 5,
-  "dropPercent": 5,
   "emailTo": "ada@example.com"
 }

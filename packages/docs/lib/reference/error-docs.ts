@@ -33,7 +33,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   unauthenticated:
     "No API key or access token, or one Fortrip doesn't accept. For a key, check it wasn't revoked and that the account's API keys are on; for a token, sign in again.",
   not_found:
-    "No such hotel, offer, order or price match, or the order or price match belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
+    "No such hotel, offer, order, price match or price watch, or the order, price match or price watch belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
   offer_changed:
     "The price or a term changed for `offerId`, and nothing was ordered. Show the user `changes`. If `offer` gives a new hotel offer, use it after the user agrees; otherwise search again ([how](/payments#offer-changed)). A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`.",
   offer_already_ordered:

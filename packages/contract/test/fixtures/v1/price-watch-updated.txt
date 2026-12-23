@@ -1,5 +1,5 @@
-Price watch pwt_BundRiverWatch000000 was on this already: it now goes by this offer's price and terms.
+Price watch pwt_BundRiverWatch000000 was already watching this: it now goes by this offer's price and terms.
 Watched: "The Bund Riverside Hotel" ("外滩江畔酒店") htl_BundRiverside0000000 · 2026-11-14 → 2026-11-16 (2 nights) · 1 room: 2 adults · room "Deluxe Twin Room" rmt_BundDeluxe0000000000
-Compared with: USD 300.00 in all, before a coupon, as offered 2026-11-03 02:15 UTC (breakfast for 2 guests per room; non-refundable: USD 300.00 from booking). The price can have changed since.
-Fortrip looks at the price once a day. When it is at least 5% lower, on terms no worse than these, Fortrip emails the user once, at the email address of their Fortrip account, and the watch ends. Tell the user this, and that nothing is held meanwhile.
+Compared with: USD 300.00 total, before a coupon, as offered 2026-11-03 02:15 UTC (breakfast for 2 guests per room; non-refundable: USD 300.00 from booking; instant confirmation; nothing to pay at the property). The price can have changed since.
+Fortrip looks at the price once a day. When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these, Fortrip emails the user once, at the email address of their Fortrip account, and the watch ends. Tell the user this, and that nothing is held meanwhile.
 1 price watched now, of at most 5 at a time.

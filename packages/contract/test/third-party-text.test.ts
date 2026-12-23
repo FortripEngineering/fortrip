@@ -1237,17 +1237,19 @@ describe("every string of a result, replaced by a hostile one", () => {
   /** How a line of an answer about price watches begins. */
   const PRICE_WATCH_OWN = [
     NOT_IN_SHAPE,
-    /^Price watch (?:\w+|".*") (?:started\.|was on this already: |is stopped: |had ended already: )/,
+    /^Price watch (?:\w+|".*"|with no id shown) (?:started\.|was already watching this: |is stopped: |had ended already: )/,
     /^Price watches\. /,
     /^No price watch started: /,
     /^No price watches: /,
     /^Watched: /,
     /^Compared with: /,
-    /^Stopped: /,
+    /^It watched: /,
+    /^What this call did is not recognized\. /,
     /^Fortrip looks at the price once a day\. /,
     /^\d+ prices? watched now, of at most \d+ at a time\.$/,
     /^- Watched, watch /,
     /^- Watch /,
+    /^- Not watched now, watch /,
     /^- Price dropped, watch /,
     /^  To book it, get its live offers first, /,
   ];

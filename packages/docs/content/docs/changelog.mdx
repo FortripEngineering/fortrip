@@ -68,7 +68,7 @@ What changed, and what to do:
 
 ### Price watches
 
-- **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper with meals and cancellation terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
+- **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper on terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
 
 ### Payments
 
@@ -93,7 +93,8 @@ What changed, and what to do:
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
-- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
+- **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values.
+- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM and price-watch values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.
 - **Renamed values.** `CANCEL_BLOCKERS` and `CancelBlocker` have `service_ended` where they had `stay_over`. `FAILURE_REASONS` and `FailureReason` have `offer_unavailable` and `supplier_refused` where they had `rate_unavailable` and `hotel_refused`. A `Record` keyed by either needs the new keys.

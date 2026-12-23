@@ -12524,7 +12524,7 @@
             "type": "string"
           }
         ],
-        "description": "What the call did. listed: nothing changed. started: watch is watched now. updated: the same thing was watched already, and is now watched at this offer's price and terms. stopped: watch is no longer watched. refused: no watch was started; reason says why."
+        "description": "What the call did. listed: nothing changed. started: watch is watched now. updated: the same thing was watched already by another offer, and is now watched at this offer's price and terms. stopped: watch is no longer watched. refused: no watch was started; reason says why."
       },
       "reason": {
         "anyOf": [
@@ -12549,7 +12549,7 @@
             "type": "null"
           }
         ],
-        "description": "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today or has started. already_booked: the user has booked this hotel for these dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise."
+        "description": "When refused: limit, the user already has as many watches as there can be at a time. too_late: it starts today or has started. already_booked: the user has a booking of it, for all or some of the same dates. no_email: the user's Fortrip account has no verified email address to write to. unsupported: this offer's price can't be watched. null otherwise."
       },
       "watch": {
         "anyOf": [
@@ -12558,14 +12558,14 @@
               {
                 "type": "object",
                 "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "hotel"
+                  },
                   "watchId": {
                     "type": "string",
                     "pattern": "^pwt_[0-9A-Za-z]+$",
                     "description": "This watch's id, to stop it by."
-                  },
-                  "type": {
-                    "type": "string",
-                    "const": "hotel"
                   },
                   "title": {
                     "type": "string",
@@ -12586,7 +12586,7 @@
                         "type": "string"
                       }
                     ],
-                    "description": "watching: Fortrip looks at the price once a day. dropped: the price dropped, the user was emailed, and the watch ended. ended: it ended without a drop (the user stopped it or booked, or the time to book has passed)."
+                    "description": "watching: Fortrip looks at the price once a day. dropped: the price dropped and the watch ended; Fortrip emails the user about it. ended: it ended without a drop (the user stopped it or booked, or the time to book has passed)."
                   },
                   "seenTotal": {
                     "type": "object",
@@ -12605,7 +12605,11 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The total of the offer it watches, before a coupon: what a lower price is compared with."
+                    "description": "The total of the offer it watches, before a coupon: what a lower price is compared with. Fees paid at a hotel are not in it."
+                  },
+                  "dropPercent": {
+                    "type": "number",
+                    "description": "How many percent lower the total must be for the user to be emailed. Where fees are paid at a hotel, the total with them must be this much lower too."
                   },
                   "seenAt": {
                     "type": "string",
@@ -12648,7 +12652,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When dropped: the lower total, before a coupon, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                    "description": "When dropped: the lower total, before a coupon and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                   },
                   "hotel": {
                     "type": "object",
@@ -13082,6 +13086,130 @@
                         ],
                         "additionalProperties": {},
                         "description": "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse."
+                      },
+                      "confirmation": {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "instant",
+                                  "on_request",
+                                  "unknown"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                          },
+                          "withinMinutes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "withinMinutes"
+                        ],
+                        "additionalProperties": {},
+                        "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it confirms the same way."
+                      },
+                      "payAtProperty": {
+                        "type": "object",
+                        "properties": {
+                          "disclosure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "complete",
+                                  "incomplete"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "tax",
+                                        "resort_fee",
+                                        "other",
+                                        "unknown"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ],
+                                  "description": "What the fee is for: tax (a city, tourist or other tax the property collects), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated)."
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {}
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "mandatory": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amount",
+                                "mandatory"
+                              ],
+                              "additionalProperties": {}
+                            }
+                          }
+                        },
+                        "required": [
+                          "disclosure",
+                          "items"
+                        ],
+                        "additionalProperties": {},
+                        "description": "Fees paid at the property, on top of the total, in the property's currency, not converted. disclosure incomplete: there may be fees not listed."
                       }
                     },
                     "required": [
@@ -13092,17 +13220,20 @@
                       "roomTypeId",
                       "roomType",
                       "meals",
-                      "cancellation"
+                      "cancellation",
+                      "confirmation",
+                      "payAtProperty"
                     ],
                     "additionalProperties": {}
                   }
                 },
                 "required": [
-                  "watchId",
                   "type",
+                  "watchId",
                   "title",
                   "status",
                   "seenTotal",
+                  "dropPercent",
                   "seenAt",
                   "checkedAt",
                   "droppedTotal",
@@ -13137,14 +13268,14 @@
             {
               "type": "object",
               "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "hotel"
+                },
                 "watchId": {
                   "type": "string",
                   "pattern": "^pwt_[0-9A-Za-z]+$",
                   "description": "This watch's id, to stop it by."
-                },
-                "type": {
-                  "type": "string",
-                  "const": "hotel"
                 },
                 "title": {
                   "type": "string",
@@ -13165,7 +13296,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "watching: Fortrip looks at the price once a day. dropped: the price dropped, the user was emailed, and the watch ended. ended: it ended without a drop (the user stopped it or booked, or the time to book has passed)."
+                  "description": "watching: Fortrip looks at the price once a day. dropped: the price dropped and the watch ended; Fortrip emails the user about it. ended: it ended without a drop (the user stopped it or booked, or the time to book has passed)."
                 },
                 "seenTotal": {
                   "type": "object",
@@ -13184,7 +13315,11 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The total of the offer it watches, before a coupon: what a lower price is compared with."
+                  "description": "The total of the offer it watches, before a coupon: what a lower price is compared with. Fees paid at a hotel are not in it."
+                },
+                "dropPercent": {
+                  "type": "number",
+                  "description": "How many percent lower the total must be for the user to be emailed. Where fees are paid at a hotel, the total with them must be this much lower too."
                 },
                 "seenAt": {
                   "type": "string",
@@ -13227,7 +13362,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "When dropped: the lower total, before a coupon, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                  "description": "When dropped: the lower total, before a coupon and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                 },
                 "hotel": {
                   "type": "object",
@@ -13661,6 +13796,130 @@
                       ],
                       "additionalProperties": {},
                       "description": "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse."
+                    },
+                    "confirmation": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "instant",
+                                "on_request",
+                                "unknown"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "description": "instant: the hotel confirms the booking as soon as it is made. on_request: the hotel confirms or refuses it later, within withinMinutes when stated. unknown: not stated."
+                        },
+                        "withinMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "For on_request, the minutes the hotel takes to confirm; null when instant or not stated."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "withinMinutes"
+                      ],
+                      "additionalProperties": {},
+                      "description": "How the hotel confirms a booking of the offer it watches. A lower price counts only when it confirms the same way."
+                    },
+                    "payAtProperty": {
+                      "type": "object",
+                      "properties": {
+                        "disclosure": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "complete",
+                                "incomplete"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "tax",
+                                      "resort_fee",
+                                      "other",
+                                      "unknown"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "What the fee is for: tax (a city, tourist or other tax the property collects), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated)."
+                              },
+                              "amount": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "mandatory": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount",
+                              "mandatory"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        }
+                      },
+                      "required": [
+                        "disclosure",
+                        "items"
+                      ],
+                      "additionalProperties": {},
+                      "description": "Fees paid at the property, on top of the total, in the property's currency, not converted. disclosure incomplete: there may be fees not listed."
                     }
                   },
                   "required": [
@@ -13671,17 +13930,20 @@
                     "roomTypeId",
                     "roomType",
                     "meals",
-                    "cancellation"
+                    "cancellation",
+                    "confirmation",
+                    "payAtProperty"
                   ],
                   "additionalProperties": {}
                 }
               },
               "required": [
-                "watchId",
                 "type",
+                "watchId",
                 "title",
                 "status",
                 "seenTotal",
+                "dropPercent",
                 "seenAt",
                 "checkedAt",
                 "droppedTotal",
@@ -13711,12 +13973,6 @@
         "maximum": 9007199254740991,
         "description": "How many prices a user can have watched at a time; only those watched now count."
       },
-      "dropPercent": {
-        "type": "integer",
-        "minimum": -9007199254740991,
-        "maximum": 9007199254740991,
-        "description": "How much lower a price must be, in percent of seenTotal, for the user to be emailed."
-      },
       "emailTo": {
         "anyOf": [
           {
@@ -13735,7 +13991,6 @@
       "watch",
       "watches",
       "limit",
-      "dropPercent",
       "emailTo"
     ],
     "additionalProperties": {}

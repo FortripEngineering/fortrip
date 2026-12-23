@@ -14,6 +14,7 @@
           "amount": "320.00",
           "currency": "USD"
         },
+        "dropPercent": 5,
         "seenAt": "2026-11-01T09:00:00Z",
         "checkedAt": "2026-11-02T09:45:00Z",
         "droppedTotal": null,
@@ -71,6 +72,14 @@
                 }
               }
             ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": []
           }
         }
       },
@@ -83,6 +92,7 @@
           "amount": "840.00",
           "currency": "USD"
         },
+        "dropPercent": 5,
         "seenAt": "2026-10-28T03:20:00Z",
         "checkedAt": "2026-10-31T06:45:00Z",
         "droppedTotal": {
@@ -145,12 +155,28 @@
                 }
               }
             ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": [
+              {
+                "kind": "resort_fee",
+                "amount": {
+                  "amount": "30.00",
+                  "currency": "USD"
+                },
+                "mandatory": true
+              }
+            ]
           }
         }
       }
     ],
     "limit": 5,
-    "dropPercent": 5,
     "emailTo": "alex.chen@example.com"
   }
 }
