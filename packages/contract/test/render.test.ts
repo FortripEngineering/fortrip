@@ -3295,7 +3295,7 @@ describe("price watches", () => {
     const why = "No price watch started: ";
     assert.equal(
       refused("too_late"),
-      `${why}it starts today or has started already, so there is no time left to wait for a lower price. If it starts today, ask the user whether to book now.`,
+      `${why}it starts today or within hours, or has started already, so there is no time left to wait for a lower price. If it has not started, ask the user whether to book now.`,
     );
     assert.equal(refused("already_booked"), `${why}the user already has a booking that covers it: the same hotel, say, for all or some of the same dates.`);
     assert.equal(
@@ -3322,7 +3322,7 @@ describe("price watches", () => {
 
   it("says how much lower the price must be, and that the fees paid at the hotel count", () => {
     const started = data("price-watch-started");
-    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed the same way, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
+    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed as fast or faster, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
     // A share of a percent is a percent too.
     started.watch.dropPercent = 2.5;
     assert.match(text(started), /When the total is at least 2\.5% lower, /);

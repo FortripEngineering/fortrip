@@ -29,7 +29,7 @@ const watchId = (w: PriceWatch): Ours => {
 
 /** Why no watch was started, and what the user can do about it. */
 const REFUSAL_WORDS: Record<string, string> = {
-  too_late: "it starts today or has started already, so there is no time left to wait for a lower price. If it starts today, ask the user whether to book now.",
+  too_late: "it starts today or within hours, or has started already, so there is no time left to wait for a lower price. If it has not started, ask the user whether to book now.",
   already_booked: "the user already has a booking that covers it: the same hotel, say, for all or some of the same dates.",
   no_email:
     "the user's Fortrip account has no verified email address, and a drop is told by email. Ask them to sign in at https://fortrip.ai, open their account from the picture at the top of the page, add an email address and verify it; then make this call again.",
@@ -104,7 +104,7 @@ const countLine = (r: PriceWatches): Ours => ours`${plural(watched(r).length, "p
 function nextLines(r: PriceWatches, w: PriceWatch, shared: SharedPriceWatch | null): Ours[] {
   const to = r.emailTo === null ? ours`the email address of their Fortrip account` : theirs(r.emailTo);
   const lower = shared === null ? ours`the price is clearly lower` : ours`the total is at least ${shared.dropPercent}% lower${isHotel(w) ? ours`, with and without the fees paid at the hotel,` : ours``}`;
-  const terms = isHotel(w) ? ours`terms no worse than these and confirmed the same way` : ours`terms no worse than these`;
+  const terms = isHotel(w) ? ours`terms no worse than these and confirmed as fast or faster` : ours`terms no worse than these`;
   return [
     ours`Fortrip looks at the price once a day. When ${lower} on ${terms}, Fortrip emails the user once, at ${to}, and the watch ends. Tell the user this, and that nothing is held meanwhile.`,
     countLine(r),
