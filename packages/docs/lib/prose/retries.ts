@@ -55,8 +55,8 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["watch_price"],
-    againZh: "可以重试。重复发送同一 `offerId` 不会改变提醒，返回仍是 `outcome: \"started\"`；重复停止返回同一结果；都不传时只读取。已降价的提醒已经结束，再发送同一房型的 `offerId` 会开始一条新提醒。",
-    again: "Safe. The same `offerId` again changes nothing and answers `outcome: \"started\"` as before; stopping a watch twice answers the same; with neither, it only reads. A watch whose price dropped has ended, and the same room's `offerId` starts a new one.",
+    againZh: "可以重试。重复发送同一 `offerId` 不会改变提醒，返回 `outcome: \"started\"`；重复停止返回同一结果；都不传时只读取。已降价的提醒已经结束，再发送同一房型的 `offerId` 会开始一条新提醒。",
+    again: "Safe. The same `offerId` again changes nothing and answers `outcome: \"started\"`; stopping a watch twice answers the same; with neither, it only reads. A watch whose price dropped has ended, and the same room's `offerId` starts a new one.",
   },
   {
     tools: ["cancel_order"],

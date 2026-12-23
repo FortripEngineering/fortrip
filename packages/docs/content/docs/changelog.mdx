@@ -93,7 +93,7 @@ What changed, and what to do:
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
-- **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values.
+- **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
 - **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM and price-watch values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.

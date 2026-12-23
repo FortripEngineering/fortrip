@@ -3297,7 +3297,7 @@ describe("price watches", () => {
       refused("too_late"),
       `${why}it starts today or has started already, so there is no time left to wait for a lower price. If it starts today, ask the user whether to book now.`,
     );
-    assert.equal(refused("already_booked"), `${why}the user already has a booking of it, for all or some of the same dates.`);
+    assert.equal(refused("already_booked"), `${why}the user already has a booking that covers it: the same hotel, say, for all or some of the same dates.`);
     assert.equal(
       refused("no_email"),
       `${why}the user's Fortrip account has no verified email address, and a drop is told by email. Ask them to sign in at https://fortrip.ai, open their account from the picture at the top of the page, add an email address and verify it; then make this call again.`,
@@ -3322,7 +3322,7 @@ describe("price watches", () => {
 
   it("says how much lower the price must be, and that the fees paid at the hotel count", () => {
     const started = data("price-watch-started");
-    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
+    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed the same way, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
     // A share of a percent is a percent too.
     started.watch.dropPercent = 2.5;
     assert.match(text(started), /When the total is at least 2\.5% lower, /);
@@ -3377,8 +3377,9 @@ describe("price watches", () => {
     assert.match(started, /When the total is at least 12\.5% lower on terms no worse than these, /);
     assert.doesNotMatch(started, /hotel/);
     // One that lacks even that is still a line, with nothing made up.
-    const bare = text({ ...listed, watches: [{ type: "esim" }] });
+    const bare = text({ ...listed, watches: [{ type: "esim" }, { type: "esim", watchId: "pwt_Esim0000000000000002" }] });
     assert.match(bare, /^- Watch with no id shown: something of type esim$/m);
+    assert.match(bare, /^- Watch pwt_Esim0000000000000002: something of type esim$/m);
   });
 
   it("an outcome it does not know is said to be one, with the watches as they are", () => {
