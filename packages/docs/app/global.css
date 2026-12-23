@@ -56,12 +56,6 @@
   vertical-align: top;
 }
 
-/* Let the page scroll when a desktop navigation column has no more to scroll. */
-#nd-sidebar [data-radix-scroll-area-viewport],
-#nd-toc > div {
-  overscroll-behavior-y: auto;
-}
-
 /* The sidebar: a line between two groups of pages, and the page being read in
    blue, with no fill. */
 #nd-sidebar [data-radix-scroll-area-viewport] {
