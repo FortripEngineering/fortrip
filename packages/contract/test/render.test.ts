@@ -83,6 +83,11 @@ const GOLDENS = [
   "price-match-declined-not-offered",
   "price-match-declined-unreadable",
   "price-match-declined-before-check",
+  "price-watch-started",
+  "price-watch-updated",
+  "price-watch-listed",
+  "price-watch-stopped",
+  "price-watch-refused-limit",
 ] as const;
 type Golden = (typeof GOLDENS)[number];
 
@@ -139,7 +144,7 @@ function outputOf(tool: ToolName) {
   return schema;
 }
 
-const ID = /^(?:(?:htl|off|ord|itm|clm)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
+const ID = /^(?:(?:htl|off|ord|itm|clm|pwt|rmt)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
 
 /**
  * Every id in a value, except a hotel's `address.region`: the region's name

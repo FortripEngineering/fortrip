@@ -54,6 +54,11 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
     again: "Answers the same price match, with the same `priceMatchId`, while its check runs, while its matched total is valid, and after a decline that judged the site (`not_lower`, `not_offered`, `site_unreadable`, `site_not_covered`). With a new link, or after any other decline (`unfinished`, `code_lower`, a limit, `unavailable`), the same call can start a new check, and each check counts against the account's checks. After `code_lower` a new check ends the same way until that code is on another order or gone from the account. To follow a check, read it with `get_price_match` after `checkAgainAfterSeconds`; don't send the request again to ask how it is going.",
   },
   {
+    tools: ["watch_price"],
+    againZh: "可以重试。同一 `offerId` 重复发送仍是同一条提醒，返回 `outcome: \"updated\"`；重复停止返回同一结果；都不传时只读取。",
+    again: "Safe. The same `offerId` again is the same watch and answers `outcome: \"updated\"`; stopping a watch twice answers the same; with neither, it only reads. A watch whose price dropped has ended, and the same room's `offerId` starts a new one.",
+  },
+  {
     tools: ["cancel_order"],
     againZh: `保留原来的 \`expectedStatus\`、\`maximumPenalty\` 和 \`items\`。重复调用会返回当前订单。状态或费用变化时，重新展示罚金和退款并取得用户同意。`,
     again: "Keep the original `expectedStatus`, `maximumPenalty` and `items`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now. Selected items can reach `cancelled` while other items stand. An unpaid order is `closed`. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",

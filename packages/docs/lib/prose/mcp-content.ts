@@ -42,6 +42,7 @@ export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   get_hotel_offers: ["presentation"],
   request_price_match: [],
   get_price_match: [],
+  watch_price: [],
   create_order: ["consent", "pay"],
   get_order: ["cancel", "consent", "pay"],
   // A page of orders gives no payment link and no way to pay.

@@ -23,6 +23,7 @@ import {
   payOrderInput,
   requestPriceMatchInput,
   searchHotelsInput,
+  watchPriceInput,
 } from "../src/inputs.ts";
 import { strictOutput } from "../src/conventions/open.ts";
 import * as index from "../src/index.ts";
@@ -33,6 +34,7 @@ import { hotel } from "../src/outputs/hotel.ts";
 import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { order, orderList } from "../src/outputs/order.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
+import { priceWatches } from "../src/outputs/price-watch.ts";
 import { searchResult } from "../src/outputs/search.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import {
@@ -255,6 +257,7 @@ const TOOL_NAMES = [
   "search_esims",
   "request_price_match",
   "get_price_match",
+  "watch_price",
   "create_order",
   "get_order",
   "list_orders",
@@ -287,7 +290,7 @@ describe("TOOLS", () => {
     assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
   });
 
-  it("lists the eleven tools in call order", () => {
+  it("lists the twelve tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),
       [...TOOL_NAMES],
@@ -305,6 +308,7 @@ describe("TOOLS", () => {
         search_esims: "Search eSIMs",
         request_price_match: "Request price match",
         get_price_match: "Get price match",
+        watch_price: "Watch a price",
         create_order: "Create order",
         get_order: "Get order",
         list_orders: "List orders",
@@ -394,6 +398,7 @@ describe("TOOLS", () => {
     assert.equal(tool("get_hotel_offers").input, hotelOffersInput);
     assert.equal(tool("request_price_match").input, requestPriceMatchInput);
     assert.equal(tool("get_price_match").input, getPriceMatchInput);
+    assert.equal(tool("watch_price").input, watchPriceInput);
     assert.equal(tool("create_order").input, createOrderInput);
     assert.equal(tool("get_order").input, getOrderInput);
     assert.equal(tool("list_orders").input, listOrdersInput);
@@ -407,6 +412,7 @@ describe("TOOLS", () => {
     assert.equal(tool("get_hotel_offers").output, hotelOffersResult);
     assert.equal(tool("request_price_match").output, priceMatch);
     assert.equal(tool("get_price_match").output, priceMatch);
+    assert.equal(tool("watch_price").output, priceWatches);
     assert.equal(tool("create_order").output, order);
     assert.equal(tool("get_order").output, order);
     assert.equal(tool("list_orders").output, orderList);
@@ -425,10 +431,11 @@ describe("TOOLS", () => {
   // Claude's connector review asks destructiveHint: true "for tools that
   // modify or delete data": every tool that writes an order is destructive,
   // so the client confirms each call that creates, pays for or cancels one.
-  // request_price_match writes too, a check of a price, and destroys nothing.
-  it("states its title and all four hints on every tool; the order writes and request_price_match write, and every order write is destructive", () => {
+  // request_price_match and watch_price write too, a check of a price and a
+  // watch on one, and destroy nothing.
+  it("states its title and all four hints on every tool; the order writes, request_price_match and watch_price write, and every order write is destructive", () => {
     const orderWrites = ["create_order", "cancel_order", "pay_order"];
-    const writes = [...orderWrites, "request_price_match"];
+    const writes = [...orderWrites, "request_price_match", "watch_price"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
@@ -455,6 +462,7 @@ describe("TOOLS", () => {
         search_esims: true,
         request_price_match: true,
         get_price_match: false,
+        watch_price: false,
         create_order: true,
         get_order: false,
         list_orders: false,
@@ -590,6 +598,36 @@ describe("TOOLS", () => {
     assert.ok(!ok({ offerId, site: "A site", note: "cheaper there" }));
     assert.ok(getPriceMatchInput.safeParse({ priceMatchId: "clm_0123456789abcdefABCD" }).success);
     assert.ok(!getPriceMatchInput.safeParse({ priceMatchId: "ord_0123456789abcdefABCD" }).success);
+  });
+
+  it("watch_price says when it is used, what starts, stops and lists a watch, and how a drop is booked", () => {
+    const { description } = tool("watch_price");
+    assert.match(description, /^Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about\./);
+    assert.match(description, /offerId, from get_hotel_offers, starts a watch: /);
+    assert.match(description, /emails the user once, when it is clearly lower on terms no worse\./);
+    assert.match(description, /A newer offerId of the same room and stay replaces the price and terms it goes by\./);
+    assert.match(description, /stop ends a watch\. With neither, lists the watches and the recent drops/);
+    // How much lower, how many and for how long are the service's to tune: its answer says them.
+    assert.doesNotMatch(description, /\d/);
+    assert.ok(description.length <= 1024, String(description.length));
+  });
+
+  it("watch_price takes an offer to watch, or a watch to stop, or neither, never both", () => {
+    const offerId = "off_0123456789abcdefABCD";
+    const stop = "pwt_0123456789abcdefABCD";
+    assert.deepEqual(Object.keys(jsonOf(watchPriceInput).properties ?? {}), ["offerId", "stop", "locale"]);
+    assert.equal(jsonOf(watchPriceInput).required, undefined);
+    const ok = (input: unknown) => watchPriceInput.safeParse(input).success;
+    assert.ok(ok({}));
+    assert.ok(ok({ offerId, locale: "zh" }));
+    assert.ok(ok({ stop }));
+    assert.ok(!ok({ offerId: stop }));
+    assert.ok(!ok({ stop: offerId }));
+    assert.ok(!ok({ watchId: stop }));
+    const both = watchPriceInput.safeParse({ offerId, stop });
+    assert.deepEqual(both.error?.issues.map((i) => [i.path, i.message]), [
+      [["stop"], "offerId starts a watch and stop ends one: send one of them, or neither to list the watches"],
+    ]);
   });
 
   it("get_hotel_offers names the hotel limit from the code, and its limitPerHotel field the default offers per hotel", () => {
@@ -857,10 +895,10 @@ describe("META_KEYS", () => {
 });
 
 describe("COMMAND_GROUPS", () => {
-  it("is the hotels, the eSIMs and the orders group", () => {
+  it("is the hotels, the eSIMs, the prices and the orders group", () => {
     assert.deepEqual(
       COMMAND_GROUPS.map((group) => group.name),
-      ["hotels", "esims", "orders"],
+      ["hotels", "esims", "prices", "orders"],
     );
     for (const group of COMMAND_GROUPS) {
       assert.ok(group.summary.trim(), `${group.name} summary`);
@@ -895,7 +933,7 @@ describe("COMMAND_GROUPS", () => {
 });
 
 describe("COMMANDS", () => {
-  it("lists the fifteen commands, as typed, each with the tool it mirrors", () => {
+  it("lists the sixteen commands, as typed, each with the tool it mirrors", () => {
     const tools: Record<string, ToolName | null> = {
       "hotels search": "search_hotels",
       "hotels get": "get_hotel",
@@ -903,6 +941,7 @@ describe("COMMANDS", () => {
       "hotels price-match": "request_price_match",
       "hotels price-match-status": "get_price_match",
       "esims search": "search_esims",
+      "prices watch": "watch_price",
       "orders create": "create_order",
       "orders get": "get_order",
       "orders list": "list_orders",
@@ -992,6 +1031,7 @@ describe("COMMANDS", () => {
       locale: "locale",
     });
     assert.deepEqual(fields("hotels price-match-status"), {});
+    assert.deepEqual(fields("prices watch"), { offer: "offerId", stop: "stop", locale: "locale" });
     assert.deepEqual(fields("orders create"), {
       offer: "items.offerId",
       guest: "items.hotel.rooms.guests",
@@ -1031,6 +1071,7 @@ describe("COMMANDS", () => {
       "hotels price-match": ["<offerId> offerId"],
       "hotels price-match-status": ["<priceMatchId> priceMatchId"],
       "esims search": [],
+      "prices watch": [],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
       "orders list": [],
@@ -1232,6 +1273,7 @@ describe("COMMANDS", () => {
       "hotels offers --currency",
       "hotels price-match --locale",
       "esims search --locale",
+      "prices watch --locale",
       "orders get --locale",
       "orders list --locale",
       "orders cancel --expected-status",
@@ -1253,6 +1295,8 @@ describe("COMMANDS", () => {
     assert.equal(placeholder("hotels offers", "hotel"), "<htl_>");
     assert.equal(placeholder("hotels offers", "room"), "<adults[:age,…]>");
     assert.equal(placeholder("hotels offers", "room-type"), "<rmt_>");
+    assert.equal(placeholder("prices watch", "offer"), "<off_>");
+    assert.equal(placeholder("prices watch", "stop"), "<pwt_>");
     assert.equal(placeholder("orders create", "offer"), "<off_>");
     assert.equal(placeholder("orders create", "guest"), "<room>:<first>:<last>");
     assert.equal(placeholder("orders cancel", "max-penalty"), "<amount>");
@@ -1337,6 +1381,7 @@ describe("CLI-only options", () => {
       "hotels price-match": [],
       "hotels price-match-status": [],
       "esims search": [],
+      "prices watch": [],
       "orders create": ["body"],
       "orders get": [],
       "orders list": [],

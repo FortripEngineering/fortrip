@@ -114,3 +114,15 @@ The answer once the check is over and the price is matched, abridged. A `partial
 <ResponseExample name="get-price-match" />
 
 Order the `matchedOffer.offerId` with [Create order](#order) as any offer, by `matchedOffer.totalValidUntil`: after it the offer is ordered at Fortrip's own price, and `create_order` answers [`offer_changed`](/errors#code-offer_changed).
+
+## Watch a price [#watch-price]
+
+When the user has seen an offer and wants to know if it gets cheaper, send its `offerId`. Fortrip looks at the price daily and emails the user once, when the same room for the same stay is at least `dropPercent` percent cheaper with meals and cancellation terms no worse; the watch then ends. Nothing is booked or held meanwhile. Tell the user where the email goes (`emailTo`).
+
+<Example name="watch-price" />
+
+The answer, abridged:
+
+<ResponseExample name="watch-price" />
+
+A room and stay has one watch: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay and `roomTypeId`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.

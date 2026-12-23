@@ -66,12 +66,17 @@ What changed, and what to do:
 
 - **An ambiguous place name no longer always needs a question.** When what the user said, or what travellers usually mean by the name, makes clear which place they mean, search it by its `placeId`; otherwise ask. The text of `destination_ambiguous` says so; before, it said never to pick one yourself. Its candidates leave out a place that carries the name only as an alternate name and has no hotels.
 
+### Price watches
+
+- **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper with meals and cancellation terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
+
 ### Payments
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
 ### CLI
 
+- **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
 - **`fortrip esims search`.** Repeat `--country` and optionally give `--days`.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.

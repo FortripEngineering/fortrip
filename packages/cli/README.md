@@ -67,6 +67,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
 | `esims search` | Find travel eSIMs for the countries of a trip, one per data size |
+| `prices watch` | Email the user once if the price of an offer drops; list or stop the watches |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
 | `orders list` | List your orders, newest first |
@@ -134,7 +135,7 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
-`get_price_match`, `create_order`, `get_order`, `list_orders` and
+`get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
 `cancel_order`; `search_esims` is listed only while eSIMs are on sale, and
 `request_price_match` and `get_price_match` only for an account that price
 match is open to. The user pays on the page an order's

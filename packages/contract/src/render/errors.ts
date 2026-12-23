@@ -113,6 +113,9 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
     internal: "Fortrip could not retrieve the result of this price match.",
     not_found: "no such price match for this user.",
   },
+  watch_price: {
+    not_found: "no such offer, or no such price watch, for this user.",
+  },
 };
 
 /** The tools that take an offerId: what they don't find is an offer. */
@@ -135,6 +138,7 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
   orders_cancel: "cancellations",
   orders_pay: "payments",
   price_match: "price-match requests and reads",
+  price_watch: "price-watch calls",
 };
 
 type DetailSchemas = typeof ERROR_DETAILS;

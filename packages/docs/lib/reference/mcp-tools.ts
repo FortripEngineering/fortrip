@@ -68,6 +68,12 @@ const DOCS: Record<
     human:
       "Shows where a price-match check stands: still checking, matched, partly matched or declined, with the new offer when there is one. It only reads.",
   },
+  watch_price: {
+    group: "Prices",
+    access: "Starts or stops a price watch",
+    human:
+      "Watches the price of an offer the user has seen and emails them once if it drops, or lists or stops their watches. It books and holds nothing.",
+  },
   search_esims: {
     group: "eSIMs",
     access: "Read-only",

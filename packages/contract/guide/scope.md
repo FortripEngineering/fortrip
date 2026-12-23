@@ -29,6 +29,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 {{#if esim}}
 | `{{tool:esims search}}` | Travel eSIM offers for the countries of a trip, one per data size |
 {{/if}}
+| `{{tool:prices watch}}` | Price watches: one email when an offer's price drops (`{{arg:offerId}}`), the list of them, or one stopped (`{{arg:stop}}`) |
 | `{{tool:hotels price-match}}` | A price check for one competing site, when available |
 | `{{tool:hotels price-match-status}}` | The progress or result of that check |
 | `{{tool:orders create}}` | A real order. A merchant API key reserves credit and books immediately |

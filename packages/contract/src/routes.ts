@@ -30,6 +30,7 @@ export const HTTP_ROUTES: Record<ToolName, HttpRoute> = {
   search_esims: route("POST", "/v1/esims/search"),
   request_price_match: route("POST", "/v1/price-matches"),
   get_price_match: route("GET", "/v1/price-matches/{priceMatchId}"),
+  watch_price: route("POST", "/v1/price-watches"),
   create_order: route("POST", "/v1/orders"),
   get_order: route("GET", "/v1/orders/{orderId}", ["locale"]),
   list_orders: route("GET", "/v1/orders", ["cursor", "limit", "locale"]),

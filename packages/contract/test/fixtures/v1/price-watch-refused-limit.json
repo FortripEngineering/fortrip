@@ -1,0 +1,358 @@
+{
+  "tool": "watch_price",
+  "data": {
+    "outcome": "refused",
+    "reason": "limit",
+    "watch": null,
+    "watches": [
+      {
+        "watchId": "pwt_BundRiverWatch000001",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": "2026-11-02T09:45:00Z",
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-14",
+            "checkOut": "2026-11-16",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "watchId": "pwt_BundRiverWatch000002",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": "2026-11-02T09:45:00Z",
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-15",
+            "checkOut": "2026-11-17",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "watchId": "pwt_BundRiverWatch000003",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": "2026-11-02T09:45:00Z",
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-16",
+            "checkOut": "2026-11-18",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "watchId": "pwt_BundRiverWatch000004",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": "2026-11-02T09:45:00Z",
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-17",
+            "checkOut": "2026-11-19",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "watchId": "pwt_BundRiverWatch000005",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": "2026-11-02T09:45:00Z",
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-18",
+            "checkOut": "2026-11-20",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "limit": 5,
+    "dropPercent": 5,
+    "emailTo": "alex.chen@example.com"
+  }
+}

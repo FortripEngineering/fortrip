@@ -15,6 +15,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
 | `fortrip esims search` | Travel eSIM offers for the countries of a trip, one per data size |
+| `fortrip prices watch` | Price watches: one email when an offer's price drops (`--offer`), the list of them, or one stopped (`--stop`) |
 | `fortrip hotels price-match` | A price check for one competing site, when available |
 | `fortrip hotels price-match-status` | The progress or result of that check |
 | `fortrip orders create` | A real order. A merchant API key reserves credit and books immediately |

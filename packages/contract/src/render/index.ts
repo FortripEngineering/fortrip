@@ -7,6 +7,7 @@ import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
 import { type Order, order as orderSchema } from "../outputs/order.ts";
 import { readablePriceMatch } from "../outputs/price-match.ts";
+import type { PriceWatches } from "../outputs/price-watch.ts";
 import type { SearchResult } from "../outputs/search.ts";
 import {
   cancelNextStep,
@@ -23,6 +24,7 @@ import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
+import { renderPriceWatches } from "./price-watch.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
 
@@ -140,6 +142,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderOffers(parsed as HotelOffersResult, surface, after);
     case "search_esims":
       return renderEsimSearch(parsed as EsimSearchResult, surface);
+    case "watch_price":
+      return renderPriceWatches(parsed as PriceWatches, surface);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;

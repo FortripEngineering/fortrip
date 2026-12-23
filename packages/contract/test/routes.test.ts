@@ -44,6 +44,8 @@ describe("HTTP routes", () => {
     assert.equal(p("get_price_match", { priceMatchId: id }), "/v1/price-matches/a%2Fb%20c");
     assert.equal(HTTP_ROUTES.request_price_match.method, "POST");
     assert.equal(HTTP_ROUTES.get_price_match.method, "GET");
+    assert.equal(p("watch_price", {}), "/v1/price-watches");
+    assert.equal(HTTP_ROUTES.watch_price.method, "POST");
     assert.equal(p("list_orders", {}), "/v1/orders");
     assert.equal(
       p("list_orders", { locale: "en", limit: 5, cursor: "c" }),

@@ -8,6 +8,7 @@ import payTokenBody from "../../examples/bodies/pay-token.json" with { type: "js
 import priceMatchBody from "../../examples/bodies/price-match.json" with { type: "json" };
 import esimSearchBody from "../../examples/bodies/search-esims.json" with { type: "json" };
 import searchBody from "../../examples/bodies/search.json" with { type: "json" };
+import watchPriceBody from "../../examples/bodies/watch-price.json" with { type: "json" };
 import { EXAMPLE_IDS, type OperationId } from "./responses.ts";
 
 /** The languages each example is written in: its tab, folder, extension and highlighting. */
@@ -41,6 +42,7 @@ export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
   get_hotel_offers: [{ name: "offers", title: "Live offers", body: offersBody }],
   request_price_match: [{ name: "price-match", title: "Request price match", body: priceMatchBody }],
   get_price_match: [{ name: "get-price-match", title: "Get price match", params: { priceMatchId: EXAMPLE_IDS.priceMatchId } }],
+  watch_price: [{ name: "watch-price", title: "Watch a price", body: watchPriceBody }],
   create_order: [{ name: "order", title: "Create order", body: orderBody }],
   get_order: [{ name: "get-order", title: "Get order", params: { orderId: EXAMPLE_IDS.orderId } }],
   list_orders: [{ name: "list-orders", title: "List orders", params: { limit: 10 } }],

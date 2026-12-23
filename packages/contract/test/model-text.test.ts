@@ -111,6 +111,8 @@ const PLAIN_ENGLISH = new Set([
   // Orders of several items, and eSIMs.
   "display", "title", "subtitle", "esim", "state", "usage", "countries", "days", "replaces",
   "networks", "operator", "generation", "price", "charged",
+  // Price watches.
+  "outcome", "watch", "watches",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
@@ -279,7 +281,7 @@ describe("no model-facing text names a JSON path of an answer", () => {
 
   it("inputs: the paths given are the ones a model needs the concept for", () => {
     const given = (sources.inputs as Text[]).flatMap(({ text }) => pathsNamed(text));
-    assert.deepEqual([...new Set(given)].sort(), ["cancel.penalty", "itemId", "nextCursor", "payment.tokenRequest", "payment.tokenRequest.usageLimits", "roomTypeId", "tokenRequest", "tokenRequest.usageLimits", "usageLimits"]);
+    assert.deepEqual([...new Set(given)].sort(), ["cancel.penalty", "hotel (roomTypeId)", "itemId", "nextCursor", "payment.tokenRequest", "payment.tokenRequest.usageLimits", "roomTypeId", "tokenRequest", "tokenRequest.usageLimits", "usageLimits"]);
   });
 });
 

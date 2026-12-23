@@ -11,6 +11,7 @@ import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
+import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
 import { renderHotel } from "../src/render/hotel.ts";
@@ -19,6 +20,7 @@ import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
+import { renderPriceWatches } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
 import { PRESENTATION_HINT, type RenderSurface, type ToolName } from "../src/tools.ts";
@@ -1232,6 +1234,24 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Status /,
   ];
 
+  /** How a line of an answer about price watches begins. */
+  const PRICE_WATCH_OWN = [
+    NOT_IN_SHAPE,
+    /^Price watch (?:\w+|".*") (?:started\.|was on this already: |is stopped: |had ended already: )/,
+    /^Price watches\. /,
+    /^No price watch started: /,
+    /^No price watches: /,
+    /^Watched: /,
+    /^Compared with: /,
+    /^Stopped: /,
+    /^Fortrip looks at the price once a day\. /,
+    /^\d+ prices? watched now, of at most \d+ at a time\.$/,
+    /^- Watched, watch /,
+    /^- Watch /,
+    /^- Price dropped, watch /,
+    /^  To book it, get its live offers first, /,
+  ];
+
   /** The presentation paragraph begins as a hostile line does: it is ours
    *  only whole. */
   const PRESENTATION_WHOLE = [new RegExp(`^${PRESENTATION_HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`)];
@@ -1457,6 +1477,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     list_orders: (data, surface) => renderOrderList(data as OrderList, surface),
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
+    watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
@@ -1474,6 +1495,8 @@ describe("every string of a result, replaced by a hostile one", () => {
       ? [ORDER_OWN, ORDER_LOOKALIKES]
       : PRICE_MATCH_TOOLS.has(tool)
         ? [PRICE_MATCH_OWN, []]
+        : tool === "watch_price"
+          ? [PRICE_WATCH_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
     const text = renderToolResult(tool, data, surface);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
@@ -1522,7 +1545,11 @@ describe("every string of a result, replaced by a hostile one", () => {
           assert.equal(attack(tool, allowed, surface, where), false, where);
           // Every string there is, the parse step bypassed.
           const all = structuredClone(data);
-          for (const path of paths) put(all, path, hostile);
+          for (const path of paths) {
+            // A watch of a type not known is read as it comes: kept, its own fields are attacked.
+            if (tool === "watch_price" && path.at(-1) === "type") continue;
+            put(all, path, hostile);
+          }
           assert.equal(attack(tool, all, surface, where), true, where);
         }
       }

@@ -13,6 +13,7 @@ import {
   requestPriceMatchInput,
   searchEsimsInput,
   searchHotelsInput,
+  watchPriceInput,
 } from "./inputs.ts";
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 import { esimSearchResult } from "./outputs/esim.ts";
@@ -20,6 +21,7 @@ import { hotel } from "./outputs/hotel.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
 import { priceMatch } from "./outputs/price-match.ts";
+import { priceWatches } from "./outputs/price-watch.ts";
 import { searchResult } from "./outputs/search.ts";
 
 /*
@@ -40,6 +42,7 @@ export type ToolName =
   | "search_esims"
   | "request_price_match"
   | "get_price_match"
+  | "watch_price"
   | "create_order"
   | "get_order"
   | "list_orders"
@@ -274,6 +277,22 @@ const SPECS: readonly WrittenSpec[] = [
     annotations: READ_OWN,
     input: getPriceMatchInput,
     output: priceMatch,
+  },
+  {
+    name: "watch_price",
+    title: "Watch a price",
+    description:
+      "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay replaces the price and terms it goes by. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call to book it from.",
+    // A write that destroys nothing: it orders and pays for nothing, and a
+    // watch stopped can be started again. The same call again changes nothing.
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: false,
+    },
+    input: watchPriceInput,
+    output: priceWatches,
   },
   {
     name: "create_order",

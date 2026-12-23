@@ -9,7 +9,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
 export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
 export { instant, localDate, localDateOrDateTime, localDateTime, localTime, timeZone } from "./conventions/time.ts";
@@ -34,6 +34,7 @@ export {
   searchEsimsInput,
   searchHotelsInput,
   stay,
+  watchPriceInput,
   type CancelOrderInput,
   type CreateOrderInput,
   type Destination,
@@ -47,6 +48,7 @@ export {
   type SearchEsimsInput,
   type SearchHotelsInput,
   type Stay,
+  type WatchPriceInput,
 } from "./inputs.ts";
 export { CURRENCIES, type Currency, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 export { misplacedKeyHint, misplacedKeys, type MisplacedKey } from "./misplaced-keys.ts";
@@ -175,6 +177,19 @@ export {
   type PriceMatchReason,
   type PriceMatchStatus,
 } from "./outputs/price-match.ts";
+export {
+  PRICE_WATCH_OUTCOMES,
+  PRICE_WATCH_REFUSALS,
+  PRICE_WATCH_STATUSES,
+  priceWatch,
+  priceWatches,
+  type HotelPriceWatch,
+  type PriceWatch,
+  type PriceWatches,
+  type PriceWatchOutcome,
+  type PriceWatchRefusal,
+  type PriceWatchStatus,
+} from "./outputs/price-watch.ts";
 export {
   center,
   CENTER_BASES,

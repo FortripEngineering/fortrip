@@ -33,6 +33,8 @@ export const orderIdOrItemOrReference = z
   });
 /** A price-match check, from the moment it starts. */
 export const priceMatchId = prefixed("clm", "priceMatchId");
+/** A price watch: Fortrip looks at one price until it drops or the watch ends. */
+export const priceWatchId = prefixed("pwt", "watchId");
 
 /** `plc_` plus letters or digits: opaque, like the other ids, so a place
  *  from another source parses too. */

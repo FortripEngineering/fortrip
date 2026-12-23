@@ -8,7 +8,7 @@ import { renderError } from "../src/render/index.ts";
 
 describe("rate limits", () => {
   it("states the nine limits, each named by its category and what it counts", () => {
-    for (const name of Object.keys(RATE_LIMITS)) assert.match(name, /^(?:hotels|esims|orders)_[a-z]+$|^price_match$/, name);
+    for (const name of Object.keys(RATE_LIMITS)) assert.match(name, /^(?:hotels|esims|orders)_[a-z]+$|^price_(?:match|watch)$/, name);
     assert.deepEqual(RATE_LIMITS, {
       hotels_search: { limit: 10, windowSeconds: 60 },
       esims_search: { limit: 10, windowSeconds: 60 },
@@ -19,6 +19,7 @@ describe("rate limits", () => {
       orders_cancel: { limit: 10, windowSeconds: 60 },
       orders_pay: { limit: 10, windowSeconds: 60 },
       price_match: { limit: 60, windowSeconds: 60 },
+      price_watch: { limit: 30, windowSeconds: 60 },
     });
   });
 
