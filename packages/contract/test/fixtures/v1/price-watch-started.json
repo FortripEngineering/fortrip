@@ -1,0 +1,167 @@
+{
+  "tool": "watch_price",
+  "data": {
+    "outcome": "started",
+    "reason": null,
+    "watch": {
+      "watchId": "pwt_BundRiverWatch000000",
+      "type": "hotel",
+      "title": "The Bund Riverside Hotel",
+      "status": "watching",
+      "seenTotal": {
+        "amount": "320.00",
+        "currency": "USD"
+      },
+      "dropPercent": 5,
+      "seenAt": "2026-11-01T09:00:00Z",
+      "checkedAt": null,
+      "droppedTotal": null,
+      "hotel": {
+        "hotelId": "htl_BundRiverside0000000",
+        "name": "The Bund Riverside Hotel",
+        "localName": "外滩江畔酒店",
+        "stay": {
+          "checkIn": "2026-11-14",
+          "checkOut": "2026-11-16",
+          "rooms": [
+            {
+              "adults": 2,
+              "childrenAges": []
+            }
+          ]
+        },
+        "roomTypeId": "rmt_BundDeluxe0000000000",
+        "roomType": {
+          "name": {
+            "text": "Deluxe Twin Room",
+            "locale": "en"
+          },
+          "beds": {
+            "text": "2 single beds",
+            "locale": null
+          },
+          "areaSqm": {
+            "min": 28,
+            "max": 28
+          },
+          "maxOccupancy": 2,
+          "window": "yes"
+        },
+        "meals": {
+          "known": true,
+          "included": [
+            "breakfast"
+          ],
+          "unspecifiedMainMeals": 0,
+          "allInclusive": false,
+          "guestsCoveredPerRoom": 2,
+          "label": null
+        },
+        "cancellation": {
+          "status": "free",
+          "readAt": "2026-11-01T09:00:00Z",
+          "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+          "penalties": [
+            {
+              "startsAt": "2026-11-12T10:00:00Z",
+              "amount": {
+                "amount": "320.00",
+                "currency": "USD"
+              }
+            }
+          ]
+        },
+        "confirmation": {
+          "mode": "instant",
+          "withinMinutes": null
+        },
+        "payAtProperty": {
+          "disclosure": "complete",
+          "items": []
+        }
+      }
+    },
+    "watches": [
+      {
+        "watchId": "pwt_BundRiverWatch000000",
+        "type": "hotel",
+        "title": "The Bund Riverside Hotel",
+        "status": "watching",
+        "seenTotal": {
+          "amount": "320.00",
+          "currency": "USD"
+        },
+        "dropPercent": 5,
+        "seenAt": "2026-11-01T09:00:00Z",
+        "checkedAt": null,
+        "droppedTotal": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "stay": {
+            "checkIn": "2026-11-14",
+            "checkOut": "2026-11-16",
+            "rooms": [
+              {
+                "adults": 2,
+                "childrenAges": []
+              }
+            ]
+          },
+          "roomTypeId": "rmt_BundDeluxe0000000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe Twin Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "2 single beds",
+              "locale": null
+            },
+            "areaSqm": {
+              "min": 28,
+              "max": 28
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": null
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T10:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T10:00:00Z",
+                "amount": {
+                  "amount": "320.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": []
+          }
+        }
+      }
+    ],
+    "limit": 5,
+    "emailTo": "alex.chen@example.com"
+  }
+}

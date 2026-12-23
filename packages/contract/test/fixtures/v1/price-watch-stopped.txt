@@ -1,0 +1,3 @@
+Price watch pwt_BundRiverWatch000000 is stopped: Fortrip no longer looks at this price and sends no email about it.
+It watched: "The Bund Riverside Hotel" ("外滩江畔酒店") htl_BundRiverside0000000 · 2026-11-14 → 2026-11-16 (2 nights) · 1 room: 2 adults · room "Deluxe Twin Room" rmt_BundDeluxe0000000000
+0 prices watched now, of at most 5 at a time.

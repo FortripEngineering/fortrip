@@ -12,6 +12,7 @@ import {
   requestPriceMatchInput,
   searchEsimsInput,
   searchHotelsInput,
+  watchPriceInput,
 } from "./inputs.ts";
 import { CURRENCIES, LIMITS } from "./limits.ts";
 import type { ToolName } from "./tools.ts";
@@ -95,7 +96,7 @@ export interface OptionSpec {
 
 /** A group of commands, typed after its name: `fortrip hotels`. */
 export interface CommandGroupSpec {
-  name: "hotels" | "esims" | "orders";
+  name: "hotels" | "esims" | "prices" | "orders";
   summary: string;
 }
 
@@ -109,6 +110,7 @@ export interface CommandSpec {
     | "offers"
     | "price-match"
     | "price-match-status"
+    | "watch"
     | "create"
     | "list"
     | "cancel"
@@ -417,6 +419,24 @@ const priceMatchFlags = flagsOf(requestPriceMatchInput, [
   localeFlag,
 ]);
 
+const watchFlags = flagsOf(watchPriceInput, [
+  {
+    flag: "offer",
+    field: "offerId",
+    type: "string",
+    placeholder: "<off_>",
+    description: "The offer whose price to watch, by offerId from `hotels offers`. Without it and `--stop`, the watches are listed.",
+  },
+  {
+    flag: "stop",
+    field: "stop",
+    type: "string",
+    placeholder: "<pwt_>",
+    description: "The id of the watch to stop. Never with `--offer`.",
+  },
+  localeFlag,
+]);
+
 const createFlags = flagsOf(createOrderInput, [
   {
     flag: "offer",
@@ -544,6 +564,7 @@ const BODY_OPTION: OptionSpec = {
 export const COMMAND_GROUPS: readonly CommandGroupSpec[] = [
   { name: "hotels", summary: "Search hotels, read one's details, get live offers and ask for a price match" },
   { name: "esims", summary: "Search travel eSIMs" },
+  { name: "prices", summary: "Watch the price of an offer, and list or stop the watches" },
   { name: "orders", summary: "Create an order from an offer; your orders, their status, paying and cancelling one" },
 ];
 
@@ -594,6 +615,13 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary: "Find travel eSIMs for the countries of a trip, one per data size",
     tool: "search_esims",
     flags: esimsSearchFlags,
+  },
+  {
+    group: "prices",
+    name: "watch",
+    summary: "Email the user once if the price of an offer drops; list or stop the watches",
+    tool: "watch_price",
+    flags: watchFlags,
   },
   {
     group: "orders",

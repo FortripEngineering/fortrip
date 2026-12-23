@@ -114,3 +114,15 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 <ResponseExample name="get-price-match" />
 
 在 `matchedOffer.totalValidUntil` 之前，像对待任何报价一样，用[创建订单](#order)为 `matchedOffer.offerId` 下单；过了这个时间，该报价按 Fortrip 自己的价格下单，`create_order` 会返回 [`offer_changed`](/errors#code-offer_changed)。
+
+## 降价提醒 [#watch-price]
+
+用户看过某个报价、想知道它会不会降价时，发送它的 `offerId`。Fortrip 每天查一次价：同一房型、同样的入住和离店日期、同样的入住人数，总价至少便宜 `dropPercent`%（算上和不算到店支付的费用都要满足），餐食和取消条款不比原来差，确认方式也相同时，给用户发一封邮件，这条提醒随即结束。期间不会预订，也不会保留房间。把收件地址（`emailTo`）告诉用户。
+
+<Example name="watch-price" />
+
+响应（节选）：
+
+<ResponseExample name="watch-price" />
+
+同一房型、日期、入住人数和货币只有一条提醒：再发送该房型的新 `offerId`，提醒就改按新报价的价格和条款比较，返回 `updated`。用 `stop` 传 `watchId` 可以停止一条。两个都不传时列出所有提醒，包括近期已降价的：这类提醒的 `status` 是 `dropped`，查到的总价在 `droppedTotal`。这个总价不是报价。用提醒里的酒店、入住信息、`roomTypeId` 和 `seenTotal.currency` 重新获取[实时报价](#offers)，再从中预订。没能开始提醒时，返回 `refused` 和 `reason`。

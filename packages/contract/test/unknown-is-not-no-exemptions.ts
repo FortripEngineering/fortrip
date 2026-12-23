@@ -39,4 +39,5 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   "details.items": `${RESULT_LIST} (each item of an order that still stands).`,
   "offers.countries": `${RESULT_LIST} (the countries an eSIM offer covers).`,
   "coupons.categories": `${RESULT_LIST} (the item types a coupon covers: its own rule, never empty).`,
+  watches: `${RESULT_LIST} (the user's price watches).`,
 };

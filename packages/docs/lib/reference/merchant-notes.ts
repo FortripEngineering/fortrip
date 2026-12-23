@@ -73,6 +73,15 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     },
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
+  watch_price: {
+    href: "/merchants#not-available",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Not available: a merchant offer's price is not watched, and the answer is `refused` with `reason: \"unsupported\"`.",
+      zh: "不支持降价提醒：商户报价会返回 `refused` 和 `reason: \"unsupported\"`。",
+    },
+    linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
+  },
   me: {
     href: "/merchants#check",
     label: { en: "Merchant accounts", zh: "商户账户" },

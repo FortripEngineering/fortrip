@@ -6,6 +6,7 @@ import {
   order,
   orderList,
   priceMatch,
+  priceWatches,
   searchResult,
   type ToolName,
 } from "@fortrip/agent-contract";
@@ -70,6 +71,13 @@ export const RESPONSE_DOCS: ResponseDoc[] = [
     tools: ["request_price_match", "get_price_match"],
     cliSlugs: ["hotels-price-match", "hotels-price-match-status"],
     schema: priceMatch,
+  }),
+  doc({
+    id: "price-watches",
+    title: "Price watches",
+    tools: ["watch_price"],
+    cliSlugs: ["prices-watch"],
+    schema: priceWatches,
   }),
   doc({
     id: "esim-search-result",

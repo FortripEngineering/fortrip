@@ -148,6 +148,7 @@ export const OPERATION_NAMES: Record<ToolName, string> = {
   get_hotel_offers: "offers",
   request_price_match: "price match requests",
   get_price_match: "price match reads",
+  watch_price: "price watches",
   create_order: "order creation",
   get_order: "order reads",
   list_orders: "order lists",
@@ -171,6 +172,7 @@ const SCOPES: Record<Scope, { operations: ToolName[] }> = {
   orders_cancel: { operations: ["cancel_order"] },
   orders_pay: { operations: ["pay_order"] },
   price_match: { operations: ["request_price_match", "get_price_match"] },
+  price_watch: { operations: ["watch_price"] },
 };
 
 export interface RateLimitRow {

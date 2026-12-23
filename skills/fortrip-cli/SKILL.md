@@ -15,6 +15,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
 | `fortrip esims search` | Travel eSIM offers for the countries of a trip, one per data size |
+| `fortrip prices watch` | Price watches: one email when an offer's price drops (`--offer`), the list of them, or one stopped (`--stop`) |
 | `fortrip hotels price-match` | A price check for one competing site, when available |
 | `fortrip hotels price-match-status` | The progress or result of that check |
 | `fortrip orders create` | A real order. A merchant API key reserves credit and books immediately |
@@ -35,7 +36,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.7 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.8 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 

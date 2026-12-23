@@ -9,14 +9,14 @@ import {
 /** `https://api.fortrip.ai/v1`: the contract's paths all start with `/v1`. */
 export const API_BASE_URL = `${PUBLIC_ORIGINS.api}/v1`;
 
-export type EndpointGroup = "hotels" | "esims" | "orders" | "price_match" | "account";
+export type EndpointGroup = "hotels" | "esims" | "orders" | "price_match" | "price_watch" | "account";
 
 export interface Endpoint {
   method: HttpRoute["method"];
   /** From the contract's routes, `{name}` for a path parameter. */
   path: string;
   title: string;
-  /** Sidebar group under APIs (`Hotels`, `Orders`, `Price match`, `Account`). */
+  /** Sidebar group under APIs (`Hotels`, `Orders`, `Price match`, `Price watch`, `Account`). */
   group: EndpointGroup;
   /** The MCP tool that takes the same input, if any. */
   tool: ToolName | null;
@@ -44,6 +44,7 @@ const TOOL_ENDPOINTS: Record<ToolName, Docs> = {
   pay_order: { title: "Pay order", group: "orders", cliSlug: "orders-pay", input: "body", auth: true },
   request_price_match: { title: "Request price match", group: "price_match", cliSlug: "hotels-price-match", input: "body", auth: true },
   get_price_match: { title: "Get price match", group: "price_match", cliSlug: "hotels-price-match-status", input: "query", auth: true },
+  watch_price: { title: "Watch a price", group: "price_watch", cliSlug: "prices-watch", input: "body", auth: true },
 };
 
 const ACCOUNT_ENDPOINTS: Record<keyof typeof ACCOUNT_ROUTES, Omit<Docs, "group">> = {

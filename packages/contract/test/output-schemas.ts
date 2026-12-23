@@ -8,6 +8,7 @@ import * as offer from "../src/outputs/offer.ts";
 import * as order from "../src/outputs/order.ts";
 import * as place from "../src/outputs/place.ts";
 import * as priceMatch from "../src/outputs/price-match.ts";
+import * as priceWatch from "../src/outputs/price-watch.ts";
 import * as search from "../src/outputs/search.ts";
 
 /*
@@ -26,6 +27,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   order,
   place,
   "price-match": priceMatch,
+  "price-watch": priceWatch,
   search,
 };
 
@@ -59,6 +61,7 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   order: order.order,
   orderList: order.orderList,
   priceMatch: priceMatch.priceMatch,
+  priceWatches: priceWatch.priceWatches,
   meResult: account.meResult,
   authConfig: account.authConfig,
   errorEnvelope: errorDetails.errorEnvelope,

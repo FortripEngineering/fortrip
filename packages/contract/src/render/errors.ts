@@ -113,10 +113,14 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
     internal: "Fortrip could not retrieve the result of this price match.",
     not_found: "no such price match for this user.",
   },
+  watch_price: {
+    not_found: "no such offer, or no such price watch.",
+  },
 };
 
-/** The tools that take an offerId: what they don't find is an offer. */
-const OFFER_TOOLS: ReadonlySet<ToolName> = new Set(["create_order", "request_price_match"]);
+/** The tools that take an offerId: what they don't find is an offer (or, for
+ *  `watch_price`, the watch to stop). */
+const OFFER_TOOLS: ReadonlySet<ToolName> = new Set(["create_order", "request_price_match", "watch_price"]);
 
 const CURSOR_WORDS: Record<string, string> = {
   expired: "has expired",
@@ -135,6 +139,7 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
   orders_cancel: "cancellations",
   orders_pay: "payments",
   price_match: "price-match requests and reads",
+  price_watch: "price-watch calls",
 };
 
 type DetailSchemas = typeof ERROR_DETAILS;
@@ -405,6 +410,10 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           : ours`Ask the user to connect Fortrip again and sign in. Sign-in happens in the browser: never ask them to paste a token.`,
       ];
     case "not_found":
+      if (tool === "watch_price" && e.pointer === "/stop") {
+        const list = surface === "cli" ? ours`Run \`fortrip prices watch\`` : ours`Call watch_price with no arguments`;
+        return [ours`${list} to see the user's price watches, and use the id of one of them.`];
+      }
       return [
         tool !== undefined && OFFER_TOOLS.has(tool)
           ? ours`Use an offerId an earlier answer showed, exactly as shown. An offer made days ago may no longer be kept: get offers again.`

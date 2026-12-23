@@ -55,12 +55,16 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
     "hotelOffersResult.stay.rooms",
     "order.items.hotel.rooms",
     "orderList.data.items.hotel.rooms",
+    "priceWatches.watch.hotel.stay.rooms",
+    "priceWatches.watches.hotel.stay.rooms",
   ],
   childrenAges: [
     "searchResult.stay.rooms.childrenAges",
     "hotelOffersResult.stay.rooms.childrenAges",
     "order.items.hotel.rooms.childrenAges",
     "orderList.data.items.hotel.rooms.childrenAges",
+    "priceWatches.watch.hotel.stay.rooms.childrenAges",
+    "priceWatches.watches.hotel.stay.rooms.childrenAges",
   ],
   retryable: ["errorEnvelope.error.retryable"],
   mandatory: [
@@ -70,6 +74,8 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
     "errorEnvelope.error.details.offer.payAtProperty.items.mandatory",
     "errorEnvelope.error.details.changes.previous.items.mandatory",
     "errorEnvelope.error.details.changes.current.items.mandatory",
+    "priceWatches.watch.hotel.payAtProperty.items.mandatory",
+    "priceWatches.watches.hotel.payAtProperty.items.mandatory",
   ],
   worse: ["errorEnvelope.error.details.changes.worse"],
   available_instruments: [
@@ -84,6 +90,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "details.items": ["errorEnvelope.error.details.items"],
   "offers.countries": ["esimSearchResult.offers.countries"],
   "coupons.categories": ["searchResult.coupons.categories"],
+  watches: ["priceWatches.watches"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -204,6 +211,7 @@ describe("the exemption list", () => {
       "details.items",
       "offers.countries",
       "coupons.categories",
+      "watches",
     ]);
   });
 

@@ -78,6 +78,7 @@ const ROOM_TYPE_2 = `rmt_${"d4".repeat(10)}`;
 const OFFER = `off_${"c3".repeat(10)}`;
 const ORDER = `ord_${"d4".repeat(10)}`;
 const CLAIM = `clm_${"e5".repeat(10)}`;
+const WATCH = `pwt_${"f6".repeat(10)}`;
 const PLACE = "plc_1850147";
 
 const CONTACT = [
@@ -361,6 +362,28 @@ const CASES: {
     path: `/v1/price-matches/${CLAIM}`,
   },
   {
+    name: "prices watch",
+    argv: ["--offer", OFFER, "--locale", "zh"],
+    method: "POST",
+    path: "/v1/price-watches",
+    body: { offerId: OFFER, locale: "zh" },
+  },
+  {
+    name: "prices watch",
+    argv: ["--stop", WATCH],
+    method: "POST",
+    path: "/v1/price-watches",
+    body: { stop: WATCH },
+  },
+  // With neither, the watches are listed.
+  {
+    name: "prices watch",
+    argv: [],
+    method: "POST",
+    path: "/v1/price-watches",
+    body: {},
+  },
+  {
     name: "orders pay",
     argv: [ORDER, "--token", "spt_1TestToken0123456789", "--total", "125.00"],
     method: "POST",
@@ -394,6 +417,7 @@ describe("every command builds the request the contract accepts", () => {
       "hotels price-match",
       "hotels price-match-status",
       "esims search",
+      "prices watch",
       "orders create",
       "orders get",
       "orders list",
@@ -1125,5 +1149,25 @@ describe("hotels price-match", () => {
       }
     }
     assert.equal(found, 3);
+  });
+});
+
+describe("prices watch", () => {
+  it("takes an offer or a watch to stop, never both", () => {
+    assert.deepEqual(issuesOf(() => parse("prices watch", ["--offer", OFFER, "--stop", WATCH])), [
+      { pointer: "/stop", message: "--stop: offerId starts a watch and stop ends one: send one of them, or neither to list the watches" },
+    ]);
+    assert.equal(issuesOf(() => parse("prices watch", ["--stop", OFFER]))[0]?.pointer, "/stop");
+  });
+
+  // A drop's text gives the command that prices the room again.
+  it("the command in a watch's text parses as the CLI parses it", () => {
+    const fixture = JSON.parse(readFileSync(new URL("../../contract/test/fixtures/v1/price-watch-listed.json", import.meta.url), "utf8"));
+    const text = renderToolResult("watch_price", fixture.data, "cli");
+    const lines = [...text.matchAll(/`(fortrip hotels offers [^`]+)`/g)].map(([, line]) => line as string);
+    assert.equal(lines.length, 1);
+    const [, , , ...argv] = lines[0]!.split(" ");
+    const { hotelId, stay, roomTypeId } = fixture.data.watches[1].hotel;
+    assert.deepEqual(parse("hotels offers", argv).body, { hotelIds: [hotelId], stay, roomTypeIds: [roomTypeId], currency: "USD" });
   });
 });

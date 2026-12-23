@@ -111,6 +111,7 @@ test("a command's page slug and invocation come from its group and name", () => 
     "/reference/request_price_match#mcp",
     "/reference/search_esims#mcp",
     "/reference/search_hotels#mcp",
+    "/reference/watch_price#mcp",
   ]);
 });
 

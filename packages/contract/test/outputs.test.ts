@@ -1006,6 +1006,8 @@ const PUBLIC_KEYS = new Set([
   "charged",
   // What an account's coupon covers, and whether an order's comes back, in 9.0.
   "categories", "returnsCoupon",
+  // Price watches in 9.0.
+  "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

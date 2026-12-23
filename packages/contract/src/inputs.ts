@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
-import { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, placeId, priceMatchId, roomTypeId } from "./conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
 import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
@@ -814,3 +814,23 @@ export const getPriceMatchInput = strictInput({
 });
 
 export type GetPriceMatchInput = z.input<typeof getPriceMatchInput>;
+
+/** `POST /v1/price-watches` and the MCP `watch_price` arguments: the offer
+ *  to watch, the watch to stop, or neither, to list them. */
+export const watchPriceInput = strictInput({
+  offerId: offerId
+    .optional()
+    .describe("The offer whose price to watch. Left out, with no stop either, the watches are listed."),
+  stop: priceWatchId.optional().describe("The id of the watch to stop. Never with offerId."),
+  locale: locale.optional(),
+}).superRefine((input, ctx) => {
+  if (input.offerId !== undefined && input.stop !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["stop"],
+      message: "offerId starts a watch and stop ends one: send one of them, or neither to list the watches",
+    });
+  }
+});
+
+export type WatchPriceInput = z.input<typeof watchPriceInput>;

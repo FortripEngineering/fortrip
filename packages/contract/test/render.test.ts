@@ -83,6 +83,11 @@ const GOLDENS = [
   "price-match-declined-not-offered",
   "price-match-declined-unreadable",
   "price-match-declined-before-check",
+  "price-watch-started",
+  "price-watch-updated",
+  "price-watch-listed",
+  "price-watch-stopped",
+  "price-watch-refused-limit",
 ] as const;
 type Golden = (typeof GOLDENS)[number];
 
@@ -139,7 +144,7 @@ function outputOf(tool: ToolName) {
   return schema;
 }
 
-const ID = /^(?:(?:htl|off|ord|itm|clm)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
+const ID = /^(?:(?:htl|off|ord|itm|clm|pwt|rmt)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
 
 /**
  * Every id in a value, except a hotel's `address.region`: the region's name
@@ -3265,6 +3270,148 @@ describe("price match", () => {
 
   it("a result not in the expected shape names the command on the CLI", () => {
     assert.match(renderToolResult("get_price_match", { unexpected: true }, "cli"), /^This fortrip hotels price-match-status result is not in the expected shape; as JSON: /);
+  });
+});
+
+describe("price watches", () => {
+  const data = (name: Golden) => copy((load(name) as ToolFixture).data) as Record<string, any>;
+  const text = (d: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("watch_price", d, surface);
+  /** A watch of a type this build does not know, with what every watch has. */
+  const other = (over: Record<string, unknown>) => ({
+    watchId: "pwt_Esim0000000000000000",
+    type: "esim",
+    title: "Japan 5 GB",
+    status: "watching",
+    seenTotal: { amount: "5.00", currency: "USD" },
+    dropPercent: 12.5,
+    seenAt: "2026-11-01T09:00:00Z",
+    checkedAt: "2026-11-02T09:45:00Z",
+    droppedTotal: null,
+    ...over,
+  });
+
+  it("each refusal says its own reason, and what the user can do about it", () => {
+    const refused = (reason: string | null) => text({ ...data("price-watch-refused-limit"), reason });
+    const why = "No price watch started: ";
+    assert.equal(
+      refused("too_late"),
+      `${why}it starts today or has started already, so there is no time left to wait for a lower price. If it starts today, ask the user whether to book now.`,
+    );
+    assert.equal(refused("already_booked"), `${why}the user already has a booking that covers it: the same hotel, say, for all or some of the same dates.`);
+    assert.equal(
+      refused("no_email"),
+      `${why}the user's Fortrip account has no verified email address, and a drop is told by email. Ask them to sign in at https://fortrip.ai, open their account from the picture at the top of the page, add an email address and verify it; then make this call again.`,
+    );
+    assert.equal(refused("unsupported"), `${why}this offer's price can't be watched.`);
+    // One this build has no words for is shown as it came.
+    assert.equal(refused("somewhere_else"), `${why}somewhere_else`);
+    assert.equal(refused(null), `${why}the reason is not stated.`);
+  });
+
+  it("at the limit, counts and lists the prices watched, not the drops, with the call that stops one", () => {
+    const full = data("price-watch-refused-limit");
+    full.watches.push(data("price-watch-listed").watches[1]);
+    // The limit was lowered while five were watched.
+    full.limit = 3;
+    const mcp = text(full);
+    assert.match(mcp, /^No price watch started: the user has 5 prices watched already, and there can be at most 3 at a time\. Ask the user which one to stop, call watch_price with its id as stop, then make this call again\.$/m);
+    assert.equal(mcp.match(/^- Watched, /gm)?.length, 5);
+    assert.doesNotMatch(mcp, /Price dropped/);
+    assert.match(text(full, "cli"), /Ask the user which one to stop, run `fortrip prices watch --stop` with its id, then make this call again\./);
+  });
+
+  it("says how much lower the price must be, and that the fees paid at the hotel count", () => {
+    const started = data("price-watch-started");
+    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed the same way, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
+    // A share of a percent is a percent too.
+    started.watch.dropPercent = 2.5;
+    assert.match(text(started), /When the total is at least 2\.5% lower, /);
+    started.emailTo = null;
+    assert.match(text(started), /emails the user once, at the email address of their Fortrip account, /);
+  });
+
+  it("shows the fees not in the total, and how the hotel confirms", () => {
+    const listed = data("price-watch-listed");
+    listed.watches[0].hotel.confirmation = { mode: "on_request", withinMinutes: 60 };
+    const lines = text(listed).split("\n");
+    assert.match(lines[1]!, /confirmation on request, within 60 min; nothing to pay at the property\)/);
+    assert.match(lines[2]!, /instant confirmation; fees not in the total: resort fee USD 30\.00, mandatory\)/);
+  });
+
+  it("a stopped watch says whether it had dropped first", () => {
+    const stopped = data("price-watch-stopped");
+    assert.match(text(stopped), /^Price watch pwt_\w+ is stopped: Fortrip no longer looks at this price and sends no email about it\.$/m);
+    assert.match(text(stopped), /^It watched: "/m);
+    stopped.watch.status = "dropped";
+    assert.match(text(stopped), /^Price watch pwt_\w+ had ended already: the price dropped, and Fortrip emails the user about it\.$/m);
+    assert.doesNotMatch(text(stopped), /is stopped/);
+  });
+
+  it("says when there are none", () => {
+    assert.equal(text({ ...data("price-watch-listed"), watches: [] }), "No price watches: the user has none now, and no watched price dropped lately.");
+  });
+
+  it("calls watched only what is watched", () => {
+    const listed = data("price-watch-listed");
+    const first = (over: Record<string, unknown>) => text({ ...listed, watches: [{ ...listed.watches[0], ...over }] });
+    for (const over of [{ status: "ended" }, { status: "paused" }, { status: "dropped", droppedTotal: null }]) {
+      const shown = first(over);
+      assert.match(shown, /^Price watches\. 0 prices watched now, /);
+      assert.match(shown, new RegExp(`^- Not watched now, watch pwt_\\w+: .* · status ${over.status}$`, "m"));
+    }
+  });
+
+  it("a watch of a type it does not know is shown by what every watch has", () => {
+    const listed = data("price-watch-listed");
+    const shown = text({
+      ...listed,
+      watches: [other({}), other({ watchId: "pwt_Esim0000000000000001", status: "dropped", droppedTotal: { amount: "4.00", currency: "USD" } })],
+    });
+    assert.deepEqual(shown.split("\n"), [
+      "Price watches. 1 price watched now, of at most 5 at a time.",
+      '- Watched, watch pwt_Esim0000000000000000: "Japan 5 GB", of type esim · compared with USD 5.00 total, before a coupon, as offered 2026-11-01 09:00 UTC · last looked at 2026-11-02 09:45 UTC',
+      '- Price dropped, watch pwt_Esim0000000000000001: "Japan 5 GB", of type esim · USD 4.00 total, before a coupon, on 2026-11-02 09:45 UTC, on terms no worse than before; it was USD 5.00 total, before a coupon, as offered 2026-11-01 09:00 UTC. The watch has ended, and Fortrip emails the user about the drop.',
+      "  To book it, get its live offers first, since the price can have changed again.",
+    ]);
+    const started = text({ ...data("price-watch-started"), watch: other({}) });
+    assert.match(started, /When the total is at least 12\.5% lower on terms no worse than these, /);
+    assert.doesNotMatch(started, /hotel/);
+    // One that lacks even that is still a line, with nothing made up.
+    const bare = text({ ...listed, watches: [{ type: "esim" }, { type: "esim", watchId: "pwt_Esim0000000000000002" }] });
+    assert.match(bare, /^- Watch with no id shown: something of type esim$/m);
+    assert.match(bare, /^- Watch pwt_Esim0000000000000002: something of type esim$/m);
+  });
+
+  it("an outcome it does not know is said to be one, with the watches as they are", () => {
+    const listed = data("price-watch-listed");
+    for (const odd of [{ outcome: "paused" }, { outcome: "started", watch: null }]) {
+      const lines = text({ ...listed, ...odd }).split("\n");
+      assert.equal(lines[0], "What this call did is not recognized. The user's price watches as they are now:");
+      assert.match(lines[1]!, /^Price watches\. 1 price watched now, /);
+    }
+  });
+
+  it("the call after a drop is the literal call, and parses with get_hotel_offers' schema", () => {
+    const listed = data("price-watch-listed");
+    const literal = /: call get_hotel_offers (\{.*\})\.$/m.exec(text(listed))![1]!;
+    const sent = JSON.parse(literal.replace(/([{,] )([A-Za-z]+):/g, '$1"$2":'));
+    const { hotelId, stay, roomTypeId } = listed.watches[1].hotel;
+    assert.deepEqual(sent, { hotelIds: [hotelId], stay, roomTypeIds: [roomTypeId], currency: "USD" });
+    assert.deepEqual(TOOLS.find((t) => t.name === "get_hotel_offers")!.input.safeParse(sent).error?.issues ?? [], []);
+  });
+
+  it("an offer no longer kept is asked for again, and a watch not found is looked up in the list", () => {
+    const notFound = (pointer: string, surface: "mcp" | "cli") =>
+      renderError(
+        { error: { code: "not_found", message: "Not found.", retryable: false, pointer, requestId: "req_0123456789abcdefABCD" } },
+        422,
+        surface,
+        { tool: "watch_price" },
+      );
+    assert.match(notFound("/offerId", "mcp"), /An offer made days ago may no longer be kept: get offers again\./);
+    assert.match(notFound("/stop", "mcp"), /^Call watch_price with no arguments to see the user's price watches, and use the id of one of them\.$/m);
+    assert.match(notFound("/stop", "cli"), /^Run `fortrip prices watch` to see the user's price watches, and use the id of one of them\.$/m);
+    assert.doesNotMatch(notFound("/stop", "mcp"), /get offers again/);
   });
 });
 

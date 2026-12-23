@@ -66,12 +66,21 @@ What changed, and what to do:
 
 - **An ambiguous place name no longer always needs a question.** When what the user said, or what travellers usually mean by the name, makes clear which place they mean, search it by its `placeId`; otherwise ask. The text of `destination_ambiguous` says so; before, it said never to pick one yourself. Its candidates leave out a place that carries the name only as an alternate name and has no hotels.
 
+### Price watches
+
+- **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper on terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
+
 ### Payments
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
+### MCP
+
+- **Every account's tool list is the same.** `request_price_match`, `get_price_match` and `search_esims` are always listed, and one that can't be used now says so in its answer. Before, the price-match tools were listed only for an account that price match is open to.
+
 ### CLI
 
+- **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
 - **`fortrip esims search`.** Repeat `--country` and optionally give `--days`.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.
@@ -84,7 +93,8 @@ What changed, and what to do:
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
-- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
+- **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
+- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM and price-watch values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.
 - **Renamed values.** `CANCEL_BLOCKERS` and `CancelBlocker` have `service_ended` where they had `stay_over`. `FAILURE_REASONS` and `FailureReason` have `offer_unavailable` and `supplier_refused` where they had `rate_unavailable` and `hotel_refused`. A `Record` keyed by either needs the new keys.

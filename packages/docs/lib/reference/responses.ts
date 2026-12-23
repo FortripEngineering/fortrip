@@ -12,6 +12,7 @@ import priceMatchNotLower from "./fixtures/price-match-declined-not-lower.json" 
 import priceMatchNotOffered from "./fixtures/price-match-declined-not-offered.json" with { type: "json" };
 import priceMatchPartial from "./fixtures/price-match-partial.json" with { type: "json" };
 import priceMatchUnreadable from "./fixtures/price-match-declined-unreadable.json" with { type: "json" };
+import priceWatchStarted from "./fixtures/price-watch-started.json" with { type: "json" };
 import esimSearch from "./fixtures/esim-search.json" with { type: "json" };
 import search from "./fixtures/search-hotels.json" with { type: "json" };
 
@@ -40,6 +41,7 @@ export const RESPONSES = {
   get_hotel_offers: offers,
   request_price_match: priceMatchChecking,
   get_price_match: priceMatchMatched,
+  watch_price: priceWatchStarted,
   create_order: order,
   get_order: order,
   list_orders: { data: [order], nextCursor: null },
@@ -471,6 +473,7 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   "get-order": { answer: order, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds"] },
   "get-price-match": { answer: priceMatchMatched, paths: ["status", "priceMatchId", "matchedOffer", "seen[].total"] },
+  "watch-price": { answer: priceWatchStarted, paths: ["outcome", "watch.watchId", "watch.status", "watch.seenTotal", "watch.dropPercent", "limit", "emailTo"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },
