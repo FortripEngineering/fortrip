@@ -1,0 +1,42 @@
+diff --git a/dist/toc.js b/dist/toc.js
+index a5c254692ba4f3efd03fa37a1d61d96e9e852331..acdeaafa254d4fdaca4402dbe2d207d0bd6afae5 100644
+--- a/dist/toc.js
++++ b/dist/toc.js
+@@ -166,6 +166,37 @@ var Observer = class {
+ 	}
+ 	watch(options) {
+ 		if (this.observer) return;
++		if (this.single) {
++			// Intersection entries are deltas: a visible heading passed over in
++			// single mode won't enter again when the preceding heading leaves.
++			const headings = this.items.map(({ id }) => document.getElementById(id)).filter(Boolean);
++			if (!headings.length) return;
++			const sync = () => {
++				const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
++				// Move the reading line down near the end so short final sections
++				// can become active even when they cannot reach the sticky header.
++				const top = parseFloat(getComputedStyle(headings[0]).scrollMarginTop) + 1;
++				const line = Math.max(top, headings.at(-1).getBoundingClientRect().top - 2 * remaining + 1);
++				const current = scrollY <= 0 ? headings[0] : headings.findLast(
++					heading => heading.getBoundingClientRect().top <= line
++				) ?? headings[0];
++				if (this.activeAnchor !== current.id) this.update(this.items.map(item => ({
++					...item,
++					active: item.id === current.id
++				})));
++			};
++			const resize = new ResizeObserver(sync);
++			resize.observe(document.body);
++			window.addEventListener("scroll", sync);
++			window.addEventListener("resize", sync);
++			this.observer = { disconnect() {
++				resize.disconnect();
++				window.removeEventListener("scroll", sync);
++				window.removeEventListener("resize", sync);
++			} };
++			sync();
++			return;
++		}
+ 		this.observer = new IntersectionObserver(this.callback.bind(this), options);
+ 		for (const item of this.items) {
+ 			const element = document.getElementById(item.id);
