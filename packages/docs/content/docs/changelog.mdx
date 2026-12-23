@@ -74,6 +74,10 @@ What changed, and what to do:
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
+### MCP
+
+- **Every account's tool list is the same.** `request_price_match`, `get_price_match` and `search_esims` are always listed, and one that can't be used now says so in its answer. Before, the price-match tools were listed only for an account that price match is open to.
+
 ### CLI
 
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.

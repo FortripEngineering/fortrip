@@ -136,10 +136,8 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
 `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
-`cancel_order`; `search_esims` is listed only while eSIMs are on sale, and
-`request_price_match` and `get_price_match` only for an account that price
-match is open to. The user pays on the page an order's
-payment link opens. Through the CLI's bridge, below, there is also
+`cancel_order`, the same for every account: one that can't be used now says so
+in its answer. The user pays on the page an order's payment link opens. Through the CLI's bridge, below, there is also
 `pay_order`, which pays an order with a token the user approved.
 
 Clients that support remote MCP servers with OAuth don't need the CLI: add
@@ -158,8 +156,7 @@ text says what happened and what to do next, with Fortrip's error envelope in
 `--json`.
 
 You can add the bridge to a client before you sign in: signed out, it still
-starts and lists every tool, `pay_order` and the two price-match tools
-included. A tool call is then answered with a tool error (`isError: true`,
+starts and lists every tool, `pay_order` included. A tool call is then answered with a tool error (`isError: true`,
 code `unauthenticated`) whose text says to sign in. Use the
 [versioned login command](https://docs.fortrip.ai/install#local-mcp) in a
 terminal or open the sign-in link it names and approve it. Once you have,
