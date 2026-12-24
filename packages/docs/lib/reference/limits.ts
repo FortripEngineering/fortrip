@@ -114,7 +114,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   tokenPaymentMaxUsd: (l) => [
     "Token payment",
     `up to $${n(l.tokenPaymentMaxUsd)}`,
-    "A USD order's total payable with a shared payment token (Link's cap on a spend request); on a larger order, or a CNY order, `payment.tokenRequest` is `null`.",
+    "A USD order's total payable with a shared payment token (Link's cap on a spend request); on a larger order, or one in another currency, `payment.tokenRequest` is `null`.",
   ],
   payMinMinutesLeft: (l) => [
     "Time left to offer a Link token",

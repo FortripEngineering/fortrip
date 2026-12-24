@@ -39,13 +39,14 @@ describe("money", () => {
     assert.deepEqual(parsed, { amount: "1.00", currency: "USD", extra: 1 });
   });
 
-  it("takes a request Money in USD or CNY, strict, naming the field", () => {
+  it("takes a request Money in a currency we take, strict, naming the field", () => {
     const total = requestMoney("total");
     assert.equal(total.safeParse({ amount: "880.00", currency: "CNY" }).success, true);
     assert.equal(total.safeParse({ amount: "10.00", currency: "USD" }).success, true);
-    const eur = total.safeParse({ amount: "10.00", currency: "EUR" });
-    assert.equal(eur.success, false);
-    assert.equal(eur.error?.issues[0]?.message, "currency must be USD or CNY");
+    assert.equal(total.safeParse({ amount: "10.00", currency: "EUR" }).success, true);
+    const jpy = total.safeParse({ amount: "1000", currency: "JPY" });
+    assert.equal(jpy.success, false);
+    assert.equal(jpy.error?.issues[0]?.message, "currency must be USD, EUR, GBP, AUD, CAD or CNY");
     assert.equal(total.safeParse({ amount: 10, currency: "USD" }).success, false);
     assert.equal(
       total.safeParse({ amount: "10.00", currency: "USD", extra: 1 }).success,
@@ -53,7 +54,7 @@ describe("money", () => {
     );
     assert.equal(
       total.safeParse("10.00").error?.issues[0]?.message,
-      'total must be Money: { amount: "132.40", currency: "USD" or "CNY" }',
+      'total must be Money: { amount: "132.40", currency: "USD", "EUR", "GBP", "AUD", "CAD" or "CNY" }',
     );
     // An unknown key is told as any input tells it.
     assert.equal(

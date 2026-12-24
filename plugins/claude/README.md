@@ -44,8 +44,8 @@ token into the chat.
 
 1. Claude searches hotels. Search prices are indicative estimates; live prices
    come from checking offers.
-2. Offers are priced in the currency you ask for, USD or CNY where
-   available, and that is the currency you're charged.
+2. Offers are priced in the currency you ask for, USD, EUR, GBP, AUD, CAD or
+   CNY where available, and that is the currency you're charged.
 3. When you pick an offer and give the guest names and a contact name, email
    and phone, Claude creates an unpaid order and shows you the stay, the
    guest names, contact details and any special requests as the order holds
@@ -100,8 +100,8 @@ Flights, activities and changes to existing orders aren't supported.
 - **Orders** go to Fortrip, which passes them to its hotel supplier and the
   hotel to make the reservation: the stay you chose, guest names, the contact
   name, phone and email, and any special requests.
-- **Payment** goes to a payment provider: Stripe for a USD price, a provider
-  in mainland China for a CNY price; the payment page shows the ways to pay.
+- **Payment** goes to a payment provider: one in mainland China for a CNY
+  price, Stripe for any other; the payment page shows the ways to pay.
   You pay on the page the payment link opens; Claude never opens or chooses a
   payment for you.
   Claude never sees your card details; don't paste them into the chat.

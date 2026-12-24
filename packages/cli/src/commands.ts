@@ -204,11 +204,13 @@ export function parseCommand(
 }
 
 /**
- * The currency a request's money is in: the command's `--currency`, else
- * the `--body`'s, else the environment's, else USD. A command without a
- * currency gets USD: `orders pay` is paid in it, and for `orders cancel` it
- * is a placeholder until the CLI has read the order. A `--body` currency is upper-cased
- * in the body, as `--currency` is.
+ * The currency of the amounts a command line gives: its `--currency`, else
+ * the `--body`'s, else the environment's, else USD. USD is not sent as the
+ * request's own currency: a search without one can be answered in another,
+ * its price bound still in USD. Of the commands that take no `--currency`,
+ * `orders pay` is paid in USD, and for `orders cancel` it is a placeholder
+ * until the CLI has read the order. A `--body` currency is upper-cased in
+ * the body, as `--currency` is.
  */
 function requestCurrency(spec: CommandSpec, values: Values, input: Body, env: NodeJS.ProcessEnv): string {
   const flag = spec.flags.find((candidate) => candidate.field === "currency");

@@ -267,21 +267,31 @@ const TOOL_NAMES = [
 
 describe("TOOLS", () => {
   // Payment methods change; the currency text names the channel, not a list.
-  it("currency says how CNY is paid, and lists no payment methods", () => {
-    for (const name of ["search_hotels", "get_hotel_offers"]) {
+  it("currency says when to send one, which there are and how CNY is paid, and lists no payment methods", () => {
+    const text = (name: string) => {
       const spec = TOOLS.find((t) => t.name === name)!;
       const json = z.toJSONSchema(spec.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-      const text = json.properties.currency.description;
-      assert.match(text, /^The currency of every price: USD \(default\) or CNY\. CNY is paid through payment channels in mainland China and suits a user who pays that way\./, name);
-      assert.doesNotMatch(text, /Alipay|WeChat|bank card|currency_unavailable|where available/, name);
-    }
+      return json.properties.currency.description;
+    };
+    assert.equal(
+      text("search_hotels"),
+      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD or CNY. Every price says its own currency. CNY is paid through payment channels in mainland China and suits a user who pays that way.",
+    );
+    assert.equal(
+      text("get_hotel_offers"),
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency. CNY is paid through payment channels in mainland China and suits a user who pays that way.",
+    );
+    assert.equal(
+      text("search_esims"),
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD or CAD. All of an order's offers are in one currency.",
+    );
   });
 
   // No other text an MCP model reads before ordering says it.
   it("the currency of offers says an order made from them is charged in it", () => {
     const json = (name: string) =>
       z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-    assert.ok(json("get_hotel_offers").properties.currency.description.endsWith(" An order made from these offers is charged in this currency."));
+    assert.match(json("get_hotel_offers").properties.currency.description, / An order made from these offers is charged in this currency\./);
     assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
   });
 
@@ -1273,6 +1283,7 @@ describe("COMMANDS", () => {
       "hotels offers --currency",
       "hotels price-match --locale",
       "esims search --locale",
+      "esims search --currency",
       "prices watch --locale",
       "orders get --locale",
       "orders list --locale",

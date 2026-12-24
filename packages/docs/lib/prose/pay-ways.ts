@@ -26,7 +26,7 @@ export const PAY_WAY_DOCS: Record<PayWay, PayWayDoc> = {
     short: "payment link",
     when: "Only share a non-null `payment.url` for an order awaiting payment. While payment is processing, wait and read the order again. Never reuse an earlier link.",
     charge:
-      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. On a USD order, a card is entered on that page, in Stripe's form, and is held while items confirm, then charged once for the confirmed items; Alipay and WeChat Pay continue to the provider, and are charged at once, with failed items refunded. A CNY order continues to a cashier in mainland China, charged at once, with failed items refunded.",
+      "The user pays on a Fortrip page, which shows the ways to pay for the order's currency. Except on a CNY order, a card is entered on that page, in Stripe's form, and is held while items confirm, then charged once for the confirmed items. On a USD order, Alipay and WeChat Pay continue to the provider, and are charged at once, with failed items refunded. A CNY order continues to a cashier in mainland China, charged at once, with failed items refunded.",
     body: "Give the user `payment.url` once they have confirmed.",
   },
   stripe_shared_payment_token: {

@@ -445,7 +445,7 @@ describe("requests", () => {
   // names what the order's text shows (its Total, its payment link), never a JSON path.
   it("orders pay on an order that is not in USD exits 1, posts nothing, and points at the payment link", async () => {
     const { data } = await fixture("order-awaiting-payment");
-    for (const currency of ["CNY", "EUR"]) {
+    for (const currency of ["CNY", "EUR", "JPY"]) {
       requests = [];
       const order = structuredClone(data) as { total: Record<string, unknown> };
       order.total = { amount: "880.00", currency };
@@ -936,11 +936,11 @@ describe("help", () => {
     const typed = COMMANDS.filter((spec) => spec.flags.some((flag) => flag.field === "currency")).map(
       (spec) => commandInvocation(spec).replace(/^fortrip /, ""),
     );
-    assert.deepEqual(typed, ["hotels search", "hotels offers"]);
+    assert.deepEqual(typed, ["hotels search", "hotels offers", "esims search"]);
     const { stdout } = await cli(["--help"]);
     assert.match(
       stdout,
-      new RegExp(`^  FORTRIP_CURRENCY +Default --currency for ${typed.join(" and ")}$`, "m"),
+      /^  FORTRIP_CURRENCY +Default --currency for hotels search, hotels offers and esims search$/m,
     );
     assert.match(stdout, /^  FORTRIP_API_URL +API base URL \(default https:\/\/api\.fortrip\.ai\)$/m);
     assert.match(

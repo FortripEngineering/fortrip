@@ -15,9 +15,10 @@ import { jsonSchemaOf } from "./output-schemas.ts";
 /**
  * Measured 2026-12-14 at 22,431 characters: 22,079 for this release, plus 352 for the two filter
  * descriptions 9.0.0-rc.1 added on main. Raised 2026-12-23 for watch_price, a new tool of 1,003
- * characters: 23,495. The ceiling is that, rounded up to the next 100.
+ * characters: 23,495. Raised 2026-12-24 for EUR, GBP, AUD and CAD, a currency on eSIM searches
+ * and when to send one: 23,940. The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 23_500;
+const CEILING = 24_000;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

@@ -15,7 +15,7 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 | --- | --- | --- |
 | Who pays an order | The guest, on the payment link or with a token | Your credit line with Fortrip |
 | Prices | Fortrip's public prices | Your own rates: what Fortrip bills you |
-| Currency | USD, or <OtherCurrencies /> | USD only |
+| Currency | USD, <OtherCurrencies /> | USD only |
 | `create_order` answers | `awaiting_payment`, with `payment.url` | `confirming`, `confirmed` or `failed`, with no link |
 | `payment.url`, `payment.expiresAt`, `payment.tokenRequest` | Set while the order awaits payment | Always `null` |
 | `pay_order` | Pays the order | `409 order_not_payable` |
@@ -89,7 +89,7 @@ Every v1 endpoint keeps the same path and schema. Each operation's reference pag
 
 - Every amount in search, offers and orders is what Fortrip bills you: your cost, not a retail price. What you charge your customer is up to you; Fortrip neither sees nor stores it.
 - Your markup is not in any answer. The prices already carry it.
-- Prices are USD. Sending `currency: "CNY"` to search or offers answers `422 currency_unavailable`.
+- Prices are USD. Sending any other `currency` to search or offers answers `422 currency_unavailable`.
 - An offer keeps the price it was shown at. If your rates change after you got an offer, ordering it still bills the offer's `total`.
 
 ## Create an order [#create]

@@ -1031,10 +1031,11 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
       if (add.countries.length === 0) continue;
       const where = joined(add.countries.map(countryName), ", ");
       const stay = add.days > 0 ? ours`, for this ${num(add.days)}-day stay` : ours``;
+      const currency = token("currency", o.total.currency);
       rules.push(
         surface === "cli"
-          ? ours`Before paying, the user can add a travel eSIM for ${where}${stay}: \`fortrip esims search\`, then \`fortrip orders create\` with this order's offers and the eSIM's; it replaces this order.`
-          : ours`Before paying, the user can add a travel eSIM for ${where}${stay}: search_esims, then create_order with this order's offers and the eSIM's; it replaces this order.`,
+          ? ours`Before paying, the user can add a travel eSIM for ${where}${stay}: \`fortrip esims search --currency ${currency}\`, then \`fortrip orders create\` with this order's offers and the eSIM's; it replaces this order.`
+          : ours`Before paying, the user can add a travel eSIM for ${where}${stay}: search_esims with currency ${currency}, then create_order with this order's offers and the eSIM's; it replaces this order.`,
       );
     }
   }

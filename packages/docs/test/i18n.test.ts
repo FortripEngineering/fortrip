@@ -42,6 +42,11 @@ describe("localized links", () => {
 });
 
 describe("built Chinese site", () => {
+  it("lists the currencies in each language's own way", () => {
+    assert.ok(pageText("/api").includes("USD, EUR, GBP, AUD, CAD or CNY."));
+    assert.ok(pageText("/zh/api").includes("USD、EUR、GBP、AUD、CAD 或 CNY。"));
+  });
+
   it("builds every page under /zh, translated or not", () => {
     assert.ok(translated.length > 0);
     assert.deepEqual(pageRoutes("zh").sort(), english.map((route) => localize("zh", route)).sort());

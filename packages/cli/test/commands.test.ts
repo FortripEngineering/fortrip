@@ -288,10 +288,10 @@ const CASES: {
   },
   {
     name: "esims search",
-    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en"],
+    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en", "--currency", "eur"],
     method: "POST",
     path: "/v1/esims/search",
-    body: { countries: ["JP", "KR"], days: 7, locale: "en" },
+    body: { countries: ["JP", "KR"], days: 7, locale: "en", currency: "EUR" },
   },
   {
     name: "orders cancel",
@@ -948,6 +948,7 @@ describe("currency", () => {
       ).price.maxPerRoomNight;
     const at = (currency: string) => ({ amount: "600", currency });
     assert.deepEqual(price([...SEARCH, "--currency", "CNY"]), at("CNY"));
+    assert.deepEqual(price([...SEARCH, "--currency", "EUR"]), at("EUR"));
     assert.deepEqual(price([...SEARCH, "--currency", "cny"], { FORTRIP_CURRENCY: "USD" }), at("CNY"));
     assert.deepEqual(price([...SEARCH, "--body", '{"currency":"CNY"}'], { FORTRIP_CURRENCY: "USD" }), at("CNY"));
     assert.deepEqual(price(SEARCH, { FORTRIP_CURRENCY: " cny " }), at("CNY"));
@@ -968,30 +969,42 @@ describe("currency", () => {
     assert.throws(() => parse("hotels offers", [...OFFERS, "--display-currency", "cny"]), isUsage);
   });
 
+  it("esims search takes one too, but never CNY", () => {
+    const ESIMS = ["--country", "DE"];
+    assert.equal(body("esims search", [...ESIMS, "--currency", "gbp"]).currency, "GBP");
+    assert.equal(body("esims search", ESIMS, { FORTRIP_CURRENCY: "eur" }).currency, "EUR");
+    assert.equal("currency" in body("esims search", ESIMS), false);
+    const env = { FORTRIP_CURRENCY: "CNY" };
+    assert.deepEqual(issuesOf(() => body("esims search", ESIMS, env)), [
+      { pointer: "/currency", message: "FORTRIP_CURRENCY: currency must be one of: USD, EUR, GBP, AUD, CAD" },
+    ]);
+    assert.equal(body("esims search", [...ESIMS, "--currency", "USD"], env).currency, "USD");
+  });
+
   it("a blank FORTRIP_CURRENCY sets nothing", () => {
     assert.equal("currency" in body("hotels search", SEARCH, { FORTRIP_CURRENCY: " " }), false);
   });
 
   it("an unknown currency is refused, not sent, naming the variable when it came from there", () => {
-    assert.deepEqual(issuesOf(() => body("hotels search", SEARCH, { FORTRIP_CURRENCY: "EUR" })), [
+    assert.deepEqual(issuesOf(() => body("hotels search", SEARCH, { FORTRIP_CURRENCY: "JPY" })), [
       {
         pointer: "/currency",
-        message: "FORTRIP_CURRENCY: currency must be one of: USD, CNY",
+        message: "FORTRIP_CURRENCY: currency must be one of: USD, EUR, GBP, AUD, CAD, CNY",
       },
     ]);
-    assert.deepEqual(issuesOf(() => body("hotels offers", OFFERS, { FORTRIP_CURRENCY: "eur" })), [
+    assert.deepEqual(issuesOf(() => body("hotels offers", OFFERS, { FORTRIP_CURRENCY: "jpy" })), [
       {
         pointer: "/currency",
-        message: "FORTRIP_CURRENCY: currency must be one of: USD, CNY",
+        message: "FORTRIP_CURRENCY: currency must be one of: USD, EUR, GBP, AUD, CAD, CNY",
       },
     ]);
     // From a flag, it is the flag's own value: the variable isn't named.
-    for (const argv of [["--currency", ""], ["--currency", "EUR"]]) {
+    for (const argv of [["--currency", ""], ["--currency", "JPY"]]) {
       const issues = issuesOf(() =>
         body("hotels search", [...SEARCH, ...argv], { FORTRIP_CURRENCY: "CNY" }),
       );
       assert.deepEqual(issues, [
-        { pointer: "/currency", message: "--currency: currency must be one of: USD, CNY" },
+        { pointer: "/currency", message: "--currency: currency must be one of: USD, EUR, GBP, AUD, CAD, CNY" },
       ]);
     }
   });

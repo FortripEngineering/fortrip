@@ -276,11 +276,15 @@ describe("the settled rules (design §3.4)", () => {
     for (const surface of SURFACES) {
       assert.equal(count(renderGuide(surface, "main"), /in the request's `(--)?currency`/), 0, surface);
     }
-    assert.match(inputOf("get_hotel_offers").properties.currency.description, /^The currency of every price: USD \(default\) or CNY\./);
-    assert.match(flagHelp("hotels offers", "currency"), /^The currency of every price: USD \(default\) or CNY\./);
-    // What the skills keep: one currency, never converted.
+    for (const text of [inputOf("get_hotel_offers").properties.currency.description, flagHelp("hotels offers", "currency")]) {
+      assert.match(text, /^The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY\./);
+    }
+    // What the skills keep: one currency, never converted, and how to get another.
     for (const surface of SKILLS) {
-      assert.ok(flat(renderGuide(surface, "main")).includes("Every price of an answer is in one currency; don't convert it."), surface);
+      const arg = surface === "cli" ? "--currency" : "currency";
+      const rule = `Every price of an answer is in one currency; don't convert it. For another currency, ask again with \`${arg}\`, and use the same one for the offers`;
+      assert.ok(flat(renderGuide(surface, "main")).includes(`${rule} and an eSIM.`), surface);
+      assert.ok(flat(renderGuide(surface, "main", { esim: false })).includes(`${rule}.`), surface);
     }
   });
 

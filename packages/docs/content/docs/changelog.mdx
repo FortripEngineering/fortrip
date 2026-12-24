@@ -44,6 +44,13 @@ What changed, and what to do:
 - **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window. When none is found, fewer days or a search for each country may find some. While eSIMs aren't on sale the answer is `ordering_paused`.
 - **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
 
+### Currencies
+
+- **Prices and orders come in EUR, GBP, AUD and CAD too**, besides USD and CNY. Send `currency` to search and offers (`--currency` on the CLI); an order is charged in the currency of its offers. When prices in it aren't available, the answer is `currency_unavailable`. Merchant accounts, price match and payment by token stay in USD only.
+- **An eSIM search takes a `currency`**, any of them but CNY. All of an order's offers are in one currency, so send the currency of the hotel offers. In text, an unpaid order that can still take an eSIM names the currency to search in.
+- **Without `currency`, a signed-in user's prices can be in the currency of the country they last signed in from.** A call with an API key still gets USD. Read the currency of each price.
+- **A price filter can be in another currency than the search.** Before, `filters.price.maxPerRoomNight` was refused unless it was in the search's.
+
 ### Coupons
 
 - **A coupon applies item by item.** A fixed amount comes whole off the dearest item the coupon covers. A percentage comes off every item it covers, up to the coupon's maximum. Each item's `discount` says how much.
@@ -81,7 +88,8 @@ What changed, and what to do:
 ### CLI
 
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
-- **`fortrip esims search`.** Repeat `--country` and optionally give `--days`.
+- **`fortrip esims search`.** Repeat `--country` and optionally give `--days` and `--currency`. `FORTRIP_CURRENCY` is its default too, and `CNY` is refused.
+- **`--price-max-per-room-night`** is in `--currency`, else USD, whatever currency the search answers in.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.
 
@@ -94,7 +102,8 @@ What changed, and what to do:
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
 - **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
-- **Wider types.** `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain eSIM and price-watch values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
+- **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD` and `CAD`. `ESIM_CURRENCIES` lists those an eSIM search takes.
+- **Wider types.** `Currency`, `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.
 - **Renamed values.** `CANCEL_BLOCKERS` and `CancelBlocker` have `service_ended` where they had `stay_over`. `FAILURE_REASONS` and `FailureReason` have `offer_unavailable` and `supplier_refused` where they had `rate_unavailable` and `hotel_refused`. A `Record` keyed by either needs the new keys.
