@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。如有 search_esims，也可查旅行 eSIM。不用于机票、活动、修改已有预订或写代码。
+description: 用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。如有 search_esims，也可查旅行 eSIM。不用于机票、活动或写代码。
 ---
 
 Fortrip books real hotel rooms and travel eSIMs. Use it when the user needs a place to stay or data abroad, asks what a stay costs, wants to hear when a room gets cheaper, or asks about, changes or cancels something they booked. One payment covers several stays and eSIMs. Follow the rules that end each result.

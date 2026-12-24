@@ -1,6 +1,6 @@
 ---
 name: fortrip-cli
-description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.
+description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights and activities.
 ---
 
 # Fortrip

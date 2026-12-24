@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.
+description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities and coding tasks.
 ---
 
 # Fortrip

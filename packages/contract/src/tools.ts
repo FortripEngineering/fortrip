@@ -86,7 +86,7 @@ export const SERVER_INFO: {
   name: "fortrip",
   title: "Fortrip",
   description:
-    "Book hotel rooms and travel eSIMs, then check or cancel a booking, all from the chat.",
+    "Book hotel rooms worldwide, then check or cancel a booking, all from the chat.",
   websiteUrl: "https://fortrip.ai",
   icons: [{ src: "https://fortrip.ai/icon.png", mimeType: "image/png", sizes: ["512x512"] }],
 };

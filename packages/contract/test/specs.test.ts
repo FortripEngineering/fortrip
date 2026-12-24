@@ -861,7 +861,7 @@ describe("SERVER_INFO", () => {
       websiteUrl: entry.websiteUrl,
       icons: entry.icons,
     });
-    assert.equal(SERVER_INFO.description, "Book hotel rooms and travel eSIMs, then check or cancel a booking, all from the chat.");
+    assert.equal(SERVER_INFO.description, "Book hotel rooms worldwide, then check or cancel a booking, all from the chat.");
     // The Registry's own schema refuses a longer one.
     assert.ok(SERVER_INFO.description.length <= 100);
     assert.ok(SERVER_INFO.title && SERVER_INFO.icons.length > 0);
