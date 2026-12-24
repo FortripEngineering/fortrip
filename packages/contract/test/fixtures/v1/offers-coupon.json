@@ -46,7 +46,7 @@
                 {
                   "startsAt": null,
                   "amount": {
-                    "amount": "320.00",
+                    "amount": "300.00",
                     "currency": "USD"
                   }
                 }
@@ -136,7 +136,7 @@
                 {
                   "startsAt": "2026-11-12T16:00:00Z",
                   "amount": {
-                    "amount": "182.50",
+                    "amount": "172.50",
                     "currency": "USD"
                   }
                 }

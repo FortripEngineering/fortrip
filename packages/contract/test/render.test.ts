@@ -1366,6 +1366,9 @@ describe("an offer's total with the account's coupon", () => {
     assert.match(text, /^total = the whole stay and every room, the amount charged before a coupon; /m);
     assert.match(render(load("offers-two-hotels-one-unavailable")), /^total = the whole stay and every room, the amount charged; /m);
     assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
+    // What cancelling keeps is of the second.
+    assert.match(text, / · USD 300\.00 with coupon .* · non-refundable: USD 300\.00 from booking · /);
+    assert.match(text, / · USD 345\.00 with coupon .*, then USD 172\.50 from /);
     const named = copy(fixture) as ToolFixture;
     (named.data as { hotels: { offers: { coupon: { name: string } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = "Welcome gift";
     strictOutput(outputOf("get_hotel_offers")).parse(named.data);
@@ -1386,7 +1389,10 @@ describe("an offer's total with the account's coupon", () => {
     assert.ok(some.includes(LEGEND));
     assertClean(some);
     delete offers[2]!.coupon;
-    assert.equal(render(fixture), render(load("offers-two-hotels-one-unavailable")));
+    const plain = load("offers-two-hotels-one-unavailable") as ToolFixture;
+    const [hotel] = (plain.data as { hotels: { offers: { cancellation: unknown }[] }[] }).hotels;
+    offers.forEach((o, i) => (o.cancellation = hotel!.offers[i]!.cancellation));
+    assert.equal(render(fixture), render(plain));
   });
 
   it("a coupon that doesn't parse reads as one that wasn't sent: the offers keep their text", () => {

@@ -602,7 +602,7 @@
                                       "type": "string"
                                     }
                                   ],
-                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -692,7 +692,7 @@
                                       "type": "string"
                                     }
                                   ],
-                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                                  "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                                 },
                                 "readAt": {
                                   "type": "string",
@@ -1390,7 +1390,7 @@
                                     "type": "string"
                                   }
                                 ],
-                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                               },
                               "readAt": {
                                 "type": "string",
@@ -1460,7 +1460,7 @@
                               "penalties"
                             ],
                             "additionalProperties": {},
-                            "description": "The cancellation terms, read at readAt."
+                            "description": "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none."
                           },
                           "confirmation": {
                             "type": "object",
@@ -5339,7 +5339,7 @@
                             "type": "string"
                           }
                         ],
-                        "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                        "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                       },
                       "readAt": {
                         "type": "string",
@@ -5409,7 +5409,7 @@
                       "penalties"
                     ],
                     "additionalProperties": {},
-                    "description": "The cancellation terms, read at readAt."
+                    "description": "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none."
                   },
                   "confirmation": {
                     "type": "object",
@@ -7428,7 +7428,7 @@
                               "type": "string"
                             }
                           ],
-                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                         },
                         "readAt": {
                           "type": "string",
@@ -10208,7 +10208,7 @@
                                     "type": "string"
                                   }
                                 ],
-                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                                "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                               },
                               "readAt": {
                                 "type": "string",
@@ -13036,7 +13036,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                            "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                           },
                           "readAt": {
                             "type": "string",
@@ -13746,7 +13746,7 @@
                               "type": "string"
                             }
                           ],
-                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
+                          "description": "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free."
                         },
                         "readAt": {
                           "type": "string",
