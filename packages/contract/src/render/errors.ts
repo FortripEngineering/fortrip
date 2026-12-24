@@ -90,7 +90,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   stay_in_past: "the check-in date has passed.",
   offer_unavailable: "the offer can no longer be ordered, and nothing was ordered.",
   currency_unavailable: "prices in this currency aren't available.",
-  rate_limited: "too many calls of this kind in a short time.",
+  rate_limited: "too many calls of this kind.",
   ordering_paused: "ordering is paused on Fortrip's side.",
   service_unavailable: "Fortrip couldn't answer this time.",
   internal: "something went wrong on Fortrip's side.",
@@ -568,10 +568,15 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return [
         ours`Tell the user, and ask whether to see USD prices.`,
       ];
-    case "rate_limited":
+    case "rate_limited": {
+      const counts = label(RATE_LIMIT_WORDS, e.details.rateLimit, ours`calls of a kind not recognized`);
+      // A limit per minute (`RATE_LIMITS`) is soon over; a daily one can take hours.
       return [
-        ours`The limit reached counts ${label(RATE_LIMIT_WORDS, e.details.rateLimit, ours`calls of a kind not recognized`)}: wait, then retry once.`,
+        (e.retryAfterSeconds ?? 0) > 120
+          ? ours`The limit reached counts ${counts}: tell the user, and don't try again before then.`
+          : ours`The limit reached counts ${counts}: wait, then retry once.`,
       ];
+    }
     case "ordering_paused":
       // The wait is on the retry line, when there is one.
       return [
