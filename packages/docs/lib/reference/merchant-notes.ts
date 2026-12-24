@@ -14,8 +14,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#prices",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
-      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+      en: "Returns your own billed rates (USD only); the other `currency` values answer `422 currency_unavailable`.",
+      zh: "返回账户自己的价格，仅支持 USD；`currency` 的其他可选值会返回 `422 currency_unavailable`。",
     },
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },
@@ -23,8 +23,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#prices",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Returns your own billed rates (USD only); sending another `currency` answers `422 currency_unavailable`.",
-      zh: "返回账户自己的价格，仅支持 USD；传入其他 `currency` 会返回 `422 currency_unavailable`。",
+      en: "Returns your own billed rates (USD only); the other `currency` values answer `422 currency_unavailable`.",
+      zh: "返回账户自己的价格，仅支持 USD；`currency` 的其他可选值会返回 `422 currency_unavailable`。",
     },
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },

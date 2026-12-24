@@ -175,7 +175,7 @@ function operation(op: OperationSpec, answer: (schema: z.ZodType) => Schema) {
                   name,
                   {
                     ...prop,
-                    description: `${typeof prop.description === "string" ? `${prop.description} ` : ""}Merchant accounts use USD only (other currencies return 422 currency_unavailable).`,
+                    description: `${typeof prop.description === "string" ? `${prop.description} ` : ""}Merchant accounts use USD only (the others return 422 currency_unavailable).`,
                   },
                 ]
               : [name, prop],
