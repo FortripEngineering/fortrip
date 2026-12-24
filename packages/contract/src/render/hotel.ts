@@ -124,6 +124,11 @@ function policyLines(p: Policy): Ours[] {
 /** Photo URLs a hotel's text shows; the object holds them all. */
 const PHOTOS_SHOWN = 4;
 
+/** What a block of the hotel's words says of itself. The catalogue has some
+ *  only in Chinese, whatever language was asked for. */
+const fromTheHotel = (texts: { locale: string | null }[]) =>
+  texts.every((t) => t.locale === "en") ? FROM_THE_HOTEL : `${FROM_THE_HOTEL}; tell the user this in their own language`;
+
 export function renderHotel(h: Hotel): string {
   const region = h.address.region;
   const lines: Ours[] = [
@@ -168,7 +173,7 @@ export function renderHotel(h: Hotel): string {
   }
 
   if (h.policies?.length) {
-    lines.push(ours`Policies (${FROM_THE_HOTEL}):`, ...h.policies.flatMap(policyLines));
+    lines.push(ours`Policies (${fromTheHotel(h.policies)}):`, ...h.policies.flatMap(policyLines));
   } else {
     lines.push(ours`Policies: not listed`);
   }
@@ -182,7 +187,7 @@ export function renderHotel(h: Hotel): string {
   if (h.description === null) {
     lines.push(ours`Description: not listed`);
   } else {
-    lines.push(ours`Description (${token("locale", h.description.locale)}; ${FROM_THE_HOTEL}):`, ...quoted(h.description.text));
+    lines.push(ours`Description (${token("locale", h.description.locale)}; ${fromTheHotel([h.description])}):`, ...quoted(h.description.text));
   }
   return lines.join("\n");
 }

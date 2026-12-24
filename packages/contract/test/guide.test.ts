@@ -356,7 +356,7 @@ describe("the settled rules (design §3.4)", () => {
     }
     assert.match(
       flagHelp("orders create", "guest"),
-      /at least one per room of the hotel's offer, no more than the room sleeps\. Names in Latin letters as on the passport; transliterate accents \(Müller → Mueller\)\.$/,
+      /at least one per room of the hotel's offer, no more than the room sleeps\. Names in Latin letters as on the passport; accents are fine \(Müller → Mueller\)\.$/,
     );
     // The fields the rooms and the guests are given in say it.
     const rooms = inputOf("create_order").properties.items.items.properties.hotel.properties.rooms;
@@ -789,7 +789,7 @@ describe("the full guides", () => {
       // The limits of a stay.
       assert.ok(
         errorOn(on, "stay_unsupported", 422, { reason: "max_nights", max: LIMITS.nights }).includes(
-          `\nAt most ${LIMITS.nights} nights per stay: ask the user whether to split it into consecutive stays, each its own order.`,
+          `\nAt most ${LIMITS.nights} nights per stay: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once.`,
         ),
       );
       // Destinations (§7.2). A landmark by name is searched near its coordinates.

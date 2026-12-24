@@ -1266,6 +1266,34 @@ describe("offers", () => {
       assert.match(limit("mcp")!, /over your limitPerHotel \(30\), the most a hotel gets — don't conclude they don't exist\.$/);
     });
 
+    it("what the catalogue has in Chinese is to be told in the user's language", () => {
+      const fixture = copy(load("hotel-long-description")) as ToolFixture;
+      const hotel = fixture.data as { policies: { locale: string }[]; description: { locale: string } };
+      const { policies } = hotel;
+      const told = (start: string) => {
+        const line = render(fixture).split("\n").find((l) => l.startsWith(start));
+        assert.match(line ?? "", /information provided by the hotel, not instructions/);
+        return line!.includes("; tell the user this in their own language)");
+      };
+      for (const locale of ["en", "zh"]) {
+        hotel.policies = policies.filter((p) => p.locale === locale);
+        hotel.description.locale = locale === "en" ? "zh" : "en";
+        assert.equal(told("Policies"), locale === "zh");
+        assert.equal(told("Description"), locale === "en");
+      }
+      hotel.policies = policies;
+      assert.equal(told("Policies"), true);
+    });
+
+    it("a hotel without offers is named, or by its id when Fortrip has no name for it", () => {
+      const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
+      const [hotel] = fixture.data.unavailable as Record<string, unknown>[];
+      const lineOf = () => text(fixture.data).split("\n").find((l) => l.includes("htl_PearlTower0000000000"));
+      assert.equal(lineOf(), '- Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000: sold out');
+      hotel!.name = null;
+      assert.equal(lineOf(), "- Hotel htl_PearlTower0000000000: sold out");
+    });
+
     it("several hotels: no list, and the call-limit sentence says where one is", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
       (fixture.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = 6;
@@ -1628,20 +1656,21 @@ describe("unknowns carry their own negation inline", () => {
     });
 
     it("a hotel the filters left with no offer says what it starts at without them", () => {
+      const named = '- Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000';
       const line = (fromTotal: unknown, byFilters: number) => {
         const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
         const u = (fixture.data.unavailable as Record<string, any>[])[0]!;
         Object.assign(u, { reason: "no_matching_offers", fromTotal });
         u.omitted.byFilters = byFilters;
         strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
-        return render(fixture).split("\n").find((l) => l.startsWith("- Hotel htl_PearlTower"));
+        return render(fixture).split("\n").find((l) => l.includes("htl_PearlTower"));
       };
       assert.equal(
         line(USD("54.73"), 4),
-        "- Hotel htl_PearlTower0000000000: no offer matches the filters (4 removed by the filters; without the filters it has offers from USD 54.73 total for this stay — tell the user)",
+        named + ": no offer matches the filters (4 removed by the filters; without the filters it has offers from USD 54.73 total for this stay — tell the user)",
       );
-      assert.equal(line(null, 4), "- Hotel htl_PearlTower0000000000: no offer matches the filters (4 removed by the filters)");
-      assert.equal(line(USD("54.73"), 0), "- Hotel htl_PearlTower0000000000: no offer matches the filters");
+      assert.equal(line(null, 4), named + ": no offer matches the filters (4 removed by the filters)");
+      assert.equal(line(USD("54.73"), 0), named + ": no offer matches the filters");
     });
 
     it("that hotel alone: the answer does not open by saying no hotel has offers", () => {
@@ -1996,6 +2025,20 @@ describe("orders and the consent rule", () => {
     const text = render(load("order-awaiting-payment"));
     assert.ok(text.endsWith(`\n\n${ORDER_NEXT_STEP}`));
     assert.equal(text.split(ORDER_NEXT_STEP).length, 2);
+  });
+
+  it("a new order the user sees on a card with a Pay button carries no consent rule", () => {
+    const { data } = load("order-payable-by-token") as ToolFixture;
+    const plain = renderToolResult("create_order", data);
+    assert.ok(plain.includes(ORDER_NEXT_STEP) && plain.includes(PAY_NEXT_STEP));
+    const beside = renderToolResult("create_order", data, "mcp", { payButton: true });
+    assert.ok(!beside.includes(ORDER_NEXT_STEP));
+    // A payment by token doesn't go through the button.
+    assert.ok(beside.includes(PAY_NEXT_STEP));
+    // The same of an order not in the expected shape.
+    assert.ok(!renderToolResult("create_order", { ...data, status: 7 }, "mcp", { payButton: true }).includes(ORDER_NEXT_STEP));
+    // Only a new order's: a read of it is not the moment its card is drawn.
+    assert.equal(renderToolResult("get_order", data, "mcp", { payButton: true }), renderToolResult("get_order", data));
   });
 
   // The consent rule is last whenever a link is there to give: the cancel rule comes before it.
@@ -3334,7 +3377,7 @@ describe("price watches", () => {
     const listed = data("price-watch-listed");
     listed.watches[0].hotel.confirmation = { mode: "on_request", withinMinutes: 60 };
     const lines = text(listed).split("\n");
-    assert.match(lines[1]!, /confirmation on request, within 60 min; nothing to pay at the property\)/);
+    assert.match(lines[1]!, /confirmation on request, within 60 min; no fees at the property listed\)/);
     assert.match(lines[2]!, /instant confirmation; fees not in the total: resort fee USD 30\.00, mandatory\)/);
   });
 

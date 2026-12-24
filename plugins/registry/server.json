@@ -3,7 +3,7 @@
   "name": "io.github.FortripEngineering/fortrip",
   "title": "Fortrip",
   "description": "Search hotels worldwide, compare live room rates, book and pay securely, and cancel bookings.",
-  "version": "1.4.60",
+  "version": "1.4.61",
   "websiteUrl": "https://fortrip.ai",
   "icons": [
     {
@@ -23,7 +23,7 @@
     {
       "registryType": "npm",
       "identifier": "fortrip",
-      "version": "9.0.0-rc.10",
+      "version": "9.0.0-rc.11",
       "transport": {
         "type": "stdio"
       },

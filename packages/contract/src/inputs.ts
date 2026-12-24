@@ -509,7 +509,7 @@ function createOrderInputOf(esim: boolean) {
                     .array(
                       strictInput({
                         firstName: guestName("firstName").describe(
-                          "Guest's first name, in Latin letters as on the passport; transliterate accents (Müller → Mueller).",
+                          "Guest's first name, in Latin letters as on the passport; accents are fine (Müller → Mueller).",
                         ),
                         lastName: guestName("lastName").describe(
                           "Guest's last name, in Latin letters as on the passport.",

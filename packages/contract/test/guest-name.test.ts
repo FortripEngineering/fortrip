@@ -22,8 +22,8 @@ describe("guest name character set", () => {
     assert.ok(guestNameRe.test("O’Brien"));
   });
 
-  it("still refuses CJK and accented Latin — transliteration is the rule", () => {
-    for (const name of ["张", "伟", "José", "Müller", "Nguyễn"]) {
+  it("refuses other scripts and accents: names are tested once normalized", () => {
+    for (const name of ["张", "伟", "Мария", "José", "Müller", "Nguyễn"]) {
       assert.equal(guestNameRe.test(name), false, name);
     }
   });
@@ -53,6 +53,52 @@ describe("normalizeGuestName", () => {
 
   it("leaves an already-clean name untouched", () => {
     assert.equal(normalizeGuestName("Anne-Marie"), "Anne-Marie");
+  });
+
+  it("writes accented letters as a passport's machine-readable line does", () => {
+    for (const [typed, booked] of [
+      ["Müller", "Mueller"],
+      ["MÜLLER", "MUELLER"],
+      ["MÜLLER von Berg", "MUELLER von Berg"],
+      ["Özil", "Oezil"],
+      ["Ö", "OE"],
+      ["Weiß", "Weiss"],
+      ["GROßMANN", "GROSSMANN"],
+      // A Chinese passport's LYU and NYU; a longer name is no such syllable.
+      ["Lü", "Lyu"],
+      ["LÜ", "LYU"],
+      ["Lǚ", "Lyu"],
+      ["Nüe", "Nyue"],
+      ["Lüders", "Lueders"],
+      ["Åberg", "Aaberg"],
+      ["Søren", "Soeren"],
+      ["Łukasz", "Lukasz"],
+      ["Þór", "Thor"],
+      ["Đặng", "Dang"],
+      ["José", "Jose"],
+      ["Núñez", "Nunez"],
+      ["Agüero", "Aguero"],
+      ["Raül", "Raul"],
+      ["Zoë", "Zoe"],
+      ["François", "Francois"],
+      ["Nguyễn", "Nguyen"],
+      ["Yılmaz", "Yilmaz"],
+      ["İpek", "Ipek"],
+      ["Dvořák", "Dvorak"],
+      ["Əliyev", "Eliyev"],
+      // Typed as a letter and a combining mark.
+      ["Mu\u0308ller", "Mueller"],
+    ] as const) {
+      assert.equal(normalizeGuestName(typed), booked, typed);
+      assert.ok(guestNameRe.test(booked), booked);
+    }
+  });
+
+  it("leaves another script for the pattern to refuse", () => {
+    for (const name of ["张伟", "Мария", "محمد", "田中がく", "प्रिया", "สมชาย", "김민수"]) {
+      assert.equal(normalizeGuestName(name), name);
+      assert.equal(guestNameRe.test(name), false, name);
+    }
   });
 
   // Normalization runs BEFORE the pattern check, so a phone-typed name has to

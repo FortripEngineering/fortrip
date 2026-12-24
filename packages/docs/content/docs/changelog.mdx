@@ -38,6 +38,7 @@ What changed, and what to do:
   - `rate_unavailable` is now `offer_unavailable`, in an item's `failure.reason` and a `failed` history event's `reason`: the offer could no longer be booked.
   - `hotel_refused` is now `supplier_refused`, in the same two fields: the supplier refused the order.
 - **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
+- **A guest's name may carry accents.** `create_order` books it in plain letters: Müller as Mueller, José as Jose, Lü as Lyu. When the user's passport spells it another way (a Turkish one prints Ö and Ü as O and U), send that spelling. Before, a name with an accent was refused. A name in another script still is.
 
 ### eSIMs
 
@@ -68,6 +69,9 @@ What changed, and what to do:
 
 - **A hotel's lowest price shows even when a filter leaves its offer out.** On `get_hotel_offers`, each hotel has `fromTotal`: the lowest total quoted for the stay, before the request's filters, the room types it named and its limit. It is a price to compare, not an offer. When the filters left out every offer that cheap, the text says so under the hotel ("Cheaper without the filters: …"), and a call without the filters, naming no room types, returns the offer. A hotel the filters or the room types named left with no offer carries it too, in `unavailable`, where it is `null` when none of the hotel's offers was read. Before, such an answer gave only how many offers the filters removed. The field is absent from a server before 9.0.
 - **Send a filter only when the user asked for it.** `requireBreakfast` and `requireFreeCancellation` leave out a hotel's cheaper offers, and an answer without them already has each hotel's cheapest offer with breakfast and its cheapest that is free to cancel, unless `limitPerHotel` is under 3. Each filter's description now says so. The lines about offers not shown no longer name a filter as a way to see them, and the examples in these docs send none.
+- **A hotel with nothing to sell comes with its name.** Each entry of `unavailable` has `name` and `localName`, and the text says the name beside the ID. `name` is `null` when Fortrip has no hotel with that ID. Both are absent from a server before 9.0.
+- **An offer that lists no fees no longer reads as free of them.** In text, it says "no fees at the property listed"; before, "nothing to pay at the property". `payAtProperty` has the same shape.
+- **A stay over 15 nights can be one order.** The text of `stay_unsupported` says to get offers for consecutive stays and put them in one order, paid once; before, it said each was its own order.
 
 ### Search
 

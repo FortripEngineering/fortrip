@@ -83,16 +83,22 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  * `options.tokenPay: false`, for a client not offered payment by token: no
  * order has a "Pay without the link" line, and no result ends with the pay
  * rule. The order is read as if it could not be paid by token.
+ *
+ * `options.payButton`, for a `create_order` whose order the user sees on a card
+ * with a Pay button: pressing it is their yes, so the consent rule is left out.
  */
 export function renderToolResult(
   tool: RenderedTool,
   data: unknown,
   surface: RenderSurface = "mcp",
-  options: { tokenPay?: boolean } = {},
+  options: RenderOptions = {},
 ): string {
   const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${PRESENTATION_HINT}` : "";
-  return resultText(tool, options.tokenPay === false ? withoutTokenRequest(data) : data, surface, hint.length) + hint;
+  const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
+  return resultText(tool, read, surface, hint.length, options.payButton) + hint;
 }
+
+export type RenderOptions = { tokenPay?: boolean; payButton?: boolean };
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
  *  not offered payment by token is shown. Anything else is left as it came. */
@@ -113,7 +119,8 @@ function withoutTokenRequest(value: unknown): unknown {
 const orderPage = openObject({ data: z.array(z.unknown()), nextCursor: z.string().nullable() });
 
 /** `after` is the length of what the caller adds after this text, for the budget. */
-function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, after: number): string {
+function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, after: number, payButton = false): string {
+  const asksYes = !(payButton && tool === "create_order");
   const schema = tool === "list_orders" ? orderPage : TOOLS.find((t) => t.name === tool)?.output;
   let parsed: unknown;
   try {
@@ -129,7 +136,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     const text = ours`This ${own(name)} result is not in the expected shape; as JSON: ${raw(data)}`;
     return withRules(text, surface, {
       cancel: CANCEL_TOOLS.has(tool) && holdsCancellable(data),
-      consent: ORDER_TOOLS.has(tool) && holdsPaymentUrl(data),
+      consent: asksYes && ORDER_TOOLS.has(tool) && holdsPaymentUrl(data),
       pay: ORDER_TOOLS.has(tool) && holdsTokenRequest(data),
     });
   }
@@ -154,7 +161,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     case "cancel_order":
     case "pay_order": {
       const order = parsed as Order;
-      return withConsent(tool, surface, [renderOrder(order, surface), ...orderRules(order, surface)].join("\n\n"), [order]);
+      const text = [renderOrder(order, surface), ...orderRules(order, surface)].join("\n\n");
+      return withConsent(tool, surface, text, [order], asksYes);
     }
     case "list_orders": {
       const page = parsed as z.output<typeof orderPage>;
@@ -240,6 +248,7 @@ function withConsent(
   surface: RenderSurface,
   text: string,
   orders: (Order | UnreadableOrder)[],
+  asksYes = true,
 ): string {
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
@@ -248,7 +257,7 @@ function withConsent(
   const list = tool === "list_orders";
   return withRules(text, surface, {
     cancel: CANCEL_TOOLS.has(tool) && some((o) => hasOpenCancel(o, list), holdsCancellable),
-    consent: some((o) => !list && o.payment.url !== null, holdsPaymentUrl),
+    consent: asksYes && some((o) => !list && o.payment.url !== null, holdsPaymentUrl),
     pay: some((o) => !list && o.payment.tokenRequest !== null, holdsTokenRequest),
   });
 }
