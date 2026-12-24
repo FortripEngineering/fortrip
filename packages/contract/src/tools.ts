@@ -86,7 +86,7 @@ export const SERVER_INFO: {
   name: "fortrip",
   title: "Fortrip",
   description:
-    "Search hotels worldwide, compare live room rates, book and pay securely, and cancel bookings.",
+    "Book hotel rooms and travel eSIMs, then check or cancel a booking, all from the chat.",
   websiteUrl: "https://fortrip.ai",
   icons: [{ src: "https://fortrip.ai/icon.png", mimeType: "image/png", sizes: ["512x512"] }],
 };
@@ -184,10 +184,20 @@ export const PAY_NEXT_STEP = payNextStep("mcp");
  * last paragraph of an MCP `search_hotels`, `get_hotel` or
  * `get_hotel_offers` result that shows a hotel: a rule next to the data is
  * followed far more reliably than one in the server instructions.
- * `renderToolResult` adds it; nothing else does.
+ * `renderToolResult` adds it; nothing else does. With `onCard`, only what
+ * holds however a hotel is shown: the layout is the card's.
  */
-export const PRESENTATION_HINT =
-  'Presentation: If your interface can show rich elements, show each hotel as a card with only what Fortrip\'s tools returned for it in this conversation: photo, name, stars, region and price, and once you have offers every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. Label a search\'s "estimate from" price as an estimate per room-night and an offer\'s total as the whole stay for all rooms, in its currency, and draw a map only from coordinates the text shows: hotel details show them, a search does not. Offer the choices you need to ask anyway (dates, a locality, which offer) as options to pick. Otherwise use a short list. A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+export function presentationHint(onCard = false): string {
+  const prices =
+    'Label a search\'s "estimate from" price as an estimate per room-night and an offer\'s total as the whole stay for all rooms, in its currency';
+  const words =
+    'A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+  if (onCard) return `${prices}. ${words}`;
+  return `Presentation: If your interface can show rich elements, show each hotel as a card with only what Fortrip's tools returned for it in this conversation: photo, name, stars, region and price, and once you have offers every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. ${prices}, and draw a map only from coordinates the text shows: hotel details show them, a search does not. Offer the choices you need to ask anyway (dates, a locality, which offer) as options to pick. Otherwise use a short list. ${words}`;
+}
+
+/** `presentationHint` where the user sees no card of ours. */
+export const PRESENTATION_HINT = presentationHint();
 
 const READ = {
   readOnlyHint: true,
@@ -226,7 +236,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "get_hotel",
     title: "Hotel details",
     description:
-      'Use this when the user asks about one hotel itself. It returns the hotel\'s catalogue facts: names, address, coordinates, time zone, check-in and check-out times, the full description, every policy and the amenities, and its room types with include: "roomTypes". No prices or availability: get_hotel_offers has those.',
+      'Use this when the user asks about one hotel itself, booked or not. It returns its names, address, phone, coordinates, time zone, check-in and check-out times, full description, every policy and the amenities, and its room types with include: "roomTypes". No prices: get_hotel_offers has those.',
     annotations: READ,
     input: getHotelInput,
     output: hotel,
@@ -297,7 +307,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; a code the user gives for a coupon goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; a code the user gives for a coupon goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the

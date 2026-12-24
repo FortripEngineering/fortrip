@@ -90,7 +90,7 @@ function centerLine(d: Destination | null): Ours | null {
 
 function pricingWords(r: SearchResult): Ours {
   const { mode, covers, status } = r.pricing;
-  if (mode === "none") return ours`no prices (no stay given)`;
+  if (mode === "none") return ours`no prices`;
   if (mode === "indicative" && status === "unavailable") {
     return ours`indicative prices unavailable this time`;
   }

@@ -405,6 +405,19 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     }
   });
 
+  // The card lays the hotels out. What is true of them however they are shown stays.
+  it("with onCard, says nothing of how to lay hotels out", () => {
+    const onCard =
+      'Label a search\'s "estimate from" price as an estimate per room-night and an offer\'s total as the whole stay for all rooms, in its currency. A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+    for (const tool of HOTEL_TOOLS) {
+      const { data } = fixtures.find((f) => f.tool === tool)!;
+      const text = renderToolResult(tool, data);
+      assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`), tool);
+      assert.equal(renderToolResult(tool, data, "mcp", { onCard: true }), text.replace(PRESENTATION_HINT, onCard), tool);
+      assert.equal(renderToolResult(tool, data, "cli", { onCard: true }), renderToolResult(tool, data, "cli"), tool);
+    }
+  });
+
   it("the renderers it calls add none of their own", () => {
     const data = (tool: ToolName) => fixtures.find((f) => f.tool === tool)!.data as never;
     for (const surface of RENDER_SURFACES) {
@@ -419,9 +432,9 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   it("no other module of the package names it", () => {
     const src = new URL("../src/", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
-    const naming = files.filter((f) => /PRESENTATION_HINT|Presentation: /.test(readFileSync(new URL(f, src), "utf8")));
+    const naming = files.filter((f) => /PRESENTATION_HINT|presentationHint|Presentation: /.test(readFileSync(new URL(f, src), "utf8")));
     assert.deepEqual(naming.sort(), ["index.ts", "render/index.ts", "tools.ts"]);
-    const adds = readFileSync(new URL("render/index.ts", src), "utf8").match(/\$\{PRESENTATION_HINT\}/g) ?? [];
+    const adds = readFileSync(new URL("render/index.ts", src), "utf8").match(/\bpresentationHint\(/g) ?? [];
     assert.equal(adds.length, 1);
   });
 });

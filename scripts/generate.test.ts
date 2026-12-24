@@ -122,8 +122,8 @@ describe("pnpm generate", () => {
   it("renders the OpenAI skill without payment by token, as one file", () => {
     const root = rendered();
     const openai = read(root, OPENAI_SKILL);
-    assert.match(openai, /`search_hotels`/);
-    assert.doesNotMatch(openai, /fortrip:search_hotels|\bnpx\b/);
+    assert.match(openai, /`list_orders`/);
+    assert.doesNotMatch(openai, /fortrip:[a-z]+_|\bnpx\b/);
     assert.doesNotMatch(openai, /pay_order|payment token|Link wallet|Pay without the link/i);
     assert.match(read(root, CLI_SKILL), /`fortrip orders pay`/);
     assert.doesNotMatch(openai, /references\/|planning\.md/);

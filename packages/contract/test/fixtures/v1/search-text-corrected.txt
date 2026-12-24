@@ -1,5 +1,5 @@
 Text "Ritz Carlton"
-No stay · no prices (no stay given) · sort: best text match first
+No stay · no prices · sort: best text match first
 Counts: 1 matched.
 
 1. Hotel: "The Ritz-Carlton Niseko Village" ("二世古丽思卡尔顿酒店") · 5★ · "Higashiyama Onsen, Niseko" · "Hokkaido", JP · htl_RitzNiseko0000000000

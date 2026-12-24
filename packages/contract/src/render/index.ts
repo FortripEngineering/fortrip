@@ -13,7 +13,7 @@ import {
   cancelNextStep,
   ORDER_NEXT_STEP,
   payNextStep,
-  PRESENTATION_HINT,
+  presentationHint,
   type RenderSurface,
   TOOLS,
   type ToolName,
@@ -74,7 +74,7 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  *   payment link, whichever tool answered, so that it ends the text; only
  *   the pay rule (`payNextStep`) follows it, when an order has a "Pay
  *   without the link" line, and that one repeats it;
- * - on MCP, how to present hotels (`PRESENTATION_HINT`) for `search_hotels`,
+ * - on MCP, how to present hotels (`presentationHint`) for `search_hotels`,
  *   `get_hotel` and `get_hotel_offers`, when the result shows at least one
  *   hotel (`showsHotel`): a search that matched none, and an offers answer
  *   with no hotel, have nothing to present. The CLI's text carries none:
@@ -84,8 +84,10 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  * order has a "Pay without the link" line, and no result ends with the pay
  * rule. The order is read as if it could not be paid by token.
  *
- * `options.payButton`, for a `create_order` whose order the user sees on a card
- * with a Pay button: pressing it is their yes, so the consent rule is left out.
+ * `options.onCard`, for a client whose user sees Fortrip's hotels and orders on
+ * its own cards: the card lays a hotel out, so the hint says nothing of that,
+ * and pressing an order's Pay button is the yes, so the consent rule is left
+ * out. The cancel rule and the pay rule stay: no button stands for either.
  */
 export function renderToolResult(
   tool: RenderedTool,
@@ -93,12 +95,12 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: RenderOptions = {},
 ): string {
-  const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${PRESENTATION_HINT}` : "";
+  const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
-  return resultText(tool, read, surface, hint.length, options.payButton) + hint;
+  return resultText(tool, read, surface, hint.length, !options.onCard) + hint;
 }
 
-export type RenderOptions = { tokenPay?: boolean; payButton?: boolean };
+export type RenderOptions = { tokenPay?: boolean; onCard?: boolean };
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
  *  not offered payment by token is shown. Anything else is left as it came. */
@@ -118,9 +120,9 @@ function withoutTokenRequest(value: unknown): unknown {
 /** A page of orders, whatever its orders are: each is read on its own. */
 const orderPage = openObject({ data: z.array(z.unknown()), nextCursor: z.string().nullable() });
 
-/** `after` is the length of what the caller adds after this text, for the budget. */
-function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, after: number, payButton = false): string {
-  const asksYes = !(payButton && tool === "create_order");
+/** `after` is the length of what the caller adds after this text, for the
+ *  budget; `asksYes`, whether a payment link brings the consent rule. */
+function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, after: number, asksYes: boolean): string {
   const schema = tool === "list_orders" ? orderPage : TOOLS.find((t) => t.name === tool)?.output;
   let parsed: unknown;
   try {
@@ -155,7 +157,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;
       const history = historyLines(order).join("\n");
-      return withConsent(tool, surface, [renderOrder(order, surface), history, ...orderRules(order, surface)].filter(Boolean).join("\n\n"), [order]);
+      const text = [renderOrder(order, surface), history, ...orderRules(order, surface)].filter(Boolean).join("\n\n");
+      return withConsent(tool, surface, text, [order], asksYes);
     }
     case "create_order":
     case "cancel_order":
@@ -171,8 +174,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
         return read.success ? read.data : new UnreadableOrder(value);
       });
       // The rules come after the page: it is shortened to leave them room.
-      const rules = withConsent(tool, surface, "", orders).length;
-      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules ? rules + 2 : 0), orders);
+      const rules = withConsent(tool, surface, "", orders, asksYes).length;
+      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules ? rules + 2 : 0), orders, asksYes);
     }
   }
 }
@@ -248,7 +251,7 @@ function withConsent(
   surface: RenderSurface,
   text: string,
   orders: (Order | UnreadableOrder)[],
-  asksYes = true,
+  asksYes: boolean,
 ): string {
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
