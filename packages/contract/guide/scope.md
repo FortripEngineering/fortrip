@@ -1,7 +1,6 @@
 {{#if claude-skill cli}}
 # Fortrip
 
-{{/if}}
 {{#if esim}}
 Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 {{/if}}
@@ -9,9 +8,9 @@ Fortrip: hotels and travel eSIMs, ordered together with one payment link.
 Fortrip: hotel search, live offers and orders with a payment link.
 {{/if}}
 
+{{/if}}
 {{#if mcp}}
-Hotels: `{{tool:hotels search}}` → optional `{{tool:hotels get}}` → `{{tool:hotels offers}}`.{{#if esim}} Data: `{{tool:esims search}}`.{{/if}}
-Stop at offers unless asked to book (`{{tool:orders create}}`). Orders: `{{tool:orders get}}`. Follow the rules that end each result.
+Fortrip books real hotel rooms{{#if esim}} and travel eSIMs{{/if}}. Use it when the user needs a place to stay{{#if esim}} or data abroad{{/if}}, asks what a stay costs, wants to hear when a room gets cheaper, or asks about, changes or cancels something they booked. One payment covers several stays{{#if esim}} and eSIMs{{/if}}. Follow the rules that end each result.
 {{/if}}
 {{#if claude-skill}}
 The tools are on Fortrip's MCP server, named `fortrip` in this plugin (a Fortrip connector added on claude.ai can show under its own name). They're written `fortrip:<tool>` below. Each answers in text, and the rules below name what that text shows.

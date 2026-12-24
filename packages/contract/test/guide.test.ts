@@ -498,10 +498,11 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     );
   });
 
-  it("changes and a cancellation the tool can't make go to support, with the order's reference", () => {
+  // The new one first: cancelled before it, the old stay may be the only one the user has.
+  it("a change is a new order, then the old one cancelled; only a cancellation the tool can't make goes to support", () => {
     assert.ok(
       descriptionOf("create_order").endsWith(
-        `For changes, or a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+        ` To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
       ),
     );
   });
@@ -582,13 +583,28 @@ describe("the MCP instructions", () => {
 
   it("carry the cross-tool rules", () => {
     for (const phrase of [
-      "Stop at offers unless asked to book (`create_order`). Orders: `get_order`.",
       "Never ask for, accept or pass on payment card details; payment happens only on the payment link or, by token, through `pay_order`.",
       "Follow the rules that end each result.",
       "Never ask the user to paste a token",
+      "If a tool says the user isn't signed in, have them sign in to Fortrip in their app, then make the call again.",
     ]) {
       assert.ok(text.includes(phrase), phrase);
     }
+  });
+
+  // Some clients show the model the first 512 characters and no tool: what
+  // Fortrip is for, and when to use it, is said within them.
+  it("say first what Fortrip does and when to use it, in 512 characters", () => {
+    const first = (esim: boolean) => renderGuide("mcp", "main", { esim }).split("\n\n")[0]!;
+    assert.equal(
+      first(true),
+      "Fortrip books real hotel rooms and travel eSIMs. Use it when the user needs a place to stay or data abroad, asks what a stay costs, wants to hear when a room gets cheaper, or asks about, changes or cancels something they booked. One payment covers several stays and eSIMs. Follow the rules that end each result.",
+    );
+    assert.equal(
+      first(false),
+      "Fortrip books real hotel rooms. Use it when the user needs a place to stay, asks what a stay costs, wants to hear when a room gets cheaper, or asks about, changes or cancels something they booked. One payment covers several stays. Follow the rules that end each result.",
+    );
+    for (const esim of [true, false]) assert.ok(first(esim).length <= 512, String(first(esim).length));
   });
 
   // They are cut short by some clients and have a budget: what a tool's
@@ -611,19 +627,14 @@ describe("the MCP instructions", () => {
     for (const bullet of bullets.slice(1)) assert.ok(skill.includes(bullet.slice(2)), bullet);
   });
 
-  // The tools of the call order and the one that pays: the client lists the
-  // others, each with its description.
-  it("name the tools of the call order and pay_order, as the server does", () => {
+  // The client lists the tools, each with its description.
+  it("name no tool but the one that pays, as the server does", () => {
     const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(([, name]) => name);
-    assert.deepEqual(named, ["search_hotels", "get_hotel", "get_hotel_offers", "search_esims", "create_order", "get_order", "pay_order"]);
-    for (const name of named) assert.ok(TOOLS.some((tool) => tool.name === name), name);
+    assert.deepEqual(named, ["pay_order"]);
     assert.doesNotMatch(text, /fortrip:|fortrip hotels|fortrip orders|--room/);
   });
 
-  it("state each of these once, and leave to the tools what they carry", () => {
-    for (const pattern of [/\bget_order\b/]) {
-      assert.equal(count(text, pattern), 1, String(pattern));
-    }
+  it("leave to the tools what they carry", () => {
     // A place's country is asked for where it is given: the field's description.
     for (const pattern of [/`offer_changed`/, /\bindicative\b/i, /`countryCode`/]) {
       assert.equal(count(text, pattern), 0, String(pattern));
@@ -1098,8 +1109,10 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
 describe("hotels and eSIMs", () => {
   it("names hotels and eSIMs while eSIMs are sold", () => {
     const text = renderGuide("mcp", "main", { tokenPay: false });
-    assert.match(text, /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m);
-    assert.match(text, /Data: `search_esims`\./);
+    assert.match(text, /^Fortrip books real hotel rooms and travel eSIMs\. /);
+    for (const surface of SKILLS) {
+      assert.match(renderGuide(surface, "main"), /^Fortrip: hotels and travel eSIMs, ordered together with one payment link\./m, surface);
+    }
   });
 
   // Decision 48: each of these is said where the agent acts on it, and only there.
@@ -1114,7 +1127,7 @@ describe("hotels and eSIMs", () => {
 
   it("keeps the hotel-only lines while eSIMs are off", () => {
     const text = renderGuide("mcp", "main", { tokenPay: false, esim: false });
-    assert.match(text, /^Fortrip: hotel search, live offers and orders with a payment link\./m);
+    assert.match(text, /^Fortrip books real hotel rooms\. /);
     assert.doesNotMatch(text, /eSIM/);
   });
 

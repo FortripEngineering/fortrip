@@ -16,6 +16,7 @@ import {
   PAY_NEXT_STEP,
   payNextStep,
   PRESENTATION_HINT,
+  presentationHint,
   type RenderSurface,
   TOOLS,
   type ToolName,
@@ -221,6 +222,7 @@ export function agentSources(): Record<string, Text[]> {
       { where: "CANCEL_NEXT_STEP", text: CANCEL_NEXT_STEP },
       { where: "PAY_NEXT_STEP", text: PAY_NEXT_STEP, usdAllowed: true },
       { where: "PRESENTATION_HINT", text: PRESENTATION_HINT },
+      { where: "presentationHint(onCard)", text: presentationHint(true) },
       ...RENDER_SURFACES.flatMap((surface) => [
         { where: `cancelNextStep(${surface})`, text: cancelNextStep(surface) },
         { where: `payNextStep(${surface})`, text: payNextStep(surface), usdAllowed: true },

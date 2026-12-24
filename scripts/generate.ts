@@ -54,7 +54,7 @@ const SKILLS: readonly {
     options: { tokenPay: false },
     name: "fortrip",
     description:
-      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.",
+      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities and coding tasks.",
   },
   // The OpenAI plugin's skill: the MCP guide as ChatGPT is served it, without
   // payment by token. That guide is the server instructions, which point at
@@ -67,7 +67,7 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.",
+      "Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities and coding tasks.",
   },
   // The WorkBuddy connector's skill: the MCP guide as the hosted server
   // gives it to every client but the Fortrip CLI, without payment by token.
@@ -78,14 +78,14 @@ const SKILLS: readonly {
     planning: false,
     name: "fortrip",
     description:
-      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。如有 search_esims，也可查旅行 eSIM。不用于机票、活动、修改已有预订或写代码。",
+      "用 Fortrip 的 MCP 工具（search_hotels、get_hotel_offers、get_order）找酒店、比较实时报价、预订选定的住宿、查单或取消订单。适用于灵活日期、预算和多目的地行程。如有 search_esims，也可查旅行 eSIM。不用于机票、活动或写代码。",
   },
   {
     dir: "skills/fortrip-cli",
     surface: "cli",
     name: "fortrip-cli",
     description:
-      "Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.",
+      "Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights and activities.",
   },
 ];
 

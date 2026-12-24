@@ -1,7 +1,7 @@
 {{#if cli}}
 ## Setup
 
-Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then a local MCP bridge for stdio-only clients. For a connection test only, search for three hotels in Kyoto, Japan. When MCP is supported, stop setup here and skip the CLI instructions. Never switch accounts or bypass a workspace restriction.
+Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then a local MCP bridge for stdio-only clients. For a connection test only, get live offers for one hotel in Kyoto, Japan. When MCP is supported, stop setup here and skip the CLI instructions. Never switch accounts or bypass a workspace restriction.
 
 ### Shell only
 
@@ -20,7 +20,7 @@ Sign-in happens only in the browser. Never ask the user to paste a token.
 If none of these tools are available, Fortrip isn't connected: tell the user to add the Fortrip connector or plugin and sign in.
 {{/if}}
 {{#if mcp claude-skill}}
-If a tool says the user isn't signed in, ask them to reconnect.
+If a tool says the user isn't signed in, have them sign in to Fortrip in their app, then make the call again.
 {{/if}}
 {{#if cli}}
 

@@ -2001,18 +2001,21 @@ describe("orders and the consent rule", () => {
     assert.equal(text.split(ORDER_NEXT_STEP).length, 2);
   });
 
-  it("a new order the user sees on a card with a Pay button carries no consent rule", () => {
+  it("an order the user sees on a card, with its Pay button, carries no consent rule", () => {
     const { data } = load("order-payable-by-token") as ToolFixture;
     const plain = renderToolResult("create_order", data);
     assert.ok(plain.includes(ORDER_NEXT_STEP) && plain.includes(PAY_NEXT_STEP));
-    const beside = renderToolResult("create_order", data, "mcp", { payButton: true });
-    assert.ok(!beside.includes(ORDER_NEXT_STEP));
-    // A payment by token doesn't go through the button.
-    assert.ok(beside.includes(PAY_NEXT_STEP));
-    // The same of an order not in the expected shape.
-    assert.ok(!renderToolResult("create_order", { ...data, status: 7 }, "mcp", { payButton: true }).includes(ORDER_NEXT_STEP));
-    // Only a new order's: a read of it is not the moment its card is drawn.
-    assert.equal(renderToolResult("get_order", data, "mcp", { payButton: true }), renderToolResult("get_order", data));
+    for (const tool of ["create_order", "get_order", "cancel_order"] as const) {
+      const text = renderToolResult(tool, data);
+      // Nothing else changes: a payment by token doesn't go through the button.
+      assert.equal(renderToolResult(tool, data, "mcp", { onCard: true }), text.replace(`\n\n${ORDER_NEXT_STEP}`, ""), tool);
+      assert.notEqual(text, text.replace(ORDER_NEXT_STEP, ""), tool);
+      // The same of an order not in the expected shape.
+      assert.ok(!renderToolResult(tool, { ...data, status: 7 }, "mcp", { onCard: true }).includes(ORDER_NEXT_STEP), tool);
+    }
+    // A cancellation has no button to stand for the yes to its penalty.
+    const paid = (load("order-confirmed") as ToolFixture).data;
+    assert.equal(renderToolResult("get_order", paid, "mcp", { onCard: true }), renderToolResult("get_order", paid));
   });
 
   // The consent rule is last whenever a link is there to give: the cancel rule comes before it.

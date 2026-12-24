@@ -1,6 +1,6 @@
 ---
 name: fortrip-cli
-description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights, activities and booking changes.
+description: Use Fortrip from a shell without MCP to find hotels, compare live offers, book a selected stay, check or cancel orders, or find travel eSIMs when available. Prefer Fortrip MCP tools (search_hotels, get_hotel_offers, get_order) whenever supported. Excludes flights and activities.
 ---
 
 # Fortrip
@@ -32,11 +32,11 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 
 ## Setup
 
-Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then a local MCP bridge for stdio-only clients. For a connection test only, search for three hotels in Kyoto, Japan. When MCP is supported, stop setup here and skip the CLI instructions. Never switch accounts or bypass a workspace restriction.
+Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https://mcp.fortrip.ai/`, then a local MCP bridge for stdio-only clients. For a connection test only, get live offers for one hotel in Kyoto, Japan. When MCP is supported, stop setup here and skip the CLI instructions. Never switch accounts or bypass a workspace restriction.
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.12 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.13 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 
@@ -175,4 +175,4 @@ Do what the error's text says. When it says it is retryable, retry once, waiting
 
 ## Changes and support
 
-The CLI can't change an order: it can only be cancelled under its terms and ordered again. For a cancellation that `fortrip orders cancel` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).
+To change a paid order, make a new one; cancel the old one under its terms once that is confirmed. For a cancellation that `fortrip orders cancel` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).

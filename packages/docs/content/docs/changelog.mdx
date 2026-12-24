@@ -79,6 +79,7 @@ What changed, and what to do:
 ### Search
 
 - **An ambiguous place name no longer always needs a question.** When what the user said, or what travellers usually mean by the name, makes clear which place they mean, search it by its `placeId`; otherwise ask. The text of `destination_ambiguous` says so; before, it said never to pick one yourself. Its candidates leave out a place that carries the name only as an alternate name and has no hotels.
+- **A search without prices says "no prices" in text**; before, "no prices (no stay given)".
 
 ### Price watches
 
@@ -91,6 +92,9 @@ What changed, and what to do:
 ### MCP
 
 - **Every account's tool list is the same.** `request_price_match`, `get_price_match` and `search_esims` are always listed, and one that can't be used now says so in its answer. Before, the price-match tools were listed only for an account that price match is open to.
+- **The server's `instructions` begin with what Fortrip is for and when to use it**, within the first 512 characters. They no longer list the tools in the order to call them: each tool's description says when to use it.
+- **A change to a paid order goes through the tools.** `create_order`'s description says to make a new order and cancel the old one once the new one is confirmed; before, it sent every change to support.
+- **When a tool says the user isn't signed in**, the instructions say to have them sign in to Fortrip in their app and make the call again; before, to ask them to reconnect.
 
 ### CLI
 

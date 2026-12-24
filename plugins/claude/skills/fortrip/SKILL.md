@@ -1,6 +1,6 @@
 ---
 name: fortrip
-description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities, booking changes and coding tasks.
+description: Use Fortrip's MCP tools (search_hotels, get_hotel_offers, get_order) to find hotels, compare live offers, book a selected stay, check or cancel an existing order, or find travel eSIMs when available. Includes flexible dates, budgets and split stays. Excludes flights, activities and coding tasks.
 ---
 
 # Fortrip
@@ -20,7 +20,7 @@ For flexible dates, a budget, split stays, several destinations or "find me the 
 Sign-in happens only in the browser. Never ask the user to paste a token.
 
 If none of these tools are available, Fortrip isn't connected: tell the user to add the Fortrip connector or plugin and sign in.
-If a tool says the user isn't signed in, ask them to reconnect.
+If a tool says the user isn't signed in, have them sign in to Fortrip in their app, then make the call again.
 
 ## Workflow
 
@@ -110,4 +110,4 @@ Do what the error's text says. When it says it is retryable, retry once, waiting
 
 ## Changes and support
 
-These tools can't change an order: it can only be cancelled under its terms and ordered again. For a cancellation that `fortrip:cancel_order` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).
+To change a paid order, make a new one; cancel the old one under its terms once that is confirmed. For a cancellation that `fortrip:cancel_order` can't make, or other problems, the user emails support@fortrip.ai with the order's reference (never its payment link).

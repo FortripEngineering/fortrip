@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.FortripEngineering/fortrip",
   "title": "Fortrip",
-  "description": "Search hotels worldwide, compare live room rates, book and pay securely, and cancel bookings.",
-  "version": "1.4.62",
+  "description": "Book hotel rooms worldwide, then check or cancel a booking, all from the chat.",
+  "version": "1.4.63",
   "websiteUrl": "https://fortrip.ai",
   "icons": [
     {
@@ -23,7 +23,7 @@
     {
       "registryType": "npm",
       "identifier": "fortrip",
-      "version": "9.0.0-rc.12",
+      "version": "9.0.0-rc.13",
       "transport": {
         "type": "stdio"
       },
