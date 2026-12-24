@@ -3449,6 +3449,36 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const name of OFFER_FIXTURES) assert.doesNotMatch(renderToolResult("get_hotel_offers", data(name)), /expire/i, name);
   });
 
+  it("offer_changed says what the user pays with the coupon apart from the hotel's total", () => {
+    const [fixture] = data("offers-coupon").hotels[0].offers;
+    const usd = (amount: string) => ({ amount, currency: "USD" });
+    const coupon = (total: string) => ({ ...fixture.coupon, total: usd(total) });
+    const lines = (previous: unknown, current: { total: { amount: string } } | null, worse: boolean) => {
+      const offer = { ...fixture, coupon: current };
+      const changed = error({
+        code: "offer_changed",
+        details: {
+          changes: [
+            { field: "total", previous: usd("310.00"), current: fixture.total, worse: true },
+            { field: "coupon", previous, current, worse },
+          ],
+          offer,
+          offerId: "off_Changed0000000000000",
+        },
+      });
+      strictOutput(errorEnvelope).parse(changed);
+      return renderError(changed, 409, "mcp", { tool: "create_order" }).split("\n");
+    };
+    const dearer = lines(coupon("290.00"), coupon("300.00"), true);
+    assert.deepEqual(dearer.slice(2, 4), [
+      "- total: USD 310.00 → USD 320.00 (worse)",
+      "- with coupon: USD 290.00 → USD 300.00 (worse)",
+    ]);
+    assert.match(dearer.join("\n"), /\nNew offer:\nOffer .* · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
+    assert.equal(lines(coupon("290.00"), null, true)[3], "- with coupon: USD 290.00 → no coupon applies (worse)");
+    assert.equal(lines(null, coupon("300.00"), false)[3], "- with coupon: no coupon applies → USD 300.00 (not worse)");
+  });
+
   it("offer_changed shows the new offer and does not call it held", () => {
     const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
     const changed = error({

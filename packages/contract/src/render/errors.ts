@@ -8,6 +8,7 @@ import {
   type ERROR_DETAILS,
   type KnownErrorBody,
 } from "../outputs/error-details.ts";
+import type { OfferCoupon } from "../outputs/offer.ts";
 import type { OfferChange } from "../outputs/order.ts";
 import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
 import { km, label, money, named, num, plural, raw } from "./format.ts";
@@ -280,6 +281,8 @@ function changeLine(c: OfferChange): Ours {
     switch (c.field) {
       case "total":
         return ours`- total: ${pair(money)}`;
+      case "coupon":
+        return ours`- with coupon: ${pair((v: OfferCoupon | null) => (v ? money(v.total) : ours`no coupon applies`))}`;
       case "meals":
         return ours`- meals: ${pair(mealsText)}`;
       case "cancellation":
