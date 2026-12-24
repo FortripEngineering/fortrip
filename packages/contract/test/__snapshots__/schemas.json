@@ -323,6 +323,147 @@
                           "properties": {
                             "field": {
                               "type": "string",
+                              "const": "coupon"
+                            },
+                            "previous": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "description": "What the coupon is called, in the language asked for."
+                                    },
+                                    "discount": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What the coupon takes off the offer's total."
+                                    },
+                                    "total": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "discount",
+                                    "total"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The coupon an order of that offer alone would take now; null when none applies."
+                            },
+                            "current": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "description": "What the coupon is called, in the language asked for."
+                                    },
+                                    "discount": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What the coupon takes off the offer's total."
+                                    },
+                                    "total": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "discount",
+                                    "total"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The coupon an order of that offer alone would take now; null when none applies."
+                            },
+                            "worse": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "previous",
+                            "current",
+                            "worse"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
                               "const": "meals"
                             },
                             "previous": {
@@ -1625,7 +1766,7 @@
                             "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
                           },
                           "coupon": {
-                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers and offer_changed: that doesn't say there is none.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -5574,7 +5715,7 @@
                     "description": "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged."
                   },
                   "coupon": {
-                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers: that doesn't say there is none.",
+                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers and offer_changed: that doesn't say there is none.",
                     "anyOf": [
                       {
                         "type": "object",

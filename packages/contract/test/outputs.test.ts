@@ -806,6 +806,8 @@ describe("v1 response fixtures parse, open and strict", () => {
       parsesBoth(offerChange, { field, previous: value, current: value, worse: false });
     }
     parsesBoth(offerChange, totalChange);
+    const coupon = { name: "Welcome coupon", discount: usd("10.00"), total: usd("122.40") };
+    parsesBoth(offerChange, { field: "coupon", previous: coupon, current: null, worse: true });
     // The field is the offer's key that changed: the 5.x names read as unknown ones.
     for (const field of ["price", "pay_at_property"]) {
       const change = { field, previous: 1, current: 2, worse: false };

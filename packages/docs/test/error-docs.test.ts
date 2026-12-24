@@ -38,7 +38,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   // offer_changed: each change's fields, and the new offer linked to its schema.
   assert.deepEqual(details("offer_changed"), [
     "`offerId`: `string`",
-    '`changes[]`: `{ field: "total" | "meals" | "cancellation" | "confirmation" | "payAtProperty"; previous; current; worse: boolean }`',
+    '`changes[]`: `{ field: "total" | "coupon" | "meals" | "cancellation" | "confirmation" | "payAtProperty"; previous; current; worse: boolean }`',
     "`offer`: [Offer](/schemas#offers) or `null`",
   ]);
   assert.deepEqual(details("offer_already_ordered"), ["`orderId`: `string | null`", "`reference`: `string | null`"]);

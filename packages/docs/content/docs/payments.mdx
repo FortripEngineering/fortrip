@@ -45,7 +45,7 @@ The `details` of a `409 offer_changed`:
 
 <ErrorExample code="offer_changed" part="details" />
 
-Through HTTP, `error.details.offerId` identifies the original offer that changed. Show each change's `previous` and `current`. `worse: true` marks a change that is worse for the user. For a hotel, `details.offer` contains the replacement offer. If `offer` is null, search again for a new offer. Confirm the revised terms with the user before ordering.
+Through HTTP, `error.details.offerId` identifies the original offer that changed. Show each change's `previous` and `current`. `worse: true` marks a change that is worse for the user. `total` is the price before a coupon, and `coupon` gives what the user pays with the coupon each offer would take now. For a hotel, `details.offer` contains the replacement offer. If `offer` is null, search again for a new offer. Confirm the revised terms with the user before ordering.
 
 ### The order [#the-order]
 

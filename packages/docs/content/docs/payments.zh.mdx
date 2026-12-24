@@ -45,7 +45,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 <ErrorExample code="offer_changed" part="details" />
 
-HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项展示 `previous` 和 `current`，`worse: true` 表示变化对用户更不利。酒店的新报价会放在 `details.offer` 中；如果 `offer` 为 null，需要重新搜索。下单前与用户确认更新后的条款。
+HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项展示 `previous` 和 `current`，`worse: true` 表示变化对用户更不利。`total` 是用券前的价格，`coupon` 给出两个报价现在各自能用的券和用券后的总价。酒店的新报价会放在 `details.offer` 中；如果 `offer` 为 null，需要重新搜索。下单前与用户确认更新后的条款。
 
 ### 订单 [#the-order]
 

@@ -8,7 +8,7 @@ import { LIMITS } from "../limits.ts";
 import { displayName, localName, stayEcho } from "./common.ts";
 import { esimFields } from "./esim.ts";
 import { roomType } from "./hotel.ts";
-import { cancellation, confirmation, meals, payAtProperty } from "./offer.ts";
+import { cancellation, confirmation, meals, offerCoupon, payAtProperty } from "./offer.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
@@ -610,6 +610,10 @@ function change<F extends string, V extends z.ZodType>(field: F, value: V) {
  *  `field` is the offer's key that changed. */
 export const offerChange = openUnion("field", [
   change("total", money),
+  change(
+    "coupon",
+    offerCoupon.nullable().describe("The coupon an order of that offer alone would take now; null when none applies."),
+  ),
   change("meals", meals),
   change("cancellation", cancellation),
   change("confirmation", confirmation),
