@@ -428,7 +428,7 @@ export const hotelOffersInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency. Alipay and WeChat Pay pay a CNY order only.`,
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.`,
     ),
 }).superRefine((input, ctx) => {
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {

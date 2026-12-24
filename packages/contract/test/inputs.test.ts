@@ -947,6 +947,11 @@ describe("createOrderInput", () => {
     for (const currency of CURRENCIES) assertAccepted(searchEsimsInput, { countries: ["DE"], currency });
   });
 
+  it("says the user can pick another currency on an order's payment page", () => {
+    const { properties } = z.toJSONSchema(hotelOffersInput, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
+    assert.match(properties.currency.description, /unless the user picks another on its payment page/);
+  });
+
   it("takes the contact's name as one field, in any script, trimmed", () => {
     for (const name of ["Wei Zhang", "张伟", "José Müller-O’Brien", "Cher"]) {
       assertAccepted(createOrderInput, withContact({ name }));

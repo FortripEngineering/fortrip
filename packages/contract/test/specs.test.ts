@@ -279,7 +279,7 @@ describe("TOOLS", () => {
     );
     assert.equal(
       text("get_hotel_offers"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency. Alipay and WeChat Pay pay a CNY order only.",
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.",
     );
     assert.equal(
       text("search_esims"),
@@ -291,7 +291,7 @@ describe("TOOLS", () => {
   it("the currency of offers says an order made from them is charged in it", () => {
     const json = (name: string) =>
       z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-    assert.match(json("get_hotel_offers").properties.currency.description, / An order made from these offers is charged in this currency\./);
+    assert.match(json("get_hotel_offers").properties.currency.description, / An order made from these offers is charged in this currency, unless the user picks another on its payment page\./);
     assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
   });
 

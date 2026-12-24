@@ -45,7 +45,8 @@ token into the chat.
 1. Claude searches hotels. Search prices are indicative estimates; live prices
    come from checking offers.
 2. Offers are priced in the currency you ask for, USD, EUR, GBP, AUD, CAD or
-   CNY where available, and that is the currency you're charged.
+   CNY where available, and that is the currency you're charged, unless you
+   pick another on the payment page.
 3. When you pick an offer and give the guest names and a contact name, email
    and phone, Claude creates an unpaid order and shows you the stay, the
    guest names, contact details and any special requests as the order holds
