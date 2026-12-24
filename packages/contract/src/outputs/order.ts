@@ -492,7 +492,7 @@ export const order = openObject({
     .min(1)
     .describe("What the order holds, each item with its own status, total and cancellation; paid once."),
   total: money.describe(
-    "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
+    "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
   subtotal: money
     .optional()

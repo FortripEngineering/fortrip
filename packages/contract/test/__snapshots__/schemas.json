@@ -8216,7 +8216,7 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+        "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "subtotal": {
         "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
@@ -10996,7 +10996,7 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+              "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "subtotal": {
               "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
