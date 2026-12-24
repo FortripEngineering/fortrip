@@ -42,7 +42,7 @@ describe("order and payment guide", () => {
   it("says the payment page, not the agent, offers Alipay and WeChat Pay", () => {
     const text = pageText("/payments");
     // The payment link's way to pay says what the page offers.
-    assert.match(text, /On a USD order, a card is entered on that page, in Stripe's form, and is held while items confirm, then charged once for the confirmed items; Alipay and WeChat Pay continue to the provider/);
+    assert.match(text, /Except on a CNY order, a card is entered on that page, in Stripe's form, and is held while items confirm, then charged once for the confirmed items\. On a USD order, Alipay and WeChat Pay continue to the provider/);
     assert.match(text, /The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link\./);
     assert.match(text, /If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded\./);
     assert.match(pageText("/zh/payments"), /如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。/);

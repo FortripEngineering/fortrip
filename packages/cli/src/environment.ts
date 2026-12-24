@@ -1,11 +1,12 @@
 import { COMMANDS, commandInvocation, MCP_SERVER_URL, PUBLIC_ORIGINS } from "@fortrip/agent-contract";
 
-/** The commands that take `--currency`: `hotels search and hotels offers`. */
+/** The commands that take `--currency`: `hotels search, hotels offers and esims search`. */
 const CURRENCY_COMMANDS = COMMANDS.filter((spec) =>
   spec.flags.some((flag) => flag.field === "currency"),
 )
   .map((spec) => commandInvocation(spec).slice("fortrip ".length))
-  .join(" and ");
+  .join(", ")
+  .replace(/, ([^,]*)$/, " and $1");
 
 /**
  * The environment variables the CLI reads, each with its line in

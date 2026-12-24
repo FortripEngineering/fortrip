@@ -1067,7 +1067,7 @@ describe("field descriptions", () => {
     const text = descriptionAt(order, "payment.tokenRequest") ?? "";
     assert.match(text, /^What to request a Stripe shared payment token with, for pay_order\. null when no token can pay this order: /);
     // Some orders started on the website, not every one.
-    assert.match(text, /a CNY order, some orders started on the Fortrip website, a total over \$/);
+    assert.match(text, /an order not in USD, some orders started on the Fortrip website, a total over \$/);
     assert.doesNotMatch(text, /website_checkout|own checkout/);
     assert.doesNotMatch(text, /an order from the Fortrip website/);
     assert.ok(text.includes(`a total over $${LIMITS.tokenPaymentMaxUsd}`), text);

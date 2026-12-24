@@ -135,7 +135,7 @@ export const BLOCKS: Record<string, (props: Props) => Block[]> = {
             ? "仅在普通订单待付款、用户已确认且 `payment.url` 非空时，向本人提供当前链接。支付处理中稍后重查订单，不要复用旧链接。"
             : "仅限支持 Stripe Link 钱包的客户端和符合条件的美国、加拿大账户。订单的 `payment.tokenRequest` 必须非空。不要要求用户手动粘贴令牌。")),
           paragraph(inline(link
-            ? "美元订单使用银行卡时先预授权，所有项目有结果后按确认项合计扣款。支付宝、微信支付和人民币订单即时扣款，失败项目退款。"
+            ? "除人民币订单外，使用银行卡时先预授权，所有项目有结果后按确认项合计扣款。美元订单用支付宝或微信支付时，以及人民币订单，都即时扣款，失败项目退款。"
             : "用户批准后，按 `payment.tokenRequest` 的参数请求令牌，通过 HTTP 或 CLI 支付，使用订单的 `total`。每个令牌只支付一单。先预授权，所有项目有结果后按确认项扣款，全部失败则释放预授权。")),
         ];
       }
@@ -562,9 +562,10 @@ export const INLINE: Record<string, (props: Props) => PhrasingContent[]> = {
   /** The amenity codes a search can filter by. */
   FilterableAmenities: () => joined(FILTERABLE_AMENITIES.map((c) => [code(c)]), ", "),
   /** The currencies a request can ask for, besides USD. */
-  OtherCurrencies: () => {
+  OtherCurrencies: ({ lang }) => {
     const others = CURRENCIES.filter((c) => c !== "USD");
-    return [text(others.length > 1 ? `${others.slice(0, -1).join(", ")} or ${others.at(-1)}` : others.join(""))];
+    const [comma, or] = lang === "zh" ? ["、", " 或 "] : [", ", " or "];
+    return [text(`${others.slice(0, -1).join(comma)}${or}${others.at(-1)}`)];
   },
   /** What to do after a pay call timed out, as the retry table says it. */
   PayAfterTimeout: ({ lang }) => inline(lang === "zh" ? PAY_AFTER_TIMEOUT_ZH : PAY_AFTER_TIMEOUT),

@@ -6,9 +6,9 @@ import { CURRENCIES } from "../limits.ts";
 /*
  * Money is `{ amount: "132.40", currency: "USD" }`: a decimal string (never a
  * number) and an uppercase ISO 4217 code. A response Money is open (extra
- * fields pass); a request Money is strict and in USD or CNY, except one that
- * echoes a returned Money, which is checked as a response Money. A request
- * Money's input type is `Money` too, so a caller's `z.input` is typed.
+ * fields pass); a request Money is strict and in one of `CURRENCIES`, except
+ * one that echoes a returned Money, which is checked as a response Money. A
+ * request Money's input type is `Money` too, so a caller's `z.input` is typed.
  */
 
 export type Money = { amount: string; currency: string };
@@ -25,8 +25,11 @@ export const money: z.ZodType<Money> = z.looseObject({
   }),
 });
 
+/** "USD", "USD or CNY", "USD, EUR or CNY". */
+export const either = (names: readonly string[]) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
+
 /**
- * A Money a caller sends: in one of `currencies` (USD or CNY unless the
+ * A Money a caller sends: in one of `currencies` (`CURRENCIES` unless the
  * field takes fewer), no unknown fields. `name` is the field it is the value
  * of, which the refusal names. `otherCurrency` replaces what a currency
  * outside `currencies` is told, where "send one of these" is the wrong
@@ -37,7 +40,7 @@ export function requestMoney(
   currencies: readonly [string, ...string[]] = CURRENCIES,
   otherCurrency?: string,
 ): z.ZodType<Money, Money> {
-  const allowed = currencies.join(" or ");
+  const allowed = either(currencies);
   return z.strictObject(
     {
       amount: z
@@ -52,7 +55,7 @@ export function requestMoney(
       error: (issue) =>
         issue.code === "unrecognized_keys"
           ? unknownFieldsMessage(issue.keys)
-          : `${name} must be Money: { amount: "132.40", currency: ${currencies.map((c) => `"${c}"`).join(" or ")} }`,
+          : `${name} must be Money: { amount: "132.40", currency: ${either(currencies.map((c) => `"${c}"`))} }`,
     },
   );
 }

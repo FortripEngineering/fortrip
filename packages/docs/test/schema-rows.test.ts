@@ -43,7 +43,7 @@ test("input rows carry type, required and constraints", () => {
   assert.equal(rows.get("stay.checkIn")?.badge, "required");
   assert.equal(rows.get("text")?.badge, undefined);
   assert.deepEqual(rows.get("limit")?.meta, ["1–50"]);
-  assert.equal(rows.get("currency")?.type, '"USD" | "CNY"');
+  assert.equal(rows.get("currency")?.type, '"USD" | "EUR" | "GBP" | "AUD" | "CAD" | "CNY"');
   assert.equal(rows.get("stay.rooms[].adults")?.depth, 2);
   assert.deepEqual(rows.get("stay.rooms[].adults")?.meta, ["1–8"]);
 
@@ -132,7 +132,7 @@ test("a union branch without a described discriminator shows its own description
 
 test("an order's payment token says when it is null, on the /schemas page too", () => {
   const token = outputRows(order).find((row) => row.path === "payment.tokenRequest");
-  assert.match(token?.description ?? "", /null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over \$/);
-  assert.ok(pageText("/schemas").includes("null when no token can pay this order: a CNY order"));
+  assert.match(token?.description ?? "", /null when no token can pay this order: an order not in USD, some orders started on the Fortrip website, a total over \$/);
+  assert.ok(pageText("/schemas").includes("null when no token can pay this order: an order not in USD"));
   assert.ok(outputRows(order).some((row) => row.path === "payment.tokenRequest.usageLimits.max_amount"));
 });

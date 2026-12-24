@@ -70,7 +70,7 @@ description: 地名按公开的规则解析；有歧义的地名会返回错误�
 
 ## 参考价 [#prices]
 
-传了 `stay` 时，每家酒店可以带一个 `indicativePrice`：`fromPerRoomStay` 是入住期间每晚最低价之和，`fromPerRoomNight` 是这个总和除以晚数。两者都使用搜索的 `currency`；USD 价格按市场汇率换算。
+传了 `stay` 时，每家酒店可以带一个 `indicativePrice`：`fromPerRoomStay` 是入住期间每晚最低价之和，`fromPerRoomNight` 是这个总和除以晚数。两者都使用搜索的币种；CNY 以外的币种经过换算。价格筛选的金额可以使用与搜索不同的币种。
 
 它只是估算，不是针对这批住客的价格，也不代表有房：它是单个房源的最低价（可能是合住房间里的一张床），而且可能是几天前的数据。它可能高于也可能低于最便宜的实时报价，并且不能预订：实际收取的是报价的 `total`。
 

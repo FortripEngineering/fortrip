@@ -47,7 +47,8 @@ function schemaTexts(where: string, node: unknown): Text[] {
   if (Array.isArray(node)) return node.flatMap((item, n) => schemaTexts(`${where}[${n}]`, item));
   if (typeof node !== "object" || node === null) return [];
   const record = node as Record<string, unknown>;
-  const own: Text[] = typeof record.description === "string" ? [{ where, text: record.description }] : [];
+  const own: Text[] =
+    typeof record.description === "string" ? [{ where, text: record.description, usdAllowed: where.endsWith(".tokenRequest") }] : [];
   return [...own, ...Object.entries(record).flatMap(([key, value]) => schemaTexts(`${where}.${key}`, value))];
 }
 

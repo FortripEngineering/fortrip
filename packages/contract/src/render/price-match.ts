@@ -31,7 +31,7 @@ const REASON_WORDS: Record<string, string> = {
   not_offered: "that site does not sell this room for these dates, so there is no price to match.",
   site_unreadable: "Fortrip could not see this stay's price on that site, so it could not check it.",
   site_not_covered: "Fortrip only matches well-known booking sites and the hotel's own site.",
-  unsupported: "price match is not available for this offer: for now it covers USD offers of one room, and not a price already matched.",
+  unsupported: "price match is not available for this offer: it covers USD offers of one room, and not a price already matched. For an offer in another currency, get the offers again in USD and request it on one of those.",
   daily_limit: "no more checks for now; try again later.",
   monthly_limit: "price match is not available for now.",
   unfinished: "the check could not finish in time; the same request again starts a new check.",

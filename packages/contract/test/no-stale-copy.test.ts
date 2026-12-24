@@ -19,8 +19,8 @@ const STALE: readonly RegExp[] = [
   /in USD for offers/,
   /total in USD/,
   /the USD total/,
-  // A request's money "must be USD or CNY" is the rule, and stays.
-  /must be USD(?! or)/,
+  // A request's money "must be USD, EUR, … or CNY" is the rule, and stays.
+  /must be USD(?!, EUR)/,
   /displayCurrency/,
   /display-currency/,
   /\bapprox\b/,

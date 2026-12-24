@@ -44,17 +44,18 @@ token into the chat.
 
 1. Claude searches hotels. Search prices are indicative estimates; live prices
    come from checking offers.
-2. Offers are priced in the currency you ask for, USD or CNY where
-   available, and that is the currency you're charged.
+2. Offers are priced in the currency you ask for, USD, EUR, GBP, AUD, CAD or
+   CNY where available, and that is the currency you're charged.
 3. When you pick an offer and give the guest names and a contact name, email
    and phone, Claude creates an unpaid order and shows you the stay, the
    guest names, contact details and any special requests as the order holds
    them, the amount and currency you'll be charged, the meals, cancellation
    rules, confirmation time and any fees payable at the hotel.
 4. After you confirm, Claude gives you a payment link. It opens a Fortrip page
-   that recaps the order and shows the ways to pay: for a USD order a card,
-   Alipay or WeChat Pay. Nothing is charged until you pay there. The link is
-   for you only and expires after a few hours; the order shows when.
+   that recaps the order and shows the ways to pay: a card, or for a USD order
+   also Alipay or WeChat Pay; a CNY order is paid through a provider in
+   mainland China. Nothing is charged until you pay there. The link is for you
+   only and expires after a few hours; the order shows when.
 
 Stays are 1 to 15 nights, with 1 to 8 rooms per order and the same number of
 adults and children in each room. After you pay, Claude can check the order's
@@ -100,8 +101,8 @@ Flights, activities and changes to existing orders aren't supported.
 - **Orders** go to Fortrip, which passes them to its hotel supplier and the
   hotel to make the reservation: the stay you chose, guest names, the contact
   name, phone and email, and any special requests.
-- **Payment** goes to a payment provider: Stripe for a USD price, a provider
-  in mainland China for a CNY price; the payment page shows the ways to pay.
+- **Payment** goes to a payment provider: one in mainland China for a CNY
+  price, Stripe for any other; the payment page shows the ways to pay.
   You pay on the page the payment link opens; Claude never opens or chooses a
   payment for you.
   Claude never sees your card details; don't paste them into the chat.

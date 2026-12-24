@@ -19,7 +19,7 @@ import {
   searchHotelsInput,
   stay,
 } from "../src/inputs.ts";
-import { LIMITS } from "../src/limits.ts";
+import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "../src/limits.ts";
 import { AMENITY_CODES, FILTERABLE_AMENITIES } from "../src/vocabulary.ts";
 
 // The production bundle never runs zod's `config(en())`: every message
@@ -445,38 +445,18 @@ describe("searchHotelsInput", () => {
     });
   });
 
-  it("the price filter is in the search's currency", () => {
-    const price = (currency: string) => ({
-      maxPerRoomNight: { amount: "200", currency },
+  it("a price bound may be in any currency we take, whatever the search is in", () => {
+    const search = (bound: string, currency?: string) => ({
+      destination: tokyo,
+      stay: goodStay,
+      ...(currency && { currency }),
+      filters: { price: { maxPerRoomNight: { amount: "150", currency: bound } } },
     });
-    for (const input of [
-      { currency: "CNY", filters: { price: price("USD") } },
-      { filters: { price: price("CNY") } },
-    ]) {
-      const result = searchHotelsInput.safeParse({
-        destination: tokyo,
-        stay: goodStay,
-        ...input,
-      });
-      assert.equal(result.success, false);
-      const issue = result.error?.issues.find(
-        (found) => found.path.join(".") === "filters.price.maxPerRoomNight.currency",
-      );
-      assert.ok(issue, JSON.stringify(result.error?.issues));
-      assert.match(issue.message, /CNY/);
-      assert.match(issue.message, /USD/);
+    for (const bound of CURRENCIES) {
+      assertAccepted(searchHotelsInput, search(bound));
+      assertAccepted(searchHotelsInput, search(bound, "EUR"));
     }
-    for (const input of [
-      { currency: "CNY", filters: { price: price("CNY") } },
-      { currency: "USD", filters: { price: price("USD") } },
-      { filters: { price: price("USD") } },
-    ]) {
-      assertAccepted(searchHotelsInput, {
-        destination: tokyo,
-        stay: goodStay,
-        ...input,
-      });
-    }
+    assertRefusedAt(searchHotelsInput, search("JPY", "EUR"), "filters.price.maxPerRoomNight.currency");
   });
 
   it("stars run from 1 to 5 in half steps, min not above max", () => {
@@ -619,17 +599,18 @@ describe("getHotelInput", () => {
 describe("hotelOffersInput", () => {
   const base = { hotelIds: [hotel], stay: goodStay };
 
-  it("currency is USD or CNY", () => {
-    assertAccepted(hotelOffersInput, { ...base, currency: "CNY" });
-    assertAccepted(searchHotelsInput, { destination: tokyo, stay: goodStay, currency: "CNY" });
+  it("currency is one of those we take", () => {
+    for (const currency of CURRENCIES) {
+      assertAccepted(hotelOffersInput, { ...base, currency });
+      assertAccepted(searchHotelsInput, { destination: tokyo, stay: goodStay, currency });
+    }
     for (const [schema, value] of [
       [hotelOffersInput, base],
       [searchHotelsInput, { destination: tokyo, stay: goodStay }],
     ] as const) {
-      const issues = refusalOf(schema, { ...value, currency: "EUR" });
-      const issue = issues.find((candidate) => candidate.path === "currency");
-      assert.match(issue?.message ?? "", /USD/);
-      assert.match(issue?.message ?? "", /CNY/);
+      assert.deepEqual(refusalOf(schema, { ...value, currency: "JPY" }), [
+        { path: "currency", message: "currency must be one of: USD, EUR, GBP, AUD, CAD, CNY" },
+      ]);
       assert.equal(
         refusalOf(schema, { ...value, displayCurrency: "CNY" })[0]?.message,
         "Unknown field: displayCurrency",
@@ -960,6 +941,13 @@ describe("createOrderInput", () => {
     // The one code a model is likely to guess wrong.
     const uk = searchEsimsInput.safeParse({ countries: ["FR", "UK"] }).error?.issues ?? [];
     assert.deepEqual(uk.map((issue) => [issue.path.join("."), issue.message]), [["countries.1", "the United Kingdom is GB"]]);
+  });
+
+  it("searches eSIMs in a currency, never CNY", () => {
+    for (const currency of ESIM_CURRENCIES) assertAccepted(searchEsimsInput, { countries: ["DE"], currency });
+    assert.deepEqual(refusalOf(searchEsimsInput, { countries: ["DE"], currency: "CNY" }), [
+      { path: "currency", message: "currency must be one of: USD, EUR, GBP, AUD, CAD" },
+    ]);
   });
 
   it("takes the contact's name as one field, in any script, trimmed", () => {

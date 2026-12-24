@@ -14,7 +14,7 @@ import {
   searchHotelsInput,
   watchPriceInput,
 } from "./inputs.ts";
-import { CURRENCIES, LIMITS } from "./limits.ts";
+import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "./limits.ts";
 import type { ToolName } from "./tools.ts";
 import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
 
@@ -46,7 +46,7 @@ export interface FlagSpec {
    * a list of objects is one value the CLI parses into that shape:
    * `--point` `lat,lng`; `--room` `adults[:age,…]` (`2:6,9` is two adults
    * and children of 6 and 9); `--price-max-per-room-night` an amount in
-   * the request's currency; `--guest` `room:first:last`, into that room's
+   * `--currency`, else USD; `--guest` `room:first:last`, into that room's
    * guests.
    */
   type: "string" | "number" | "boolean";
@@ -335,7 +335,7 @@ const searchFlags = flagsOf(searchHotelsInput, [
     type: "string",
     placeholder: "<decimal>",
     description:
-      "Highest indicative price per room per night, in the search's currency (`--currency`, else USD), e.g. `150` or `149.50`. Needs a stay.",
+      "Highest indicative price per room per night, in `--currency`, else USD, e.g. `150` or `149.50`. Needs a stay.",
   },
   {
     flag: "sort",
@@ -494,6 +494,7 @@ const esimsSearchFlags = flagsOf(searchEsimsInput, [
   },
   { flag: "days", field: "days", type: "number", placeholder: COUNT },
   localeFlag,
+  { ...currencyFlag, placeholder: ESIM_CURRENCIES.join("|") },
 ]);
 
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);

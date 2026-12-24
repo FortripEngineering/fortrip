@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
 import { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
-import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
+import { echoedMoney, either, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
   flag,
@@ -17,7 +17,7 @@ import {
   guestNameRe,
   normalizeGuestName,
 } from "./guest-name.ts";
-import { CURRENCIES, LIMITS } from "./limits.ts";
+import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "./limits.ts";
 import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
 
 /*
@@ -35,8 +35,8 @@ const locale = oneOf("locale", ["en", "zh"] as const).describe(
   "Language for names and text in the response: en or zh.",
 );
 
-const currencyDescription =
-  "The currency of every price: USD (default) or CNY. CNY is paid through payment channels in mainland China and suits a user who pays that way.";
+const CNY_PAID =
+  "CNY is paid through payment channels in mainland China and suits a user who pays that way.";
 
 /** An opaque cursor from a previous response. */
 const cursor = nonEmpty("cursor");
@@ -232,7 +232,7 @@ const searchFilters = strictInput({
     ),
   price: strictInput({
     maxPerRoomNight: requestMoney("filters.price.maxPerRoomNight").describe(
-      "Highest price per room per night, in the search's currency.",
+      "Highest price per room per night.",
     ),
   })
     .optional()
@@ -281,7 +281,11 @@ export const searchHotelsInput = strictInput({
       "The cursor the previous response gave for its next page (`nextCursor`). A next page is the cursor and, optionally, `limit`; nothing else.",
     ),
   locale: locale.optional(),
-  currency: oneOf("currency", CURRENCIES).optional().describe(currencyDescription),
+  currency: oneOf("currency", CURRENCIES)
+    .optional()
+    .describe(
+      `The currency to show prices in, only when the user asks for one: ${either(CURRENCIES)}. Every price says its own currency. ${CNY_PAID}`,
+    ),
 }).superRefine((input, ctx) => {
   const issue = (path: (string | number)[], message: string) =>
     ctx.addIssue({ code: "custom", path, message });
@@ -328,15 +332,6 @@ export const searchHotelsInput = strictInput({
         `filters.price needs indicative pricing, but ${reason}`,
       );
     }
-  }
-
-  const bound = input.filters?.price?.maxPerRoomNight;
-  const searchCurrency = input.currency ?? "USD";
-  if (bound !== undefined && bound.currency !== searchCurrency) {
-    issue(
-      ["filters", "price", "maxPerRoomNight", "currency"],
-      `filters.price.maxPerRoomNight.currency is ${bound.currency}, but the search is in ${searchCurrency}${input.currency === undefined ? " (the default)" : ""}: send the price in ${searchCurrency}`,
-    );
   }
 });
 
@@ -435,7 +430,9 @@ export const hotelOffersInput = strictInput({
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
     .optional()
-    .describe(`${currencyDescription} An order made from these offers is charged in this currency.`),
+    .describe(
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency. ${CNY_PAID}`,
+    ),
 }).superRefine((input, ctx) => {
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
     ctx.addIssue({
@@ -714,6 +711,11 @@ export const searchEsimsInput = strictInput({
     .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR)."),
   days: wholeNumber("days", 1, LIMITS.esimDays).optional().describe("The trip's length in days."),
   locale: locale.optional(),
+  currency: oneOf("currency", ESIM_CURRENCIES)
+    .optional()
+    .describe(
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(ESIM_CURRENCIES)}. All of an order's offers are in one currency.`,
+    ),
 });
 
 export type SearchEsimsInput = z.input<typeof searchEsimsInput>;

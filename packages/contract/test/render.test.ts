@@ -3249,7 +3249,7 @@ describe("price match", () => {
     assert.equal(why("not_offered"), "Why: that site does not sell this room for these dates, so there is no price to match.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see this stay's price on that site, so it could not check it.");
     assert.equal(why("site_not_covered"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");
-    assert.equal(why("unsupported"), "Why: price match is not available for this offer: for now it covers USD offers of one room, and not a price already matched.");
+    assert.equal(why("unsupported"), "Why: price match is not available for this offer: it covers USD offers of one room, and not a price already matched. For an offer in another currency, get the offers again in USD and request it on one of those.");
     assert.equal(why("daily_limit"), "Why: no more checks for now; try again later.");
     assert.equal(why("monthly_limit"), "Why: price match is not available for now.");
     assert.equal(why("unfinished"), "Why: the check could not finish in time; the same request again starts a new check.");
@@ -3640,7 +3640,15 @@ describe("orders of several items, and eSIMs", () => {
 
   it("offers to add an eSIM from canAdd", () => {
     const unpaid = { ...unpaidOrder(), canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] };
-    assert.match(renderToolResult("get_order", unpaid), /Before paying, the user can add a travel eSIM for Japan, for this 3-day stay: search_esims, then create_order with this order's offers and the eSIM's; it replaces this order\./);
+    assert.match(renderToolResult("get_order", unpaid), /Before paying, the user can add a travel eSIM for Japan, for this 3-day stay: search_esims with currency USD, then create_order with this order's offers and the eSIM's; it replaces this order\./);
+  });
+
+  // An order's offers are in one currency: an eSIM found in another can't join it.
+  it("searches the eSIM to add in the order's own currency", () => {
+    const order = unpaidOrder();
+    const unpaid = { ...order, total: { ...order.total, currency: "GBP" }, canAdd: [{ type: "esim", countries: ["JP"], days: 3 }] };
+    assert.match(renderToolResult("get_order", unpaid), /: search_esims with currency GBP, then create_order /);
+    assert.match(renderToolResult("get_order", unpaid, "cli"), /: `fortrip esims search --currency GBP`, then `fortrip orders create` /);
   });
 
   it("says which order was replaced", () => {

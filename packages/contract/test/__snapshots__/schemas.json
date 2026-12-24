@@ -8506,7 +8506,7 @@
                 "type": "null"
               }
             ],
-            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, an account that is new or had a card declined recently, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
+            "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: an order not in USD, some orders started on the Fortrip website, a total over $500, an account that is new or had a card declined recently, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
           }
         },
         "required": [
@@ -11287,7 +11287,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: a CNY order, some orders started on the Fortrip website, a total over $500, an account that is new or had a card declined recently, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
+                  "description": "What to request a Stripe shared payment token with, for pay_order. null when no token can pay this order: an order not in USD, some orders started on the Fortrip website, a total over $500, an account that is new or had a card declined recently, or when none can be taken now (too little time left to pay, or the order's limit of tokens reached); then the user pays by url."
                 }
               },
               "required": [
@@ -14906,7 +14906,7 @@
         "description": "Set only when the search is not in that currency and the user may pay through its channel: this request comes from mainland China (request_location), or the user's latest sign-in to Fortrip was there (sign_in_location). Prices are also available in that currency; a suggestion, not a requirement. null when there is none, which says nothing about where the user is."
       },
       "coupons": {
-        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each coupon's figures are its own, in its own currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
+        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
