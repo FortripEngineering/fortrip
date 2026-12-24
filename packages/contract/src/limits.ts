@@ -66,8 +66,5 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "CNY"] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
 
-/** Those eSIMs are sold in: every one but CNY. */
-export const ESIM_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD"] as const satisfies readonly Currency[];
-
 /** Where a person goes when an agent gets stuck. */
 export const SUPPORT_EMAIL = "support@fortrip.ai";

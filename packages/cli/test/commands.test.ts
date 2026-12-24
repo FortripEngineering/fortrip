@@ -969,16 +969,11 @@ describe("currency", () => {
     assert.throws(() => parse("hotels offers", [...OFFERS, "--display-currency", "cny"]), isUsage);
   });
 
-  it("esims search takes one too, but never CNY", () => {
+  it("esims search takes one too", () => {
     const ESIMS = ["--country", "DE"];
-    assert.equal(body("esims search", [...ESIMS, "--currency", "gbp"]).currency, "GBP");
+    assert.equal(body("esims search", [...ESIMS, "--currency", "cny"]).currency, "CNY");
     assert.equal(body("esims search", ESIMS, { FORTRIP_CURRENCY: "eur" }).currency, "EUR");
     assert.equal("currency" in body("esims search", ESIMS), false);
-    const env = { FORTRIP_CURRENCY: "CNY" };
-    assert.deepEqual(issuesOf(() => body("esims search", ESIMS, env)), [
-      { pointer: "/currency", message: "FORTRIP_CURRENCY: currency must be one of: USD, EUR, GBP, AUD, CAD" },
-    ]);
-    assert.equal(body("esims search", [...ESIMS, "--currency", "USD"], env).currency, "USD");
   });
 
   it("a blank FORTRIP_CURRENCY sets nothing", () => {

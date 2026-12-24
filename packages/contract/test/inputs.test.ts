@@ -19,7 +19,7 @@ import {
   searchHotelsInput,
   stay,
 } from "../src/inputs.ts";
-import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "../src/limits.ts";
+import { CURRENCIES, LIMITS } from "../src/limits.ts";
 import { AMENITY_CODES, FILTERABLE_AMENITIES } from "../src/vocabulary.ts";
 
 // The production bundle never runs zod's `config(en())`: every message
@@ -943,11 +943,13 @@ describe("createOrderInput", () => {
     assert.deepEqual(uk.map((issue) => [issue.path.join("."), issue.message]), [["countries.1", "the United Kingdom is GB"]]);
   });
 
-  it("searches eSIMs in a currency, never CNY", () => {
-    for (const currency of ESIM_CURRENCIES) assertAccepted(searchEsimsInput, { countries: ["DE"], currency });
-    assert.deepEqual(refusalOf(searchEsimsInput, { countries: ["DE"], currency: "CNY" }), [
-      { path: "currency", message: "currency must be one of: USD, EUR, GBP, AUD, CAD" },
-    ]);
+  it("searches eSIMs in every currency", () => {
+    for (const currency of CURRENCIES) assertAccepted(searchEsimsInput, { countries: ["DE"], currency });
+  });
+
+  it("says the user can pick another currency on an order's payment page", () => {
+    const { properties } = z.toJSONSchema(hotelOffersInput, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
+    assert.match(properties.currency.description, /unless the user picks another on its payment page/);
   });
 
   it("takes the contact's name as one field, in any script, trimmed", () => {
@@ -1242,9 +1244,9 @@ describe("payOrderInput", () => {
       "total.currency",
     );
     assertRefusedAt(payOrderInput, { orderId, sharedPaymentToken: token, total: 132.4 }, "total");
-    // No token pays a CNY order (it offers none to request), so the schema names no CNY. The
-    // refusal is not "send USD", which a caller could obey by relabelling or converting the
-    // total: it says how such an order is paid.
+    // No token pays an order in another currency (it offers none to request), so the schema
+    // names only USD. The refusal is not "send USD", which a caller could obey by relabelling
+    // or converting the total: it says how such an order is paid.
     assert.deepEqual(refusalOf(payOrderInput, { orderId, sharedPaymentToken: token, total: { amount: "880.00", currency: "CNY" } }), [
       {
         path: "total.currency",

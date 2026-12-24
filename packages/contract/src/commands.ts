@@ -14,7 +14,7 @@ import {
   searchHotelsInput,
   watchPriceInput,
 } from "./inputs.ts";
-import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "./limits.ts";
+import { CURRENCIES, LIMITS } from "./limits.ts";
 import type { ToolName } from "./tools.ts";
 import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
 
@@ -494,7 +494,7 @@ const esimsSearchFlags = flagsOf(searchEsimsInput, [
   },
   { flag: "days", field: "days", type: "number", placeholder: COUNT },
   localeFlag,
-  { ...currencyFlag, placeholder: ESIM_CURRENCIES.join("|") },
+  currencyFlag,
 ]);
 
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);

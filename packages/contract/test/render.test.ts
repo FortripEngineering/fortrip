@@ -271,40 +271,14 @@ describe("one currency", () => {
 });
 
 describe("search results", () => {
-  it("ends with the currency hint only when the search carries one", () => {
-    const fixture = copy(load("search-locality-phuket")) as ToolFixture;
-    // No hint (null) says nothing: no line at all.
-    assert.equal(fixture.data.currencyHint, null);
-    assert.doesNotMatch(render(fixture), /^Currency:/m);
-    const data = fixture.data as Record<string, unknown>;
-    data.currencyHint = { currency: "CNY", reason: "request_location" };
-    // The last of the data; on MCP, how to present hotels comes after it.
-    const mcp = renderToolResult("search_hotels", data);
-    assert.ok(
-      mcp.endsWith(
-        `\n\nCurrency: this request comes from mainland China. Prices are also available in CNY, paid through payment channels in mainland China; if the user may pay that way, offer them CNY prices: search and get offers with currency CNY.\n\n${PRESENTATION_HINT}`,
-      ),
-      mcp,
-    );
-    data.currencyHint = { currency: "CNY", reason: "sign_in_location" };
-    const cli = renderToolResult("search_hotels", data, "cli");
-    assert.match(cli, /\n\nCurrency: the user's latest sign-in to Fortrip was from mainland China\. [^\n]*: search and get offers with --currency CNY\.$/);
-    // An unknown reason still offers CNY, without a reason; another currency, nothing.
-    data.currencyHint = { currency: "CNY", reason: "something_new" };
-    assert.match(renderToolResult("search_hotels", data), /\n\nCurrency: Prices are also available in CNY/);
-    data.currencyHint = { currency: "EUR", reason: "request_location" };
-    assert.doesNotMatch(renderToolResult("search_hotels", data), /^Currency:/m);
-  });
-
-  it("says which coupons the account has, after the page and before the currency hint, and nothing without one", () => {
+  it("says which coupons the account has, after the page, and nothing without one", () => {
     const fixture = copy(load("search-coupons")) as ToolFixture;
     const data = fixture.data as Record<string, unknown>;
     const coupons = data.coupons as Record<string, unknown>[];
-    data.currencyHint = { currency: "CNY", reason: "request_location" };
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\.\n\nCurrency: /,
+      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31 15:59 UTC; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\./,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -3099,11 +3073,10 @@ describe("the cancel rule names the order's own penalty, never an example", () =
 describe("the goldens show the lines the rules name", () => {
   const golden = (name: Golden) => readFileSync(new URL(`${name}.txt`, DIR), "utf8");
 
-  it("a search with a hotel's photo and the currency hint", () => {
+  it("a search with a hotel's photo", () => {
     const text = golden("search-shanghai-area");
     assert.match(text, /^1\. Hotel: .* · photo https:\/\/fortrip\.ai\/hotel-photos\/hotels\/imgs\/1\/a\.webp · htl_BundRiverside0000000$/m);
-    assert.match(text, /^Currency: this request comes from mainland China\. Prices are also available in CNY/m);
-    // The hint is the last of the data; how to present hotels follows it.
+    // How to present hotels follows the data.
     assert.ok(text.trimEnd().endsWith(PRESENTATION_HINT));
   });
 

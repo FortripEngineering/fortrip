@@ -90,7 +90,6 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   already_used: "the user redeemed this code before, and has used its coupon",
   held: "another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page",
   below_min_spend: "no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order",
-  currency_unsupported: "the coupon can't be used in the order's currency; it is in the user's account for a later order",
   category_unsupported: "the coupon covers none of the order's items; it is in the user's account for a later order",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
   price_matched: "an order at a matched price takes no coupon",

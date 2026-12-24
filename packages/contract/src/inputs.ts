@@ -17,7 +17,7 @@ import {
   guestNameRe,
   normalizeGuestName,
 } from "./guest-name.ts";
-import { CURRENCIES, ESIM_CURRENCIES, LIMITS } from "./limits.ts";
+import { CURRENCIES, LIMITS } from "./limits.ts";
 import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
 
 /*
@@ -34,9 +34,6 @@ import { FILTERABLE_AMENITIES, SEARCH_SORTS } from "./vocabulary.ts";
 const locale = oneOf("locale", ["en", "zh"] as const).describe(
   "Language for names and text in the response: en or zh.",
 );
-
-const CNY_PAID =
-  "CNY is paid through payment channels in mainland China and suits a user who pays that way.";
 
 /** An opaque cursor from a previous response. */
 const cursor = nonEmpty("cursor");
@@ -284,7 +281,7 @@ export const searchHotelsInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency to show prices in, only when the user asks for one: ${either(CURRENCIES)}. Every price says its own currency. ${CNY_PAID}`,
+      `The currency to show prices in, only when the user asks for one: ${either(CURRENCIES)}. Every price says its own currency.`,
     ),
 }).superRefine((input, ctx) => {
   const issue = (path: (string | number)[], message: string) =>
@@ -431,7 +428,7 @@ export const hotelOffersInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency. ${CNY_PAID}`,
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.`,
     ),
 }).superRefine((input, ctx) => {
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
@@ -711,10 +708,10 @@ export const searchEsimsInput = strictInput({
     .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR)."),
   days: wholeNumber("days", 1, LIMITS.esimDays).optional().describe("The trip's length in days."),
   locale: locale.optional(),
-  currency: oneOf("currency", ESIM_CURRENCIES)
+  currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: ${either(ESIM_CURRENCIES)}. All of an order's offers are in one currency.`,
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. All of an order's offers are in one currency.`,
     ),
 });
 

@@ -152,10 +152,6 @@
       },
       "nameAsText": null
     },
-    "currencyHint": {
-      "currency": "CNY",
-      "reason": "request_location"
-    },
     "data": [
       {
         "hotelId": "htl_BundRiverside0000000",

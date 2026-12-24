@@ -8298,7 +8298,6 @@
                   "already_used",
                   "held",
                   "below_min_spend",
-                  "currency_unsupported",
                   "category_unsupported",
                   "not_first_order",
                   "price_matched",
@@ -8310,7 +8309,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -11079,7 +11078,6 @@
                         "already_used",
                         "held",
                         "below_min_spend",
-                        "currency_unsupported",
                         "category_unsupported",
                         "not_first_order",
                         "price_matched",
@@ -11091,7 +11089,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -14883,51 +14881,6 @@
         "additionalProperties": {},
         "description": "What the search covered: counts of hotels, each null when it doesn't apply."
       },
-      "currencyHint": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "currency": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "CNY"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              },
-              "reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "request_location",
-                      "sign_in_location"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "currency",
-              "reason"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "Set only when the search is not in that currency and the user may pay through its channel: this request comes from mainland China (request_location), or the user's latest sign-in to Fortrip was there (sign_in_location). Prices are also available in that currency; a suggestion, not a requirement. null when there is none, which says nothing about where the user is."
-      },
       "coupons": {
         "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
         "anyOf": [
@@ -15802,7 +15755,6 @@
       "pricing",
       "sort",
       "coverage",
-      "currencyHint",
       "data",
       "nextCursor",
       "notes"

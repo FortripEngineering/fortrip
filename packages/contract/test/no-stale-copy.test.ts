@@ -114,6 +114,11 @@ const STALE: readonly RegExp[] = [
   /site_not_credible/,
   /the state is (?:matched|partial)/,
   /before it expires/,
+  // Contract 9: CNY is priced and paid as every other currency.
+  /mainland China/i,
+  /no CNY price/,
+  /currencyHint/,
+  /currency_unsupported/,
 ];
 
 /** Only the token is USD-only: "in USD" is said of it alone. */
