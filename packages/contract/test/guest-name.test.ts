@@ -47,6 +47,30 @@ describe("normalizeGuestName", () => {
     assert.equal(normalizeGuestName("O‘Brien"), "O'Brien");
   });
 
+  it("reads the Hawaiian ʻ and the letter ʼ as an apostrophe", () => {
+    for (const [typed, booked] of [
+      ["Kaʻiulani", "Ka'iulani"],
+      ["Kaʼiulani", "Ka'iulani"],
+      // The mark is no letter of the word it stands before.
+      ["ʻLü", "Lyu"],
+    ] as const) {
+      assert.equal(normalizeGuestName(typed), booked);
+      assert.ok(guestNameRe.test(booked), booked);
+    }
+  });
+
+  it("drops the apostrophe a name begins with, as a passport's machine-readable line does", () => {
+    for (const typed of ["'t Hooft", "’t Hooft", "‘t Hooft", "ʼt Hooft", "  't  Hooft "]) {
+      assert.equal(normalizeGuestName(typed), "t Hooft", typed);
+      assert.ok(guestNameRe.test(normalizeGuestName(typed)), typed);
+    }
+    assert.equal(normalizeGuestName("ʻOkina"), "Okina");
+    // One mark and no more: the rest is no name.
+    for (const typed of ["''t Hooft", "' t Hooft", "'-Wei", "'...", "'", "-Wei", "..."]) {
+      assert.equal(guestNameRe.test(normalizeGuestName(typed)), false, typed);
+    }
+  });
+
   it("collapses whitespace and trims", () => {
     assert.equal(normalizeGuestName("  HUI   HSIU  "), "HUI HSIU");
   });

@@ -847,7 +847,7 @@ describe("createOrderInput", () => {
       withItem({
         rooms: [
           { guests: [guest, { firstName: "O’Brien", lastName: "St. John" }] },
-          { guests: [guest] },
+          { guests: [{ firstName: "Kaʻiulani", lastName: "'t Hooft" }] },
         ],
       }),
     );

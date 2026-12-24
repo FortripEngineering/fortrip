@@ -3,8 +3,9 @@
  * hotel's front desk matches. The rule is Fortrip's own.
  */
 
-/** Straight and curly apostrophes, both accepted; curly ones normalize away. */
-const CURLY_APOSTROPHES = /[‘’]/g;
+/** What is typed for an apostrophe: the curly ones, the Hawaiian ʻ and the
+ *  letter ʼ. All become the straight one. */
+const APOSTROPHES = /[‘’ʻʼ]/g;
 
 /** A name once normalized (`normalizeGuestName`): a letter, then letters and
  *  name punctuation. Leading punctuation is refused so `...` or `-Wei` can't
@@ -72,7 +73,12 @@ function spellWord(word: string): string {
 }
 
 /** One spelling of a name, the one it is booked under: without accents, with
- *  straight apostrophes and single spaces. Applied before `guestNameRe`. */
+ *  straight apostrophes and single spaces. An apostrophe it begins with goes,
+ *  as in a passport's machine-readable line: 't Hooft → t Hooft. Applied
+ *  before `guestNameRe`. */
 export function normalizeGuestName(value: string): string {
-  return withoutAccents(value).replace(CURLY_APOSTROPHES, "'").replace(/\s+/g, " ").trim();
+  return withoutAccents(value.replace(APOSTROPHES, "'"))
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^'/, "");
 }

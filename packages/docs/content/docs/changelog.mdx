@@ -40,6 +40,7 @@ What changed, and what to do:
   - `hotel_refused` is now `supplier_refused`, in the same two fields: the supplier refused the order.
 - **Changed or reused offers identify the affected offer or order.** `offer_changed` gives the original offer ID and the replacement hotel offer when there is one. `offer_already_ordered` can give the order ID and reference.
 - **A guest's name may carry accents.** `create_order` books it in plain letters: Müller as Mueller, José as Jose, Lü as Lyu. When the user's passport spells it another way (a Turkish one prints Ö and Ü as O and U), send that spelling. Before, a name with an accent was refused. A name in another script still is.
+- **A guest's name may begin with an apostrophe.** `create_order` books it without that one, as the machine-readable line of a passport has it: 't Hooft as t Hooft. The Hawaiian ʻ is read as an apostrophe: Kaʻiulani as Ka'iulani. Before, both names were refused.
 
 ### eSIMs
 
