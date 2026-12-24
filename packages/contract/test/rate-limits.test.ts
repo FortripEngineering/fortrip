@@ -40,4 +40,17 @@ describe("rate limits", () => {
       assert.ok(counts && counts !== rateLimit && !counts.includes("not recognized"), `${rateLimit}: ${text}`);
     }
   });
+
+  it("a wait of hours is told to the user, not waited out", () => {
+    const limited = (retryAfterSeconds: number) =>
+      renderError(
+        { error: { code: "rate_limited", message: "Too many requests.", retryable: true, retryAfterSeconds, requestId: "req_1", details: { rateLimit: "hotels_offers" } } },
+        429,
+        "mcp",
+      );
+    assert.match(limited(60), /: wait, then retry once\.$/m);
+    const day = limited(43_200);
+    assert.match(day, /: tell the user, and don't try again before then\.$/m);
+    assert.doesNotMatch(day, /short time|retry once/);
+  });
 });
