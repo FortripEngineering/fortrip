@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { countIsoDateDays, isIsoDate } from "./dates.ts";
 import { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
-import { echoedMoney, requestMoney, statedMoney } from "./conventions/money.ts";
+import { echoedMoney, either, requestMoney, statedMoney } from "./conventions/money.ts";
 import { localDate } from "./conventions/time.ts";
 import {
   flag,
@@ -284,7 +284,7 @@ export const searchHotelsInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD or CNY. Every price says its own currency. ${CNY_PAID}`,
+      `The currency to show prices in, only when the user asks for one: ${either(CURRENCIES)}. Every price says its own currency. ${CNY_PAID}`,
     ),
 }).superRefine((input, ctx) => {
   const issue = (path: (string | number)[], message: string) =>
@@ -431,7 +431,7 @@ export const hotelOffersInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency. ${CNY_PAID}`,
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency. ${CNY_PAID}`,
     ),
 }).superRefine((input, ctx) => {
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
@@ -714,7 +714,7 @@ export const searchEsimsInput = strictInput({
   currency: oneOf("currency", ESIM_CURRENCIES)
     .optional()
     .describe(
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD or CAD. All of an order's offers are in one currency.",
+      `The currency of the prices you last showed the user, or the one they ask for: ${either(ESIM_CURRENCIES)}. All of an order's offers are in one currency.`,
     ),
 });
 

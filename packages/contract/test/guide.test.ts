@@ -283,7 +283,7 @@ describe("the settled rules (design §3.4)", () => {
     for (const surface of SKILLS) {
       const arg = surface === "cli" ? "--currency" : "currency";
       const rule = `Every price of an answer is in one currency; don't convert it. For another currency, ask again with \`${arg}\`, and use the same one for the offers`;
-      assert.ok(flat(renderGuide(surface, "main")).includes(`${rule} and an eSIM.`), surface);
+      assert.ok(flat(renderGuide(surface, "main")).includes(`${rule} and an eSIM. eSIMs have no CNY price, so one can't join a CNY order.`), surface);
       assert.ok(flat(renderGuide(surface, "main", { esim: false })).includes(`${rule}.`), surface);
     }
   });

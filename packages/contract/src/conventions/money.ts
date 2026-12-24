@@ -26,7 +26,7 @@ export const money: z.ZodType<Money> = z.looseObject({
 });
 
 /** "USD", "USD or CNY", "USD, EUR or CNY". */
-const either = (names: readonly string[]) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
+export const either = (names: readonly string[]) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
 
 /**
  * A Money a caller sends: in one of `currencies` (`CURRENCIES` unless the

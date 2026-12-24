@@ -89,7 +89,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - 搜索、报价和订单里的所有金额都是 Fortrip 向你出账的金额，也就是你的成本，不是零售价。你向客户收多少由你决定，Fortrip 不知道也不记录。
 - 任何返回里都没有你的加价比例：价格里已经包含了。
-- 价格只支持 USD。在搜索或报价中传入任何其他 `currency` 都会返回 `422 currency_unavailable`。
+- 价格只支持 USD。在搜索或报价中把 `currency` 设为 <OtherCurrencies lang="zh" /> 会返回 `422 currency_unavailable`。
 - 报价保留它展示时的价格。拿到报价后即使你的价格调整了，下单仍按报价的 `total` 出账。
 
 ## 下单 [#create]

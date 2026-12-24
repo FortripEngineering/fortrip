@@ -52,9 +52,10 @@ token into the chat.
    them, the amount and currency you'll be charged, the meals, cancellation
    rules, confirmation time and any fees payable at the hotel.
 4. After you confirm, Claude gives you a payment link. It opens a Fortrip page
-   that recaps the order and shows the ways to pay: for a USD order a card,
-   Alipay or WeChat Pay. Nothing is charged until you pay there. The link is
-   for you only and expires after a few hours; the order shows when.
+   that recaps the order and shows the ways to pay: a card, or for a USD order
+   also Alipay or WeChat Pay; a CNY order is paid through a provider in
+   mainland China. Nothing is charged until you pay there. The link is for you
+   only and expires after a few hours; the order shows when.
 
 Stays are 1 to 15 nights, with 1 to 8 rooms per order and the same number of
 adults and children in each room. After you pay, Claude can check the order's
