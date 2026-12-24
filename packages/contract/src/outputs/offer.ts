@@ -60,7 +60,7 @@ export const payAtProperty = openObject({
 
 export const cancellation = openObject({
   status: openEnum(["free", "partial_penalty", "non_refundable", "unknown"]).describe(
-    "What a cancellation costs at readAt. free: nothing. non_refundable: the whole total, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free.",
+    "What a cancellation costs at readAt. free: nothing. non_refundable: all that is paid, now and from here on. partial_penalty: any other penalty. unknown: the terms can't be read, which is not free.",
   ),
   readAt: instant.describe("When these terms were read: status and penalties are as of this time."),
   freeCancellationEndsAt: instant
@@ -98,7 +98,9 @@ export const offer = openObject({
   roomType,
   roomCount: z.number().int(),
   meals,
-  cancellation,
+  cancellation: cancellation.describe(
+    "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none.",
+  ),
   confirmation,
   payAtProperty,
   total: money.describe(
