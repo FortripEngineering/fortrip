@@ -70,7 +70,6 @@ export const COUPON_REFUSALS = [
   "already_used",
   "held",
   "below_min_spend",
-  "currency_unsupported",
   "category_unsupported",
   "not_first_order",
   "price_matched",
@@ -92,7 +91,7 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. currency_unsupported: the coupon can't be used in the order's currency; it is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 

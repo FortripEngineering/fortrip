@@ -94,7 +94,6 @@ const searchFixture = {
     },
     nameAsText: null,
   },
-  currencyHint: null,
   data: [
     {
       hotelId: HTL,
@@ -397,15 +396,14 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.equal(searchResult.safeParse({ ...searchFixture, data: [noPhoto] }).success, false);
   });
 
-  it("search, with and without a currency hint", () => {
-    // Always there: null unless the server sees a sign; then one currency and its reason.
-    parsesBoth(searchResult, { ...searchFixture, currencyHint: null });
-    parsesBoth(searchResult, { ...searchFixture, currencyHint: { currency: "CNY", reason: "request_location" } });
-    parsesBoth(searchResult, { ...searchFixture, currencyHint: { currency: "CNY", reason: "sign_in_location" } });
-    const { currencyHint: _hint, ...noHint } = searchFixture;
-    assert.equal(searchResult.safeParse(noHint).success, false);
-    assert.equal(strictOutput(searchResult).safeParse({ ...searchFixture, currencyHint: { currency: "CNY" } }).success, false);
+  it("a search result has no currency hint", () => {
+    assert.equal("currencyHint" in searchResult.shape, false);
   });
+
+  it("a coupon is never refused for the order's currency", () => {
+    assert.equal((COUPON_REFUSALS as readonly string[]).includes("currency_unsupported"), false);
+  });
+
   it("search text is the string searched for, or null", () => {
     parsesBoth(searchResult, { ...searchFixture, text: null });
     assert.equal(searchResult.safeParse({ ...searchFixture, text: { value: "Hilton", match: "exact" } }).success, false);
@@ -965,7 +963,7 @@ const PUBLIC_KEYS = new Set([
   "cancel", "cancellation", "candidates", "candidatesTotal", "caption", "center", "changes",
   "checkIn", "checkInTimes", "checkOut", "checkOutTimes", "childrenAges", "city", "cityLike", "clientId",
   "code", "config", "confirmation", "confirmationNumber", "contact", "count", "countryCode",
-  "coverage", "covers", "createdAt", "currency", "currencyHint", "current", "data", "declineCode", "deposit", "description", "destination",
+  "coverage", "covers", "createdAt", "currency", "current", "data", "declineCode", "deposit", "description", "destination",
   "details", "deviceAuthorizationEndpoint", "disclosure", "distanceMeters", "dominated", "email",
   "environment", "error", "excludedNoFacilityData", "excludedNoPrice", "expiresAt", "field",
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
@@ -1167,7 +1165,6 @@ describe("field descriptions", () => {
         "text",
         "destination.scope",
         "pricing.covers",
-        "currencyHint",
         "data.indicativePrice",
         "data.indicativePrice.fromPerRoomNight",
         "data.indicativePrice.fromPerRoomStay",
@@ -1207,13 +1204,6 @@ describe("field descriptions", () => {
 
   it("a search price says it is an estimate, not bookable, and that an offer's total is what is charged", () => {
     assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: what is charged is an offer's total.");
-  });
-
-  it("a null currencyHint says nothing about where the user is", () => {
-    assert.match(
-      descriptionAt(searchResult, "currencyHint") ?? "",
-      /null when there is none, which says nothing about where the user is\.$/,
-    );
   });
 
   it("says of each fee kind what it is, and of the offers a call's hotels share that a call for the hotel alone shows them", () => {

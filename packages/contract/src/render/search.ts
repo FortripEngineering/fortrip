@@ -196,23 +196,6 @@ function hotelLine(h: HotelSummary, i: number, r: SearchResult): Ours {
   );
 }
 
-const HINT_REASONS = {
-  request_location: "this request comes from mainland China",
-  sign_in_location: "the user's latest sign-in to Fortrip was from mainland China",
-} as const;
-
-/** The currency hint (`currencyHint`): a fact and a suggestion, the
- *  agent's to weigh. */
-function currencyHintLine(hint: NonNullable<SearchResult["currencyHint"]>, surface: RenderSurface): Ours {
-  const reason = HINT_REASONS[hint.reason as keyof typeof HINT_REASONS];
-  const again =
-    surface === "cli"
-      ? "search and get offers with --currency CNY"
-      : "search and get offers with currency CNY";
-  const offer = ours`Prices are also available in CNY, paid through payment channels in mainland China; if the user may pay that way, offer them CNY prices: ${again}.`;
-  return reason ? ours`Currency: ${reason}. ${offer}` : ours`Currency: ${offer}`;
-}
-
 type Coupon = NonNullable<SearchResult["coupons"]>[number];
 
 /** How many of the account's coupons the text spells out. */
@@ -476,6 +459,5 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
   if (r.coupons && r.coupons.length > 0) {
     lines.push(ours``, couponsLine(r.coupons, r.data.some((h) => h.indicativePrice !== null)));
   }
-  if (r.currencyHint?.currency === "CNY") lines.push(ours``, currencyHintLine(r.currencyHint, surface));
   return lines.join("\n");
 }

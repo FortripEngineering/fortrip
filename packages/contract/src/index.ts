@@ -50,7 +50,7 @@ export {
   type Stay,
   type WatchPriceInput,
 } from "./inputs.ts";
-export { CURRENCIES, type Currency, ESIM_CURRENCIES, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+export { CURRENCIES, type Currency, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 export { misplacedKeyHint, misplacedKeys, type MisplacedKey } from "./misplaced-keys.ts";
 export {
   ACCOUNT_TIERS,

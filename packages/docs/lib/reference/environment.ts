@@ -10,7 +10,7 @@ const MEANINGS: Record<PublicName, string> = {
   FORTRIP_TOKEN:
     "Use this [API key](/api#api-keys) or access token instead of the saved sign-in, in a remote agent environment or a CI run. An API key works until it is revoked; an access token is short-lived. `fortrip mcp` takes only an access token.",
   FORTRIP_CURRENCY:
-    "Default `--currency` for `hotels search`, `hotels offers` and `esims search`, which refuses CNY: prices and the order are in this currency.",
+    "Default `--currency` for `hotels search`, `hotels offers` and `esims search`: prices and the order are in this currency.",
 };
 
 /** One row per variable a reader sets, in the CLI's order. */

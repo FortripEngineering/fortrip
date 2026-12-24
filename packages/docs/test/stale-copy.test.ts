@@ -173,7 +173,7 @@ describe("stale statements stay fixed", () => {
       assert.ok(libTexts.some((t) => t.file.endsWith(`/${file}`)), file);
     }
     const found = [...pages, ...fixtureTexts, ...libTexts].flatMap(({ file, text }) =>
-      [...STALE, /\bin USD\b/].filter((pattern) => pattern.test(text)).map((pattern) => `${file}: ${pattern}`),
+      [...STALE, ...CNY_APART, /\bin USD\b/].filter((pattern) => pattern.test(text)).map((pattern) => `${file}: ${pattern}`),
     );
     assert.deepEqual(found, []);
   });
@@ -234,4 +234,15 @@ const STALE: readonly RegExp[] = [
   // Contract 8: a price-match request on an offer whose price moved answers
   // offer_changed, as create_order does. price_changed was never released.
   /price_changed/,
+];
+
+/** Words that set CNY apart from the other currencies, and names that left
+ *  with them. Pages only: the changelog names what 9.0 removed. */
+const CNY_APART: readonly RegExp[] = [
+  /mainland China/i,
+  /no CNY price|refuses CNY/,
+  /[Ee]xcept on a CNY order|除(?:人民币| CNY )订单/,
+  /没有 CNY 价格|以外的币种经过换算/,
+  /in yuan at their own rate|以人民币显示总价/,
+  /currencyHint|currency_unsupported/,
 ];

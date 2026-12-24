@@ -266,8 +266,8 @@ const TOOL_NAMES = [
 ] as const;
 
 describe("TOOLS", () => {
-  // Payment methods change; the currency text names the channel, not a list.
-  it("currency says when to send one, which there are and how CNY is paid, and lists no payment methods", () => {
+  // Payment methods change; the currency text lists none.
+  it("currency says when to send one and which there are, and lists no payment methods", () => {
     const text = (name: string) => {
       const spec = TOOLS.find((t) => t.name === name)!;
       const json = z.toJSONSchema(spec.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
@@ -275,15 +275,15 @@ describe("TOOLS", () => {
     };
     assert.equal(
       text("search_hotels"),
-      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD or CNY. Every price says its own currency. CNY is paid through payment channels in mainland China and suits a user who pays that way.",
+      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD or CNY. Every price says its own currency.",
     );
     assert.equal(
       text("get_hotel_offers"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency. CNY is paid through payment channels in mainland China and suits a user who pays that way.",
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency. Alipay and WeChat Pay pay a CNY order only.",
     );
     assert.equal(
       text("search_esims"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD or CAD. All of an order's offers are in one currency.",
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. All of an order's offers are in one currency.",
     );
   });
 
