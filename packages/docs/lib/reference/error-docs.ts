@@ -63,7 +63,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   search_too_broad:
     'A price sort or price filter over an area or text with more matches than can be priced (`poolLimit`). Search one of the listed `localities` as `{ kind: "locality", placeId }`.',
   stay_unsupported:
-    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays, each its own order.",
+    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once.",
   stay_in_past:
     "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates.",
   offer_unavailable:

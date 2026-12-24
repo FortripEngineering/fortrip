@@ -1017,7 +1017,7 @@ describe("createOrderInput", () => {
   });
 
   it("holds guests to the guest-name rule", () => {
-    for (const firstName of ["张伟", "José", "-Wei", "   "]) {
+    for (const firstName of ["张伟", "Мария", "-Wei", "   "]) {
       assertRefusedAt(
         createOrderInput,
         withItem({ rooms: [{ guests: [{ firstName, lastName: "Zhang" }] }] }),
@@ -1027,7 +1027,7 @@ describe("createOrderInput", () => {
     const issues = refusalOf(
       createOrderInput,
       withItem({
-        rooms: [{ guests: [{ firstName: "José", lastName: "Zhang" }] }],
+        rooms: [{ guests: [{ firstName: "张伟", lastName: "Zhang" }] }],
       }),
     );
     assert.equal(issues[0]?.message, GUEST_NAME_MESSAGE);

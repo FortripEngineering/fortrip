@@ -221,6 +221,8 @@
     "unavailable": [
       {
         "hotelId": "htl_PearlTower0000000000",
+        "name": "Pearl Tower Hotel",
+        "localName": "明珠塔酒店",
         "reason": "sold_out",
         "omitted": {
           "byNationality": 0,

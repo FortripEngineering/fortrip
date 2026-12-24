@@ -6012,6 +6012,29 @@
               "type": "string",
               "pattern": "^htl_[0-9A-Za-z]+$"
             },
+            "name": {
+              "description": "The hotel's name; null when Fortrip has no hotel with this hotelId.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "localName": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
+            },
             "reason": {
               "anyOf": [
                 {

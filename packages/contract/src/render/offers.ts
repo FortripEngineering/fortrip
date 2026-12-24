@@ -98,7 +98,7 @@ export function feesText(p: PayAtProperty): Ours {
   );
   const listed = ours`fees not in the total: ${items}`;
   if (p.disclosure === "complete") {
-    return items ? listed : ours`nothing to pay at the property`;
+    return items ? listed : ours`no fees at the property listed`;
   }
   const caveat =
     p.disclosure === "incomplete"
@@ -443,7 +443,8 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: ListForm
   if (r.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
     for (const u of r.unavailable) {
-      const why = ours`- Hotel ${token("id", u.hotelId)}: ${unavailableReason(u)}`;
+      const hotel = u.name ? ours`${named(u.name, u.localName ?? null)} · ${token("id", u.hotelId)}` : token("id", u.hotelId);
+      const why = ours`- Hotel ${hotel}: ${unavailableReason(u)}`;
       const roomTypes = roomTypesOf(u);
       const cheaper = cheaperWithoutFilters(u);
       const omitted =
