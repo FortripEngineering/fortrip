@@ -456,7 +456,7 @@ describe("searchHotelsInput", () => {
       assertAccepted(searchHotelsInput, search(bound));
       assertAccepted(searchHotelsInput, search(bound, "EUR"));
     }
-    assertRefusedAt(searchHotelsInput, search("JPY", "EUR"), "filters.price.maxPerRoomNight.currency");
+    assertRefusedAt(searchHotelsInput, search("CHF", "EUR"), "filters.price.maxPerRoomNight.currency");
   });
 
   it("stars run from 1 to 5 in half steps, min not above max", () => {
@@ -608,8 +608,8 @@ describe("hotelOffersInput", () => {
       [hotelOffersInput, base],
       [searchHotelsInput, { destination: tokyo, stay: goodStay }],
     ] as const) {
-      assert.deepEqual(refusalOf(schema, { ...value, currency: "JPY" }), [
-        { path: "currency", message: "currency must be one of: USD, EUR, GBP, AUD, CAD, CNY" },
+      assert.deepEqual(refusalOf(schema, { ...value, currency: "CHF" }), [
+        { path: "currency", message: "currency must be one of: USD, EUR, GBP, AUD, CAD, SGD, JPY, CNY" },
       ]);
       assert.equal(
         refusalOf(schema, { ...value, displayCurrency: "CNY" })[0]?.message,

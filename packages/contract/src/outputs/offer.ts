@@ -107,7 +107,7 @@ export const offer = openObject({
     "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it.",
   ),
   perRoomNight: money.describe(
-    "total divided by the rooms and the nights, rounded to cents: for comparison only. It need not multiply back to total, which is what is charged.",
+    "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total, which is what is charged.",
   ),
   coupon: offerCoupon
     .nullable()
