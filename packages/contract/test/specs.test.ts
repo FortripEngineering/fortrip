@@ -275,15 +275,15 @@ describe("TOOLS", () => {
     };
     assert.equal(
       text("search_hotels"),
-      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD or CNY. Every price says its own currency.",
+      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. Every price says its own currency.",
     );
     assert.equal(
       text("get_hotel_offers"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.",
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.",
     );
     assert.equal(
       text("search_esims"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD or CNY. All of an order's offers are in one currency.",
+      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. All of an order's offers are in one currency.",
     );
   });
 

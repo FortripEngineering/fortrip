@@ -1199,7 +1199,7 @@ describe("field descriptions", () => {
 
   it("an offer's perRoomNight is the total divided by rooms and nights, for comparison only", () => {
     const text = descriptionAt(hotelOffersResult, "hotels.offers.perRoomNight") ?? "";
-    assert.match(text, /^total divided by the rooms and the nights, rounded to cents: for comparison only\./);
+    assert.match(text, /^total divided by the rooms and the nights, rounded: for comparison only\./);
     assert.match(text, /need not multiply back to total, which is what is charged\.$/);
     assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
   });

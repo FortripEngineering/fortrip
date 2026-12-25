@@ -49,7 +49,7 @@ What changed, and what to do:
 
 ### Currencies
 
-- **Prices and orders come in EUR, GBP, AUD and CAD too**, besides USD and CNY. Send `currency` to search and offers (`--currency` on the CLI); an order is charged in the currency of its offers, unless the user picks another on its payment page. When prices in it aren't available, the answer is `currency_unavailable`. Merchant accounts, price match and payment by token stay in USD only.
+- **Prices and orders come in EUR, GBP, AUD, CAD, SGD and JPY too**, besides USD and CNY. An amount in JPY has no decimals: `"20800"`. Send `currency` to search and offers (`--currency` on the CLI); an order is charged in the currency of its offers, unless the user picks another on its payment page. When prices in it aren't available, the answer is `currency_unavailable`. Merchant accounts, price match and payment by token stay in USD only.
 - **A CNY order is paid like an order in any other currency.** The user pays on Fortrip's payment page, by card, Apple Pay or Google Pay, held while items confirm and then charged once. Search results have no `currencyHint`, so stop reading it.
 - **Alipay and WeChat Pay pay a CNY order only.** A USD order no longer offers them. When the user wants to pay with either, they can switch an unpaid order to CNY on its payment page, or you can get the offers with `currency` CNY from the start. The payment page leaves both out when the stay ends too far ahead for the wallet to refund.
 - **An eSIM search takes a `currency`**. All of an order's offers are in one currency, so send the currency of the hotel offers. In text, an unpaid order that can still take an eSIM names the currency to search in.
@@ -115,7 +115,7 @@ What changed, and what to do:
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
 - **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
-- **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD` and `CAD`.
+- **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD`, `CAD`, `SGD` and `JPY`.
 - **Wider types.** `Currency`, `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.
 - **More exports.** `esimFields`, `localDateTime` and `localDateOrDateTime`, and `ITEM_TYPES` and `ItemType`: the item types an order holds and a coupon covers.
