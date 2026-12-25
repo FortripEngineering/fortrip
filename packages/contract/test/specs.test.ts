@@ -568,7 +568,7 @@ describe("TOOLS", () => {
   it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
     for (const fixture of ["price-match-matched", "price-match-partial"]) {
       const text = textOf(fixture);
-      assert.match(text, /^New offer: off_\w+ · total USD [\d.]+ · saves USD [\d.]+$/m, fixture);
+      assert.match(text, /^New offer: off_\w+ · USD [\d.]+ before any discounts, USD [\d.]+ less than the price of offer off_\w+$/m, fixture);
       assert.match(text, /^To book at this price: call create_order with offer off_\w+, by \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC; /m, fixture);
     }
     assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stopped short of it/);
@@ -663,7 +663,7 @@ describe("TOOLS", () => {
     );
     assert.match(
       textOf("offers-one-hotel-room-types"),
-      /^Room types with an offer for this stay: all of them under the request's filters, shown or not\. Each price is the lowest total quoted for that room type, not an offer: nothing can be ordered from it\. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to \d+\.$/m,
+      /^Room types with an offer for this stay: all of them under the request's filters, shown or not\. Each price is the lowest quoted for that room type and the whole stay, before any coupon or points\. It is not an offer: nothing can be ordered from it\. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to \d+\.$/m,
     );
     assert.match(jsonOf(hotelOffersInput).properties?.roomTypeIds?.description ?? "", /^The room types to return offers for, by their ids from a recent answer for this hotel/);
   });
@@ -822,7 +822,7 @@ describe("CANCEL_NEXT_STEP", () => {
   it("tells the model to show the stay, the penalty and the refund, ask, and wait for a yes", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user [^.]*hotel, dates[^.]*the penalty, the refund and any coupon on its Cancel line \(amount and currency\)/,
+      /^Before you call cancel_order with maximumPenalty, show the user [^.]*hotel, dates[^.]*the penalty, the refund and any coupon or points on its Cancel line \(amount and currency\)/,
     );
     assert.match(CANCEL_NEXT_STEP, /end your reply by asking them to confirm the cancellation, and wait for a clear yes/);
     // The penalty is the order's own, by the call on its Cancel line: the

@@ -467,7 +467,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
     assert.match(descriptionOf("create_order"), /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), each item [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
+      /^Before you give the user an order's payment link, show them its total and currency \(with any coupon and points, and what each took off\), each item [^.]*, the contact [^.]*, any special requests and every term [^.]*, then end your reply by asking them to confirm, and wait for a clear yes\. Only after they say yes, give them the payment link exactly as shown\.$/,
     );
     // It is the last thing a model reads of an order with a payment link,
     // unless the order can be paid by token: then the pay rule, which
@@ -489,7 +489,7 @@ describe("consent over MCP: the rules that end a result, and the tools' own word
   it("cancel a paid order only after a yes to the penalty and the refund (the cancel rule), an unpaid one on the user's word (its own Cancel line)", () => {
     assert.match(
       CANCEL_NEXT_STEP,
-      /^Before you call cancel_order with maximumPenalty, show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+      /^Before you call cancel_order with maximumPenalty, show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon or points on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
     );
     assert.ok(overMcp("order-confirmed").endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     assert.match(
@@ -515,7 +515,7 @@ describe("consent before cancelling an order", () => {
 
     it(`${surface} main: show the stay, the penalty and the refund, ask, wait, then pass the penalty shown`, () => {
       const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /Show the user what is cancelled[^.]*the penalty, the refund and any coupon on the Cancel line \(amount and currency\)/);
+      assert.match(text, /Show the user what is cancelled[^.]*the penalty, the refund and any coupon or points on the Cancel line \(amount and currency\)/);
       assert.ok(
         text.includes("End that reply by asking the user to confirm the cancellation, and wait for a clear yes"),
       );
@@ -538,8 +538,8 @@ describe("consent before cancelling an order", () => {
       assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the status or cancellation terms changed since consent; nothing was cancelled.");
       assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
-      assert.equal(changed[3], "Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.");
-      assert.match(changed[4]!, /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
+      assert.equal(changed[3], "Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.");
+      assert.match(changed[4]!, /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon or points on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
       assert.ok(
         errorOn(RENDERED[surface], "order_not_cancellable", 409, {
           orderId: "ord_BundAwaiting00000000",

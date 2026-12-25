@@ -351,7 +351,7 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {},
-                                      "description": "What the coupon takes off the offer's total."
+                                      "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
                                     },
                                     "total": {
                                       "type": "object",
@@ -370,7 +370,7 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {},
-                                      "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                                      "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                     }
                                   },
                                   "required": [
@@ -412,7 +412,7 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {},
-                                      "description": "What the coupon takes off the offer's total."
+                                      "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
                                     },
                                     "total": {
                                       "type": "object",
@@ -431,7 +431,7 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {},
-                                      "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                                      "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                     }
                                   },
                                   "required": [
@@ -446,6 +446,151 @@
                                 }
                               ],
                               "description": "The coupon an order of that offer alone would take now; null when none applies."
+                            },
+                            "worse": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "previous",
+                            "current",
+                            "worse"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "const": "points"
+                            },
+                            "previous": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "used": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "description": "How many points the order uses."
+                                    },
+                                    "off": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What they take off, after any coupon."
+                                    },
+                                    "total": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+                                    }
+                                  },
+                                  "required": [
+                                    "used",
+                                    "off",
+                                    "total"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The points an order of that offer alone would use now, and what is then charged; null when it would use none."
+                            },
+                            "current": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "used": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "description": "How many points the order uses."
+                                    },
+                                    "off": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What they take off, after any coupon."
+                                    },
+                                    "total": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+                                    }
+                                  },
+                                  "required": [
+                                    "used",
+                                    "off",
+                                    "total"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The points an order of that offer alone would use now, and what is then charged; null when it would use none."
                             },
                             "worse": {
                               "type": "boolean"
@@ -1601,7 +1746,7 @@
                               "penalties"
                             ],
                             "additionalProperties": {},
-                            "description": "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none."
+                            "description": "The cancellation terms, read at readAt. The penalties are of what is charged: points.total when the offer has points, else coupon.total when it has a coupon, else total."
                           },
                           "confirmation": {
                             "type": "object",
@@ -1744,7 +1889,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it."
+                            "description": "The price of the whole stay for all rooms before a coupon and points: what is charged when the offer has neither. With points it is points.total, with a coupon alone coupon.total. Fees payable at the property are not in it."
                           },
                           "perRoomNight": {
                             "type": "object",
@@ -1763,10 +1908,10 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total, which is what is charged."
+                            "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total."
                           },
                           "coupon": {
-                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers and offer_changed: that doesn't say there is none.",
+                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -1792,7 +1937,7 @@
                                       "currency"
                                     ],
                                     "additionalProperties": {},
-                                    "description": "What the coupon takes off the offer's total."
+                                    "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
                                   },
                                   "total": {
                                     "type": "object",
@@ -1811,13 +1956,131 @@
                                       "currency"
                                     ],
                                     "additionalProperties": {},
-                                    "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                                    "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                   }
                                 },
                                 "required": [
                                   "name",
                                   "discount",
                                   "total"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "points": {
+                            "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "used": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many points the order uses."
+                                  },
+                                  "off": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {},
+                                    "description": "What they take off, after any coupon."
+                                  },
+                                  "total": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {},
+                                    "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+                                  }
+                                },
+                                "required": [
+                                  "used",
+                                  "off",
+                                  "total"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "earns": {
+                            "description": "The points this booking would earn. They are not the user's yet, and come off no price here; a booking cancelled before they arrive earns none. null when it earns none; absent as points is.",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "points": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                                  },
+                                  "worth": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {},
+                                    "description": "What they take off the user's next booking, in the currency of the price beside them."
+                                  },
+                                  "on": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                                  }
+                                },
+                                "required": [
+                                  "points",
+                                  "worth",
+                                  "on"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -2079,7 +2342,20 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                      },
+                      "returnsPoints": {
+                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -2191,7 +2467,20 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                            },
+                            "returnsPoints": {
+                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -2376,7 +2665,20 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                        "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                      },
+                      "returnsPoints": {
+                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -2488,7 +2790,20 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                              "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                            },
+                            "returnsPoints": {
+                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -4314,13 +4629,193 @@
                 "amount",
                 "currency"
               ],
-              "additionalProperties": {}
+              "additionalProperties": {},
+              "description": "What one costs, before a coupon and points."
             },
             "installWithinDays": {
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991,
               "description": "Days from purchase to install it; until then it can be cancelled for a full refund."
+            },
+            "coupon": {
+              "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "What the coupon is called, in the language asked for."
+                    },
+                    "discount": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
+                    },
+                    "total": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "discount",
+                    "total"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "points": {
+              "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "used": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many points the order uses."
+                    },
+                    "off": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What they take off, after any coupon."
+                    },
+                    "total": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "off",
+                    "total"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "earns": {
+              "description": "The points this booking would earn. They are not the user's yet, and come off no price here; a booking cancelled before they arrive earns none. null when it earns none; absent as points is.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                    },
+                    "worth": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What they take off the user's next booking, in the currency of the price beside them."
+                    },
+                    "on": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                    }
+                  },
+                  "required": [
+                    "points",
+                    "worth",
+                    "on"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -5550,7 +6045,7 @@
                       "penalties"
                     ],
                     "additionalProperties": {},
-                    "description": "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none."
+                    "description": "The cancellation terms, read at readAt. The penalties are of what is charged: points.total when the offer has points, else coupon.total when it has a coupon, else total."
                   },
                   "confirmation": {
                     "type": "object",
@@ -5693,7 +6188,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it."
+                    "description": "The price of the whole stay for all rooms before a coupon and points: what is charged when the offer has neither. With points it is points.total, with a coupon alone coupon.total. Fees payable at the property are not in it."
                   },
                   "perRoomNight": {
                     "type": "object",
@@ -5712,10 +6207,10 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total, which is what is charged."
+                    "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total."
                   },
                   "coupon": {
-                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers and offer_changed: that doesn't say there is none.",
+                    "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -5741,7 +6236,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "What the coupon takes off the offer's total."
+                            "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
                           },
                           "total": {
                             "type": "object",
@@ -5760,13 +6255,131 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "The offer's total less discount: what an order of this offer alone is charged with the coupon."
+                            "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                           }
                         },
                         "required": [
                           "name",
                           "discount",
                           "total"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "points": {
+                    "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "used": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many points the order uses."
+                          },
+                          "off": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "What they take off, after any coupon."
+                          },
+                          "total": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+                          }
+                        },
+                        "required": [
+                          "used",
+                          "off",
+                          "total"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "earns": {
+                    "description": "The points this booking would earn. They are not the user's yet, and come off no price here; a booking cancelled before they arrive earns none. null when it earns none; absent as points is.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                          },
+                          "worth": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {},
+                            "description": "What they take off the user's next booking, in the currency of the price beside them."
+                          },
+                          "on": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                          }
+                        },
+                        "required": [
+                          "points",
+                          "worth",
+                          "on"
                         ],
                         "additionalProperties": {}
                       },
@@ -5809,7 +6422,7 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "The lowest total quoted at this hotel for the stay, before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0."
+              "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0."
             },
             "roomTypes": {
               "anyOf": [
@@ -5992,7 +6605,7 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown."
+                        "description": "The lowest total quoted for this room type, for the whole stay, before a coupon and points. It is a price to compare, not an offer: it may be for an offer not shown."
                       },
                       "offerCount": {
                         "type": "integer",
@@ -6262,7 +6875,7 @@
               ]
             },
             "fromTotal": {
-              "description": "The lowest total quoted at this hotel for the stay, before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+              "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
               "anyOf": [
                 {
                   "type": "object",
@@ -6468,7 +7081,7 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown."
+                        "description": "The lowest total quoted for this room type, for the whole stay, before a coupon and points. It is a price to compare, not an offer: it may be for an offer not shown."
                       },
                       "offerCount": {
                         "type": "integer",
@@ -6940,7 +7553,7 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The item's share of the order's total, after its discount."
+                  "description": "The item's share of the order's total, after its discount and its points."
                 },
                 "discount": {
                   "anyOf": [
@@ -6967,6 +7580,121 @@
                     }
                   ],
                   "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
+                },
+                "points": {
+                  "description": "The item's share of the order's points; null for none, absent as the order's are.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many points it uses."
+                        },
+                        "off": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What they take off, after any coupon."
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "off"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "earns": {
+                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "points": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                        },
+                        "worth": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                        },
+                        "on": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                        },
+                        "state": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ahead",
+                                "due",
+                                "given"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                        }
+                      },
+                      "required": [
+                        "points",
+                        "worth",
+                        "on",
+                        "state"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "cancel": {
                   "type": "object",
@@ -7059,7 +7787,20 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                    },
+                    "returnsPoints": {
+                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -7117,6 +7858,19 @@
                           ],
                           "additionalProperties": {},
                           "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
+                        },
+                        "returnedPoints": {
+                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -7990,7 +8744,7 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The item's share of the order's total, after its discount."
+                  "description": "The item's share of the order's total, after its discount and its points."
                 },
                 "discount": {
                   "anyOf": [
@@ -8017,6 +8771,121 @@
                     }
                   ],
                   "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
+                },
+                "points": {
+                  "description": "The item's share of the order's points; null for none, absent as the order's are.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many points it uses."
+                        },
+                        "off": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What they take off, after any coupon."
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "off"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "earns": {
+                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "points": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                        },
+                        "worth": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                        },
+                        "on": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                        },
+                        "state": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ahead",
+                                "due",
+                                "given"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                        }
+                      },
+                      "required": [
+                        "points",
+                        "worth",
+                        "on",
+                        "state"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "cancel": {
                   "type": "object",
@@ -8109,7 +8978,20 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                      "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                    },
+                    "returnsPoints": {
+                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -8167,6 +9049,19 @@
                           ],
                           "additionalProperties": {},
                           "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
+                        },
+                        "returnedPoints": {
+                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -8357,10 +9252,10 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+        "description": "What paying charges for every item, after the coupon and the points: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "subtotal": {
-        "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+        "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one. Absent from a server before 8.2.",
         "type": "object",
         "properties": {
           "amount": {
@@ -8406,11 +9301,76 @@
                 ],
                 "additionalProperties": {},
                 "description": "What the coupon takes off subtotal."
+              },
+              "returned": {
+                "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "coming",
+                          "back"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
               "name",
               "discount"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "points": {
+        "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time, on a merchant order and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "used": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many points it uses."
+              },
+              "off": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What they take off, after any coupon."
+              }
+            },
+            "required": [
+              "used",
+              "off"
             ],
             "additionalProperties": {}
           },
@@ -8772,7 +9732,20 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+          },
+          "returnsPoints": {
+            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -9354,6 +10327,19 @@
                         }
                       ],
                       "description": "When it was returned; null while it is pending."
+                    },
+                    "points": {
+                      "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -9720,7 +10706,7 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The item's share of the order's total, after its discount."
+                        "description": "The item's share of the order's total, after its discount and its points."
                       },
                       "discount": {
                         "anyOf": [
@@ -9747,6 +10733,121 @@
                           }
                         ],
                         "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
+                      },
+                      "points": {
+                        "description": "The item's share of the order's points; null for none, absent as the order's are.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "used": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991,
+                                "description": "How many points it uses."
+                              },
+                              "off": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What they take off, after any coupon."
+                              }
+                            },
+                            "required": [
+                              "used",
+                              "off"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "earns": {
+                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991,
+                                "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                              },
+                              "worth": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                              },
+                              "on": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                              },
+                              "state": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "ahead",
+                                      "due",
+                                      "given"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                              }
+                            },
+                            "required": [
+                              "points",
+                              "worth",
+                              "on",
+                              "state"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "cancel": {
                         "type": "object",
@@ -9839,7 +10940,20 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                          },
+                          "returnsPoints": {
+                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -9897,6 +11011,19 @@
                                 ],
                                 "additionalProperties": {},
                                 "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
+                              },
+                              "returnedPoints": {
+                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -10770,7 +11897,7 @@
                           "currency"
                         ],
                         "additionalProperties": {},
-                        "description": "The item's share of the order's total, after its discount."
+                        "description": "The item's share of the order's total, after its discount and its points."
                       },
                       "discount": {
                         "anyOf": [
@@ -10797,6 +11924,121 @@
                           }
                         ],
                         "description": "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers."
+                      },
+                      "points": {
+                        "description": "The item's share of the order's points; null for none, absent as the order's are.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "used": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991,
+                                "description": "How many points it uses."
+                              },
+                              "off": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What they take off, after any coupon."
+                              }
+                            },
+                            "required": [
+                              "used",
+                              "off"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "earns": {
+                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991,
+                                "description": "How many points: a part of what is really paid, after the coupon and the points used."
+                              },
+                              "worth": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                              },
+                              "on": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                              },
+                              "state": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "ahead",
+                                      "due",
+                                      "given"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ],
+                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                              }
+                            },
+                            "required": [
+                              "points",
+                              "worth",
+                              "on",
+                              "state"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "cancel": {
                         "type": "object",
@@ -10889,7 +12131,20 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                            "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                          },
+                          "returnsPoints": {
+                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10947,6 +12202,19 @@
                                 ],
                                 "additionalProperties": {},
                                 "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
+                              },
+                              "returnedPoints": {
+                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -11137,10 +12405,10 @@
                 "currency"
               ],
               "additionalProperties": {},
-              "description": "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
+              "description": "What paying charges for every item, after the coupon and the points: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "subtotal": {
-              "description": "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+              "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one. Absent from a server before 8.2.",
               "type": "object",
               "properties": {
                 "amount": {
@@ -11186,11 +12454,76 @@
                       ],
                       "additionalProperties": {},
                       "description": "What the coupon takes off subtotal."
+                    },
+                    "returned": {
+                      "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "coming",
+                                "back"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "name",
                     "discount"
+                  ],
+                  "additionalProperties": {}
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "points": {
+              "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time, on a merchant order and from a server before 9.0.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "used": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many points it uses."
+                    },
+                    "off": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {},
+                      "description": "What they take off, after any coupon."
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "off"
                   ],
                   "additionalProperties": {}
                 },
@@ -11552,7 +12885,20 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say)."
+                  "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
+                },
+                "returnsPoints": {
+                  "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -12134,6 +13480,19 @@
                               }
                             ],
                             "description": "When it was returned; null while it is pending."
+                          },
+                          "points": {
+                            "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -12341,7 +13700,7 @@
           "currency"
         ],
         "additionalProperties": {},
-        "description": "That offer's total."
+        "description": "That offer's total, before any discounts."
       },
       "priceMatchId": {
         "anyOf": [
@@ -12501,7 +13860,7 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "The new offer's total."
+                "description": "The new offer's total, before any discounts."
               },
               "totalValidUntil": {
                 "type": "string",
@@ -12622,7 +13981,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; note gives the total with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; note gives the price with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -12767,7 +14126,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The total of the offer it watches, before a coupon: what a lower price is compared with. Fees paid at a hotel are not in it."
+                    "description": "The total of the offer it watches, before a coupon and points: what a lower price is compared with. Fees paid at a hotel are not in it."
                   },
                   "dropPercent": {
                     "type": "number",
@@ -12814,7 +14173,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When dropped: the lower total, before a coupon and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                    "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                   },
                   "hotel": {
                     "type": "object",
@@ -13247,7 +14606,7 @@
                           "penalties"
                         ],
                         "additionalProperties": {},
-                        "description": "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse."
+                        "description": "The cancellation terms of the offer it watches, read when that offer was made. The penalties are of seenTotal, so before a coupon and points. A lower price counts only on terms no worse."
                       },
                       "confirmation": {
                         "type": "object",
@@ -13477,7 +14836,7 @@
                     "currency"
                   ],
                   "additionalProperties": {},
-                  "description": "The total of the offer it watches, before a coupon: what a lower price is compared with. Fees paid at a hotel are not in it."
+                  "description": "The total of the offer it watches, before a coupon and points: what a lower price is compared with. Fees paid at a hotel are not in it."
                 },
                 "dropPercent": {
                   "type": "number",
@@ -13524,7 +14883,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "When dropped: the lower total, before a coupon and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                  "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                 },
                 "hotel": {
                   "type": "object",
@@ -13957,7 +15316,7 @@
                         "penalties"
                       ],
                       "additionalProperties": {},
-                      "description": "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse."
+                      "description": "The cancellation terms of the offer it watches, read when that offer was made. The penalties are of seenTotal, so before a coupon and points. A lower price counts only on terms no worse."
                     },
                     "confirmation": {
                       "type": "object",
@@ -15202,6 +16561,61 @@
           }
         ]
       },
+      "points": {
+        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for part of its price, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The points the user can use now: none that an unpaid order holds."
+              },
+              "worth": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What they take off a price today, in the search's currency."
+              },
+              "lastDay": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The last day all of them can be used (YYYY-MM-DD), good until that day is over everywhere on Earth: say this date as it is. Earning or using points before then moves it on. null when they don't expire."
+              }
+            },
+            "required": [
+              "balance",
+              "worth",
+              "lastDay"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "data": {
         "type": "array",
         "items": {
@@ -15420,7 +16834,7 @@
                     "fromPerRoomStay"
                   ],
                   "additionalProperties": {},
-                  "description": "An estimate, not bookable: what is charged is an offer's total."
+                  "description": "An estimate, not bookable: only an offer says what is charged."
                 },
                 {
                   "type": "null"

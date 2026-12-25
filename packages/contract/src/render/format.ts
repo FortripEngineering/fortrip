@@ -34,6 +34,21 @@ export function money(m: Money): Ours {
   return ours`${token("currency", m.currency)} ${token("amount", m.amount)}`;
 }
 
+/** Amounts of one currency added up exactly, in the most decimals any of
+ *  them has; null when there are none, or when they differ in currency. */
+export function sum(amounts: Money[]): Money | null {
+  const first = amounts[0];
+  if (!first || amounts.some((a) => a.currency !== first.currency || !/^\d+(?:\.\d+)?$/.test(a.amount))) return null;
+  const places = Math.max(...amounts.map((a) => a.amount.split(".")[1]?.length ?? 0));
+  const scaled = amounts.reduce((total, a) => {
+    const [whole, fraction = ""] = a.amount.split(".");
+    return total + BigInt(`${whole}${fraction.padEnd(places, "0")}`);
+  }, 0n);
+  const digits = scaled.toString().padStart(places + 1, "0");
+  const amount = places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits;
+  return { amount, currency: first.currency };
+}
+
 /** A count of things Fortrip names: `one` and `many` are words of ours. */
 export function plural(n: number, one: string, many = `${one}s`): Ours {
   return ours`${num(n)} ${own(n === 1 ? one : many)}`;

@@ -22,6 +22,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
 | `watch_price` | 降价时给用户发一封邮件 | 拒绝：`unsupported` |
 | 优惠券 | 自动用上账户里最划算的一张，或用 `couponCode` 兑换到账户里的那张 | 不用：发来的 `couponCode` 会被拒（`merchant_order`） |
+| [积分](/faq#points) | 自动抵掉一部分价格，每次预订再得新的积分 | 没有：任何返回里都不带 `points` 和 `earns` |
 | 订单邮件 | 发给订单的 `contact` | 发到你的账户邮箱，从不发给你的客户 |
 
 其他都不变：[错误格式](/errors)、[速率限制](/errors#rate-limits)和[重试](/api#retries)。
@@ -235,6 +236,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 - **降价提醒。** `watch_price` 返回 `refused`，`reason: "unsupported"`。
 - **价格保护。** 商户订单不会以更低价格重新预订。
 - **优惠券。** `create_order` 不会给商户订单用券。发来的 `couponCode` 会在 `couponRefused` 里返回，`reason: "merchant_order"`，订单按完整的 `total` 出账。
+- **积分。** 商户订单不用积分，也不得积分。
 
 ## 接入清单 [#checklist]
 

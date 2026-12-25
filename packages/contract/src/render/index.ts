@@ -18,7 +18,7 @@ import {
   TOOLS,
   type ToolName,
 } from "../tools.ts";
-import { renderEsimSearch } from "./esim.ts";
+import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
 import { raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
@@ -185,6 +185,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
 const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   search_hotels: readableSearch,
   get_hotel_offers: readableOffers,
+  search_esims: readableEsimSearch,
   create_order: readableOrder,
   get_order: readableOrder,
   cancel_order: readableOrder,

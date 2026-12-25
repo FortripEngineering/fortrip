@@ -7,6 +7,7 @@ import { LIMITS } from "../limits.ts";
 import { displayName, knownLocaleText, latLng, localName, photo, stayEcho } from "./common.ts";
 import { accountCoupon } from "./coupon.ts";
 import { center, place, PLACE_KINDS, placeRef } from "./place.ts";
+import { pointsBalance } from "./points.ts";
 
 /* `POST /v1/hotels/search` (spec §7.8). */
 
@@ -95,7 +96,7 @@ export const indicativePrice = openObject({
   fromPerRoomNight: money.describe("fromPerRoomStay divided by the nights."),
   fromPerRoomStay: money.describe("The lowest price of each night of the stay, added up."),
 }).describe(
-  "An estimate, not bookable: what is charged is an offer's total.",
+  "An estimate, not bookable: only an offer says what is charged.",
 );
 
 export type IndicativePrice = z.infer<typeof indicativePrice>;
@@ -239,6 +240,12 @@ export const searchResult = openObject({
     .optional()
     .describe(
       "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
+    ),
+  points: pointsBalance
+    .nullable()
+    .optional()
+    .describe(
+      "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for part of its price, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
     ),
   data: z.array(hotelSummary),
   nextCursor: z

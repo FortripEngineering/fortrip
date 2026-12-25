@@ -1,6 +1,8 @@
 import type { EsimOffer, EsimSearchResult } from "../outputs/esim.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, num, plural } from "./format.ts";
+import { readableOffer } from "./offers.ts";
+import { comeOffText, discounted, earningsOf, type earnsText, totalText } from "./points.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -16,11 +18,30 @@ const DAYS_FROM_WORDS: Record<string, string> = {
   first_connection: "from the first connection",
 };
 
-function offerLine(o: EsimOffer): Ours {
+/** What one costs, as a hotel's offer says it. */
+function priceText(o: EsimOffer): Ours {
+  const less = discounted(o.price, o);
+  return less ? totalText(less) : money(o.price);
+}
+
+function offerLine(o: EsimOffer, earns: typeof earnsText): Ours {
   const networks = o.networks?.length
     ? joined(o.networks.map((n) => ours`${theirs(n.operator)} ${label(GENERATION_WORDS, n.generation, ours`generation not recognized`)}`), ", ")
     : ours`networks not stated`;
-  return ours`- Offer ${token("id", o.offerId)} · ${theirs(o.title)} · ${num(o.dataGb)} GB · ${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)} · ${joined(o.countries.map((c) => countryName(c.code)), ", ")} · ${networks} · ${money(o.price)} · install within ${plural(o.installWithinDays, "day")} of ordering`;
+  return joined(
+    [
+      ours`- Offer ${token("id", o.offerId)}`,
+      theirs(o.title),
+      ours`${num(o.dataGb)} GB`,
+      ours`${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)}`,
+      joined(o.countries.map((c) => countryName(c.code)), ", "),
+      networks,
+      priceText(o),
+      ours`install within ${plural(o.installWithinDays, "day")} of ordering`,
+      o.earns && ours`earns ${earns(o.earns)}`,
+    ],
+    " · ",
+  );
 }
 
 /** The rules at the end of an eSIM search that found offers. */
@@ -32,13 +53,26 @@ export function esimSearchRules(surface: RenderSurface): string {
   ].join("\n");
 }
 
+/** eSIM offers as they came, without the optional parts that do not parse. */
+export function readableEsimSearch(value: unknown): unknown {
+  if (typeof value !== "object" || value === null || !Array.isArray((value as { offers?: unknown }).offers)) return value;
+  return { ...value, offers: (value as { offers: unknown[] }).offers.map(readableOffer) };
+}
+
 /** The answer doesn't echo the request: what it says of a search that found
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
   if (result.offers.length === 0)
     return ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`;
+  const earnings = earningsOf(result.offers);
+  const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
-    [ours`eSIM offers: one per data size, the cheapest of each, smallest first.`, ...result.offers.map(offerLine)].join("\n"),
+    [
+      ours`eSIM offers: one per data size, the cheapest of each, smallest first.`,
+      ...(comeOff ? [ours`total = what an order of one of that offer alone is charged. ${comeOff}`] : []),
+      ...earnings.legend,
+      ...result.offers.map((o) => offerLine(o, earnings.text)),
+    ].join("\n"),
     esimSearchRules(surface),
   ].join("\n\n");
 }

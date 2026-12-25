@@ -4,6 +4,8 @@ import { offerId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
+import { offerCouponField } from "./offer.ts";
+import { offerEarnsField, offerPointsField } from "./points.ts";
 
 /* eSIMs: an order's eSIM item, and the offers `search_esims` answers. */
 
@@ -54,11 +56,14 @@ export const esimOffer = openObject({
     .array(openObject({ operator: z.string(), generation: openEnum(NETWORK_GENERATIONS) }))
     .nullable()
     .describe("The networks it uses; null when not stated."),
-  price: money,
+  price: money.describe("What one costs, before a coupon and points."),
   installWithinDays: z
     .number()
     .int()
     .describe("Days from purchase to install it; until then it can be cancelled for a full refund."),
+  coupon: offerCouponField,
+  points: offerPointsField,
+  earns: offerEarnsField,
 });
 
 export type EsimOffer = z.infer<typeof esimOffer>;

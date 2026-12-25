@@ -9,6 +9,7 @@ import { displayName, localName, stayEcho } from "./common.ts";
 import { esimFields } from "./esim.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, offerCoupon, payAtProperty } from "./offer.ts";
+import { itemEarns, offerPoints, orderPoints, pointCount } from "./points.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
@@ -79,10 +80,22 @@ export const COUPON_REFUSALS = [
 
 export type CouponRefusal = (typeof COUPON_REFUSALS)[number];
 
-/** The coupon on an order, and what it took off the total. */
+/** Where a coupon is that an order gives back. */
+export const COUPON_RETURNS = ["coming", "back"] as const;
+
+export type CouponReturned = (typeof COUPON_RETURNS)[number];
+
+/** The coupon on an order, what it took off the total, and whether the order
+ *  gave it back. */
 export const orderCoupon = openObject({
   name: z.string().describe("What the coupon is called, in the language asked for."),
   discount: money.describe("What the coupon takes off subtotal."),
+  returned: openEnum(COUPON_RETURNS)
+    .nullable()
+    .optional()
+    .describe(
+      "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+    ),
 });
 
 export type OrderCoupon = z.infer<typeof orderCoupon>;
@@ -208,7 +221,8 @@ export type TokenUsageLimits = z.infer<typeof tokenUsageLimits>;
 /** `order.cancel`, and what `order_not_cancellable` carries: whether
  *  `cancel_order` can cancel the order now, and for what. It can exactly
  *  when `blockedBy` is null, and then `penalty` and `refund` are both set;
- *  with a blocker both are null, and `returnsCoupon` too. An order not paid that can be cancelled
+ *  with a blocker both are null, and `returnsCoupon` and `returnsPoints`
+ *  too. An order not paid that can be cancelled
  *  reads 0 for both: nothing was paid, so nothing is kept or returned, and
  *  cancelling it closes it. */
 export const orderCancel = openObject({
@@ -231,15 +245,21 @@ export const orderCancel = openObject({
     .boolean()
     .nullable()
     .describe(
-      "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null with a blocker, when nothing it cancels has a discount, and when the user could not use the coupon again (it has expired, say).",
+      "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now.",
+    ),
+  returnsPoints: pointCount
+    .nullable()
+    .optional()
+    .describe(
+      "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
     ),
 })
   .refine(
     (c) =>
       c.blockedBy === null
         ? c.penalty !== null && c.refund !== null
-        : c.penalty === null && c.refund === null && c.returnsCoupon === null,
-    { error: "a null blockedBy comes with penalty and refund; a blocker comes with neither, nor with returnsCoupon" },
+        : c.penalty === null && c.refund === null && c.returnsCoupon === null && c.returnsPoints == null,
+    { error: "a null blockedBy comes with penalty and refund; a blocker comes with neither, nor with returnsCoupon or returnsPoints" },
   )
   .describe(
     "Whether cancel_order can cancel the order now, and for which penalty and refund; an order not paid is cancelled for nothing, which closes it.",
@@ -277,6 +297,10 @@ export const orderCancelled = openObject({
   refund: money.describe(
     "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged.",
   ),
+  returnedPoints: pointCount
+    .nullable()
+    .optional()
+    .describe("How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0."),
 });
 
 /** Why a failed item booked nothing. */
@@ -317,12 +341,17 @@ const itemShape = {
     "The item's own status. While the order is unpaid, every item reads the order's status. confirmed: its supplier confirmed; payment.status says whether the money was taken.",
   ),
   display: orderItemDisplay,
-  total: money.describe("The item's share of the order's total, after its discount."),
+  total: money.describe("The item's share of the order's total, after its discount and its points."),
   discount: money
     .nullable()
     .describe(
       "What the order's coupon takes off this item; null for none. An amount comes off one item, a percentage off every item the coupon covers.",
     ),
+  points: orderPoints.nullable().optional().describe("The item's share of the order's points; null for none, absent as the order's are."),
+  earns: itemEarns
+    .nullable()
+    .optional()
+    .describe("The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is."),
   cancel: orderCancel.describe(
     "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status.",
   ),
@@ -455,6 +484,10 @@ export const orderEvent = openUnion("type", [
     amount: money,
     status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
     succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+    points: pointCount
+      .nullable()
+      .optional()
+      .describe("How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0."),
   }),
   event("price_lowered", {
     saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),
@@ -492,18 +525,24 @@ export const order = openObject({
     .min(1)
     .describe("What the order holds, each item with its own status, total and cancellation; paid once."),
   total: money.describe(
-    "What paying charges for every item, after the coupon: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
+    "What paying charges for every item, after the coupon and the points: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it.",
   ),
   subtotal: money
     .optional()
     .describe(
-      "The total before a coupon: total plus coupon.discount, or total when no coupon is applied. Absent from a server before 8.2.",
+      "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one. Absent from a server before 8.2.",
     ),
   coupon: orderCoupon
     .nullable()
     .optional()
     .describe(
       "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
+    ),
+  points: orderPoints
+    .nullable()
+    .optional()
+    .describe(
+      "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time, on a merchant order and from a server before 9.0.",
     ),
   couponRefused: couponRefused
     .optional()
@@ -613,6 +652,10 @@ export const offerChange = openUnion("field", [
   change(
     "coupon",
     offerCoupon.nullable().describe("The coupon an order of that offer alone would take now; null when none applies."),
+  ),
+  change(
+    "points",
+    offerPoints.nullable().describe("The points an order of that offer alone would use now, and what is then charged; null when it would use none."),
   ),
   change("meals", meals),
   change("cancellation", cancellation),

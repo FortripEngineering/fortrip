@@ -1,0 +1,4 @@
+Error order_not_cancellable (HTTP 409): the order can't be cancelled now, and nothing changed.
+Item itm_JapanEsim10000000000 can't be cancelled now: the supplier takes no cancellation, even one that keeps the whole total; the booking stands.
+Item itm_TokyoHotel0000000000 can be cancelled now: penalty USD 216.33, refund USD 432.65 and 10,734 points (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirmed", items: ["itm_TokyoHotel0000000000"], maximumPenalty: { amount: "216.33", currency: "USD" } }).
+The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon or points, and ask again.

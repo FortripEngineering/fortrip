@@ -222,7 +222,8 @@
       "discount": {
         "amount": "20.00",
         "currency": "USD"
-      }
+      },
+      "returned": "back"
     },
     "payment": {
       "status": "paid",

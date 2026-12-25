@@ -7,7 +7,7 @@ description: 酒店和 eSIM 可以一起下单、一次付款。订单可以整�
 
 先用相同凭证[检查身份](/api#check)。下列流程仅适用于 `standard`。[商户 API key](/merchants#api-key) 在建单时就预占授信并提交预订，必须先确认酒店、金额和条款。身份未知时停在报价。
 
-1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。[搜索 eSIM](/reference/search_esims) 返回覆盖旅行国家的固定流量套餐。
+1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。向用户报价时，说只订这一个要付多少：有积分时是 `points.total`，没有积分但有券时是 `coupon.total`，都没有时是 `total`。[搜索 eSIM](/reference/search_esims) 返回覆盖旅行国家的固定流量套餐，报价时用同样的方法，只是把 `total` 换成 `price`。
 2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 创建包含最多 <Fact path="LIMITS.orderItems" /> 项的未付款订单。不会扣款。
 3. **和用户确认**（[要展示什么](#confirm)），等用户明确同意。
 4. **付款。** 用户通过订单的支付链接付款，或者由智能体用用户批准的令牌付款。
@@ -27,6 +27,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 - `contact` 包含姓名和邮箱。订单含酒店时，还需要带国家区号的电话。
 - Fortrip 会用 `couponCode` 把优惠券兑换到用户账户里，并在这笔订单上使用这张券。账户里已有的优惠券不需要兑换码。不传 `couponCode` 时，Fortrip 会自动用上账户里最划算的优惠券。
 - 如果这笔订单用不了该兑换码，Fortrip 仍会创建订单，并在账户里有可用优惠券时自动用上最划算的一张。`couponRefused` 会返回用户提供的兑换码和未能使用的原因。请把原因告诉用户。同一请求再发一次，回答里不再有 `couponRefused`。
+- 用户的[积分](/faq#points)也会在用券之后自动抵掉一部分价格，不需要传任何参数。
 - 绝不要收集银行卡信息。
 
 住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[Schemas](/schemas) 列出了每个字段。
@@ -45,19 +46,27 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 
 <ErrorExample code="offer_changed" part="details" />
 
-HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项展示 `previous` 和 `current`，`worse: true` 表示变化对用户更不利。`total` 是用券前的价格，`coupon` 给出两个报价现在各自能用的券和用券后的总价。酒店的新报价会放在 `details.offer` 中；如果 `offer` 为 null，需要重新搜索。下单前与用户确认更新后的条款。
+HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项展示 `previous` 和 `current`，`worse: true` 表示变化对用户更不利。`total` 是用券和积分前的价格，`coupon` 给出两个报价现在各自能用的券和用券后的总价，`points` 给出券和积分都用上之后的总价。酒店的新报价会放在 `details.offer` 中：有积分时用户付它的 `points.total`，没有积分但有券时付 `coupon.total`，都没有时付 `total`。如果 `offer` 为 null，需要重新搜索。下单前与用户确认更新后的条款。
 
 ### 订单 [#the-order]
 
-订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是各项金额之和，`subtotal` 是用券前的总价。`coupon` 的格式为 `{ name, discount }`，分别是所用优惠券的名称和减免金额，未用券时为 `null`。优惠券本身没有码。到店费用单独支付。
+订单的 `reference` 以 `FT-` 开头，是用户联系客服时报的编号。`total` 是各项金额之和，`subtotal` 是用券和积分前的总价。`coupon` 的格式为 `{ name, discount, returned }`，分别是所用优惠券的名称、减免金额和有没有退回，未用券时为 `null`。优惠券本身没有码。`points` 的格式为 `{ used, off }`，分别是用掉多少积分和抵了多少钱，没用积分时为 `null`。到店费用单独支付。
 
-每一项都有自己的 `itemId`、状态、用券后的金额、`discount`（优惠券在这一项上减了多少，没有则为 `null`）和取消条款。固定金额的券只减在它适用的最贵一项上，折扣券对它适用的每一项都打折。每一项要单独达到优惠券的最低消费。`hotel` 记录住宿及房间信息，`esim` 记录套餐状态、安装链接和可用的用量信息。`get_order` 可以用项的 ID 读取整张订单。
+每一项都有自己的 `itemId`、状态、用券和积分后的金额、`discount`（优惠券在这一项上减了多少，没有则为 `null`）、这一项用掉的 `points` 和取消条款。固定金额的券只减在它适用的最贵一项上，折扣券对它适用的每一项都打折。每一项要单独达到优惠券的最低消费。`hotel` 记录住宿及房间信息，`esim` 记录套餐状态、安装链接和可用的用量信息。`get_order` 可以用项的 ID 读取整张订单。
+
+每一项的 `earns` 是 `{ points, worth, on, state }`：这一项能得多少积分、值多少钱、现在到哪一步。
+
+- **`ahead`**：还没到账。`worth` 是下次预订可抵多少钱，告诉用户能得多少时要说明哪天到。酒店的积分在 `on` 到账，也就是退房第二天；eSIM 的积分在装好后一天内到账，一直没装的在安装期限过后到账，`on` 为 `null`。
+- **`due`**：到账的时间已到，积分在路上，还没进账户。照实告诉用户，不要说哪天到。
+- **`given`**：已经加到账户。`worth` 是这么多积分现在值多少钱，用户可能已经用掉了。
+
+不得积分的项，`earns` 为 `null`，失败和已取消的项都是这样。正在取消，或 Fortrip 正在人工处理时，不返回 `earns`。
 
 ## 和用户确认 [#confirm]
 
 在任何付款之前，向用户展示：
 
-- 总价及币种；用了优惠券时，说明是哪张券、减了多少；
+- 总价及币种；用了优惠券时，说明是哪张券、减了多少；用了积分时，说明用掉多少、抵了多少；
 - 酒店、房型、日期和住客，以及每个 eSIM 的覆盖范围、流量和有效期；
 - 联系人（姓名、邮箱、电话）和特殊要求，以订单中的为准；
 - 每一项条款：餐食、取消（是否免费、截止到什么时候、罚金多少），以及到店支付的费用；不确定的信息要明确说不确定。
@@ -80,7 +89,7 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 ### 支付页面 [#payment-page]
 
-链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：智能体不会打开或选择付款方式，它只负责给出链接。付款前，用户还可以在这里更换币种，`currency` 和 `total` 会随之变化；也可以更换或去掉优惠券，`total` 会随之变化。如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。
+链接会打开一个汇总订单信息的 Fortrip 页面。用户在这里选择付款方式：智能体不会打开或选择付款方式，它只负责给出链接。付款前，用户还可以在这里更换币种，`currency` 和 `total` 会随之变化；也可以更换或去掉优惠券，或者关掉积分，`total` 会随之变化。如果用户在页面上付款的同时，智能体也在用令牌付款，只会有一笔付款成功，另一笔会被释放或退款。
 
 ## 付款之后 [#after-payment]
 
@@ -108,14 +117,14 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 [取消订单](/reference/cancel_order) 需要订单 ID、用户确认时看到的 `expectedStatus`，以及用户同意的罚金上限 `maximumPenalty`。已付款的订单可在 `items` 中列出要取消的项（CLI 可重复使用 `--item`），罚金上限为所选项的罚金之和。省略 `items` 会取消整单。
 
-先向用户展示罚金、退款金额以及优惠券会不会退回，并等用户同意。未付款的订单，只有在用户表示不再需要时才关闭：整单关闭，罚金为零。如果整单取消受阻，`order_not_cancellable` 会返回当前订单状态和各剩余项的取消条款。订单不会改变。
+先向用户展示罚金、退款金额、退回多少积分、会失去多少积分，以及优惠券会不会退回，并等用户同意。失去的是要取消的各项原本还能得到的积分，也就是 `state` 为 `ahead` 或 `due` 的 `earns`。未付款的订单，只有在用户表示不再需要时才关闭：整单关闭，罚金为零。如果整单取消受阻，`order_not_cancellable` 会返回当前订单状态和各剩余项的取消条款。订单不会改变。
 
 ### `cancel` 显示什么 [#cancel-state]
 
-订单和每一项都有 `cancel`，结构为 `{ blockedBy, penalty, refund, returnsCoupon }`。所有剩余项都能取消时，订单会汇总这些项的罚金和退款。
+订单和每一项都有 `cancel`，结构为 `{ blockedBy, penalty, refund, returnsCoupon, returnsPoints }`。所有剩余项都能取消时，订单会汇总这些项的罚金和退款。
 
-- **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。`payment.status` 为 `authorized` 时，`refund` 是不会扣款的金额。`returnsCoupon` 表示优惠券会不会退回用户账户：享受优惠的各项都已失败或免费取消时，优惠券才会退回。不涉及优惠，或用户已不能再用这张券时，为 `null`。
-- **`blockedBy` 有值**：现在不能取消，`penalty`、`refund` 和 `returnsCoupon` 为 `null`，`blockedBy` 说明原因：
+- **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。`payment.status` 为 `authorized` 时，`refund` 是不会扣款的金额。`returnsCoupon` 表示优惠券会不会退回用户账户：享受优惠的各项都已失败或免费取消时，优惠券才会退回。`null` 只表示没有说明优惠券的去向，不代表券已失去：不涉及优惠、另一个享受优惠的项为 `needs_attention`、用户已不能再用这张券，或这次没能查到时，都是 `null`。`returnsPoints` 是会退回多少积分：免费取消时全部退回，有罚金时按 `refund` 占实付的比例退，向下取整。没用积分时为 `null`。退回多少还不确定时不返回这个字段，比如要由 Fortrip 人工处理，这时告诉用户现在还不知道会退回多少。
+- **`blockedBy` 有值**：现在不能取消，`penalty`、`refund`、`returnsCoupon` 和 `returnsPoints` 为 `null`，`blockedBy` 说明原因：
 
 <CancelBlockers />
 
@@ -123,13 +132,13 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 `maximumPenalty` 是罚金上限。如果订单状态变化或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何项。向用户展示当前条款并重新确认。重试时保留原来的状态、罚金上限和项 ID。
 
-在安装期限内，eSIM 安装前取消可全额退款。已取消项的 `cancelled` 记录 `{ at, penalty, refund }`；金额没有记录时为 `null`。退款原路退回。
+在安装期限内，eSIM 安装前取消可全额退款。已取消项的 `cancelled` 记录 `{ at, penalty, refund, returnedPoints }`；金额没有记录时为 `null`。享受优惠的各项都已失败或免费取消后，订单的 `coupon.returned` 为 `coming`（会退回）或 `back`（已退回）。`null` 只表示没有说明优惠券的去向，不代表券已失去：某一项还在取消中或为 `needs_attention`，或这次没能查到时，也是 `null`。退款原路退回。
 
 Fortrip 正在人工核实某一项时，订单为 `needs_attention`。其他项自己的 `cancel` 没有阻塞原因时仍可取消：在 `items` 中发送它的 ID，`expectedStatus` 设为 `"needs_attention"`。
 
 ### 取消未付款的订单 [#close]
 
-未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`）。订单随后变为 `closed`。
+未付款的订单不需要取消：放着不管，它会在 `payment.expiresAt` 到期，不产生任何扣款。想提前结束，把 `maximumPenalty` 设为它的 `cancel.penalty` 发送，即订单币种的 0（`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`）。订单随后变为 `closed`。从未付款的订单（`closed` 或 `expired`）会退回优惠券和积分，但它的 `coupon.returned` 为 `null`。
 
 付款处理中，取消会返回 [`order_not_cancellable`](/errors#code-order_not_cancellable)，阻塞原因为 `payment_in_progress`；何时再读订单，见[它在上表中的那一行](#cancel-state)。
 

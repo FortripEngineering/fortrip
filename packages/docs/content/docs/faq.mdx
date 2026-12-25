@@ -13,7 +13,7 @@ description: Fees and terms, testing an integration, your account, getting help,
 ## Testing your integration [#testing]
 
 - There is no test environment. Test with the [read-only quickstart](/api-quickstart) and stop after offers.
-- Standard credentials create a real order and may reserve a coupon. A [merchant API key](/merchants#api-key) also reserves credit and starts a real booking immediately. Payments and cancellation penalties are real.
+- Standard credentials create a real order and may reserve a coupon and points. A [merchant API key](/merchants#api-key) also reserves credit and starts a real booking immediately. Payments and cancellation penalties are real.
 - [Close an unpaid order](/payments#close) only when the user no longer wants it.
 
 ## Your account [#account]
@@ -27,6 +27,32 @@ Create one at [fortrip.ai](https://fortrip.ai). Orders belong to the account tha
 - **Your bookings.** See them on [fortrip.ai](https://fortrip.ai), signed in to the account that made them (an order's `manageUrl` links there).
 - **Anything else.** Email <Fact path="SUPPORT_EMAIL" /> with the booking number, which starts `FT-` (the order's `reference`), or, for an error, its `requestId`.
 - **A security issue.** Email <Fact path="SUPPORT_EMAIL" />.
+
+## What are points worth? [#points]
+
+Points in your account come off hotel and eSIM orders by themselves, after any coupon, for at most half of what each item still costs. You can turn them off on the payment page. What they take off goes by the currency of the price:
+
+| Currency | 100 points take off |
+| --- | --- |
+| USD | USD 1 |
+| EUR | EUR 1 |
+| GBP | GBP 0.80 |
+| AUD | AUD 1.50 |
+| CAD | CAD 1.50 |
+| CHF | CHF 0.90 |
+| SGD | SGD 1.40 |
+| HKD | HKD 8 |
+| TWD | TWD 33 |
+| JPY | JPY 160 |
+| KRW | KRW 1,400 |
+| INR | INR 100 |
+| AED | AED 3.70 |
+| SAR | SAR 3.75 |
+| CNY | CNY 7 |
+
+- **Earning them.** Each offer and order says how many points the booking earns and when you get them: for a hotel the day after check-out, for an eSIM within one day of installing it, or once its time to install has run out. A booking that is cancelled earns none.
+- **Getting them back.** When a booking fails, is cancelled free of charge or is never paid, all the points it used come back. When a penalty is kept, they come back in the same proportion as the refund.
+- **How long they last.** All your points expire 12 months after the last time you earned some, paid with some or got some back.
 
 ## Can my agent pay without the user? [#agent-pay]
 

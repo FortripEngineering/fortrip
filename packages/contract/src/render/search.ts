@@ -2,9 +2,12 @@ import { z } from "zod";
 
 import { LIMITS } from "../limits.ts";
 import { accountCoupon } from "../outputs/coupon.ts";
+import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { pointsText } from "./points.ts";
+import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /* `search_hotels` (spec §12, §7.6, §7.8). The names of places and hotels,
@@ -255,7 +258,18 @@ function couponsLine(coupons: readonly Coupon[], priced: boolean): Ours {
   const more = coupons.length - COUPONS_SHOWN;
   const list = more > 0 ? ours`${shown}; and ${num(more)} more` : shown;
   const head = priced ? ours`Coupons in the user's account, not in the prices above` : ours`Coupons in the user's account`;
-  return ours`${head}: ${list}. Ordering applies by itself the one that takes the most off; one coupon goes to one order. Live offers give each total with it. Tell the user once.`;
+  return ours`${head}: ${list}. Ordering applies by itself the one that takes the most off; one coupon goes to one order. Live offers give each total with it.`;
+}
+
+/** The account's points (`points`), as `couponsLine` says its coupons. Ordering
+ *  uses them on a part of a price only: how much, live offers say. */
+function pointsLine(p: PointsBalance, priced: boolean): Ours {
+  const has = joined(
+    [pointsText(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`],
+    ", ",
+  );
+  const head = priced ? ours`Points in the user's account, not in the prices above` : ours`Points in the user's account`;
+  return ours`${head}: ${has}. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them.`;
 }
 
 /** The place a search is in, in words; a search with none still reads. */
@@ -375,16 +389,12 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 /**
  * A search as it came, without the optional parts that do not parse, so that
  * they do not cost the search its text: a note whose details do not parse is
- * worded from its code alone, as one sent without details is, and coupons
- * that do not parse read as coupons that weren't sent.
+ * worded from its code alone, as one sent without details is, and coupons or
+ * points that do not parse read as ones that weren't sent.
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  let search = value;
-  if ("coupons" in search && !z.array(accountCoupon).nullable().safeParse(search.coupons).success) {
-    const { coupons: _unread, ...rest } = search;
-    search = rest;
-  }
+  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable() });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
@@ -457,8 +467,11 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
         ? ours`Next page: run again with only --cursor ${token("cursor", r.nextCursor)} and, optionally, --limit.`
         : ours`Next page: call again with only the cursor and, optionally, limit: { cursor: ${theirs(r.nextCursor)} }.`,
   );
-  if (r.coupons && r.coupons.length > 0) {
-    lines.push(ours``, couponsLine(r.coupons, r.data.some((h) => h.indicativePrice !== null)));
-  }
+  const priced = r.data.some((h) => h.indicativePrice !== null);
+  const discounts = [
+    ...(r.coupons?.length ? [couponsLine(r.coupons, priced)] : []),
+    ...(r.points?.balance ? [pointsLine(r.points, priced)] : []),
+  ];
+  if (discounts.length > 0) lines.push(ours``, ...discounts.slice(0, -1), ours`${discounts.at(-1)!} Tell the user once.`);
   return lines.join("\n");
 }

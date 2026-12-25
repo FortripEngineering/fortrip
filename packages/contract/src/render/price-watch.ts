@@ -1,7 +1,8 @@
 import { type HotelPriceWatch, type PriceWatch, type PriceWatches, type SharedPriceWatch, sharedPriceWatch } from "../outputs/price-watch.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, stayLine, when } from "./format.ts";
-import { cancellationText, confirmationText, feesText, mealsWithLabel } from "./offers.ts";
+import { cancellationHead, confirmationText, feesText, mealsWithLabel } from "./offers.ts";
+import { BEFORE_DISCOUNTS } from "./points.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -55,13 +56,14 @@ function aboutLine(w: PriceWatch): Ours {
   );
 }
 
-/** The offer a lower price is compared with: its total, and its terms where
- *  this build knows them. */
+/** The offer a lower price is compared with: its price, and its terms where
+ *  this build knows them. What cancelling would cost is left out: it is of
+ *  this price, and an order with a coupon or points is charged less. */
 function seenText(w: PriceWatch, shared: SharedPriceWatch): Ours {
-  const seen = ours`${money(shared.seenTotal)} total, before a coupon, as offered ${when(shared.seenAt)}`;
+  const seen = ours`${money(shared.seenTotal)} ${BEFORE_DISCOUNTS}, as offered ${when(shared.seenAt)}`;
   if (!isHotel(w)) return seen;
   const { meals, cancellation, confirmation, payAtProperty } = w.hotel;
-  return ours`${seen} (${joined([mealsWithLabel(meals), cancellationText(cancellation), confirmationText(confirmation), feesText(payAtProperty)], "; ")})`;
+  return ours`${seen} (${joined([mealsWithLabel(meals), cancellationHead(cancellation), confirmationText(confirmation), feesText(payAtProperty)], "; ")})`;
 }
 
 /** The call that prices the same thing again, as `surface` makes it. A drop
@@ -89,7 +91,7 @@ function listLines(w: PriceWatch, surface: RenderSurface): Ours[] {
   if (status === "dropped" && droppedTotal !== null) {
     const live = ours`To book it, get its live offers first, since the price can have changed again`;
     return [
-      ours`- Price dropped, watch ${watchId(w)}: ${aboutLine(w)} · ${money(droppedTotal)} total, before a coupon, ${checkedAt === null ? ours`when Fortrip looked` : ours`on ${when(checkedAt)}`}, on terms no worse than before; it was ${seenText(w, shared)}. The watch has ended, and Fortrip emails the user about the drop.`,
+      ours`- Price dropped, watch ${watchId(w)}: ${aboutLine(w)} · ${money(droppedTotal)} ${BEFORE_DISCOUNTS}, ${checkedAt === null ? ours`when Fortrip looked` : ours`on ${when(checkedAt)}`}, on terms no worse than before; it was ${seenText(w, shared)}. The watch has ended, and Fortrip emails the user about the drop.`,
       isHotel(w) ? ours`  ${live}: ${offersCall(w, surface)}.` : ours`  ${live}.`,
     ];
   }
@@ -103,7 +105,7 @@ const countLine = (r: PriceWatches): Ours => ours`${plural(watched(r).length, "p
 /** What happens from here, after a watch started or moved to a new offer. */
 function nextLines(r: PriceWatches, w: PriceWatch, shared: SharedPriceWatch | null): Ours[] {
   const to = r.emailTo === null ? ours`the email address of their Fortrip account` : theirs(r.emailTo);
-  const lower = shared === null ? ours`the price is clearly lower` : ours`the total is at least ${shared.dropPercent}% lower${isHotel(w) ? ours`, with and without the fees paid at the hotel,` : ours``}`;
+  const lower = shared === null ? ours`the price is clearly lower` : ours`that price is at least ${shared.dropPercent}% lower${isHotel(w) ? ours`, with and without the fees paid at the hotel,` : ours``}`;
   const terms = isHotel(w) ? ours`terms no worse than these and confirmed as fast or faster` : ours`terms no worse than these`;
   return [
     ours`Fortrip looks at the price once a day. When ${lower} on ${terms}, Fortrip emails the user once, at ${to}, and the watch ends. Tell the user this, and that nothing is held meanwhile.`,

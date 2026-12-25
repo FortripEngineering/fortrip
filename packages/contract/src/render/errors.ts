@@ -9,17 +9,20 @@ import {
   type KnownErrorBody,
 } from "../outputs/error-details.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
-import type { OfferChange } from "../outputs/order.ts";
+import { type OfferChange, offerChange } from "../outputs/order.ts";
+import type { OfferPoints } from "../outputs/points.ts";
 import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
-import { km, label, money, named, num, plural, raw } from "./format.ts";
+import { km, label, money, named, num, plural, raw, sum } from "./format.ts";
 import {
   cancellationText,
   confirmationText,
   feesText,
   mealsText,
   offerLine,
+  readableOffer,
 } from "./offers.ts";
-import { blockerText, cancelCall, cancelFigures, cancelLine, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, statusSaysWhy } from "./order.ts";
+import { blockerText, cancelCall, cancelFigures, cancelLine, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
+import { BEFORE_DISCOUNTS } from "./points.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -207,8 +210,14 @@ function togetherText(
   // Each item's own answer is for cancelling it alone. The coupon comes back
   // with any that brings it back; two that don't may bring it back together.
   const coupon = open.map((i) => i.cancel.returnsCoupon).filter((c) => c !== null);
+  // One item whose points aren't known leaves the sum unknown. When no item
+  // says any, nothing here tells whether the order used some.
+  const counts = open.map((i) => i.cancel.returnsPoints);
+  const points = counts.filter((p) => p != null);
+  const partly = counts.includes(undefined) && counts.some((p) => p !== undefined);
+  const back = partly ? "unknown" : points.length ? points.reduce((total, p) => total + p, 0) : null;
   const returnsCoupon = coupon.includes(true) ? true : coupon.length === 1 ? false : null;
-  const together = cancelFigures({ penalty, refund, returnsCoupon }, d.status);
+  const together = cancelFigures({ penalty, refund, returnsCoupon }, back, d.status);
   return coupon.length > 1 && !returnsCoupon
     ? ours`${together}; the coupon may not come back (only after the user's yes: ${call})`
     : ours`${together} (only after the user's yes: ${call})`;
@@ -229,7 +238,7 @@ function openItemsLines(
   const one = open.length === 1;
   return [
     ours`${one ? ours`Item ${token("id", open[0]!.itemId)}` : ours`These items`} can be cancelled now: ${together}.`,
-    ours`The user agreed to cancel another set: show them ${one ? ours`this item` : ours`these items`}, the penalty, the refund and any coupon, and ask again.`,
+    ours`The user agreed to cancel another set: show them ${one ? ours`this item` : ours`these items`}, the penalty, the refund and any coupon or points, and ask again.`,
   ];
 }
 
@@ -252,37 +261,51 @@ function itemsCancelLines(
   return [
     ours`${head} The Cancel line of ${these}:`,
     ours`Cancel ${these}: can cancel now: ${together}`,
-    ours`Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.`,
+    ours`Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.`,
     own(cancelNextStep(surface)),
   ];
-}
-
-/** Amounts of one currency added up exactly, in the most decimals any of
- *  them has; null when there are none, or when they differ in currency. */
-function sum(amounts: { amount: string; currency: string }[]): { amount: string; currency: string } | null {
-  const first = amounts[0];
-  if (!first || amounts.some((a) => a.currency !== first.currency || !/^\d+(?:\.\d+)?$/.test(a.amount))) return null;
-  const places = Math.max(...amounts.map((a) => a.amount.split(".")[1]?.length ?? 0));
-  const scaled = amounts.reduce((total, a) => {
-    const [whole, fraction = ""] = a.amount.split(".");
-    return total + BigInt(`${whole}${fraction.padEnd(places, "0")}`);
-  }, 0n);
-  const digits = scaled.toString().padStart(places + 1, "0");
-  const amount = places ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits;
-  return { amount, currency: first.currency };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-function changeLine(c: OfferChange): Ours {
+/** Stands for the changes of an offer when none of them can be read: the
+ *  error always says at least one. */
+const UNREAD_CHANGE = { field: "a change that can't be read" };
+
+/** The details of an error as they came, without what they say of points that
+ *  can't be read, as an answer's offers and orders go without theirs: it
+ *  doesn't cost the error its text, which says what to ask the user next. */
+function readableDetails(errorCode: unknown, d: Record<string, unknown>): Record<string, unknown> {
+  if (errorCode === "cancellation_changed" || errorCode === "order_not_cancellable") {
+    const read = <T>(v: T) => (isObject(v) && isObject(v.cancel) ? { ...v, cancel: readableCancel(v.cancel) } : v);
+    return Array.isArray(d.items) ? { ...read(d), items: d.items.map(read) } : read(d);
+  }
+  if (errorCode !== "offer_changed" || !Array.isArray(d.changes)) return d;
+  const changes = d.changes.filter((c) => !isObject(c) || c.field !== "points" || offerChange.safeParse(c).success);
+  const noneRead = changes.length === 0 && d.changes.length > 0;
+  return { ...d, offer: readableOffer(d.offer), changes: noneRead ? [UNREAD_CHANGE] : changes };
+}
+
+function readableError(envelope: unknown): unknown {
+  if (!isObject(envelope) || !isObject(envelope.error) || !isObject(envelope.error.details)) return envelope;
+  const { error } = envelope;
+  return { ...envelope, error: { ...error, details: readableDetails(error.code, envelope.error.details) } };
+}
+
+/** One change of an offer. `less` is what comes off its price, before or now.
+ *  Only what is paid is called the total: the price a coupon or points come
+ *  off is not, nor is the one after the coupon when points come off too. */
+function changeLine(c: OfferChange, less: { coupon: boolean; points: boolean }): Ours {
   const pair = (show: (v: never) => Ours) => ours`${show(c.previous as never)} → ${show(c.current as never)}`;
   const line = (): Ours => {
     switch (c.field) {
       case "total":
-        return ours`- total: ${pair(money)}`;
+        return ours`- ${less.coupon || less.points ? ours`price ${BEFORE_DISCOUNTS}` : ours`total`}: ${pair(money)}`;
       case "coupon":
-        return ours`- with coupon: ${pair((v: OfferCoupon | null) => (v ? money(v.total) : ours`no coupon applies`))}`;
+        return ours`- ${less.points ? ours`with the coupon, before points` : ours`total with the coupon`}: ${pair((v: OfferCoupon | null) => (v ? money(v.total) : ours`no coupon applies`))}`;
+      case "points":
+        return ours`- total with the points: ${pair((v: OfferPoints | null) => (v ? money(v.total) : ours`no points apply`))}`;
       case "meals":
         return ours`- meals: ${pair(mealsText)}`;
       case "cancellation":
@@ -424,9 +447,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       ];
     case "offer_changed": {
       const create = surface === "cli" ? ours`\`fortrip orders create\`` : ours`create_order`;
+      const has = (part: "coupon" | "points") => Boolean(e.details.offer?.[part]) || e.details.changes.some((c) => c.field === part);
+      const less = { coupon: has("coupon"), points: has("points") };
       return [
         ours`Offer ${token("id", e.details.offerId)} changed:`,
-        ...e.details.changes.map(changeLine),
+        ...e.details.changes.filter((c) => c.field !== UNREAD_CHANGE.field).map((c) => changeLine(c, less)),
         ...(e.details.offer ? [ours`New offer:`, offerLine(e.details.offer)] : []),
         // A price-match request asks again on the new offer; nothing is ordered.
         tool === "request_price_match"
@@ -464,7 +489,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
         ? [
             ours`Order ${token("id", e.details.orderId)} now reads ${code(e.details.status, ours`unknown`)}. Its Cancel line:`,
             cancelLine(e.details.cancel, e.details.orderId, surface, e.details.status),
-            ours`Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.`,
+            ours`Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.`,
             own(cancelNextStep(surface)),
           ]
         : [
@@ -631,7 +656,7 @@ export function renderError(
   let known: KnownErrorBody | null = null;
   let body: Record<string, unknown> | null = null;
   try {
-    const parsed = parseOpen(errorEnvelope, envelope).error;
+    const parsed = parseOpen(errorEnvelope, readableError(envelope)).error;
     body = parsed as Record<string, unknown>;
     if (Object.hasOwn(ERROR_CODES, parsed.code)) known = parsed as KnownErrorBody;
   } catch {

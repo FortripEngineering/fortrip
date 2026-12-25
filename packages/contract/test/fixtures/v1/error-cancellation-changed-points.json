@@ -1,0 +1,62 @@
+{
+  "status": 409,
+  "envelope": {
+    "error": {
+      "code": "cancellation_changed",
+      "message": "The penalty is higher now.",
+      "retryable": false,
+      "details": {
+        "orderId": "ord_TokyoBundle000000000",
+        "status": "confirmed",
+        "cancel": {
+          "blockedBy": null,
+          "penalty": {
+            "amount": "216.33",
+            "currency": "USD"
+          },
+          "refund": {
+            "amount": "448.67",
+            "currency": "USD"
+          },
+          "returnsCoupon": null,
+          "returnsPoints": 11132
+        },
+        "items": [
+          {
+            "itemId": "itm_TokyoHotel0000000000",
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "216.33",
+                "currency": "USD"
+              },
+              "refund": {
+                "amount": "432.65",
+                "currency": "USD"
+              },
+              "returnsCoupon": null,
+              "returnsPoints": 10734
+            }
+          },
+          {
+            "itemId": "itm_JapanEsim10000000000",
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "refund": {
+                "amount": "16.02",
+                "currency": "USD"
+              },
+              "returnsCoupon": null,
+              "returnsPoints": 398
+            }
+          }
+        ]
+      },
+      "requestId": "req_5Lm2tPoints"
+    }
+  }
+}

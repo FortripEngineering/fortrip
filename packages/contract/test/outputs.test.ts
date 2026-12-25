@@ -632,7 +632,7 @@ describe("v1 response fixtures parse, open and strict", () => {
       assert.equal(orderCancel.safeParse(without).success, false, field);
     }
     // Contract 8: one mode, so no action. The strict copy refuses the key.
-    assert.deepEqual(Object.keys(orderCancel.shape), ["blockedBy", "penalty", "refund", "returnsCoupon"]);
+    assert.deepEqual(Object.keys(orderCancel.shape), ["blockedBy", "penalty", "refund", "returnsCoupon", "returnsPoints"]);
     assert.equal(strictOutput(orderCancel).safeParse({ action: "cancel", ...cancelNow }).success, false);
     // The 5.x values that were no reasons, and the one that meant four situations, are gone.
     for (const gone of ["cancellable", "unpaid", "not_confirmed", "in_progress"]) {
@@ -1005,7 +1005,9 @@ const PUBLIC_KEYS = new Set([
   // What a partly failed order charged, after the review of 9.0.
   "charged",
   // What an account's coupon covers, and whether an order's comes back, in 9.0.
-  "categories", "returnsCoupon",
+  "categories", "returnsCoupon", "returned",
+  // Points, in 9.0: an account's, and what they take off, earn and return.
+  "points", "balance", "worth", "lastDay", "earns", "on", "returnsPoints", "returnedPoints",
   // Price watches in 9.0.
   "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
 ]);
@@ -1200,12 +1202,12 @@ describe("field descriptions", () => {
   it("an offer's perRoomNight is the total divided by rooms and nights, for comparison only", () => {
     const text = descriptionAt(hotelOffersResult, "hotels.offers.perRoomNight") ?? "";
     assert.match(text, /^total divided by the rooms and the nights, rounded: for comparison only\./);
-    assert.match(text, /need not multiply back to total, which is what is charged\.$/);
+    assert.match(text, /need not multiply back to total\.$/);
     assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
   });
 
-  it("a search price says it is an estimate, not bookable, and that an offer's total is what is charged", () => {
-    assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: what is charged is an offer's total.");
+  it("a search price says it is an estimate, not bookable, and that an offer says what is charged", () => {
+    assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: only an offer says what is charged.");
   });
 
   it("says of each fee kind what it is, and of the offers a call's hotels share that a call for the hotel alone shows them", () => {

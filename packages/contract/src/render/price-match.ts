@@ -9,6 +9,8 @@ import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
  * else wrote (the site's name as the user gave it, what the check wrote of
  * its steps and its note, a room's name and terms as a site gave them) is
  * in quotes; what Fortrip generates (ids, links, amounts, dates) is bare.
+ * Fortrip's own prices here are before any discounts, so an order can be
+ * charged less: only the other site's is called a total.
  * A status this build does not know says nothing of a match.
  */
 
@@ -27,7 +29,7 @@ const VIA_WORDS: Record<string, string> = {
 /** Why there is no new offer, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
-  code_lower: "a coupon in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.",
+  code_lower: "a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.",
   not_offered: "that site does not sell this room for these dates, so there is no price to match.",
   site_unreadable: "Fortrip could not see this stay's price on that site, so it could not check it.",
   site_not_covered: "Fortrip only matches well-known booking sites and the hotel's own site.",
@@ -64,7 +66,7 @@ function headLine(r: PriceMatch): Ours {
       r.priceMatchId === null ? ours`Price match` : ours`Price match ${token("id", r.priceMatchId)}`,
       label(STATUS_WORDS, r.status, ours`status not recognized`),
       ours`site ${theirs(r.site)}`,
-      ours`offer ${token("id", r.offerId)}, Fortrip's total ${money(r.ourTotal)}`,
+      ours`offer ${token("id", r.offerId)}, Fortrip's price ${money(r.ourTotal)} before any discounts`,
     ],
     " · ",
   );
@@ -93,7 +95,7 @@ const noteLine = (r: PriceMatch): Ours[] =>
 const aboutLines = (r: PriceMatch): Ours[] => [...progressLine(r), ...noteLine(r)];
 
 /** Fortrip's own fees at the hotel, counted in the comparison; none when
- *  null or zero. On a match, they are why the new total is below the
+ *  null or zero. On a match, they are why the new price is below the
  *  other site's; a partial match is above it, so it says only that. */
 function ourFeesLine(r: PriceMatch): Ours[] {
   const fees = r.ourFeesAtProperty;
@@ -101,7 +103,7 @@ function ourFeesLine(r: PriceMatch): Ours[] {
   const due = ours`The comparison counts what is paid at the hotel: this offer also has ${money(fees)} due at the property`;
   return [
     r.status === "matched"
-      ? ours`${due}, so the new total can be below the other site's total by that amount.`
+      ? ours`${due}, so the new price can be below the other site's total by that amount.`
       : ours`${due}.`,
   ];
 }
@@ -145,11 +147,11 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
         ]
       : [];
   return [
-    ours`New offer: ${token("id", m.offerId)} · total ${money(m.total)} · saves ${money(m.saved)}`,
+    ours`New offer: ${token("id", m.offerId)} · ${money(m.total)} before any discounts, ${money(m.saved)} less than the price of offer ${token("id", r.offerId)}`,
     ...other,
     ...ourFeesLine(r),
     ...seenLines(r),
-    ours`Every other term of the new offer is as in offer ${token("id", r.offerId)}: the room, meals, cancellation and fees payable at the property.`,
+    ours`Every other term of the new offer is as in offer ${token("id", r.offerId)}: the room, meals, cancellation (a penalty is of what the new offer is charged) and fees payable at the property.`,
     ...feeLine(r),
     ...aboutLines(r),
     ours`To book at this price: ${orderCall(m.offerId, surface)}, by ${when(m.totalValidUntil)}; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered.`,

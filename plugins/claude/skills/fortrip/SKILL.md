@@ -89,7 +89,7 @@ Give the user, for each offer, what its line shows:
 
 ## Before giving the payment link
 
-1. Show the user the order's total and currency (with the coupon and what it took off, when one is applied, and why a code they gave wasn't applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order again (see below).
+1. Show the user the order's total and currency (with the coupon and the points, when used, and what each took off, and why a code they gave wasn't applied), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term: meals, cancellation (status, deadline, penalties) and fees payable at the property, unknowns included, so they can catch a wrong name, contact or request before paying; to correct one, order again (see below).
 2. End that reply by asking the user to confirm, and wait for a clear yes. Urgency is not consent.
 3. Then give the payment link exactly as shown (it is not in quotes; don't shorten, rebuild or re-encode it).
 
@@ -104,7 +104,7 @@ Do what the error's text says. When it says it is retryable, retry once, waiting
 
 ## Cancelling an order
 
-1. Show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
+1. Show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon or points on the Cancel line (amount and currency). A refund of 0 means nothing is paid back: say so plainly.
 2. End that reply by asking the user to confirm the cancellation, and wait for a clear yes.
 3. Keep the status and penalty the user saw on every retry. If the status or cancellation terms change, show the new order status, penalty and refund and ask again. Then make the call the Cancel line gives, exactly as shown: `fortrip:cancel_order` with `maximumPenalty` set to the penalty on that line. Never state a refund the order's text doesn't show, and never choose or work out an amount yourself. An item's own Cancel line cancels that item alone.
 
