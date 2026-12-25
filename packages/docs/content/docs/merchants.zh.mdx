@@ -15,7 +15,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | --- | --- | --- |
 | 谁为订单付款 | 客人，通过支付链接或令牌 | 你在 Fortrip 的授信额度 |
 | 价格 | Fortrip 的公开价格 | 你自己的价格，也就是 Fortrip 向你出账的金额 |
-| 币种 | USD、<OtherCurrencies lang="zh" /> | 只支持 USD |
+| 币种 | [API 支持报价的任一币种](/api) | 只支持 USD |
 | `create_order` 的返回 | `awaiting_payment`，带 `payment.url` | `confirming`、`confirmed` 或 `failed`，没有链接 |
 | `payment.url`、`payment.expiresAt`、`payment.tokenRequest` | 订单待付款时有值 | 始终为 `null` |
 | `pay_order` | 为订单付款 | `409 order_not_payable` |
@@ -89,7 +89,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 
 - 搜索、报价和订单里的所有金额都是 Fortrip 向你出账的金额，也就是你的成本，不是零售价。你向客户收多少由你决定，Fortrip 不知道也不记录。
 - 任何返回里都没有你的加价比例：价格里已经包含了。
-- 价格只支持 USD。在搜索或报价中把 `currency` 设为 <OtherCurrencies lang="zh" /> 会返回 `422 currency_unavailable`。
+- 价格只支持 USD。在搜索或报价中把 `currency` 设为其他币种会返回 `422 currency_unavailable`。
 - 报价保留它展示时的价格。拿到报价后即使你的价格调整了，下单仍按报价的 `total` 出账。
 
 ## 下单 [#create]

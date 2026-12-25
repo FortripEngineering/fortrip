@@ -43,8 +43,8 @@ describe("localized links", () => {
 
 describe("built Chinese site", () => {
   it("lists the currencies in each language's own way", () => {
-    assert.ok(pageText("/api").includes("USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY."));
-    assert.ok(pageText("/zh/api").includes("USD、EUR、GBP、AUD、CAD、SGD、JPY 或 CNY。"));
+    assert.ok(pageText("/api").includes("USD, EUR, GBP, AUD, CAD, CHF, SGD, HKD, TWD, JPY, KRW, INR, AED, SAR or CNY."));
+    assert.ok(pageText("/zh/api").includes("USD、EUR、GBP、AUD、CAD、CHF、SGD、HKD、TWD、JPY、KRW、INR、AED、SAR 或 CNY。"));
   });
 
   it("builds every page under /zh, translated or not", () => {

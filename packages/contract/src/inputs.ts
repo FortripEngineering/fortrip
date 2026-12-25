@@ -281,7 +281,7 @@ export const searchHotelsInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency to show prices in, only when the user asks for one: ${either(CURRENCIES)}. Every price says its own currency.`,
+      `The currency to show prices in, only when the user asks for one. Every price says its own currency.`,
     ),
 }).superRefine((input, ctx) => {
   const issue = (path: (string | number)[], message: string) =>
@@ -428,7 +428,7 @@ export const hotelOffersInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.`,
+      `The currency of the prices you last showed the user, or the one they ask for. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.`,
     ),
 }).superRefine((input, ctx) => {
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
@@ -711,7 +711,7 @@ export const searchEsimsInput = strictInput({
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
-      `The currency of the prices you last showed the user, or the one they ask for: ${either(CURRENCIES)}. All of an order's offers are in one currency.`,
+      `The currency of the prices you last showed the user, or the one they ask for. All of an order's offers are in one currency.`,
     ),
 });
 

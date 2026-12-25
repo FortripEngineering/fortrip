@@ -17,9 +17,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * descriptions 9.0.0-rc.1 added on main. Raised 2026-12-23 for watch_price, a new tool of 1,003
  * characters: 23,495. Raised 2026-12-24 for EUR, GBP, AUD and CAD, a currency on eSIM searches
  * and when to send one: 23,940. Raised 2026-12-25 for SGD and JPY, named wherever a currency is:
- * 24,082. The ceiling is that, rounded up to the next 100.
+ * 24,082. Raised 2026-12-25 for CHF, HKD, TWD, KRW, INR, AED and SAR in each currency enum,
+ * the list leaving the three `currency` descriptions: 24,159. The ceiling is that, rounded up to
+ * the next 100.
  */
-const CEILING = 24_100;
+const CEILING = 24_200;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

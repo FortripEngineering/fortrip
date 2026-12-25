@@ -45,9 +45,9 @@ describe("money", () => {
     assert.equal(total.safeParse({ amount: "10.00", currency: "USD" }).success, true);
     assert.equal(total.safeParse({ amount: "10.00", currency: "EUR" }).success, true);
     assert.equal(total.safeParse({ amount: "20800", currency: "JPY" }).success, true);
-    const chf = total.safeParse({ amount: "10.00", currency: "CHF" });
-    assert.equal(chf.success, false);
-    assert.equal(chf.error?.issues[0]?.message, "currency must be USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY");
+    const nzd = total.safeParse({ amount: "10.00", currency: "NZD" });
+    assert.equal(nzd.success, false);
+    assert.equal(nzd.error?.issues[0]?.message, "currency must be USD, EUR, GBP, AUD, CAD, CHF, SGD, HKD, TWD, JPY, KRW, INR, AED, SAR or CNY");
     assert.equal(total.safeParse({ amount: 10, currency: "USD" }).success, false);
     assert.equal(
       total.safeParse({ amount: "10.00", currency: "USD", extra: 1 }).success,
@@ -55,7 +55,7 @@ describe("money", () => {
     );
     assert.equal(
       total.safeParse("10.00").error?.issues[0]?.message,
-      'total must be Money: { amount: "132.40", currency: "USD", "EUR", "GBP", "AUD", "CAD", "SGD", "JPY" or "CNY" }',
+      'total must be Money: { amount: "132.40", currency: "USD", "EUR", "GBP", "AUD", "CAD", "CHF", "SGD", "HKD", "TWD", "JPY", "KRW", "INR", "AED", "SAR" or "CNY" }',
     );
     // An unknown key is told as any input tells it.
     assert.equal(
