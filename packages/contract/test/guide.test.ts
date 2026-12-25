@@ -277,7 +277,7 @@ describe("the settled rules (design §3.4)", () => {
       assert.equal(count(renderGuide(surface, "main"), /in the request's `(--)?currency`/), 0, surface);
     }
     for (const text of [inputOf("get_hotel_offers").properties.currency.description, flagHelp("hotels offers", "currency")]) {
-      assert.match(text, /^The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY\./);
+      assert.match(text, /^The currency of the prices you last showed the user, or the one they ask for\./);
     }
     // What the skills keep: one currency, never converted, and how to get another.
     for (const surface of SKILLS) {

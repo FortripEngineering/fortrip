@@ -12,6 +12,7 @@ import {
   type FlagSpec,
 } from "../src/commands.ts";
 import { ERROR_CODES } from "../src/errors.ts";
+import { CURRENCIES } from "../src/limits.ts";
 import {
   cancelOrderInput,
   createOrderInput,
@@ -270,20 +271,22 @@ describe("TOOLS", () => {
   it("currency says when to send one and which there are, and lists no payment methods", () => {
     const text = (name: string) => {
       const spec = TOOLS.find((t) => t.name === name)!;
-      const json = z.toJSONSchema(spec.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
+      const json = z.toJSONSchema(spec.input, { io: "input" }) as unknown as { properties: { currency: { description: string; enum: string[] } } };
+      // Which there are is the enum's to say, not the words'.
+      assert.deepEqual(json.properties.currency.enum, [...CURRENCIES], name);
       return json.properties.currency.description;
     };
     assert.equal(
       text("search_hotels"),
-      "The currency to show prices in, only when the user asks for one: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. Every price says its own currency.",
+      "The currency to show prices in, only when the user asks for one. Every price says its own currency.",
     );
     assert.equal(
       text("get_hotel_offers"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.",
+      "The currency of the prices you last showed the user, or the one they ask for. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.",
     );
     assert.equal(
       text("search_esims"),
-      "The currency of the prices you last showed the user, or the one they ask for: USD, EUR, GBP, AUD, CAD, SGD, JPY or CNY. All of an order's offers are in one currency.",
+      "The currency of the prices you last showed the user, or the one they ask for. All of an order's offers are in one currency.",
     );
   });
 

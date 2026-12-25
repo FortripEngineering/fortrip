@@ -62,7 +62,7 @@ export const LIMITS = {
 } as const;
 
 /** Currencies a v1 request can price and charge in. */
-export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "SGD", "JPY", "CNY"] as const;
+export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "CHF", "SGD", "HKD", "TWD", "JPY", "KRW", "INR", "AED", "SAR", "CNY"] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
 

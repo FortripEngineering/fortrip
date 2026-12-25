@@ -127,7 +127,7 @@ describe("LIMITS and friends", () => {
       esimCountries: 30,
       esimDays: 180,
     });
-    assert.deepEqual([...CURRENCIES], ["USD", "EUR", "GBP", "AUD", "CAD", "SGD", "JPY", "CNY"]);
+    assert.deepEqual([...CURRENCIES], ["USD", "EUR", "GBP", "AUD", "CAD", "CHF", "SGD", "HKD", "TWD", "JPY", "KRW", "INR", "AED", "SAR", "CNY"]);
     assert.equal(SUPPORT_EMAIL, "support@fortrip.ai");
   });
 });
