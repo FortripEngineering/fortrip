@@ -69,6 +69,8 @@ const CREDENTIALS_LOCK_STALE_MS = 10_000;
 const LOGIN_LOCK_STALE_MS = REQUEST_TIMEOUT_MS + 30_000;
 /** The takeover guard is held for one check and removal. */
 const TAKEOVER_STALE_MS = 2_000;
+/** How long any of these locks holds while the process it names runs. */
+const RUNNING_STALE_MS = 10 * 60_000;
 /** How long to wait for the credentials lock before giving up. */
 const LOCK_WAIT_MS = 30_000;
 /** About two seconds of retrying a rename another process blocks. */
@@ -384,9 +386,12 @@ export async function ensureCredentialsDir(env: NodeJS.ProcessEnv = process.env)
 export async function tryLoginLock(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<(() => Promise<void>) | null> {
-  const path = credentialsPath(env);
-  await ensureDir(path);
-  return tryLock(`${path}.login-lock`, LOGIN_LOCK_STALE_MS);
+  await ensureDir(credentialsPath(env));
+  return tryLock(loginLockPath(env), LOGIN_LOCK_STALE_MS);
+}
+
+export function loginLockPath(env: NodeJS.ProcessEnv = process.env): string {
+  return `${credentialsPath(env)}.login-lock`;
 }
 
 /** This process's pid namespace on Linux, where containers have their own;
@@ -456,7 +461,9 @@ export async function tryLock(
 async function create(path: string, content: string): Promise<boolean> {
   try {
     await writeFile(path, content, { flag: "wx", mode: 0o600 });
-    return true;
+    // Until its name is in the file the lock is judged by age, so a process
+    // held up before that may have lost it to another.
+    return (await readText(path)) === content;
   } catch (error) {
     // Windows also refuses to create a file another process is deleting.
     if (
@@ -491,12 +498,19 @@ async function inspect(
 const firstSeen = new Map<string, { content: string; mtimeMs: number; at: number }>();
 
 /**
- * A lock is abandoned when:
+ * A lock that names a process on this host, in this pid namespace, is
+ * abandoned once that process has ended. `staleMs` doesn't count: a process
+ * left waiting goes on later from where it was, and would write over what
+ * others saved meanwhile. After `RUNNING_STALE_MS` the lock is abandoned all
+ * the same, since a killed process can count as running for ever: nothing
+ * reaps it (in some containers), or its pid is another's now. A holder frozen
+ * for longer than that may lose its lock.
+ *
+ * Any other lock is abandoned when:
  * - its file is older than `staleMs` (a newer date is never trusted to mean
  *   old: a network drive's clock can run ahead);
- * - it names a process on this host, in this pid namespace, that has ended;
  * - or this process has seen it unchanged for `staleMs` (a lock dated in the
- *   future, or one from a host or container whose pids can't be checked).
+ *   future).
  */
 function isAbandoned(
   path: string,
@@ -504,16 +518,11 @@ function isAbandoned(
   staleMs: number,
 ): boolean {
   const now = Date.now();
-  if (now - mtimeMs > staleMs) return true;
   const holder = parseOwner(content);
-  if (
-    holder &&
-    holder.host === hostname() &&
-    holder.pidns === PID_NAMESPACE &&
-    !isRunning(holder.pid)
-  ) {
-    return true;
+  if (holder && holder.host === hostname() && holder.pidns === PID_NAMESPACE) {
+    return !isRunning(holder.pid) || now - mtimeMs > RUNNING_STALE_MS;
   }
+  if (now - mtimeMs > staleMs) return true;
   const first = firstSeen.get(path);
   if (first?.content !== content || first.mtimeMs !== mtimeMs) {
     firstSeen.set(path, { content, mtimeMs, at: now });

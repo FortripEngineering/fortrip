@@ -376,6 +376,10 @@ describe("login from a command (agents)", () => {
       let error = await failure(requireToken(apiUrl, { loginWaitMs: 300 }));
       assert.equal(error.exitCode, EXIT.error);
       assert.equal(error.details.retryable, true);
+      // The way out when the lock was left behind: which file to delete.
+      const lock = `${credentialsPath()}.login-lock`;
+      assert.equal(error.details.lockFile, lock);
+      assert.ok(error.message.endsWith(`If no other fortrip command is running, delete ${lock}.`), error.message);
 
       for (const [n, left] of [
         [1, 60_000],

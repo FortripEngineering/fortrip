@@ -11,6 +11,7 @@ import {
   loadPendingLogins,
   loadRecoveredSessions,
   loadSession,
+  loginLockPath,
   type PendingLogin,
   type Session,
   saveSession,
@@ -200,9 +201,12 @@ async function takeLoginLock<T>(
 }
 
 function busy(apiUrl: string): CliError {
-  return new CliError(`Another fortrip command is still signing in to ${apiUrl}.`, EXIT.error, {
-    retryable: true,
-  });
+  const lock = loginLockPath();
+  return new CliError(
+    `Another fortrip command is still signing in to ${apiUrl}. If no other fortrip command is running, delete ${lock}.`,
+    EXIT.error,
+    { retryable: true, lockFile: lock },
+  );
 }
 
 /** A login link is worth showing while it has a couple of minutes left. */

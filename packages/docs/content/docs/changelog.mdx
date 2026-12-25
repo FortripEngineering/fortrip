@@ -123,6 +123,7 @@ What changed, and what to do:
 - **`--price-max-per-room-night`** is in `--currency`, else USD, whatever currency the search answers in.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.
+- **A command doesn't take the credentials lock from one that is still running**, for ten minutes. When a sign-in has waited 30 seconds for another, the error names the lock file to delete.
 
 ### Package
 
