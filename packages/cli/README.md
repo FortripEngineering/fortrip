@@ -103,8 +103,8 @@ With a merchant account's API key in `FORTRIP_TOKEN`, the order is billed
 to the account's credit line instead, with no link
 ([Merchant accounts](https://docs.fortrip.ai/merchants)).
 
-`orders get` and `orders list` say of each order whether it can be cancelled
-now and, if so, the penalty under its terms and the refund.
+`orders get` says whether an order can be cancelled now and, if so, the
+penalty under its terms and the refund.
 `orders cancel <orderId> --max-penalty <amount> --expected-status confirmed` cancels it, with the penalty
 the person agreed to exactly as shown; if the order status changed or the penalty went up,
 nothing changes and the command exits 1 with `cancellation_changed`, which
