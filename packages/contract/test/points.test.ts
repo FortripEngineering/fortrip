@@ -114,7 +114,7 @@ describe("the shapes of points", () => {
     // Three travellers order three eSIMs of one offer: the points come off once.
     assert.match(offerPoints.shape.total.description!, /^What an order of one of this offer alone is charged: /);
     assert.match(pointsEarned.shape.worth.description!, /, in the currency of the price beside them\.$/);
-    assert.match(pointsEarned.shape.on.description!, /null for an eSIM, whose points come within a day of installing it, or of the end of its time to install\.$/);
+    assert.match(pointsEarned.shape.on.description!, /null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day\.$/);
     for (const schema of [offer, esimOffer]) {
       const { points } = (schema as unknown as { shape: Record<string, z.ZodType> }).shape;
       assert.doesNotMatch(points!.description!, /earns/);

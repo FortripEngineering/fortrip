@@ -1208,7 +1208,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^total = what an order of one of that offer alone is charged\. /,
     /^The coupon comes off by itself, and each total counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
     /^The (?:coupon and the )?points come off by themselves, and each total counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
-    /^earns = points the (?:booking|eSIM) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
+    /^earns = points the (?:booking|eSIM|top-up) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
