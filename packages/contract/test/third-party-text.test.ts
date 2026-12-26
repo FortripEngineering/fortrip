@@ -1305,7 +1305,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Points: /,
-    /^That is .+ more than offered \(/,
+    /^That is .+ more than with the coupon and points its offers counted \(/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,

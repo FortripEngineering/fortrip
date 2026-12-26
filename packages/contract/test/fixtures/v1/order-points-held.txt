@@ -8,7 +8,7 @@ Hotel confirmation number: none yet
 Earns: 4,271 points (worth USD 42.71 off the user's next booking) on 2026-12-22
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 854.25 · payment unpaid
-That is USD 209.25 more than offered (USD 645.00). Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled. Tell the user.
+That is USD 209.25 more than with the coupon and points its offers counted (USD 645.00). Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled. Even then this total stays until the user adds them on this order's payment page. Tell the user.
 Points: USD 45.75 off USD 900.00, with 4,575 points. The user can turn them off on the payment page.
 Payment link (expires 2026-12-10 12:50 UTC): https://fortrip.ai/pay/ord_TokyoBundle000000000?s=Lk9a1B2c3D4
 Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order; 4,575 points go back to the user's account (only after the user says they no longer want it: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })

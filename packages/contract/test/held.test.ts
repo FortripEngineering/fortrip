@@ -69,17 +69,23 @@ describe("what an unpaid order holds", () => {
 });
 
 describe("an order that came to more than its offer", () => {
+  const MORE = "That is USD 209.25 more than with the coupon and points its offers counted (USD 645.00).";
+
   it("says by how much, and which order holds what, under its total", () => {
     const o = data("order-points-held");
     parsesBoth(order, o);
     assert.ok(
-      text("create_order", o).includes(`\nTotal: USD 854.25 · payment unpaid\nThat is USD 209.25 more than offered (USD 645.00). ${HOLDS} Tell the user.\n`),
+      text("create_order", o).includes(`\nTotal: USD 854.25 · payment unpaid\n${MORE} ${HOLDS} Even then this total stays until the user adds them on this order's payment page. Tell the user.\n`),
       text("create_order", o),
     );
+    // One thing held is "it".
+    const [held] = o.moreThanOffered.held;
+    const alone = (h: Json) => text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [h] } });
+    for (const h of [{ ...held, points: 0 }, { ...held, coupon: null, points: 1 }]) assert.match(alone(h), /, or until it is cancelled\. Even then this total stays until the user adds it on this order's payment page\. Tell the user\.$/m);
     // What took it is not held any more: it says no more than it knows.
-    for (const held of [[], null]) assert.match(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }), /^That is USD 209\.25 more than offered \(USD 645\.00\)\. Tell the user\.$/m);
+    for (const held of [[], null]) assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }).includes(`\n${MORE} Tell the user.\n`), String(held));
     const { moreThanOffered: _gone, ...without } = o;
-    assert.doesNotMatch(text("create_order", without), /more than offered/);
+    assert.doesNotMatch(text("create_order", without), /more than with/);
     for (const bad of [null, {}, { by: usd("209.25") }]) assert.equal(text("create_order", { ...o, moreThanOffered: bad }), text("create_order", without));
   });
 });

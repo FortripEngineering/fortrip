@@ -307,11 +307,11 @@ const itemCancellation = cancellation.extend({
     .describe(cancellation.shape.penalties.description!),
 });
 
-/** Why an order came to more than its offers said. */
+/** Why an order came to more than its offers let expect. */
 export const moreThanOffered = openObject({
   by: money.describe("How much more."),
   offered: money.describe("What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."),
-  held: z.array(heldByOrder).nullable().describe("The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."),
+  held: z.array(heldByOrder).nullable().describe("The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."),
 });
 
 /** Why a failed item booked nothing. */

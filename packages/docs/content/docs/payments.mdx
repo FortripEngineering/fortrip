@@ -37,7 +37,7 @@ The cases to plan for (every code is in the [error codes](/errors#codes)):
 - **The offer changed.** Fortrip checks the offers first. If the price or any term changed, the answer is `409 offer_changed` and no order is made ([below](#offer-changed)).
 - **A guest name is refused.** A guest name that the hotel's booking system would refuse answers `invalid_request` with a pointer to the name, before any order is made. If the name is the guest's real one, as on their passport, don't alter it to get past the check: the stay is booked under that name. The user emails <Fact path="SUPPORT_EMAIL" /> instead.
 - **The call timed out.** It is [safe to send again](/api#retries) with the same details.
-- **Another unpaid order holds the coupon or points.** No other order can use them until that one is paid, cancelled or out of time. A search or offers answer lists such orders in `held`, and its prices are without them. When an order comes to more than its offers said because of it, `moreThanOffered` gives how much more, and the order that holds them. Tell the user why before they pay.
+- **Another unpaid order holds the coupon or points.** No other order can use them until that one is paid, cancelled or out of time. A search or offers answer lists such orders in `held`, and its prices are without them. When an order can't have the coupon and points its offers counted, `moreThanOffered` gives how much more it comes to, and the order that holds them. The new order's total doesn't drop by itself when that one ends: the user adds them on its payment page. Tell the user before they pay.
 
 To change an unpaid order, create a new order with the offers the user wants to keep or add. When it has an offer of the unpaid order, it replaces that order, and the answer names it in `replaces`. Use the new payment link. An unpaid order's `canAdd` lists what the user can still add.
 
@@ -90,7 +90,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, change or remove the coupon, or turn the points off, each of which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, add, change or remove the coupon, or turn the points on or off, each of which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 

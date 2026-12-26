@@ -9656,7 +9656,7 @@
                 "type": "null"
               }
             ],
-            "description": "The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."
+            "description": "The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."
           }
         },
         "required": [
@@ -13056,7 +13056,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."
+                  "description": "The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."
                 }
               },
               "required": [

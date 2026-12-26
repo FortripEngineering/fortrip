@@ -698,8 +698,20 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   const p = o.payment;
   const lines = [totalLine(o)];
   if (o.moreThanOffered) {
-    const { by, offered, held } = o.moreThanOffered;
-    lines.push(joined([ours`That is ${money(by)} more than offered (${money(offered)}).`, heldText(held ?? []), ours`Tell the user.`], " "));
+    const { by, offered } = o.moreThanOffered;
+    const held = o.moreThanOffered.held ?? [];
+    // One coupon, or one point.
+    const it = held.length === 1 && held[0]!.points + (held[0]!.coupon === null ? 0 : 1) === 1;
+    lines.push(
+      joined(
+        [
+          ours`That is ${money(by)} more than with the coupon and points its offers counted (${money(offered)}).`,
+          held.length > 0 && ours`${heldText(held)} Even then this total stays until the user adds ${it ? ours`it` : ours`them`} on this order's payment page.`,
+          ours`Tell the user.`,
+        ],
+        " ",
+      ),
+    );
   }
   const charged = chargedLine(o);
   if (charged) lines.push(charged);
