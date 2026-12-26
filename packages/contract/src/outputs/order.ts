@@ -474,6 +474,25 @@ const actor = openEnum(HISTORY_ACTORS).describe(
 );
 
 
+/** Money on its way back, or returned. */
+const moneyBack = {
+  amount: money,
+  status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
+  succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+};
+
+/** How what a price drop saved comes back: a part in money and a part in
+ *  points, as the order was paid. */
+export const priceDropReturned = openObject({
+  ...moneyBack,
+  points: openObject({
+    back: pointCount.describe("How many points: they are in the user's account already."),
+    off: money.describe("What they had taken off. With amount, it adds up to saved."),
+  })
+    .nullable()
+    .describe("The points that came back; null when the stay used none."),
+});
+
 /** One thing that happened to an order. Money is in the total's currency. */
 export const orderEvent = openUnion("type", [
   event("ordered", { by: actor }),
@@ -492,16 +511,18 @@ export const orderEvent = openUnion("type", [
     refund: money.describe("What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."),
   }),
   event("refund", {
-    amount: money,
-    status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
-    succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+    ...moneyBack,
     points: pointCount
       .nullable()
       .optional()
       .describe("How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0."),
   }),
   event("price_lowered", {
-    saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),
+    saved: money.describe("How much less the same stay was rebooked for."),
+    returned: priceDropReturned
+      .nullable()
+      .optional()
+      .describe("How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one."),
   }),
   event("needs_attention", {}),
   event("note", { text: z.string().describe("A note to the user from Fortrip's support, as written.") }),

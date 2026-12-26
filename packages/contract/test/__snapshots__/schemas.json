@@ -10609,7 +10609,115 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
+                      "description": "How much less the same stay was rebooked for."
+                    },
+                    "returned": {
+                      "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            "status": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "succeeded"
+                                  ]
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ],
+                              "description": "pending: on its way. succeeded: returned."
+                            },
+                            "succeededAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When it was returned; null while it is pending."
+                            },
+                            "points": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "back": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "description": "How many points: they are in the user's account already."
+                                    },
+                                    "off": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What they had taken off. With amount, it adds up to saved."
+                                    }
+                                  },
+                                  "required": [
+                                    "back",
+                                    "off"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The points that came back; null when the stay used none."
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "status",
+                            "succeededAt",
+                            "points"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -13879,7 +13987,115 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
+                            "description": "How much less the same stay was rebooked for."
+                          },
+                          "returned": {
+                            "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "succeeded"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "description": "pending: on its way. succeeded: returned."
+                                  },
+                                  "succeededAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "When it was returned; null while it is pending."
+                                  },
+                                  "points": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "back": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many points: they are in the user's account already."
+                                          },
+                                          "off": {
+                                            "type": "object",
+                                            "properties": {
+                                              "amount": {
+                                                "type": "string",
+                                                "pattern": "^\\d+(\\.\\d+)?$"
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "pattern": "^[A-Z]{3}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "amount",
+                                              "currency"
+                                            ],
+                                            "additionalProperties": {},
+                                            "description": "What they had taken off. With amount, it adds up to saved."
+                                          }
+                                        },
+                                        "required": [
+                                          "back",
+                                          "off"
+                                        ],
+                                        "additionalProperties": {}
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The points that came back; null when the stay used none."
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "status",
+                                  "succeededAt",
+                                  "points"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [

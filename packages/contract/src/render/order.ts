@@ -15,6 +15,7 @@ import {
   orderFailure,
   orderHistory,
   paymentTokenRequest,
+  priceDropReturned,
   tokenUsageLimits,
 } from "../outputs/order.ts";
 import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
@@ -951,7 +952,11 @@ export function readableOrder(value: unknown): unknown {
     order.payment = { ...order.payment, tokenRequest: null };
   }
   if (Array.isArray(order.history)) {
-    order.history = order.history.map((e) => (isObject(e) && e.type === "refund" ? withoutUnread(e, { points: pointCount.nullable() }) : e));
+    order.history = order.history.map((e) => {
+      if (!isObject(e)) return e;
+      if (e.type === "refund") return withoutUnread(e, { points: pointCount.nullable() });
+      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable() }) : e;
+    });
   }
   // Whole or not at all: a history short of one event could say a refund
   // or a payment that is on record is not.
@@ -966,6 +971,7 @@ export class UnreadableOrder {
 }
 
 type HistoryEvent = NonNullable<Order["history"]>[number];
+type MoneyBack = Pick<Extract<HistoryEvent, { type: "refund" }>, "amount" | "status" | "succeededAt">;
 
 /** Who acted, as an event says it. */
 const ACTOR_WORDS: Record<string, string> = {
@@ -986,14 +992,12 @@ function actorText(by: unknown): Ours {
 }
 
 /** "USD 241.41, on its way; 16,500 points, back in the user's account": only
- *  the money is still to come. */
-function returnedMoney(r: Extract<HistoryEvent, { type: "refund" }>): Ours {
-  const { status, succeededAt, points } = r;
+ *  the money is still to come. `points` is how they are said, null for none. */
+function moneyBackText({ amount, status, succeededAt }: MoneyBack, points: Ours | null): Ours {
   const returned = succeededAt ? ours`returned ${when(succeededAt)}` : ours`returned`;
   const where =
     status === "succeeded" ? returned : status === "pending" ? ours`on its way` : ours`status ${code(status, ours`not recognized`)}`;
-  const back = points ? ours`; ${pointsText(points)}, back in the user's account` : ours``;
-  return ours`${money(r.amount)}, ${where}${back}`;
+  return ours`${money(amount)}, ${where}${points ? ours`; ${points}, back in the user's account` : ours``}`;
 }
 
 /** What one event says, after its time. `o` is its order: the price match
@@ -1039,10 +1043,17 @@ function eventText(e: HistoryEvent, o: Order): Ours {
         ? ours`cancelled: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged`
         : ours`cancelled: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
     }
-    case "refund":
-      return ours`refund of ${returnedMoney(e as Extract<HistoryEvent, { type: "refund" }>)}`;
-    case "price_lowered":
-      return ours`price lowered: the same stay rebooked for ${money((e as Extract<HistoryEvent, { type: "price_lowered" }>).saved)} less`;
+    case "refund": {
+      const r = e as Extract<HistoryEvent, { type: "refund" }>;
+      return ours`refund of ${moneyBackText(r, r.points ? pointsText(r.points) : null)}`;
+    }
+    case "price_lowered": {
+      const { saved, returned } = e as Extract<HistoryEvent, { type: "price_lowered" }>;
+      const lowered = ours`price lowered: the same stay rebooked for ${money(saved)} less`;
+      if (!returned) return lowered;
+      const { points } = returned;
+      return ours`${lowered}: ${moneyBackText(returned, points && ours`${pointsText(points.back)} (${money(points.off)})`)}`;
+    }
     case "needs_attention":
       return ours`a person at Fortrip is looking into the order`;
     case "note":

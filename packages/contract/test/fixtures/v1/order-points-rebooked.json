@@ -223,18 +223,22 @@
         "saved": {
           "amount": "90.00",
           "currency": "USD"
-        }
-      },
-      {
-        "type": "refund",
-        "at": "2026-10-24T08:01:00Z",
-        "amount": {
-          "amount": "45.00",
-          "currency": "USD"
         },
-        "points": 4500,
-        "status": "succeeded",
-        "succeededAt": "2026-10-26T02:15:00Z"
+        "returned": {
+          "amount": {
+            "amount": "45.00",
+            "currency": "USD"
+          },
+          "status": "succeeded",
+          "succeededAt": "2026-10-26T02:15:00Z",
+          "points": {
+            "back": 4500,
+            "off": {
+              "amount": "45.00",
+              "currency": "USD"
+            }
+          }
+        }
       }
     ]
   }

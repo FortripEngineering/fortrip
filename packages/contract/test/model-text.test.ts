@@ -99,7 +99,7 @@ const PLAIN_ENGLISH = new Set([
   // A price match.
   "note", "room", "saved", "seen", "step", "terms", "via",
   // An order's history.
-  "by", "history",
+  "back", "by", "history",
   // Whether an order's coupon came back.
   "returned",
   // A merchant account's orders and credit.
