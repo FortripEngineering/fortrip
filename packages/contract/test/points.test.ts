@@ -240,6 +240,23 @@ describe("an offer with points", () => {
     assert.ok(text("get_hotel_offers", stays).includes(`\n${COME_OFF}\n`));
   });
 
+  it("a coupon alone: how to add up is said only where the offers show that it is a fixed amount", () => {
+    const answer = data("offers-coupon");
+    const { offers } = answer.hotels[0];
+    /** Offers of one coupon, each its price, what comes off and what is left. */
+    const said = (...prices: [string, string, string][]) => {
+      answer.hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
+      return text("get_hotel_offers", answer);
+    };
+    const unsaid = `\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`;
+    assert.ok(said(["400.00", "40.00", "360.00"], ["300.00", "40.00", "260.00"]).includes(`\n${COUPON_COMES_OFF}\n`));
+    // Each of these can be 10%, off every stay of one order.
+    assert.ok(said(["400.00", "40.00", "360.00"]).includes(unsaid));
+    assert.ok(said(["300.00", "30.00", "270.00"], ["300.00", "30.00", "270.00"]).includes(unsaid));
+    // At most USD 100 of it: two are at that, one is not.
+    assert.ok(said(["500.00", "50.00", "450.00"], ["1200.00", "100.00", "1100.00"], ["1500.00", "100.00", "1400.00"]).includes(unsaid));
+  });
+
   it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
     const odd = data("offers-points");
     const [, second] = odd.hotels[0].offers;
