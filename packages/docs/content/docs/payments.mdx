@@ -58,7 +58,7 @@ An item's `earns` is `{ points, worth, on, state }`: the points the booking brin
 
 - **`ahead`**: the user doesn't have them yet. `worth` is what they take off the user's next booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, and its `on` is `null`.
 - **`due`**: that time has come and they are on their way, not in the account yet. Say that, and give no day.
-- **`given`**: they were added to the account. `worth` is what that many are worth today; the user may have used them since.
+- **`given`**: they were added to the account, a hotel's on `on`. Don't show `worth` any more: the user may have used them since. A search says what the account has.
 
 `earns` is `null` when the item earns none, as one that failed or was cancelled does. It is left out while the item is being cancelled or a person at Fortrip looks into it.
 

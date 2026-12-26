@@ -7653,7 +7653,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -8844,7 +8844,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -10329,7 +10329,7 @@
                       "description": "When it was returned; null while it is pending."
                     },
                     "points": {
-                      "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                      "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "integer",
@@ -10806,7 +10806,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -11997,7 +11997,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -13482,7 +13482,7 @@
                             "description": "When it was returned; null while it is pending."
                           },
                           "points": {
-                            "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                            "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                             "anyOf": [
                               {
                                 "type": "integer",

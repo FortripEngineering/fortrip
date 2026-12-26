@@ -78,9 +78,12 @@ export function totalText(offer: Discounted, named = couponText): Ours {
   return ours`${money((points ?? coupon)!.total)} total after ${off}, ${money(before)} before`;
 }
 
-/** Points a booking has brought the user, who may have used them since:
- *  "3,225 points (worth USD 32.25 today)", what that many are worth. */
-export const earnedText = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} today)`;
+/** "3,225 points, added to the user's account on 2026-12-22": points a booking
+ *  has brought, never with a worth, as the user may have used them since. */
+export function earnedText(e: PointsEarned): Ours {
+  const added = ours`${pointsText(e.points)}, added to the user's account`;
+  return e.on === null ? added : ours`${added} on ${token("date", e.on)}`;
+}
 
 /** Points the user doesn't have yet, as an assistant tells them. */
 const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off your next booking)`;

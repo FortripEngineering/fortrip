@@ -487,7 +487,7 @@ export const orderEvent = openUnion("type", [
     points: pointCount
       .nullable()
       .optional()
-      .describe("How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0."),
+      .describe("How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0."),
   }),
   event("price_lowered", {
     saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),

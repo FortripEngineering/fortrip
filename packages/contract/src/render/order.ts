@@ -288,7 +288,7 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
  *  that is over earns none. */
 function earnsLines({ earns, status }: KnownItem): Ours[] {
   if (!earns) return [];
-  if (earns.state === "given") return [ours`Earned: ${earnedText(earns)} were added to the user's account`];
+  if (earns.state === "given") return [ours`Earned: ${earnedText(earns)}`];
   if (OVER.has(status)) return [];
   if (earns.state === "due") return [ours`Earns: ${dueText(earns)}`];
   return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
@@ -973,6 +973,17 @@ function actorText(by: unknown): Ours {
   return label(ACTOR_WORDS, typeof by === "string" ? by : "", ours`someone not recognized`);
 }
 
+/** "USD 241.41, on its way; 16,500 points, back in the user's account": only
+ *  the money is still to come. */
+function returnedMoney(r: Extract<HistoryEvent, { type: "refund" }>): Ours {
+  const { status, succeededAt, points } = r;
+  const returned = succeededAt ? ours`returned ${when(succeededAt)}` : ours`returned`;
+  const where =
+    status === "succeeded" ? returned : status === "pending" ? ours`on its way` : ours`status ${code(status, ours`not recognized`)}`;
+  const back = points ? ours`; ${pointsText(points)}, back in the user's account` : ours``;
+  return ours`${money(r.amount)}, ${where}${back}`;
+}
+
 /** What one event says, after its time. `o` is its order: the price match
  *  an order was made at is on its hotel item. */
 function eventText(e: HistoryEvent, o: Order): Ours {
@@ -1016,14 +1027,8 @@ function eventText(e: HistoryEvent, o: Order): Ours {
         ? ours`cancelled: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged`
         : ours`cancelled: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`;
     }
-    case "refund": {
-      const r = e as Extract<HistoryEvent, { type: "refund" }>;
-      const refund = ours`refund of ${refundText(r.amount, r.points ?? null)}`;
-      if (r.status === "succeeded") {
-        return r.succeededAt ? ours`${refund}, returned ${when(r.succeededAt)}` : ours`${refund}, returned`;
-      }
-      return r.status === "pending" ? ours`${refund}, on its way` : ours`${refund}, status ${code(r.status, ours`not recognized`)}`;
-    }
+    case "refund":
+      return ours`refund of ${returnedMoney(e as Extract<HistoryEvent, { type: "refund" }>)}`;
     case "price_lowered":
       return ours`price lowered: the same stay rebooked for ${money((e as Extract<HistoryEvent, { type: "price_lowered" }>).saved)} less`;
     case "needs_attention":

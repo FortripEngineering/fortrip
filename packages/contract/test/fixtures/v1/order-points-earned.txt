@@ -11,7 +11,7 @@ Cancel this item: can cancel now: penalty USD 216.33, refund USD 432.65 and 10,7
 Item 2 of 2: itm_JapanEsim10000000000 · confirmed · USD 16.02
 eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · installed · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
-Earned: 80 points (worth USD 0.80 today) were added to the user's account
+Earned: 80 points, added to the user's account
 Cancel this item: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 665.00 · payment paid

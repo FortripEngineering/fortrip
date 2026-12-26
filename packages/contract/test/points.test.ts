@@ -390,10 +390,12 @@ describe("an order with points", () => {
     // A state this build doesn't know promises nothing.
     due.items[0].earns.state = "held";
     assert.match(text("get_order", due), /^Earns: 3,244 points, state not recognized$/m);
-    // They may be used already: it says what was added, not what the user has.
-    const earned = text("get_order", data("order-points-earned"));
-    assert.match(earned, /^Earns: 3,244 points /m);
-    assert.match(earned, /^Earned: 80 points \(worth USD 0\.80 today\) were added to the user's account$/m);
+    // Once added they may be used already: it says when they came, and nothing of what they are worth.
+    const given = data("order-points-earned");
+    assert.match(text("get_order", given), /^Earns: 3,244 points /m);
+    assert.match(text("get_order", given), /^Earned: 80 points, added to the user's account$/m);
+    given.items[0].earns.state = "given";
+    assert.match(text("get_order", given), /^Earned: 3,244 points, added to the user's account on 2026-12-22$/m);
     // What is over earns nothing, whatever the answer still says of it.
     const cancelled = data("order-points-cancelled");
     cancelled.items[0].earns = { points: 3225, worth: usd("32.25"), on: "2026-12-22", state: "ahead" };
@@ -476,19 +478,19 @@ describe("an order with points", () => {
     assert.match(text("get_order", cancelled), /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00; how many points come back isn't known now$/m);
   });
 
-  it("a refund that brought points back says how many, so that it adds up to the drop above it", () => {
+  it("a refund says its points are back, and only of its money that it is on its way", () => {
     const rebooked = data("order-points-rebooked");
     const refund = rebooked.history.at(-1);
     assert.equal(refund.type, "refund");
     const last = () => text("get_order", rebooked).split("\n\n").find((block) => block.startsWith("What happened"))!.split("\n").slice(-2);
     assert.deepEqual(last(), [
       "- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less",
-      "- 2026-10-24 08:01 UTC: refund of USD 45.00 and 4,500 points, returned 2026-10-26 02:15 UTC",
+      "- 2026-10-24 08:01 UTC: refund of USD 45.00, returned 2026-10-26 02:15 UTC; 4,500 points, back in the user's account",
     ]);
     Object.assign(refund, { status: "pending", succeededAt: null });
-    assert.equal(last()[1], "- 2026-10-24 08:01 UTC: refund of USD 45.00 and 4,500 points, on its way");
+    assert.equal(last()[1], "- 2026-10-24 08:01 UTC: refund of USD 45.00, on its way; 4,500 points, back in the user's account");
     // None said, or none that can be read: as before points, and the rest of the history stays.
-    for (const points of [null, undefined, -1, 1.5, "4500", {}]) {
+    for (const points of [null, undefined, 0, -1, 1.5, "4500", {}]) {
       refund.points = points;
       assert.equal(last()[1], "- 2026-10-24 08:01 UTC: refund of USD 45.00, on its way", String(points));
     }
