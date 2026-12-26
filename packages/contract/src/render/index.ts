@@ -20,6 +20,7 @@ import {
 } from "../tools.ts";
 import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
 import { inTimeZone, raw } from "./format.ts";
+import { noteHint } from "./history.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, readableOrderList, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
@@ -99,7 +100,8 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: RenderOptions = {},
 ): string {
-  const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
+  let hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
+  if (tool === "search_hotels" || tool === "get_hotel_offers") hint += `\n\n${noteHint(surface)}`;
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
   return inTimeZone(options.timeZone, () => resultText(tool, read, surface, hint.length, !options.onCard)) + hint;
 }

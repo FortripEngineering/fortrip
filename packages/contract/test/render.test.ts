@@ -658,10 +658,10 @@ describe("search results", () => {
     assert.match(line, /no indicative price/);
   });
 
-  it("says a next page takes the cursor and, optionally, limit", () => {
+  it("says a next page also takes limit and note", () => {
     const text = render(load("search-shanghai-area"));
     assert.ok(
-      text.split("\n").includes('Next page: call again with only the cursor and, optionally, limit: { cursor: "c_shanghai_area_page_2" }.'),
+      text.split("\n").includes('Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.'),
       text,
     );
   });
@@ -1302,21 +1302,19 @@ describe("offers", () => {
       assert.doesNotMatch(mcp, HEADING);
       assert.match(mcp, /A call for this hotel alone[^.]*lists every room type/);
       assert.ok(mcp.includes("A call for this hotel alone lists every room type with an offer and would show 6 more offers: this call's offers are shared among its hotels."));
-      // The limit sentence of a hotel without a list says the same.
-      assert.ok(
-        mcp.split("\n").includes(
-          "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
-        ),
-        mcp,
-      );
-      // The other variants of the sentence say it too, and the CLI's names its own flags.
-      const sentLine = (limit: number, surface: "mcp" | "cli") => {
+      // The limit sentence under it doesn't say so again; without it, it does.
+      const limitLine = (byCallLimit: number, limit: number | null, surface: "mcp" | "cli" = "mcp") => {
         const f = copy(fixture);
         (f.data as Record<string, any>).limitPerHotel = limit;
+        (f.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = byCallLimit;
         return text(f.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
       };
-      assert.ok(sentLine(5, "mcp")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
-      assert.ok(sentLine(30, "cli")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
+      const cut =
+        "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone may show them — don't conclude they don't exist.";
+      const list = " A call for this hotel alone also lists every room type with an offer.";
+      assert.equal(limitLine(6, null), cut);
+      assert.equal(limitLine(0, null), cut + list);
+      for (const line of [limitLine(0, 5), limitLine(0, 30, "cli")]) assert.ok(line!.endsWith(`don't conclude they don't exist.${list}`));
     });
 
     it("a call that named room types shows their offers only, what it left out, and the full list", () => {
@@ -2796,7 +2794,7 @@ describe("the CLI surface", () => {
     search.data.nextCursor = "c_search_2";
     assert.match(
       renderToolResult("search_hotels", search.data, "cli"),
-      /^Next page: run again with only --cursor c_search_2 and, optionally, --limit\.$/m,
+      /^Next page: run again with --cursor c_search_2\. Only --limit and --note can go with it\.$/m,
     );
   });
 
@@ -3054,7 +3052,7 @@ describe("the goldens show the lines the rules name", () => {
     const text = golden("search-shanghai-area");
     assert.match(text, /^1\. Hotel: .* · photo https:\/\/fortrip\.ai\/hotel-photos\/hotels\/imgs\/1\/a\.webp · htl_BundRiverside0000000$/m);
     // How to present hotels follows the data.
-    assert.ok(text.trimEnd().endsWith(PRESENTATION_HINT));
+    assert.equal(text.trimEnd().split("\n\n").at(-2), PRESENTATION_HINT);
   });
 
   it("an order with no payment link while a payment is processed", () => {

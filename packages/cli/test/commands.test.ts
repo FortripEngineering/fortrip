@@ -164,10 +164,10 @@ const CASES: {
   },
   {
     name: "hotels search",
-    argv: ["--cursor", "abc.def", "--limit", "5"],
+    argv: ["--cursor", "abc.def", "--limit", "5", "--note", "要有电梯。"],
     method: "POST",
     path: "/v1/hotels/search",
-    body: { cursor: "abc.def", limit: 5 },
+    body: { cursor: "abc.def", limit: 5, note: "要有电梯。" },
   },
   {
     name: "hotels get",
@@ -211,6 +211,7 @@ const CASES: {
     argv: [
       ...["--hotel", HOTEL, ...STAY, "--room", "2"],
       ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
+      "--note", "Needs a lift.",
     ],
     method: "POST",
     path: "/v1/hotels/offers",
@@ -218,6 +219,7 @@ const CASES: {
       hotelIds: [HOTEL],
       stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] },
       roomTypeIds: [ROOM_TYPE, ROOM_TYPE_2],
+      note: "Needs a lift.",
     },
   },
   {
@@ -225,7 +227,7 @@ const CASES: {
     argv: [
       ...["--offer", OFFER, "--guest", "1:John:Smith", "--guest", "2:Mary Ann:Lee"],
       ...["--guest", "1:Jane:Smith", ...CONTACT, "--special-requests", "Late arrival"],
-      ...["--coupon-code", "WELCOME20"],
+      ...["--coupon-code", "WELCOME20", "--note", "Travelling with family."],
     ],
     method: "POST",
     path: "/v1/orders",
@@ -253,6 +255,7 @@ const CASES: {
         phone: "+8613800000000",
       },
       couponCode: "WELCOME20",
+      note: "Travelling with family.",
     },
   },
   {
@@ -288,10 +291,10 @@ const CASES: {
   },
   {
     name: "esims search",
-    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en", "--currency", "eur"],
+    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en", "--currency", "eur", "--note", ""],
     method: "POST",
     path: "/v1/esims/search",
-    body: { countries: ["JP", "KR"], days: 7, locale: "en", currency: "EUR" },
+    body: { countries: ["JP", "KR"], days: 7, locale: "en", currency: "EUR", note: "" },
   },
   {
     name: "esims search",
@@ -378,10 +381,10 @@ const CASES: {
   },
   {
     name: "prices watch",
-    argv: ["--offer", OFFER, "--locale", "zh"],
+    argv: ["--offer", OFFER, "--locale", "zh", "--note", "等降价。"],
     method: "POST",
     path: "/v1/price-watches",
-    body: { offerId: OFFER, locale: "zh" },
+    body: { offerId: OFFER, locale: "zh", note: "等降价。" },
   },
   {
     name: "prices watch",
@@ -411,6 +414,13 @@ const CASES: {
 const SENDING = COMMANDS.filter((spec) => spec.group !== null);
 
 describe("every command builds the request the contract accepts", () => {
+  it("a search cursor takes --note even with a default currency, but refuses an explicit currency", () => {
+    const page = ["--cursor", "c", "--note", "quiet"];
+    assert.deepEqual(body("hotels search", page, { FORTRIP_CURRENCY: "CNY" }), { cursor: "c", note: "quiet" });
+    assert.throws(() => parse("hotels search", [...page, "--currency", "CNY"]), isUsage);
+    assert.throws(() => parse("hotels get", [HOTEL, "--note", "quiet"]), isUsage);
+  });
+
   for (const { name, argv, method, path, body: expected, inPath } of CASES) {
     it(`${name} ${argv.join(" ")}`, () => {
       const request = parse(name, argv);

@@ -14,6 +14,7 @@ import type { PriceMatch } from "../src/outputs/price-match.ts";
 import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderEsimSearch } from "../src/render/esim.ts";
@@ -50,7 +51,7 @@ const OUR_PRESENTATION = `\n\n${PRESENTATION_HINT}`;
 /** A result's data as text: its lines without the presentation paragraph,
  *  which the generic attack below checks is there, once, whole and last. */
 function render(f: Fixture): string {
-  const text = renderToolResult(f.tool, f.data);
+  const text = renderToolResult(f.tool, f.data).replace(`\n\n${noteHint("mcp")}`, "");
   return text.endsWith(OUR_PRESENTATION) ? text.slice(0, -OUR_PRESENTATION.length) : text;
 }
 
@@ -1524,7 +1525,10 @@ describe("every string of a result, replaced by a hostile one", () => {
         : tool === "watch_price"
           ? [PRICE_WATCH_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
-    const text = renderToolResult(tool, data, surface);
+    const rendered = renderToolResult(tool, data, surface);
+    const reminder = tool === "search_hotels" || tool === "get_hotel_offers" ? `\n\n${noteHint(surface)}` : "";
+    assert.ok(rendered.endsWith(reminder), where);
+    const text = rendered.slice(0, rendered.length - reminder.length);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
     assertOurs(text, where, own, lookalikes);
     // The whole text is the function's: how to present hotels ends a result

@@ -213,6 +213,7 @@ const COUNT = "<n>";
 const DATE = "YYYY-MM-DD";
 const ROOM = "<adults[:age,…]>";
 const LOCALES = "en|zh";
+const noteFlag: FlagDef = { flag: "note", field: "note", type: "string", placeholder: "<text>" };
 
 const kind = (value: string) => ({ "destination.kind": value });
 
@@ -353,10 +354,11 @@ const searchFlags = flagsOf(searchHotelsInput, [
     type: "string",
     placeholder: "<cursor>",
     description:
-      "The cursor the previous page gave for the next one. A next page takes only `--cursor` and `--limit`.",
+      "The cursor the previous page gave for the next one. Only `--limit` and `--note` can go with it.",
   },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const hotelFlags = flagsOf(getHotelInput, [
@@ -399,6 +401,7 @@ const offersFlags = flagsOf(hotelOffersInput, [
   },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const priceMatchFlags = flagsOf(requestPriceMatchInput, [
@@ -438,6 +441,7 @@ const watchFlags = flagsOf(watchPriceInput, [
     description: "The id of the watch to stop. Never with `--offer`.",
   },
   localeFlag,
+  noteFlag,
 ]);
 
 const createFlags = flagsOf(createOrderInput, [
@@ -483,6 +487,7 @@ const createFlags = flagsOf(createOrderInput, [
     description:
       "A code the user gave for a coupon. It is redeemed into the user's account and the coupon it gives is applied to this order. Leave it out otherwise: the best coupon and the points in the user's account come off by themselves, and a coupon already in the account needs no code. A code that can't be used doesn't stop the order; the answer says why.",
   },
+  noteFlag,
 ]);
 
 const esimsSearchFlags = flagsOf(searchEsimsInput, [
@@ -503,6 +508,7 @@ const esimsSearchFlags = flagsOf(searchEsimsInput, [
   { flag: "days", field: "days", type: "number", placeholder: COUNT },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const esimsManageFlags = flagsOf(manageEsimInput, [

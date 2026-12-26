@@ -1179,7 +1179,7 @@ function listedLines(o: Order, surface: RenderSurface, counted: boolean): Ours[]
 }
 
 /** How `surface` reads one order in full. */
-const getOrder = (orderId: string, surface: RenderSurface): Ours =>
+export const getOrder = (orderId: string, surface: RenderSurface): Ours =>
   surface === "cli" ? ours`\`fortrip orders get ${token("id", orderId)}\`` : ours`get_order`;
 
 /**

@@ -3,10 +3,12 @@ import { z } from "zod";
 import { LIMITS } from "../limits.ts";
 import { accountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
+import { historyField } from "../outputs/history.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { sharedHistoryLines } from "./history.ts";
 import { balanceText, heldLines, POINTS_NOW } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
@@ -387,7 +389,12 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable(), held: heldField });
+  const search = withoutUnread(value, {
+    coupons: z.array(accountCoupon).nullable(),
+    points: pointsBalance.nullable(),
+    held: heldField,
+    history: historyField,
+  });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
@@ -457,8 +464,8 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
     r.nextCursor === null
       ? ours`Last page.`
       : surface === "cli"
-        ? ours`Next page: run again with only --cursor ${token("cursor", r.nextCursor)} and, optionally, --limit.`
-        : ours`Next page: call again with only the cursor and, optionally, limit: { cursor: ${theirs(r.nextCursor)} }.`,
+        ? ours`Next page: run again with --cursor ${token("cursor", r.nextCursor)}. Only --limit and --note can go with it.`
+        : ours`Next page: call again with { cursor: ${theirs(r.nextCursor)} }. Only limit and note can go with it.`,
   );
   const priced = r.data.some((h) => h.indicativePrice !== null);
   const discounts = [
@@ -467,5 +474,7 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
     ...heldLines(r.held),
   ];
   if (discounts.length > 0) lines.push(ours``, ...discounts.slice(0, -1), ours`${discounts.at(-1)!} Tell the user once.`);
+  const history = sharedHistoryLines(r.history, surface);
+  if (history.length) lines.push(ours``, ...history);
   return lines.join("\n");
 }

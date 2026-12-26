@@ -188,6 +188,8 @@ export function parseCommand(
   /** Fields the environment set, and the variable that did. */
   const fromEnv = new Map<string, string>();
   for (const [field, name] of Object.entries(FROM_ENV)) {
+    // A next page is in the currency of the first, and takes none.
+    if (input.cursor !== undefined) continue;
     const fallback = env[name]?.trim().toUpperCase();
     if (fallback && input[field] === undefined && spec.flags.some((flag) => flag.field === field)) {
       input[field] = fallback;

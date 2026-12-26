@@ -8,6 +8,7 @@ import { LIMITS } from "../src/limits.ts";
 import { type HotelOffersResult, hotelOffersResult, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import { type ItemStatus, ORDER_STATUSES, type Order, type OrderStatus, orderList, type PaymentStatus } from "../src/outputs/order.ts";
 import { type SearchResult, searchResult } from "../src/outputs/search.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderToolResult } from "../src/render/index.ts";
 import { BUDGET_CHARS, offerLine, renderOffers } from "../src/render/offers.ts";
 import { PRESENTATION_HINT } from "../src/tools.ts";
@@ -165,7 +166,7 @@ function size(data: HotelOffersResult): number {
     }
   });
   assert.equal(text.split("\n").filter((line) => line.startsWith("- Hotel ")).length, data.unavailable.length);
-  assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`));
+  assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`));
   return text.length;
 }
 
@@ -268,6 +269,7 @@ describe("the largest offers result", () => {
     const long = text(15, every);
     assert.equal(offersShown(long).flat().length, 45);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
+    assert.equal(times(long, "lists every room type with an offer"), 15);
     for (const name of names) assert.equal(times(long, name), 1);
     assert.equal(times(long, " · INR 40500.00 total after coupon #1 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 30);
     assert.equal(times(long, " · INR 40500.00 total after coupon #2 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 15);
@@ -357,7 +359,7 @@ describe("the largest offers result of a call for one hotel", () => {
           assert.ok(withPoints.length < BUDGET_CHARS, `${surface}, with points: ${withPoints.length} characters`);
           const text = textWith(longest);
           // An answer whose one hotel is unavailable shows no hotel to present.
-          if (surface === "mcp") assert.equal(text.endsWith(`\n\n${PRESENTATION_HINT}`), !unavailable);
+          if (surface === "mcp") assert.equal(text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`), !unavailable);
           assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
           const lines = listLines(text);
           if (count === 50) {
@@ -631,7 +633,7 @@ describe("the largest page of search results", () => {
       LIMITS.pageSizeMax,
       most.text.slice(0, 600),
     );
-    assert.ok(most.text.endsWith(`\n\n${PRESENTATION_HINT}`));
+    assert.ok(most.text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`));
     assert.ok(
       most.text.length < BUDGET_CHARS,
       `${LIMITS.pageSizeMax} of ${most.hotelId} (${most.name}): ${most.text.length} characters`,

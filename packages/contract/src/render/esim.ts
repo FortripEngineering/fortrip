@@ -1,7 +1,9 @@
 import type { EsimOffer, EsimSearchResult } from "../outputs/esim.ts";
 import { heldField } from "../outputs/held.ts";
+import { historyField } from "../outputs/history.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, num, plural } from "./format.ts";
+import { sharedHistoryLines } from "./history.ts";
 import { readableOffer } from "./offers.ts";
 import { comeOffText, discounted, earningsOf, type earnsText, totalText, uncountedLines } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
@@ -76,7 +78,7 @@ export function esimSearchRules(surface: RenderSurface, topUp = false): string {
 export function readableEsimSearch(value: unknown): unknown {
   if (typeof value !== "object" || value === null || !Array.isArray((value as { offers?: unknown }).offers)) return value;
   const search = value as { offers: unknown[] };
-  return { ...withoutUnread(search, { held: heldField }), offers: search.offers.map(readableOffer) };
+  return { ...withoutUnread(search, { held: heldField, history: historyField }), offers: search.offers.map(readableOffer) };
 }
 
 /** The answer doesn't echo the request: what it says of a search that found
@@ -84,15 +86,19 @@ export function readableEsimSearch(value: unknown): unknown {
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
   const { addsTo } = result;
   const held = uncountedLines(result.held);
+  const history = sharedHistoryLines(result.history, surface);
+  if (history.length) history.unshift(ours``);
   if (result.offers.length === 0 && addsTo)
     return [
       ours`Nothing can be added to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}), or nothing that lasts the days asked for. A day pass takes more days only when the search gives days. Else order a new eSIM: search by the trip's countries.`,
       ...held,
+      ...history,
     ].join("\n");
   if (result.offers.length === 0)
     return [
       ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`,
       ...held,
+      ...history,
     ].join("\n");
   const earnings = earningsOf(result.offers);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
@@ -107,6 +113,7 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
       ...held,
       ...earnings.legend,
       ...result.offers.map((o) => offerLine(o, earnings.text)),
+      ...history,
     ].join("\n"),
     esimSearchRules(surface, addsTo !== null),
   ].join("\n\n");

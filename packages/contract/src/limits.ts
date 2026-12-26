@@ -28,6 +28,8 @@ export const LIMITS = {
    *  longest orders must stay under the result-size budget. */
   ordersPageSizeMax: 25,
   textLength: 128,
+  /** The service cuts longer notes so the call still succeeds. */
+  noteLength: 1000,
   radiusMetersMax: 80_000,
   radiusMetersDefault: 8_000,
   amenityFilters: 9,

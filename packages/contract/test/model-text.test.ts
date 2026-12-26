@@ -7,6 +7,7 @@ import { z } from "zod";
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { renderGuide } from "../src/guide.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOffers } from "../src/render/offers.ts";
@@ -119,6 +120,7 @@ const PLAIN_ENGLISH = new Set([
   "outcome", "watch", "watches",
   // What an unpaid order holds, and an order that came to more than offered.
   "held", "offered",
+  "assistant", "calls", "children", "order",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
@@ -362,9 +364,10 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")) as { tool?: ToolName; data?: unknown; envelope?: unknown; status?: number });
   const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
+  const ending = (tool: ToolName) => `\n\n${PRESENTATION_HINT}` + (tool === "get_hotel" ? "" : `\n\n${noteHint("mcp")}`);
   const times = (text: string) => text.split(PRESENTATION_HINT).length - 1;
 
-  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel ends with it, once; no other text has it", () => {
+  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel includes it, once; no other text has it", () => {
     let hotels = 0;
     const without: string[] = [];
     for (const f of fixtures) {
@@ -380,7 +383,7 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
       assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) && !none ? 1 : 0, f.tool);
       if (HOTEL_TOOLS.has(f.tool) && !none) {
         hotels++;
-        assert.ok(mcp.endsWith(`\n\n${PRESENTATION_HINT}`), f.tool);
+        assert.ok(mcp.endsWith(ending(f.tool)), f.tool);
         // The CLI's text is the same data without it: there the rule is the skill's.
         assert.equal(renderToolResult(f.tool, f.data, "cli").includes(PRESENTATION_HINT), false, f.tool);
       }
@@ -397,12 +400,12 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     }
   });
 
-  it("a hotel result that is not in the expected shape ends with it when it holds a hotel", () => {
+  it("a hotel result that is not in the expected shape includes it when it holds a hotel", () => {
     const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { hotels: [{}] } };
     for (const tool of HOTEL_TOOLS) {
       const text = renderToolResult(tool, shown[tool]);
       assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
-      assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`) && times(text) === 1, tool);
+      assert.ok(text.endsWith(ending(tool)) && times(text) === 1, tool);
       assert.equal(times(renderToolResult(tool, shown[tool], "cli")), 0, tool);
     }
     for (const tool of ["search_hotels", "get_hotel_offers"] as const) {
@@ -419,7 +422,7 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     for (const tool of HOTEL_TOOLS) {
       const { data } = fixtures.find((f) => f.tool === tool)!;
       const text = renderToolResult(tool, data);
-      assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`), tool);
+      assert.ok(text.endsWith(ending(tool)), tool);
       assert.equal(renderToolResult(tool, data, "mcp", { onCard: true }), text.replace(PRESENTATION_HINT, onCard), tool);
       assert.equal(renderToolResult(tool, data, "cli", { onCard: true }), renderToolResult(tool, data, "cli"), tool);
     }

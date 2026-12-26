@@ -11,3 +11,5 @@ Notes:
 - Note no_results: no hotels to show. Next: check the text's words (exact words only) or drop it; search the text without the destination.
 
 Last page.
+
+When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with my_account (note).

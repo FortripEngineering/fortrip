@@ -1015,6 +1015,7 @@ const PUBLIC_KEYS = new Set([
   "held", "moreThanOffered", "offered",
   // Price watches in 9.0.
   "afterDiscounts", "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
+  "action", "assistant", "calls", "children", "order",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {

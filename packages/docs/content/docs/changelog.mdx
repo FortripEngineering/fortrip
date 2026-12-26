@@ -111,6 +111,11 @@ What changed, and what to do:
 - **An ambiguous place name no longer always needs a question.** When what the user said, or what travellers usually mean by the name, makes clear which place they mean, search it by its `placeId`; otherwise ask. The text of `destination_ambiguous` says so; before, it said never to pick one yourself. Its candidates leave out a place that carries the name only as an alternate name and has no hotels.
 - **A search without prices says "no prices" in text**; before, "no prices (no stay given)".
 
+### Shared notes
+
+- **Leave a note for the user's next assistant.** `search_hotels`, `get_hotel_offers`, `search_esims`, `create_order` and `watch_price` take `note` (`--note` on the CLI). It can go with a search `cursor` too. A call without it still works. Fortrip keeps the first 1,000 characters of a longer note.
+- **A hotel or eSIM search can return `history`.** For a signed-in user, `calls` lists what their assistants did and `notes` what they understood. Check with the user before acting on a note. An API key saves no notes and gets no history.
+
 ### Price watches
 
 - **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper on terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
@@ -132,6 +137,7 @@ What changed, and what to do:
 
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
 - **`fortrip esims search` and `fortrip esims manage`.** A search repeats `--country`, or takes `--add-to`, and optionally `--days` and `--currency`. `FORTRIP_CURRENCY` is its default too.
+- **`fortrip hotels search --cursor` works with `FORTRIP_CURRENCY` set.** The CLI sent the currency with the cursor, which a next page refuses.
 - **`--price-max-per-room-night`** is in `--currency`, else USD, whatever currency the search answers in.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.

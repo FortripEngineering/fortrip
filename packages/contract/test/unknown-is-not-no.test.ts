@@ -91,6 +91,11 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "offers.countries": ["esimSearchResult.offers.countries"],
   "coupons.categories": ["searchResult.coupons.categories"],
   watches: ["priceWatches.watches"],
+  "history.calls": ["searchResult.history.calls", "esimSearchResult.history.calls"],
+  "history.calls.places": ["searchResult.history.calls.places", "esimSearchResult.history.calls.places"],
+  "history.calls.hotels": ["searchResult.history.calls.hotels", "esimSearchResult.history.calls.hotels"],
+  "history.notes": ["searchResult.history.notes", "esimSearchResult.history.notes"],
+  "history.notes.places": ["searchResult.history.notes.places", "esimSearchResult.history.notes.places"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -212,6 +217,11 @@ describe("the exemption list", () => {
       "offers.countries",
       "coupons.categories",
       "watches",
+      "history.calls",
+      "history.calls.places",
+      "history.calls.hotels",
+      "history.notes",
+      "history.notes.places",
     ]);
   });
 

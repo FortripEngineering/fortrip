@@ -87,7 +87,11 @@ describe("stale statements stay fixed", () => {
       assert.match(text, /The result is one text block, content\[0\]: the answer as compact text/, route);
       assert.doesNotMatch(text, /content\[1\]/, route);
     }
-    assert.match(pageText("/reference/search_hotels"), /then the presentation hint when the answer shows at least one hotel\./);
+    for (const tool of ["search_hotels", "get_hotel_offers"]) {
+      assert.match(pageText(`/reference/${tool}`), /then the presentation hint when the answer shows at least one hotel and the note reminder when the call succeeds, even if it finds nothing\./);
+      assert.match(pageText(`/zh/reference/${tool}`), /附上展示提示，在调用成功时（即使没有匹配结果）附上笔记提醒/);
+    }
+    assert.match(pageText("/reference/get_hotel"), /then the presentation hint when the answer shows at least one hotel\./);
     assert.match(pageText("/reference/search_hotels"), /search_hotels · Read-only\. It takes the input above as one object\. The result/);
     assert.match(pageText("/reference/pay_order"), /pay_order · Pays an order\. It takes the input above as one object\. It is offered through the CLI's fortrip mcp alone\./);
   });

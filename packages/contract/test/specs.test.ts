@@ -268,6 +268,18 @@ const TOOL_NAMES = [
 ] as const;
 
 describe("TOOLS", () => {
+  it("the five tools give the measured instructions and keep searches and prices read-only", () => {
+    const withNote = TOOLS.filter((t) => "note" in (jsonOf(t.input).properties ?? {}));
+    assert.deepEqual(withNote.map((t) => t.name).sort(), ["create_order", "get_hotel_offers", "search_esims", "search_hotels", "watch_price"]);
+    for (const tool of withNote) {
+      const schema = jsonOf(tool.input);
+      assert.equal(schema.properties?.note?.description,
+        `What the user's next assistant needs to go on from here, in the user's language: what they want of the stay and why, who comes along, what they chose or ruled out and the reason, what they looked for and didn't find, a price they saw elsewhere, how a place they stayed at was, what they still wait for. The whole of it each time, not only what is new; say where something is your guess. Not the place, dates or prices: those are on record. Empty when they have said nothing of the kind. They read it too: hotels by name, not id, and not "the user".`);
+      assert.ok(!schema.required?.includes("note"));
+      assert.equal(tool.annotations.readOnlyHint, tool.name !== "create_order" && tool.name !== "watch_price");
+    }
+  });
+
   // Payment methods change; the currency text lists none.
   it("currency says when to send one and which there are, and lists no payment methods", () => {
     const text = (name: string) => {
@@ -632,7 +644,7 @@ describe("TOOLS", () => {
   it("watch_price takes an offer to watch, or a watch to stop, or neither, never both", () => {
     const offerId = "off_0123456789abcdefABCD";
     const stop = "pwt_0123456789abcdefABCD";
-    assert.deepEqual(Object.keys(jsonOf(watchPriceInput).properties ?? {}), ["offerId", "stop", "locale"]);
+    assert.deepEqual(Object.keys(jsonOf(watchPriceInput).properties ?? {}), ["offerId", "stop", "locale", "note"]);
     assert.equal(jsonOf(watchPriceInput).required, undefined);
     const ok = (input: unknown) => watchPriceInput.safeParse(input).success;
     assert.ok(ok({}));
@@ -709,7 +721,7 @@ describe("TOOLS", () => {
   // kept on purpose, since the evaluation's models are not that one.
   it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
     const json = jsonOf(createOrderInput);
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode", "note"]);
     assert.match(
       tool("create_order").description,
       /Every offer goes in one call, each in its own item with its offerId \(nowhere else in the arguments\), a hotel's with hotel\.rooms, and contact;/,
@@ -1027,6 +1039,7 @@ describe("COMMANDS", () => {
       cursor: "cursor",
       locale: "locale",
       currency: "currency",
+      note: "note",
     });
     assert.deepEqual(fields("hotels get"), {
       "room-types": "include",
@@ -1043,6 +1056,7 @@ describe("COMMANDS", () => {
       "room-type": "roomTypeIds",
       locale: "locale",
       currency: "currency",
+      note: "note",
     });
     assert.deepEqual(fields("hotels price-match"), {
       site: "site",
@@ -1052,7 +1066,8 @@ describe("COMMANDS", () => {
       locale: "locale",
     });
     assert.deepEqual(fields("hotels price-match-status"), {});
-    assert.deepEqual(fields("prices watch"), { offer: "offerId", stop: "stop", locale: "locale" });
+    assert.deepEqual(fields("esims search"), { country: "countries", "add-to": "addTo", days: "days", locale: "locale", currency: "currency", note: "note" });
+    assert.deepEqual(fields("prices watch"), { offer: "offerId", stop: "stop", locale: "locale", note: "note" });
     assert.deepEqual(fields("orders create"), {
       offer: "items.offerId",
       guest: "items.hotel.rooms.guests",
@@ -1062,6 +1077,7 @@ describe("COMMANDS", () => {
       quantity: "items.quantity",
       "special-requests": "items.hotel.specialRequests",
       "coupon-code": "couponCode",
+      note: "note",
     });
     assert.deepEqual(fields("orders get"), { locale: "locale" });
     assert.deepEqual(fields("orders list"), {

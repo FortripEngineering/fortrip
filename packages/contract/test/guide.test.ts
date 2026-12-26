@@ -104,9 +104,9 @@ function flagHelp(command: string, flag: string): string {
 }
 
 describe("renderGuide", () => {
-  it("no guide states how to present hotels: an MCP result that shows a hotel ends with PRESENTATION_HINT", () => {
+  it("no guide states how to present hotels: an MCP result that shows a hotel includes PRESENTATION_HINT", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
-    assert.ok(overMcp("search-shanghai-area").endsWith(`\n\n${PRESENTATION_HINT}`));
+    assert.equal(overMcp("search-shanghai-area").split("\n\n").at(-2), PRESENTATION_HINT);
     assert.match(PRESENTATION_HINT, /estimate per room-night/);
     assert.match(PRESENTATION_HINT, /Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
     assert.match(PRESENTATION_HINT, /whole stay for all rooms, in its currency/);

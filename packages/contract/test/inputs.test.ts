@@ -19,6 +19,7 @@ import {
   searchEsimsInput,
   searchHotelsInput,
   stay,
+  watchPriceInput,
 } from "../src/inputs.ts";
 import { CURRENCIES, LIMITS } from "../src/limits.ts";
 import { AMENITY_CODES, FILTERABLE_AMENITIES } from "../src/vocabulary.ts";
@@ -73,6 +74,30 @@ const tokyo = {
 } as const;
 const hotel = "htl_aaaaaaaaaaaaaaaaaaaa";
 const offer = "off_aaaaaaaaaaaaaaaaaaaa";
+
+describe("a note for the next assistant", () => {
+  const order = { items: [{ offerId: offer }], contact: { name: "Ada", email: "ada@example.com" } };
+  for (const [name, schema, input] of [
+    ["search_hotels", searchHotelsInput, { text: "Kyoto" }],
+    ["get_hotel_offers", hotelOffersInput, { hotelIds: [hotel], stay: goodStay }],
+    ["search_esims", searchEsimsInput, { countries: ["JP"] }],
+    ["create_order", createOrderInput, order],
+    ["watch_price", watchPriceInput, { offerId: offer }],
+  ] as const) {
+    it(`${name} accepts no note, an empty one or the whole text for the service to cut`, () => {
+      assertAccepted(schema, input);
+      for (const note of ["", "要有电梯。", "x".repeat(5000)]) {
+        assert.equal(schema.parse({ ...input, note }).note, note);
+      }
+      assertRefusedAt(schema, { ...input, note: 1 }, "note");
+    });
+  }
+
+  it("get_hotel refuses a note that would go in the URL", () => {
+    assertAccepted(getHotelInput, { hotelId: hotel });
+    assert.deepEqual(refusalOf(getHotelInput, { hotelId: hotel, note: "quiet" }), [{ path: "", message: "Unknown field: note" }]);
+  });
+});
 
 type Json = {
   description?: string;
@@ -354,9 +379,12 @@ describe("searchHotelsInput", () => {
     );
   });
 
-  it("a next page is a cursor and a limit only", () => {
+  it("a next page takes only a cursor, a limit and a note", () => {
     assertAccepted(searchHotelsInput, { cursor: "c" });
     assertAccepted(searchHotelsInput, { cursor: "c", limit: 10 });
+    assertAccepted(searchHotelsInput, { cursor: "c", note: "quiet" });
+    assertAccepted(searchHotelsInput, { cursor: "c", limit: 10, note: "" });
+    assertRefusedAt(searchHotelsInput, { cursor: "c", note: "quiet", sort: "distance" }, "sort");
     assertRefusedAt(searchHotelsInput, { cursor: "c", text: "x" }, "text");
     assertRefusedAt(
       searchHotelsInput,
@@ -1093,7 +1121,7 @@ describe("createOrderInput", () => {
 
   it("names an unknown key at every level", () => {
     for (const value of [
-      { ...order, note: 1 },
+      { ...order, extra: 1 },
       withContact({ nationality: "CN" }),
       { ...order, items: [{ ...item, count: 1 }] },
       withItem({ breakfast: true }),

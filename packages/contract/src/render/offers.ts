@@ -275,16 +275,17 @@ function callLimitText(h: ShownHotel, guests: number, sent: number | null, surfa
  * With the room type list (a call for one hotel) the list under the line
  * says how to get a room type's offers. Where the call priced several
  * hotels (`roomTypes` is null) the line says instead that a call for this
- * hotel alone lists every room type with an offer.
+ * hotel alone lists every room type with an offer, unless the hotel's text
+ * has said so (`said`, by `callLimitText`).
  */
-function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
+function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface, said = false): Ours | null {
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
   const listed = roomTypes !== null && roomTypes.length > 0;
   const cut = ours`${plural(n, "more offer")} not shown`;
   const exist = ours`may show them — don't conclude they don't exist`;
   const text = limitSentence(cut, exist, sent, listed, surface);
-  return roomTypes === null ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
+  return roomTypes === null && !said ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
 }
 
 function limitSentence(cut: Ours, exist: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
@@ -527,7 +528,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     const callLimit = callLimitText(h, guests, r.limitPerHotel, surface);
     if (callLimit) lines.push(ours`${callLimit}.`);
     const roomTypes = roomTypesOf(h);
-    const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface);
+    const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface, callLimit !== null);
     if (limit) lines.push(ours`Limit: ${limit}.`);
     lines.push(...roomTypeLines(roomTypes, surface, form));
   }

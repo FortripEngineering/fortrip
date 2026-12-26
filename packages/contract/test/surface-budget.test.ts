@@ -22,7 +22,8 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * new tool of 728 characters, and for adding data to an eSIM the user has, on search_esims: 25,194.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 25_200;
+// The five tools each carry the full note instructions, bringing the total to 28,128.
+const CEILING = 28_200;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(
