@@ -3,7 +3,7 @@
   "name": "io.github.FortripEngineering/fortrip",
   "title": "Fortrip",
   "description": "Book hotel rooms worldwide, then check or cancel a booking, all from the chat.",
-  "version": "1.4.75",
+  "version": "1.4.76",
   "websiteUrl": "https://fortrip.ai",
   "icons": [
     {
@@ -23,7 +23,7 @@
     {
       "registryType": "npm",
       "identifier": "fortrip",
-      "version": "9.0.0-rc.25",
+      "version": "9.0.0-rc.26",
       "transport": {
         "type": "stdio"
       },
