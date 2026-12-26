@@ -410,11 +410,12 @@ describe("an order with points", () => {
     due.items[0].earns.state = "held";
     assert.match(text("get_order", due), /^Earns: 3,244 points, state not recognized$/m);
     // Once added they may be used already: it says when they came, and nothing of what they are worth.
+    // A refund since may have taken some back: these are what it left.
     const given = data("order-points-earned");
     assert.match(text("get_order", given), /^Earns: 3,244 points /m);
-    assert.match(text("get_order", given), /^Earned: 80 points, added to the user's account$/m);
+    assert.match(text("get_order", given), /^Earned: 80 points after any refund, added to the user's account$/m);
     given.items[0].earns.state = "given";
-    assert.match(text("get_order", given), /^Earned: 3,244 points, added to the user's account on 2026-12-22$/m);
+    assert.match(text("get_order", given), /^Earned: 3,244 points after any refund, added to the user's account on 2026-12-22$/m);
     // What is over earns nothing, whatever the answer still says of it.
     const cancelled = data("order-points-cancelled");
     cancelled.items[0].earns = { points: 3225, worth: usd("32.25"), on: "2026-12-22", state: "ahead" };

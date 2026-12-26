@@ -7886,7 +7886,7 @@
                   ]
                 },
                 "earns": {
-                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                   "anyOf": [
                     {
                       "type": "object",
@@ -9091,7 +9091,7 @@
                   ]
                 },
                 "earns": {
-                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                   "anyOf": [
                     {
                       "type": "object",
@@ -11319,7 +11319,7 @@
                         ]
                       },
                       "earns": {
-                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                         "anyOf": [
                           {
                             "type": "object",
@@ -12524,7 +12524,7 @@
                         ]
                       },
                       "earns": {
-                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                         "anyOf": [
                           {
                             "type": "object",
