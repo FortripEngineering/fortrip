@@ -20,6 +20,10 @@ const usd = (amount: string) => ({ amount, currency: "USD" });
 
 const KYOTO = { orderId: "ord_KyotoHeld0000000000", reference: "FT-BTK8UDA9", until: "2026-12-10T11:20:00Z", coupon: "First stay 10%", points: 11925 };
 const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
+/** The same while a payment of it is on its way: its time to pay may be over
+ *  by then, and it can't be cancelled. */
+const PAYING = { ...KYOTO, until: null };
+const HOLDS_PAYING = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points unless its payment, now on its way, fails.';
 const UNREAD = "Not all of the user's coupons and points could be read just now: there may be more.";
 
 const SEARCHES: [ToolName, z.ZodType, () => Json][] = [
@@ -35,7 +39,7 @@ function parsesBoth(schema: z.ZodType, value: unknown) {
 
 describe("what an unpaid order holds", () => {
   it("is a coupon, points or both, never neither", () => {
-    for (const held of [KYOTO, { ...KYOTO, coupon: null }, { ...KYOTO, points: 0 }]) parsesBoth(heldByOrder, held);
+    for (const held of [KYOTO, PAYING, { ...KYOTO, coupon: null }, { ...KYOTO, points: 0 }]) parsesBoth(heldByOrder, held);
     assert.equal(heldByOrder.safeParse({ ...KYOTO, coupon: null, points: 0 }).success, false);
   });
 
@@ -53,6 +57,15 @@ describe("what an unpaid order holds", () => {
       assert.doesNotMatch(before, /Unpaid order|could be read/);
       // One that can't be read costs the answer nothing.
       for (const bad of [{}, [{ ...KYOTO, until: "soon" }], [{ ...KYOTO, coupon: null, points: 0 }], "FT-BTK8UDA9"]) assert.equal(said(bad), before);
+    });
+
+    it(`${tool}: a payment on its way gives neither a time nor a cancellation to wait for`, () => {
+      const value = { ...answer(), held: [PAYING] };
+      parsesBoth(schema, value);
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = renderToolResult(tool, value, surface);
+        assert.equal(rendered.split(`\n${HOLDS_PAYING}${UNCOUNTED}`).length, 2, rendered);
+      }
     });
 
     it(`${tool}: each of several orders says its own`, () => {
@@ -85,6 +98,7 @@ describe("an order that came to more than its offer", () => {
     const [held] = o.moreThanOffered.held;
     const alone = (h: Json) => text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [h] } });
     for (const h of [{ ...held, points: 0 }, { ...held, coupon: null, points: 1 }]) assert.match(alone(h), /, or until it is cancelled\. Even then this total stays until the user adds it on this order's payment page\. Tell the user\.$/m);
+    assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [PAYING] } }).includes(`\n${MORE} ${HOLDS_PAYING} Even then this total stays until the user adds them on this order's payment page. Tell the user.\n`));
     // What took it is not held any more: it says no more than it knows.
     for (const held of [[], null]) assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }).includes(`\n${MORE} Tell the user.\n`), String(held));
     const { moreThanOffered: _gone, ...without } = o;

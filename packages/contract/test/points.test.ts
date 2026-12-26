@@ -697,6 +697,10 @@ describe("the user's points after a page of their orders", () => {
 
   it("are one line: what there is, what is to come and what an unpaid order holds", () => {
     assert.equal(end(page()), `${HAS}; 3,244 more to come from their bookings. ${HOLDS}`);
+    assert.equal(
+      end({ ...page(), held: [{ ...page().held[0], until: null }] }),
+      `${HAS}; 3,244 more to come from their bookings. Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points unless its payment, now on its way, fails.`,
+    );
     assert.equal(end({ ...page(), held: [] }), `${HAS}; 3,244 more to come from their bookings.`);
     assert.equal(end({ ...page(), held: [], points: { ...page().points, coming: 0 } }), `${HAS}.`);
     const none = { balance: 0, worth: usd("0.00"), lastDay: null };
