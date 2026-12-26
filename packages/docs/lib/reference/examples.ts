@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import cancelBody from "../../examples/bodies/cancel.json" with { type: "json" };
+import manageEsimBody from "../../examples/bodies/manage-esim.json" with { type: "json" };
 import offersBody from "../../examples/bodies/offers.json" with { type: "json" };
 import orderBody from "../../examples/bodies/order.json" with { type: "json" };
 import payTokenBody from "../../examples/bodies/pay-token.json" with { type: "json" };
@@ -37,6 +38,7 @@ export interface ExampleRequest {
  *  send, which the API reference sends too. */
 export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
   search_esims: [{ name: "search-esims", title: "Search eSIMs", body: esimSearchBody }],
+  manage_esim: [{ name: "manage-esim", title: "Pause an eSIM", params: { itemId: EXAMPLE_IDS.esimItemId }, body: manageEsimBody }],
   search_hotels: [{ name: "search", title: "Search hotels", body: searchBody }],
   get_hotel: [{ name: "get-hotel", title: "Hotel details", params: { hotelId: EXAMPLE_IDS.hotelId } }],
   get_hotel_offers: [{ name: "offers", title: "Live offers", body: offersBody }],

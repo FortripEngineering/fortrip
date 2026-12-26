@@ -325,6 +325,7 @@ const ERROR_FIXTURES: Record<ErrorCode, unknown> = {
   cancellation_changed: { orderId: ORD, status: "confirmed", cancel: cancelNow, items: [] },
   order_not_cancellable: { orderId: ORD, status: "confirmed", cancel: blockedBy("service_ended"), items: [] },
   order_not_payable: { orderId: ORD, status: "expired" },
+  esim_not_active: { itemId: "itm_JapanEsim10000000000", state: "ready" },
   payment_in_progress: { orderId: ORD },
   payment_total_mismatch: { orderId: ORD, total: usd("140.00") },
   payment_credential_invalid: { orderId: ORD, reason: "amount" },
@@ -658,6 +659,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     assert.deepEqual([...CANCEL_BLOCKERS], [
       "payment_in_progress",
       "order_status",
+      "service_started",
       "service_ended",
       "cancellation_not_allowed",
       "cancellation_refused",
@@ -1001,7 +1003,7 @@ const PUBLIC_KEYS = new Set([
   // Orders of several items, and eSIMs, in 9.0.
   "itemId", "display", "title", "subtitle", "endsAt", "esim", "state", "installUrl", "installBy",
   "usage", "dataLeftGb", "measuredAt", "canAdd", "countries", "days", "replaces",
-  "dataGb", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
+  "dataGb", "dataPer", "slowsToKbps", "addsTo", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
   // What a partly failed order charged, after the review of 9.0.
   "charged",
   // What an account's coupon covers, and whether an order's comes back, in 9.0.

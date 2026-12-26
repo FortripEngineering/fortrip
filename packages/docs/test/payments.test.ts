@@ -76,7 +76,8 @@ describe("order and payment guide", () => {
     assert.match(text, /A failed item's failure.reason says why/);
     assert.match(text, /An eSIM can be cancelled for a full refund before installation/);
     assert.match(text, /then charges once for the confirmed items. Failed items cost nothing/);
-    assert.match(CANCEL_BLOCKER_DOCS.cancellation_not_allowed, /An installed eSIM has this blocker/);
+    assert.match(CANCEL_BLOCKER_DOCS.service_started, /an eSIM that has been on a phone/);
+    assert.match(CANCEL_BLOCKER_DOCS.cancellation_not_allowed, /data added to an eSIM/);
     // A blocker that only repeated the order's status is order_status: its row says each status's reason.
     for (const status of ["expired", "closed", "failed", "confirming", "cancelling", "cancelled", "needs_attention"]) {
       assert.ok(CANCEL_BLOCKER_DOCS.order_status.includes(`\`${status}\``), status);

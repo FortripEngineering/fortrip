@@ -45,6 +45,7 @@ test("the rate limits are the contract's, one row per scope, per minute", () => 
     [
       ["hotels_search", 10],
       ["esims_search", 10],
+      ["esims_manage", 10],
       ["hotels_offers", 20],
       ["hotels_read", 30],
       ["orders_create", 20],
@@ -79,6 +80,7 @@ test("every HTTP tool counts against exactly one scope", () => {
       "get_order",
       "get_price_match",
       "list_orders",
+      "manage_esim",
       "pay_order",
       "request_price_match",
       "search_esims",

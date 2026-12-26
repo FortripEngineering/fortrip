@@ -1,0 +1,10 @@
+Order ord_JapanTrip00000000000 · reference FT-7KQ2MX9R · confirmed · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · paused by the user, with no data; its days go on counting · install by 2027-01-09 08:30 UTC
+Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
+Usage: 6.4 GB left, expires 2026-10-28 03:00 UTC, measured 2026-10-24 01:00 UTC
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 12.99 · payment paid
+Cancel: not available: it has begun, and takes no cancellation from then on (for an eSIM, once it has been on a phone)
+Manage: https://fortrip.ai/orders/ord_JapanTrip00000000000
+
+Each install link installs one eSIM: give each traveller their own.

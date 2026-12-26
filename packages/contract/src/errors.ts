@@ -9,6 +9,7 @@ export type ErrorCode =
   | "cancellation_changed"
   | "order_not_cancellable"
   | "order_not_payable"
+  | "esim_not_active"
   | "payment_in_progress"
   | "payment_total_mismatch"
   | "payment_credential_invalid"
@@ -45,6 +46,7 @@ export const ERROR_CODES: Readonly<
   cancellation_changed: { status: [409], retryable: false },
   order_not_cancellable: { status: [409], retryable: false },
   order_not_payable: { status: [409], retryable: false },
+  esim_not_active: { status: [409], retryable: false },
   payment_in_progress: { status: [409], retryable: true },
   payment_total_mismatch: { status: [409], retryable: false },
   payment_credential_invalid: { status: [422], retryable: false },

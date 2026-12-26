@@ -38,6 +38,7 @@ type Rule =
 export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   search_hotels: ["presentation"],
   search_esims: ["esimReadiness"],
+  manage_esim: ["cancel", "consent", "pay"],
   get_hotel: ["presentation"],
   get_hotel_offers: ["presentation"],
   request_price_match: [],

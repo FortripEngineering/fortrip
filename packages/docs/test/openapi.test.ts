@@ -88,8 +88,8 @@ describe("OpenAPI document", () => {
   });
 
   it("has an operation per route, named by its tool", () => {
-    assert.equal(operations.length, 14);
-    assert.equal(Object.keys(doc.paths ?? {}).length, 13);
+    assert.equal(operations.length, 15);
+    assert.equal(Object.keys(doc.paths ?? {}).length, 14);
     const ids = operations.map(([, , op]) => op.operationId).sort();
     assert.deepEqual(ids, [...Object.keys(HTTP_ROUTES), "auth_config", "me"].sort());
     for (const [name, route] of Object.entries(HTTP_ROUTES)) {
@@ -174,6 +174,7 @@ describe("OpenAPI document", () => {
       `create_order ${ORDER_HTTP.replayedStatus}`,
       `create_order ${ORDER_HTTP.createdStatus}`,
       "get_order 200",
+      "manage_esim 200",
       "pay_order 200",
     ]);
     // No answer's schema is written out twice.

@@ -41,9 +41,15 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 搜索 eSIM [#search-esims]
 
-按国家代码搜索。结果覆盖所填的所有国家，且套餐天数至少为请求的天数。
+按国家代码搜索。结果覆盖所填的所有国家，且套餐天数至少为请求的天数。要给用户已有的 eSIM 加流量和天数，用 `addTo` 填它的 `itemId`，不填 `countries`。
 
 <Example name="search-esims" />
+
+## 暂停 eSIM [#manage-esim]
+
+停掉手机上某个 eSIM 的流量，例如手机丢了的时候。用 `resume` 恢复。暂停期间天数照算。
+
+<Example name="manage-esim" />
 
 ## 下单 [#order]
 

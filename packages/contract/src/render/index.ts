@@ -165,6 +165,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return withConsent(tool, surface, text, [order], asksYes);
     }
     case "create_order":
+    case "manage_esim":
     case "cancel_order":
     case "pay_order": {
       const order = parsed as Order;
@@ -188,6 +189,7 @@ const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   search_hotels: readableSearch,
   get_hotel_offers: readableOffers,
   search_esims: readableEsimSearch,
+  manage_esim: readableOrder,
   create_order: readableOrder,
   get_order: readableOrder,
   cancel_order: readableOrder,
@@ -196,10 +198,10 @@ const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
 
 /** The tools that answer orders: their texts carry the consent rule and the
  *  pay rule by what they hold. */
-const ORDER_TOOLS = new Set<RenderedTool>(["create_order", "get_order", "list_orders", "cancel_order", "pay_order"]);
+const ORDER_TOOLS = new Set<RenderedTool>(["manage_esim", "create_order", "get_order", "list_orders", "cancel_order", "pay_order"]);
 
 /** Those that carry the cancel rule too: every one but `create_order`. */
-const CANCEL_TOOLS = new Set<RenderedTool>(["get_order", "list_orders", "cancel_order", "pay_order"]);
+const CANCEL_TOOLS = new Set<RenderedTool>(["manage_esim", "get_order", "list_orders", "cancel_order", "pay_order"]);
 
 /** Whether a raw value holds a `payment.url` string anywhere inside it. */
 function holdsPaymentUrl(value: unknown, seen = new Set<unknown>()): boolean {

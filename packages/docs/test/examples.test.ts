@@ -30,6 +30,7 @@ const read = (file: string) => readFileSync(join(root, file), "utf8");
 const HOTEL = "htl_Qm3xK9vT2pLw7Hn4Rb8Z";
 const OFFER = "off_Bz6yN1cD5fGh8JkM2pQs";
 const ESIM = "off_JapanEsim03GB0000000";
+const ESIM_ITEM = "itm_JapanEsim10000000000";
 const ORDER = "ord_Wr4tY7uI0oPa3SdF6gHj";
 const CLAIM = "clm_Hk5vN8cR2xTq6Wm9Lp3Z";
 
@@ -51,6 +52,7 @@ const EXAMPLES: Example[] = [
   { name: "search", route: HTTP_ROUTES.search_hotels, tool: "search_hotels", body: true },
   { name: "offers", route: HTTP_ROUTES.get_hotel_offers, tool: "get_hotel_offers", body: true },
   { name: "search-esims", route: HTTP_ROUTES.search_esims, tool: "search_esims", body: true },
+  { name: "manage-esim", route: HTTP_ROUTES.manage_esim, tool: "manage_esim", fromUrl: { itemId: ESIM_ITEM }, body: true },
   { name: "order", route: HTTP_ROUTES.create_order, tool: "create_order", body: true },
   { name: "price-match", route: HTTP_ROUTES.request_price_match, tool: "request_price_match", body: true },
   { name: "get-price-match", route: HTTP_ROUTES.get_price_match, tool: "get_price_match", fromUrl: { priceMatchId: CLAIM } },
@@ -145,7 +147,7 @@ describe("examples", () => {
       assert.deepEqual(sent.params ?? {}, example.fromUrl ?? {}, example.name);
       assert.deepEqual(sent.body, example.body ? bodyOf(example.name) : undefined, example.name);
     }
-    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ESIM, ORDER, CLAIM].sort());
+    assert.deepEqual(Object.values(EXAMPLE_IDS).sort(), [HOTEL, OFFER, ESIM, ESIM_ITEM, ORDER, CLAIM].sort());
   });
 
   it("the requests without a body are valid input too", () => {

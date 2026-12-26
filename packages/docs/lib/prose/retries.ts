@@ -64,6 +64,11 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
     again: "Keep the original `expectedStatus`, `maximumPenalty` and `items`. Fresh consent is required to change them. A repeated cancellation answers the order as it is now. Selected items can reach `cancelled` while other items stand. An unpaid order is `closed`. An order that can't be cancelled now answers `order_not_cancellable`. Whether waiting helps is in its details: an order whose `status` is `confirming` or `cancelling`, or whose `cancel.blockedBy` is `payment_in_progress`, will change, so read the order again later; nothing else that blocks it passes by waiting.",
   },
   {
+    tools: ["manage_esim"],
+    againZh: "可以重试。已暂停的再暂停、在用的再恢复，都不会有变化，返回当前订单。",
+    again: "Safe. Pausing a paused eSIM, or resuming one that is on, changes nothing and answers the order as it is now.",
+  },
+  {
     tools: ["search_hotels", "search_esims", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],
     reads: true,
     againZh: "可以重试。每次读取都计入[速率限制](/errors#rate-limits)。",

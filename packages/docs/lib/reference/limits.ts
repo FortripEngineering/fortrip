@@ -144,6 +144,7 @@ export function limitRows(limits: Limits): Array<[string, string, string]> {
 export const OPERATION_NAMES: Record<ToolName, string> = {
   search_hotels: "search",
   search_esims: "eSIM search",
+  manage_esim: "eSIM changes",
   get_hotel: "hotel details",
   get_hotel_offers: "offers",
   request_price_match: "price match requests",
@@ -165,6 +166,7 @@ type Scope = RateLimitName extends infer S ? (S extends string ? (string extends
 const SCOPES: Record<Scope, { operations: ToolName[] }> = {
   hotels_search: { operations: ["search_hotels"] },
   esims_search: { operations: ["search_esims"] },
+  esims_manage: { operations: ["manage_esim"] },
   hotels_offers: { operations: ["get_hotel_offers"] },
   hotels_read: { operations: ["get_hotel"] },
   orders_create: { operations: ["create_order"] },

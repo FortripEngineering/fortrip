@@ -41,9 +41,15 @@ Get a new access token with the refresh token, at the same token endpoint. Each 
 
 ## Search eSIMs [#search-esims]
 
-Search by country code. The result covers every country given and lasts at least as many days as requested.
+Search by country code. The result covers every country given and lasts at least as many days as requested. To add data and days to an eSIM the user has, send its `itemId` as `addTo` instead of `countries`.
 
 <Example name="search-esims" />
+
+## Pause an eSIM [#manage-esim]
+
+This stops the data of an eSIM that is on a phone, such as a lost one. Send `resume` to start it again. Its days go on counting.
+
+<Example name="manage-esim" />
 
 ## Order [#order]
 

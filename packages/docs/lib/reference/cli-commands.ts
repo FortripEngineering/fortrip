@@ -56,6 +56,7 @@ const DOCS: Record<string, { title: string; group: string; output?: string; how?
     "hotels-price-match": { title: "Request price match", group: "Hotels" },
     "hotels-price-match-status": { title: "Get price match", group: "Hotels" },
     "esims-search": { title: "Search eSIMs", group: "eSIMs" },
+    "esims-manage": { title: "Manage eSIM", group: "eSIMs" },
     "prices-watch": { title: "Watch a price", group: "Prices" },
     "orders-create": { title: "Create order", group: "Orders" },
     "orders-get": { title: "Get order", group: "Orders" },

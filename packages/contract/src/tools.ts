@@ -9,6 +9,7 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageEsimInput,
   payOrderInput,
   requestPriceMatchInput,
   searchEsimsInput,
@@ -40,6 +41,7 @@ export type ToolName =
   | "get_hotel"
   | "get_hotel_offers"
   | "search_esims"
+  | "manage_esim"
   | "request_price_match"
   | "get_price_match"
   | "watch_price"
@@ -253,10 +255,26 @@ const SPECS: readonly WrittenSpec[] = [
     name: "search_esims",
     title: "Search eSIMs",
     description:
-      "Use this when the user wants mobile data for a trip abroad. It returns eSIM offers that cover every country given, one per data size (the cheapest of each), smallest first, each with an offerId for create_order.",
+      "Use this when the user wants mobile data for a trip abroad, or more data or days on an eSIM they have (addTo). It returns eSIM offers that cover every country given, or that add to that eSIM, one per data size (the cheapest of each), smallest first, each with an offerId for create_order.",
     annotations: READ,
     input: searchEsimsInput,
     output: esimSearchResult,
+  },
+  {
+    name: "manage_esim",
+    title: "Manage eSIM",
+    description:
+      "Use this when the user wants to stop the data of an eSIM that is on a phone, such as a lost one, or to start it again. A pause can be undone; the eSIM's days go on counting. It returns the eSIM's order. For more data or days, use search_esims with addTo.",
+    // A pause cuts off a phone that may be in use: the client confirms the
+    // call, as it does an order's. The same call again changes nothing.
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+      destructiveHint: true,
+    },
+    input: manageEsimInput,
+    output: order,
   },
   {
     name: "request_price_match",
@@ -378,16 +396,16 @@ export const TOOLS: readonly ToolSpec[] = SPECS.map((spec) => ({
 /**
  * The tools a client is offered. Without `tokenPay`, for a host whose rules
  * leave payment to the payment link alone: `pay_order` is not listed, and
- * `create_order` does not name it. Without `esim`, while eSIMs are not sold:
- * `search_esims` is not listed, and `create_order` and its input name no
- * eSIM.
+ * `create_order` does not name it. Without `esim`, for a host that sells no
+ * eSIMs: `search_esims` and `manage_esim` are not listed, and `create_order`
+ * and its input name no eSIM.
  */
 export function toolsFor(options: { tokenPay?: boolean; esim?: boolean } = {}): readonly ToolSpec[] {
   const tokenPay = options.tokenPay !== false;
   const esim = options.esim !== false;
   if (tokenPay && esim) return TOOLS;
   return TOOLS.filter(
-    (tool) => (tokenPay || tool.name !== "pay_order") && (esim || tool.name !== "search_esims"),
+    (tool) => (tokenPay || tool.name !== "pay_order") && (esim || (tool.name !== "search_esims" && tool.name !== "manage_esim")),
   ).map((tool) => {
     if (tool.name !== "create_order") return tool;
     let description = tool.description;

@@ -1,0 +1,101 @@
+{
+  "tool": "manage_esim",
+  "data": {
+    "orderId": "ord_JapanTrip00000000000",
+    "reference": "FT-7KQ2MX9R",
+    "status": "confirmed",
+    "createdAt": "2026-10-20T03:12:00Z",
+    "updatedAt": "2026-10-20T03:40:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": "+351 912 345 678"
+    },
+    "items": [
+      {
+        "itemId": "itm_JapanEsim10000000000",
+        "type": "esim",
+        "offerId": "off_JapanEsim10000000000",
+        "status": "confirmed",
+        "display": {
+          "title": "Japan 10 GB · 7 days",
+          "subtitle": "7 days from the first connection",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Japan"
+        },
+        "total": {
+          "amount": "12.99",
+          "currency": "USD"
+        },
+        "discount": null,
+        "cancel": {
+          "blockedBy": "service_started",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "paused",
+          "addsTo": null,
+          "installUrl": "https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81",
+          "installBy": "2027-01-09T08:30:00Z",
+          "usage": {
+            "dataLeftGb": 6.4,
+            "expiresAt": "2026-10-28T03:00:00Z",
+            "measuredAt": "2026-10-24T01:00:00Z"
+          }
+        }
+      }
+    ],
+    "total": {
+      "amount": "12.99",
+      "currency": "USD"
+    },
+    "subtotal": {
+      "amount": "12.99",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "payment": {
+      "status": "paid",
+      "charged": {
+        "amount": "12.99",
+        "currency": "USD"
+      },
+      "url": null,
+      "expiresAt": null,
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": "service_started",
+      "penalty": null,
+      "refund": null,
+      "returnsCoupon": null
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_JapanTrip00000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-10-20T03:12:00Z",
+        "by": "assistant"
+      },
+      {
+        "type": "paid",
+        "at": "2026-10-20T03:20:00Z",
+        "amount": {
+          "amount": "12.99",
+          "currency": "USD"
+        }
+      },
+      {
+        "type": "confirmed",
+        "at": "2026-10-20T03:21:00Z",
+        "itemId": "itm_JapanEsim10000000000"
+      }
+    ]
+  }
+}

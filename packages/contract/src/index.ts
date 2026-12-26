@@ -25,7 +25,9 @@ export {
   getOrderInput,
   getPriceMatchInput,
   hotelOffersInput,
+  ESIM_ACTIONS,
   listOrdersInput,
+  manageEsimInput,
   offersPerHotel,
   PAY_WAYS,
   payOrderInput,
@@ -43,6 +45,7 @@ export {
   type GetPriceMatchInput,
   type HotelOffersInput,
   type ListOrdersInput,
+  type ManageEsimInput,
   type PayOrderInput,
   type RequestPriceMatchInput,
   type SearchEsimsInput,
@@ -119,6 +122,7 @@ export {
   type PointsEarned,
 } from "./outputs/points.ts";
 export {
+  ESIM_DATA_PER,
   ESIM_DAYS_FROM,
   ESIM_STATES,
   esimFields,

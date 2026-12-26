@@ -2263,6 +2263,7 @@
                                 "enum": [
                                   "payment_in_progress",
                                   "order_status",
+                                  "service_started",
                                   "service_ended",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
@@ -2279,7 +2280,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -2388,6 +2389,7 @@
                                       "enum": [
                                         "payment_in_progress",
                                         "order_status",
+                                        "service_started",
                                         "service_ended",
                                         "cancellation_not_allowed",
                                         "cancellation_refused",
@@ -2404,7 +2406,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                              "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                             },
                             "penalty": {
                               "anyOf": [
@@ -2586,6 +2588,7 @@
                                 "enum": [
                                   "payment_in_progress",
                                   "order_status",
+                                  "service_started",
                                   "service_ended",
                                   "cancellation_not_allowed",
                                   "cancellation_refused",
@@ -2602,7 +2605,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                        "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                       },
                       "penalty": {
                         "anyOf": [
@@ -2711,6 +2714,7 @@
                                       "enum": [
                                         "payment_in_progress",
                                         "order_status",
+                                        "service_started",
                                         "service_ended",
                                         "cancellation_not_allowed",
                                         "cancellation_refused",
@@ -2727,7 +2731,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                              "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                             },
                             "penalty": {
                               "anyOf": [
@@ -2901,6 +2905,77 @@
                 "required": [
                   "orderId",
                   "status"
+                ],
+                "additionalProperties": {}
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable",
+              "details",
+              "requestId"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "esim_not_active"
+              },
+              "message": {
+                "type": "string"
+              },
+              "pointer": {
+                "description": "A JSON Pointer to the one field of the request the error is about, when there is one.",
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "itemId": {
+                    "type": "string",
+                    "pattern": "^itm_[0-9A-Za-z]+$"
+                  },
+                  "state": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "preparing",
+                          "ready",
+                          "installed",
+                          "in_use",
+                          "paused",
+                          "used_up",
+                          "expired",
+                          "cancelled",
+                          "added"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Where the eSIM stands."
+                  }
+                },
+                "required": [
+                  "itemId",
+                  "state"
                 ],
                 "additionalProperties": {}
               },
@@ -4322,6 +4397,7 @@
                         "enum": [
                           "hotels_search",
                           "esims_search",
+                          "esims_manage",
                           "hotels_offers",
                           "hotels_read",
                           "orders_read",
@@ -4517,6 +4593,31 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "addsTo": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^itm_[0-9A-Za-z]+$"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "itemId",
+              "title"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The eSIM these offers add data and days to, as addTo asked; null for offers of new eSIMs."
+      },
       "offers": {
         "type": "array",
         "items": {
@@ -4552,13 +4653,41 @@
             },
             "dataGb": {
               "type": "number",
-              "description": "Its data, in GB."
+              "description": "Its data, in GB: for all its days, or for each day when dataPer is day."
+            },
+            "dataPer": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "plan",
+                    "day"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "plan: dataGb is for all its days. day: a day pass, with dataGb at full speed each day."
+            },
+            "slowsToKbps": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The speed, in kbps, once a day pass's data for the day is used, until the next day; null when data stops instead, as a plan's does."
             },
             "days": {
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991,
-              "description": "How many days it lasts."
+              "description": "How many days it lasts; for a top-up, how many it adds."
             },
             "daysFrom": {
               "anyOf": [
@@ -4633,10 +4762,17 @@
               "description": "What one costs, before a coupon and points."
             },
             "installWithinDays": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991,
-              "description": "Days from purchase to install it; until then it can be cancelled for a full refund."
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Days from purchase to install it; until then it can be cancelled for a full refund. null for a top-up, which is on the eSIM once paid and can't be cancelled."
             },
             "coupon": {
               "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
@@ -4823,6 +4959,8 @@
             "title",
             "countries",
             "dataGb",
+            "dataPer",
+            "slowsToKbps",
             "days",
             "daysFrom",
             "networks",
@@ -4834,6 +4972,7 @@
       }
     },
     "required": [
+      "addsTo",
       "offers"
     ],
     "additionalProperties": {}
@@ -7708,6 +7847,7 @@
                               "enum": [
                                 "payment_in_progress",
                                 "order_status",
+                                "service_started",
                                 "service_ended",
                                 "cancellation_not_allowed",
                                 "cancellation_refused",
@@ -7724,7 +7864,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                     },
                     "penalty": {
                       "anyOf": [
@@ -8899,6 +9039,7 @@
                               "enum": [
                                 "payment_in_progress",
                                 "order_status",
+                                "service_started",
                                 "service_ended",
                                 "cancellation_not_allowed",
                                 "cancellation_refused",
@@ -8915,7 +9056,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                      "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                     },
                     "penalty": {
                       "anyOf": [
@@ -9122,16 +9263,30 @@
                             "ready",
                             "installed",
                             "in_use",
+                            "paused",
                             "used_up",
                             "expired",
-                            "cancelled"
+                            "cancelled",
+                            "added"
                           ]
                         },
                         {
                           "type": "string"
                         }
                       ],
-                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled."
+                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                    },
+                    "addsTo": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^itm_[0-9A-Za-z]+$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a top-up, the itemId of the eSIM its data and days were bought for; null for an eSIM of its own."
                     },
                     "installUrl": {
                       "anyOf": [
@@ -9142,7 +9297,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, and once it is cancelled."
+                      "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, once it is cancelled, and for a top-up."
                     },
                     "installBy": {
                       "anyOf": [
@@ -9154,7 +9309,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "When the time to install it ends, and with it the full refund; null until it is ready."
+                      "description": "When the time to install it ends, and with it the full refund; null until it is ready, and for a top-up."
                     },
                     "usage": {
                       "anyOf": [
@@ -9162,7 +9317,15 @@
                           "type": "object",
                           "properties": {
                             "dataLeftGb": {
-                              "type": "number"
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "null for a day pass: its data starts again each day."
                             },
                             "expiresAt": {
                               "anyOf": [
@@ -9197,6 +9360,7 @@
                   },
                   "required": [
                     "state",
+                    "addsTo",
                     "installUrl",
                     "installBy",
                     "usage"
@@ -9653,6 +9817,7 @@
                     "enum": [
                       "payment_in_progress",
                       "order_status",
+                      "service_started",
                       "service_ended",
                       "cancellation_not_allowed",
                       "cancellation_refused",
@@ -9669,7 +9834,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
           },
           "penalty": {
             "anyOf": [
@@ -10861,6 +11026,7 @@
                                     "enum": [
                                       "payment_in_progress",
                                       "order_status",
+                                      "service_started",
                                       "service_ended",
                                       "cancellation_not_allowed",
                                       "cancellation_refused",
@@ -10877,7 +11043,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                           },
                           "penalty": {
                             "anyOf": [
@@ -12052,6 +12218,7 @@
                                     "enum": [
                                       "payment_in_progress",
                                       "order_status",
+                                      "service_started",
                                       "service_ended",
                                       "cancellation_not_allowed",
                                       "cancellation_refused",
@@ -12068,7 +12235,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                            "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                           },
                           "penalty": {
                             "anyOf": [
@@ -12275,16 +12442,30 @@
                                   "ready",
                                   "installed",
                                   "in_use",
+                                  "paused",
                                   "used_up",
                                   "expired",
-                                  "cancelled"
+                                  "cancelled",
+                                  "added"
                                 ]
                               },
                               {
                                 "type": "string"
                               }
                             ],
-                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled."
+                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                          },
+                          "addsTo": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^itm_[0-9A-Za-z]+$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For a top-up, the itemId of the eSIM its data and days were bought for; null for an eSIM of its own."
                           },
                           "installUrl": {
                             "anyOf": [
@@ -12295,7 +12476,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, and once it is cancelled."
+                            "description": "The page that installs this one eSIM, on fortrip.ai; null until it is ready, once it is cancelled, and for a top-up."
                           },
                           "installBy": {
                             "anyOf": [
@@ -12307,7 +12488,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When the time to install it ends, and with it the full refund; null until it is ready."
+                            "description": "When the time to install it ends, and with it the full refund; null until it is ready, and for a top-up."
                           },
                           "usage": {
                             "anyOf": [
@@ -12315,7 +12496,15 @@
                                 "type": "object",
                                 "properties": {
                                   "dataLeftGb": {
-                                    "type": "number"
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "null for a day pass: its data starts again each day."
                                   },
                                   "expiresAt": {
                                     "anyOf": [
@@ -12350,6 +12539,7 @@
                         },
                         "required": [
                           "state",
+                          "addsTo",
                           "installUrl",
                           "installBy",
                           "usage"
@@ -12806,6 +12996,7 @@
                           "enum": [
                             "payment_in_progress",
                             "order_status",
+                            "service_started",
                             "service_ended",
                             "cancellation_not_allowed",
                             "cancellation_refused",
@@ -12822,7 +13013,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
+                  "description": "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can."
                 },
                 "penalty": {
                   "anyOf": [

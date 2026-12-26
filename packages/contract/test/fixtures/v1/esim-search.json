@@ -1,6 +1,7 @@
 {
   "tool": "search_esims",
   "data": {
+    "addsTo": null,
     "offers": [
       {
         "offerId": "off_JapanEsim03GB0000000",
@@ -12,6 +13,8 @@
           }
         ],
         "dataGb": 3,
+        "dataPer": "plan",
+        "slowsToKbps": null,
         "days": 7,
         "daysFrom": "first_connection",
         "networks": [
@@ -40,6 +43,8 @@
           }
         ],
         "dataGb": 10,
+        "dataPer": "plan",
+        "slowsToKbps": null,
         "days": 7,
         "daysFrom": "first_connection",
         "networks": [
@@ -68,6 +73,8 @@
           }
         ],
         "dataGb": 20,
+        "dataPer": "plan",
+        "slowsToKbps": null,
         "days": 15,
         "daysFrom": "installation",
         "networks": null,

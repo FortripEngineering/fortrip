@@ -82,6 +82,10 @@ const GOLDENS = [
   "esim-search",
   "esim-search-coupon",
   "esim-search-points",
+  "esim-search-day-passes",
+  "esim-search-top-ups",
+  "order-esim-top-up",
+  "manage-esim",
   "list-orders",
   "cancel-order",
   "error-payment-total-mismatch",
@@ -105,7 +109,7 @@ const GOLDENS = [
 type Golden = (typeof GOLDENS)[number];
 
 /** The tools whose results hold orders. */
-const ORDER_RESULT_TOOLS = new Set<ToolName>(["create_order", "get_order", "list_orders", "cancel_order", "pay_order"]);
+const ORDER_RESULT_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "list_orders", "cancel_order", "pay_order"]);
 
 function load(name: Golden): Fixture {
   return JSON.parse(readFileSync(new URL(`${name}.json`, DIR), "utf8")) as Fixture;
@@ -3771,6 +3775,48 @@ describe("orders of several items, and eSIMs", () => {
     }
   });
 
+  it("a day pass says what a day gives and what follows; one whose data stops says so", () => {
+    const text = render(load("esim-search-day-passes"));
+    assert.match(text, /"Japan 1 GB a day · 7 days" · 1 GB a day, then 512 kbps until the next day · 7 days from the first connection/);
+    assert.match(text, /"Japan 3 GB a day · 7 days" · 3 GB a day, then no data until the next day · /);
+    const data = copy((load("esim-search-day-passes") as ToolFixture).data) as Record<string, any>;
+    data.offers[2].slowsToKbps = 1000;
+    assert.match(renderToolResult("search_esims", data), /1 GB a day, then 1 Mbps until the next day/);
+  });
+
+  it("offers for an eSIM the user has name it, count more days, and end with what a top-up can't undo", () => {
+    const text = render(load("esim-search-top-ups"));
+    assert.match(text, /^Offers that add data and days to eSIM itm_JapanEsim10000000000 \("Japan 10 GB · 7 days"\): /);
+    assert.match(text, / · 3 GB · 7 more days · /);
+    assert.match(text, /a top-up goes on the eSIM at once and can't be cancelled or refunded\.$/);
+    assert.doesNotMatch(text, /install within|supports eSIM|One eSIM per phone/);
+    const none = copy((load("esim-search-top-ups") as ToolFixture).data) as Record<string, any>;
+    none.offers = [];
+    assert.match(renderToolResult("search_esims", none), /^Nothing can be added to eSIM itm_JapanEsim10000000000 .*order a new eSIM/);
+  });
+
+  it("a top-up in an order names the eSIM it is for", () => {
+    assert.match(render(load("order-esim-top-up")), /^eSIM top-up: "Japan 3 GB · 7 days" · "7 more days" · "Japan" · for eSIM itm_JapanEsim10000000000 · added$/m);
+  });
+
+  it("an eSIM that has been on a phone says why it can't be cancelled, and a used-up one how to add data", () => {
+    const text = render(load("manage-esim"));
+    assert.match(text, /it has begun, and takes no cancellation from then on \(for an eSIM, once it has been on a phone\)/);
+    assert.match(text, /paused by the user, with no data; its days go on counting/);
+    const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
+    data.items[0].esim.state = "used_up";
+    assert.match(renderToolResult("get_order", data), /For more data on the eSIM that used its up: search_esims \{ addTo: "itm_JapanEsim10000000000" \}\./);
+    assert.match(renderToolResult("get_order", data, "cli"), /`fortrip esims search --add-to itm_JapanEsim10000000000`\./);
+    data.items[0].esim.usage.dataLeftGb = null;
+    assert.match(renderToolResult("get_order", data), /^Usage: a day pass, whose data starts again each day, expires /m);
+  });
+
+  it("an eSIM not on a phone can't be paused or added to, and the error says where it stands", () => {
+    const body = { error: { code: "esim_not_active", message: "m", retryable: false, details: { itemId: "itm_JapanEsim10000000000", state: "ready" }, requestId: "req_1" } };
+    const text = renderError(body, 409, "mcp", { tool: "manage_esim" });
+    assert.match(text, /^Error esim_not_active \(HTTP 409\): this can't be done with the eSIM as it stands, and nothing changed\.\n.*eSIM itm_JapanEsim10000000000: not installed yet/);
+  });
+
   it("says where an eSIM stands only while its item does", () => {
     const line = (status: string, state: string, surface: "mcp" | "cli" = "mcp") => {
       const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
@@ -4060,7 +4106,7 @@ describe("after the review of 9.0", () => {
   it("says an eSIM search that found no offer may have asked for too many days or countries", () => {
     for (const surface of ["mcp", "cli"] as const) {
       assert.equal(
-        renderToolResult("search_esims", { offers: [] }, surface),
+        renderToolResult("search_esims", { addsTo: null, offers: [] }, surface),
         "No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.",
         surface,
       );

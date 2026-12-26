@@ -21,7 +21,7 @@ import {
   offerLine,
   readableOffer,
 } from "./offers.ts";
-import { blockerText, cancelCall, cancelFigures, cancelLine, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
+import { blockerText, cancelCall, cancelFigures, cancelLine, ESIM_STATE_WORDS, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
 import { BEFORE_DISCOUNTS } from "./points.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
@@ -80,6 +80,7 @@ const HAPPENED: Record<Exclude<ErrorCode, "client_outdated">, string> = {
   cancellation_changed: "the status or cancellation terms changed since consent; nothing was cancelled.",
   order_not_cancellable: "the order can't be cancelled now, and nothing changed.",
   order_not_payable: "this order can't be paid now.",
+  esim_not_active: "this can't be done with the eSIM as it stands, and nothing changed.",
   payment_in_progress: "a payment of this order is under way.",
   payment_total_mismatch: "the payment was not made.",
   payment_credential_invalid: "the token can't pay this order.",
@@ -112,6 +113,10 @@ const HAPPENED_BY_TOOL: Partial<Record<ToolName, Partial<Record<ErrorCode, strin
   },
   search_esims: {
     ordering_paused: "eSIMs aren't on sale right now.",
+    not_found: "no such eSIM for this user.",
+  },
+  manage_esim: {
+    not_found: "no such eSIM for this user.",
   },
   get_price_match: {
     internal: "Fortrip could not retrieve the result of this price match.",
@@ -136,6 +141,7 @@ const CURSOR_WORDS: Record<string, string> = {
 const RATE_LIMIT_WORDS: Record<string, string> = {
   hotels_search: "hotel searches",
   esims_search: "eSIM searches",
+  esims_manage: "changes to eSIMs",
   hotels_offers: "calls for offers",
   hotels_read: "reads of a hotel's details",
   orders_read: "reads of orders",
@@ -520,6 +526,10 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
     case "order_not_payable":
       return [
         ours`Order ${token("id", e.details.orderId)}, ${label(ORDER_STATUS_WORDS, e.details.status, ours`status not recognized`)}: read it with ${getOrder(token("id", e.details.orderId))}; this call charged nothing.`,
+      ];
+    case "esim_not_active":
+      return [
+        ours`eSIM ${token("id", e.details.itemId)}: ${label(ESIM_STATE_WORDS, e.details.state, ours`state not recognized`)}.`,
       ];
     case "payment_in_progress":
       return [ours`Order ${token("id", e.details.orderId)}: read it with ${getOrder(token("id", e.details.orderId))} in a few seconds.`];

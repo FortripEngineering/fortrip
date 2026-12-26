@@ -9,6 +9,7 @@ import {
 } from "../conventions/open.ts";
 import { localDate } from "../conventions/time.ts";
 import { ERROR_CODES, type ErrorCode } from "../errors.ts";
+import { ESIM_STATES } from "./esim.ts";
 import { offer } from "./offer.ts";
 import { money } from "../conventions/money.ts";
 import {
@@ -73,6 +74,7 @@ export const ERROR_DETAILS = {
     error: "order_not_cancellable comes with a blocker: cancel.blockedBy is never null",
   }),
   order_not_payable: openObject({ orderId, status: openEnum(ORDER_STATUSES) }),
+  esim_not_active: openObject({ itemId, state: openEnum(ESIM_STATES).describe("Where the eSIM stands.") }),
   payment_in_progress: openObject({ orderId }),
   payment_total_mismatch: openObject({
     orderId,
@@ -158,6 +160,7 @@ export const ERROR_DETAILS = {
     rateLimit: openEnum([
       "hotels_search",
       "esims_search",
+      "esims_manage",
       "hotels_offers",
       "hotels_read",
       "orders_read",

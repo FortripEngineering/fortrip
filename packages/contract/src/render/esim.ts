@@ -24,6 +24,18 @@ function priceText(o: EsimOffer): Ours {
   return less ? totalText(less) : money(o.price);
 }
 
+/** "3 GB", or a day pass's "1 GB a day, then 512 kbps until the next day". */
+function dataText(o: EsimOffer): Ours {
+  if (o.dataPer === "plan") return ours`${num(o.dataGb)} GB`;
+  if (o.dataPer !== "day") return ours`${num(o.dataGb)} GB, for how long not recognized`;
+  return o.slowsToKbps === null
+    ? ours`${num(o.dataGb)} GB a day, then no data until the next day`
+    : ours`${num(o.dataGb)} GB a day, then ${speedText(o.slowsToKbps)} until the next day`;
+}
+
+/** "512 kbps", "1 Mbps". */
+const speedText = (kbps: number): Ours => (kbps >= 1000 ? ours`${num(kbps / 1000)} Mbps` : ours`${num(kbps)} kbps`);
+
 function offerLine(o: EsimOffer, earns: typeof earnsText): Ours {
   const networks = o.networks?.length
     ? joined(o.networks.map((n) => ours`${theirs(n.operator)} ${label(GENERATION_WORDS, n.generation, ours`generation not recognized`)}`), ", ")
@@ -32,12 +44,15 @@ function offerLine(o: EsimOffer, earns: typeof earnsText): Ours {
     [
       ours`- Offer ${token("id", o.offerId)}`,
       theirs(o.title),
-      ours`${num(o.dataGb)} GB`,
-      ours`${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)}`,
+      dataText(o),
+      // A top-up has no window to be installed in: its days follow the ones the eSIM has.
+      o.installWithinDays === null
+        ? ours`${plural(o.days, "more day")}`
+        : ours`${plural(o.days, "day")} ${label(DAYS_FROM_WORDS, o.daysFrom)}`,
       joined(o.countries.map((c) => countryName(c.code)), ", "),
       networks,
       priceText(o),
-      ours`install within ${plural(o.installWithinDays, "day")} of ordering`,
+      o.installWithinDays !== null && ours`install within ${plural(o.installWithinDays, "day")} of ordering`,
       o.earns && ours`earns ${earns(o.earns)}`,
     ],
     " · ",
@@ -45,7 +60,9 @@ function offerLine(o: EsimOffer, earns: typeof earnsText): Ours {
 }
 
 /** The rules at the end of an eSIM search that found offers. */
-export function esimSearchRules(surface: RenderSurface): string {
+export function esimSearchRules(surface: RenderSurface, topUp = false): string {
+  if (topUp)
+    return "Before the user pays, tell them that a top-up goes on the eSIM at once and can't be cancelled or refunded.";
   const quantity = surface === "cli" ? "--quantity" : "quantity";
   return [
     "Before ordering, check the user's phone supports eSIM and isn't locked to a carrier.",
@@ -62,17 +79,24 @@ export function readableEsimSearch(value: unknown): unknown {
 /** The answer doesn't echo the request: what it says of a search that found
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
+  const { addsTo } = result;
+  if (result.offers.length === 0 && addsTo)
+    return ours`Nothing can be added to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}), or nothing that lasts the days asked for. A day pass takes more days only when the search gives days. Else order a new eSIM: search by the trip's countries.`;
   if (result.offers.length === 0)
     return ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`;
   const earnings = earningsOf(result.offers);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
     [
-      ours`eSIM offers: one per data size, the cheapest of each, smallest first.`,
+      addsTo
+        ? ours`Offers that add data and days to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}): one per data size, the cheapest of each, smallest first.`
+        : result.offers.some((o) => o.dataPer === "day")
+          ? ours`eSIM offers: one per data size, the cheapest of each, smallest first; the day passes last.`
+          : ours`eSIM offers: one per data size, the cheapest of each, smallest first.`,
       ...(comeOff ? [ours`total = what an order of one of that offer alone is charged. ${comeOff}`] : []),
       ...earnings.legend,
       ...result.offers.map((o) => offerLine(o, earnings.text)),
     ].join("\n"),
-    esimSearchRules(surface),
+    esimSearchRules(surface, addsTo !== null),
   ].join("\n\n");
 }

@@ -77,7 +77,12 @@ const DOCS: Record<
   search_esims: {
     group: "eSIMs",
     access: "Read-only",
-    human: "Finds fixed-data eSIM offers that cover every country named and last at least the number of days given.",
+    human: "Finds eSIM offers that cover every country named and last at least the number of days given, or offers that add data and days to an eSIM the user has.",
+  },
+  manage_esim: {
+    group: "eSIMs",
+    access: "Pauses or resumes an eSIM",
+    human: "Stops the data of an eSIM that is on a phone, or starts it again. Its days go on counting while it is paused.",
   },
   create_order: {
     group: "Orders",

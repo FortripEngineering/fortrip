@@ -21,6 +21,7 @@ const SPEC: Record<ErrorCode, [number[], boolean]> = {
   cancellation_changed: [[409], false],
   order_not_cancellable: [[409], false],
   order_not_payable: [[409], false],
+  esim_not_active: [[409], false],
   payment_in_progress: [[409], true],
   payment_total_mismatch: [[409], false],
   payment_credential_invalid: [[422], false],

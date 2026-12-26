@@ -44,8 +44,11 @@ What changed, and what to do:
 
 ### eSIMs
 
-- **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window. When none is found, fewer days or a search for each country may find some. While eSIMs aren't on sale the answer is `ordering_paused`.
-- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state, and one not installed yet says so and what to do, on a page of orders too. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
+- **Search eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window. When none is found, fewer days or a search for each country may find some. While eSIMs aren't on sale the answer is `ordering_paused`.
+- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state, and one not installed yet says so and what to do, on a page of orders too. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant. Once it has been on a phone, `cancel.blockedBy` is `service_started`.
+- **Day passes.** When a search gives `days`, some offers have `dataPer: "day"`: `dataGb` is what each day has at full speed, and `slowsToKbps` the speed after that, until the next day. `dataPer: "plan"` is data for all the days. A day pass's `usage.dataLeftGb` is `null`.
+- **Add data and days to an eSIM the user has.** Search with `addTo`, the eSIM's `itemId`, instead of `countries`, and order an offer like any other. The new item's `esim.addsTo` names the eSIM, and its `state` is `added` once the data is there. It has nothing to install and can't be cancelled.
+- **Pause an eSIM, and start it again.** `POST /v1/esims/{itemId}/manage` and `manage_esim` take `action`, `pause` or `resume`, for an eSIM that is on a phone; its days go on counting. One that can't be paused, resumed or added to as it stands answers `esim_not_active`.
 
 ### Currencies
 
@@ -121,7 +124,7 @@ What changed, and what to do:
 ### CLI
 
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
-- **`fortrip esims search`.** Repeat `--country` and optionally give `--days` and `--currency`. `FORTRIP_CURRENCY` is its default too.
+- **`fortrip esims search` and `fortrip esims manage`.** A search repeats `--country`, or takes `--add-to`, and optionally `--days` and `--currency`. `FORTRIP_CURRENCY` is its default too.
 - **`--price-max-per-room-night`** is in `--currency`, else USD, whatever currency the search answers in.
 - **Repeat `--offer` when creating an order.** The following `--guest`, `--special-requests` and `--quantity` apply to that offer.
 - **Cancel by item.** Repeat `--item` on a paid order. `--expected-status` also accepts `confirming`, `partial` and `needs_attention`.
@@ -133,8 +136,8 @@ What changed, and what to do:
 - `COUPON_REFUSALS` gains `category_unsupported` and loses `not_owner` and `currency_unsupported`.
 - `SEARCH_RULES` is gone. Remove the import. The service sets the search thresholds.
 - **Order schemas.** `order` and `orderList` use item-level display, status, totals, cancellation and `failure`. `ITEM_STATUSES` and `ItemStatus` describe item statuses; `ORDER_STATUSES` and `OrderStatus` also include `partial`.
-- **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES` and `ESIM_DAYS_FROM` describe activation state and when validity starts.
-- **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search`.
+- **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES`, `ESIM_DAYS_FROM` and `ESIM_DATA_PER` describe activation state, when validity starts and what an offer's data is for. `manageEsimInput` and `ESIM_ACTIONS` define a change to an eSIM.
+- **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search` and `esims_manage`.
 - **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
 - **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD`, `CAD`, `CHF`, `SGD`, `HKD`, `TWD`, `JPY`, `KRW`, `INR`, `AED` and `SAR`.
 - **Wider types.** `Currency`, `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.

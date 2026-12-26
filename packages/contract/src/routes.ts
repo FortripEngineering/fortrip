@@ -28,6 +28,7 @@ export const HTTP_ROUTES: Record<ToolName, HttpRoute> = {
   get_hotel: route("GET", "/v1/hotels/{hotelId}", ["include", "locale"]),
   get_hotel_offers: route("POST", "/v1/hotels/offers"),
   search_esims: route("POST", "/v1/esims/search"),
+  manage_esim: route("POST", "/v1/esims/{itemId}/manage"),
   request_price_match: route("POST", "/v1/price-matches"),
   get_price_match: route("GET", "/v1/price-matches/{priceMatchId}"),
   watch_price: route("POST", "/v1/price-watches"),

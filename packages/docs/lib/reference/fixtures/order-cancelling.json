@@ -156,6 +156,7 @@
       "failure": null,
       "esim": {
         "state": "ready",
+        "addsTo": null,
         "installUrl": "https://fortrip.ai/esim/example-install",
         "installBy": "2027-09-27T08:30:00Z",
         "usage": null
