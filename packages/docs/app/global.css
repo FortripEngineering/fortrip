@@ -56,6 +56,12 @@
   vertical-align: top;
 }
 
+/* Chinese can break after any character, so a narrow screen squeezes a table's
+   first column: keep room for a name of six. */
+:lang(zh) table :is(td, th):first-child {
+  min-width: 7.75em;
+}
+
 /* The sidebar: a line between two groups of pages, and the page being read in
    blue, with no fill. */
 #nd-sidebar [data-radix-scroll-area-viewport] {

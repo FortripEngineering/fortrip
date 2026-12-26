@@ -231,7 +231,11 @@ is the file next to it with `.zh` before the extension (`payments.zh.mdx`,
 and they lead to the Chinese pages. A page with no translation is served in
 English under `/zh`, with a note saying so, and the English page is its
 canonical. When you change an English page that has a translation, change the
-translation too. The site's own words (menus, footer) are in `UI` in
+translation too. The pages and tables built from the contract take their
+Chinese from [`lib/reference/zh.json`](packages/docs/lib/reference/zh.json),
+by the English sentence: add the new sentence there when the contract or the
+docs' data changes one, or the docs tests fail on the page left in English.
+The site's own words (menus, footer) are in `UI` in
 `lib/i18n.ts`.
 
 Production docs follow the live server, not `main`. A docs deploy is a
@@ -247,10 +251,16 @@ Production docs follow the live server, not `main`. A docs deploy is a
 
 The workflow refuses to deploy unless all of these hold at the tagged commit:
 
-- the contract's version is a plain `X.Y.Z`, not an rc;
-- `packages/contract/src` is unchanged since the tag `vX.Y.Z` of that version;
+- the contract's version is `X.Y.Z` or `X.Y.Z-rc.N`;
+- `packages/contract/src` is unchanged since the tag of that version
+  (`vX.Y.Z` or `vX.Y.Z-rc.N`);
 - the changelog has the version's entry, dated, and no entry says "Not
-  released yet.".
+  released yet.". The entry of an rc's own `X.Y.Z` is the exception: it isn't
+  dated, and says so.
+
+An rc's docs go out only when the owner decides to publish them before the
+release. Until `X.Y.Z` is released, every page and `llms.txt` say that it isn't
+and that some of it isn't live.
 
 The tag name itself is free-form. So once `main` has moved on from the live
 release (contract changes, or a new undated changelog entry), a docs deploy

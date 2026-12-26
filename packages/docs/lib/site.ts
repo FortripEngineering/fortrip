@@ -1,3 +1,9 @@
+import { CONTRACT_VERSION } from "@fortrip/agent-contract";
+
+/** The version these docs describe while it is only a release candidate, null
+ *  once it is released. Every page and `llms.txt` say so. */
+export const UNRELEASED = /^(.+)-rc\.\d+$/.exec(CONTRACT_VERSION)?.[1] ?? null;
+
 /** The site's name and one-line summary: its title, `llms.txt` and Open Graph. */
 export const SITE = {
   name: "Fortrip Docs",

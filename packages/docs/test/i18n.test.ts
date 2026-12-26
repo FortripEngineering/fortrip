@@ -1,23 +1,20 @@
 // Reads the output of `next build`, which the package's test script runs first.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { DOCS_ORIGIN, REPOSITORY_URL } from "@fortrip/agent-contract";
 
 import { FUMADOCS_ZH, i18n, localize, localizeHref, UI } from "../lib/i18n.ts";
-import { mdxRoute, pageHtml, pageMarkdown, pageRoutes, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageRoutes, pageText, withoutCode } from "./built-page.ts";
 
 /** A route on the docs origin, as Next writes it in a link: the root has no
  *  trailing slash. */
 const abs = (route: string) => `${DOCS_ORIGIN}${route === "/" ? "" : route}`;
 
-const docs = new URL("../content/docs/", import.meta.url).pathname;
-const translated = readdirSync(docs, { recursive: true, encoding: "utf8" })
-  .filter((f) => /\.zh\.mdx$/.test(f))
-  .map(mdxRoute);
 const english = pageRoutes();
-const untranslated = english.map((route) => localize("zh", route)).filter((route) => !translated.includes(route));
+/** The pages written in English alone, by their Chinese URLs. */
+const untranslated = ["/zh/changelog"];
+const translated = english.map((route) => localize("zh", route)).filter((route) => !untranslated.includes(route));
 
 describe("localized links", () => {
   it("localizes a page and keeps its anchor, but not a file, another site or an anchor alone", () => {
@@ -100,6 +97,18 @@ describe("built Chinese site", () => {
         assert.ok(link?.startsWith(`${DOCS_ORIGIN}/zh/`), `${route} → ${link}`);
       }
     }
+  });
+
+  it("leaves no sentence in English on a translated page", () => {
+    // Quoted text after the page's description is what the model reads, verbatim; a region has its own name.
+    const left = translated.filter((route) => route !== "/zh/regions").flatMap((route) =>
+      withoutCode(pageMarkdown(route).split("\n").filter((line, i) => i < 3 || !line.startsWith(">")).join("\n"))
+        .replace(/\]\([^)]*\)/g, "]")
+        .split("\n")
+        .flatMap((line) => line.match(/[A-Za-z][A-Za-z',;:()-]*(?: [A-Za-z',;:()-]+){5,}/g) ?? [])
+        .map((words) => `${route}: ${words}`),
+    );
+    assert.deepEqual(left, []);
   });
 
   it("puts the sections, the theme, the language and GitHub in the header, not in the sidebar", () => {

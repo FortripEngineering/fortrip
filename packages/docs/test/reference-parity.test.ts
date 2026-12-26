@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { i18n, localize } from "../lib/i18n.ts";
+import { SURFACE_HEADINGS } from "../lib/prose/mcp-content.ts";
 import { CLI_COMMANDS } from "../lib/reference/cli-commands.ts";
 import { MCP_TOOLS } from "../lib/reference/mcp-tools.ts";
 import { pageHtml, pageMarkdown, pageText, withoutFences } from "./built-page.ts";
@@ -13,7 +15,6 @@ import { pageHtml, pageMarkdown, pageText, withoutFences } from "./built-page.ts
 const routes = CLI_COMMANDS.filter((command) => !command.tool).map((command) => command.href);
 /** The operations' pages: the HTTP part is Fumadocs OpenAPI's, the sections after it ours. */
 const operations = MCP_TOOLS.map((tool) => `/reference/${tool.name}`);
-const SURFACES = ["MCP tool", "CLI command"];
 
 /** The text of the `<h2>`s in the page's article. */
 function articleH2s(route: string): string[] {
@@ -46,13 +47,16 @@ function shown(line: string): string {
     .trim();
 }
 
+/** Text without spaces, which `pageText` puts where a tag was. */
+const spaceless = (text: string) => text.replace(/\s/g, "");
+
 /** The prose lines of `markdown` that `text` doesn't show. */
 function missingProse(route: string, markdown: string, text: string): string[] {
   const missing: string[] = [];
   for (const line of withoutFences(markdown).split("\n")) {
     if (!line.trim() || /^\s*([-*+]|\d+\.) /.test(line) || line.startsWith("|")) continue;
     const prose = shown(line);
-    if (!text.includes(prose)) missing.push(`${route}: ${prose}`);
+    if (!spaceless(text).includes(spaceless(prose))) missing.push(`${route}: ${prose}`);
   }
   return missing;
 }
@@ -66,7 +70,9 @@ describe("command pages and operation sections say what their Markdown says", ()
 
   it("ends an operation's page with its MCP tool and its CLI command, on the page and in its Markdown", () => {
     const missing: string[] = [];
-    for (const route of operations) {
+    for (const lang of i18n.languages) for (const page of operations) {
+      const route = localize(lang, page);
+      const SURFACES = Object.values(SURFACE_HEADINGS[lang]);
       const markdown = pageMarkdown(route);
       const headings = [...withoutFences(markdown).matchAll(/^## (.+)$/gm)].map((m) => m[1]);
       assert.deepEqual(headings.slice(-2), SURFACES, route);
@@ -77,7 +83,7 @@ describe("command pages and operation sections say what their Markdown says", ()
   });
 
   it("has the same sections", () => {
-    for (const route of routes) {
+    for (const route of i18n.languages.flatMap((lang) => routes.map((page) => localize(lang, page)))) {
       const headings = [...withoutFences(pageMarkdown(route)).matchAll(/^## (.+)$/gm)].map((m) => m[1]);
       assert.ok(headings.length > 0, route);
       assert.deepEqual(headings, articleH2s(route), route);
@@ -86,7 +92,9 @@ describe("command pages and operation sections say what their Markdown says", ()
 
   it("shows every prose line of the Markdown", () => {
     assert.deepEqual(
-      routes.flatMap((route) => missingProse(route, pageMarkdown(route), pageText(route))),
+      i18n.languages
+        .flatMap((lang) => routes.map((page) => localize(lang, page)))
+        .flatMap((route) => missingProse(route, pageMarkdown(route), pageText(route))),
       [],
     );
   });

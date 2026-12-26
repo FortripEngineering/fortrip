@@ -1,8 +1,8 @@
 # Deploys docs.fortrip.ai to Vercel when a docs-* tag is pushed. Production
 # docs follow the live server, not main, so deploying is a deliberate act: the
 # tag name is free-form (docs-4.3.0, or docs-4.3.0-2 for a docs-only fix cut
-# from stable), the guard refuses a tree whose contract isn't the released
-# one (scripts/docs-deploy-guard.ts), and a human approves
+# from stable), the guard refuses a tree whose contract isn't the one its
+# version was tagged with (scripts/docs-deploy-guard.ts), and a human approves
 # the docs-production environment, which holds VERCEL_TOKEN, VERCEL_ORG_ID and
 # VERCEL_PROJECT_ID. The v* filter of publish.yml cannot match docs-* tags
 # (tag filters are globs anchored at the start), so this never publishes to npm.
@@ -49,7 +49,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Refuse a contract that isn't the released one
+      - name: Refuse a contract that isn't the one its version was tagged with
         run: node --import tsx scripts/docs-deploy-guard.ts
 
       - name: Check the changelog has the contract's entry

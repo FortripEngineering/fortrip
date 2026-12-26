@@ -71,9 +71,9 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
         <DocsBody>
           {tool && <SurfaceLinks name={tool.name} />}
           <MerchantNote opId={opId} lang={lang} />
-          {tool && <ModelReads description={tool.summary} />}
+          {tool && <ModelReads description={tool.summary} lang={lang} />}
           <OpenAPIPage {...page.data.getOpenAPIPageProps()} showDescription={false} />
-          {tool && <OperationSurfaces name={tool.name} />}
+          {tool && <OperationSurfaces name={tool.name} lang={lang} />}
         </DocsBody>
       </DocsPage>
     );

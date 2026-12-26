@@ -30,7 +30,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 - 用户的[积分](/faq#points)也会在用券之后自动抵掉一部分价格，不需要传任何参数。
 - 绝不要收集银行卡信息。
 
-住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[Schemas](/schemas) 列出了每个字段。
+住客姓名、联系人和特殊要求会发给酒店用于办理预订，Fortrip 会把预订确认邮件发到联系人邮箱。Fortrip 如何处理这些数据，见其[隐私政策](https://fortrip.ai/privacy)。[响应结构](/schemas)列出了每个字段。
 
 需要预先考虑的情况（所有错误码见[错误码](/errors#codes)）：
 
@@ -96,13 +96,13 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 读取订单（[`get_order`、`fortrip orders get`](/reference/get_order)），直到它不再是 `confirming`；[轮询](/api#polling)说明了读取频率。它的 `status`：
 
-<OrderStatuses />
+<OrderStatuses lang="zh" />
 
 支持预授权的付款方式会先冻结金额，等所有项都有结果后，再对确认的项扣款一次。失败的项不收费；如果已经扣款，会退回失败项的金额。所有项都有结果后，`payment.charged` 是用户最终支付的金额：只算成功的项，有项失败或在扣款前取消时小于 `total`。在那之前为 `null`。订单为 `partial` 时，查看每一项的状态。
 
 `payment.status` 表示付款进度：
 
-<PaymentStatuses />
+<PaymentStatuses lang="zh" />
 
 - 酒店给出确认号后，酒店项的 `hotel.confirmationNumber` 就是酒店的确认号。
 - `manageUrl` 是订单在 fortrip.ai 上的页面，供登录了下单账号的用户使用；账号没有这个页面时为 `null`。
@@ -112,7 +112,7 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 失败项的 `failure.reason` 说明原因。没有记录时为 `unknown`。其他项的 `failure` 为 null。
 
-<FailureReasons />
+<FailureReasons lang="zh" />
 
 ## 取消订单 [#cancel]
 
@@ -127,7 +127,7 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 - **`blockedBy: null`**：订单或该项现在可以取消。`penalty` 是取消时扣除的金额，`refund` 是退回的金额。过了免费取消期限后，罚金可能是全部总价、退款为 0。`payment.status` 为 `authorized` 时，`refund` 是不会扣款的金额。`returnsCoupon` 表示优惠券会不会退回用户账户：享受优惠的各项都已失败或免费取消时，优惠券才会退回。`null` 只表示没有说明优惠券的去向，不代表券已失去：不涉及优惠、另一个享受优惠的项为 `needs_attention`、用户已不能再用这张券，或这次没能查到时，都是 `null`。`returnsPoints` 是会退回多少积分：免费取消时全部退回，有罚金时按 `refund` 占实付的比例退，向下取整。没用积分时为 `null`。退回多少还不确定时不返回这个字段，比如要由 Fortrip 人工处理，这时告诉用户现在还不知道会退回多少。
 - **`blockedBy` 有值**：现在不能取消，`penalty`、`refund`、`returnsCoupon` 和 `returnsPoints` 为 `null`，`blockedBy` 说明原因：
 
-<CancelBlockers />
+<CancelBlockers lang="zh" />
 
 ### 取消已付款的订单 [#cancel-paid]
 

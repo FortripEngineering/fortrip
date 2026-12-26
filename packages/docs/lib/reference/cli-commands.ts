@@ -8,9 +8,11 @@ import {
   TOOLS,
   type ToolName,
 } from "@fortrip/agent-contract";
+import type { Lang } from "../i18n.ts";
 import { referenceHref } from "./api-docs.ts";
 import { responseDocForCommand, schemaHref, schemaTitle } from "./response-docs.ts";
 import { toJsonSchema } from "./schema-rows.ts";
+import { translate } from "./translate.ts";
 
 /** A table row: how the flag is typed, the input field it sets (empty for
  *  an option of the CLI itself), what it does. */
@@ -185,3 +187,18 @@ export const CLI_COMMANDS: CliCommand[] = Object.entries(DOCS).map(
     };
   },
 );
+
+/** A command with its words in a language; what is typed stays as it is. */
+export function commandIn(lang: Lang, command: CliCommand): CliCommand {
+  const t = (text: string) => translate(lang, text);
+  return {
+    ...command,
+    title: t(command.title),
+    group: t(command.group),
+    summary: t(command.summary),
+    how: command.how?.map(t),
+    flags: command.flags?.map(([flag, field, description]) => [flag, field, t(description)]),
+    output: t(command.output),
+    schema: command.schema && { ...command.schema, title: t(command.schema.title) },
+  };
+}

@@ -5,10 +5,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { type Lang, localize } from "@/lib/i18n.ts";
-import { MODEL_READS } from "@/lib/markdown/pages.ts";
-import { fieldRows } from "@/lib/markdown/widgets.ts";
+import { COMMAND_WORDS, MODEL_READS } from "@/lib/markdown/pages.ts";
+import { FIELD_WORDS, fieldRowsIn, langOf } from "@/lib/markdown/widgets.ts";
 import { contentSentence, SURFACE_HEADINGS, toolSentence } from "@/lib/prose/mcp-content.ts";
-import { CLI_COMMANDS, type CliCommand } from "@/lib/reference/cli-commands.ts";
+import { CLI_COMMANDS, type CliCommand, commandIn } from "@/lib/reference/cli-commands.ts";
 import { FieldTable, inline } from "@/lib/reference/field-table.tsx";
 import { MCP_TOOLS } from "@/lib/reference/mcp-tools.ts";
 import { MERCHANT_NOTES } from "@/lib/reference/merchant-notes.ts";
@@ -34,11 +34,11 @@ function Table({ head, children }: { head?: string[]; children: ReactNode }) {
 }
 
 /** A tool's description, verbatim, under its label (`modelReads` is its Markdown). */
-export function ModelReads({ description }: { description: string }) {
+export function ModelReads({ description, lang }: { description: string; lang: Lang }) {
   return (
     <>
       <p>
-        <strong>{MODEL_READS}</strong>
+        <strong>{MODEL_READS[lang]}</strong>
       </p>
       <blockquote>
         <p>{inline(description)}</p>
@@ -50,7 +50,9 @@ export function ModelReads({ description }: { description: string }) {
 /** A command's usage, how it works, options and output. On a command's own
  *  page each part has its heading; in an operation's CLI section they follow
  *  one another under that section's heading. */
-function CommandBody({ command, headings }: { command: CliCommand; headings: boolean }) {
+function CommandBody({ command: english, headings, lang }: { command: CliCommand; headings: boolean; lang: Lang }) {
+  const command = commandIn(lang, english);
+  const words = COMMAND_WORDS[lang];
   const title = (id: string, text: string) =>
     headings && (
       <Heading as="h2" id={id}>
@@ -59,12 +61,12 @@ function CommandBody({ command, headings }: { command: CliCommand; headings: boo
     );
   return (
     <>
-      {title("usage", "Usage")}
+      {title("usage", words.usage)}
       {/* Highlighted like a Markdown block (its lines carry the padding), spaced like one. */}
       <ServerCodeBlock lang="text" code={command.usage} codeblock={{ className: "my-4" }} />
       {command.how && (
         <>
-          {title("how", "How it works")}
+          {title("how", words.how)}
           {command.how.map((paragraph) => (
             <p key={paragraph}>{inline(paragraph)}</p>
           ))}
@@ -72,8 +74,8 @@ function CommandBody({ command, headings }: { command: CliCommand; headings: boo
       )}
       {command.flags && (
         <>
-          {title("options", "Options")}
-          <Table head={["Flag", "Field", "Description"]}>
+          {title("options", words.options)}
+          <Table head={[...words.flags]}>
             {command.flags.map(([flag, field, description]) => (
               <tr key={flag}>
                 <td>
@@ -86,19 +88,22 @@ function CommandBody({ command, headings }: { command: CliCommand; headings: boo
           </Table>
         </>
       )}
-      {title("output", "Output")}
+      {title("output", words.output)}
       <p>
         {inline(command.output)}
         {command.schema && (
           <>
-            {" "}
             {/* An operation's page shows the object above, under its responses. */}
             {headings && (
               <>
-                The JSON is the <Link href={command.schema.href}>{command.schema.title}</Link> object.{" "}
+                {words.json[0]}
+                <Link href={localize(lang, command.schema.href)}>{command.schema.title}</Link>
+                {words.json[1]}
               </>
             )}
-            Errors go to stderr with an <Link href="/errors#exit-codes">exit code</Link>.
+            {words.errors[0]}
+            <Link href={localize(lang, "/errors#exit-codes")}>{words.errors[1]}</Link>
+            {words.errors[2]}
           </>
         )}
       </p>
@@ -108,10 +113,10 @@ function CommandBody({ command, headings }: { command: CliCommand; headings: boo
 
 /** The page body of a command that calls no operation: usage, options and
  *  output (its summary is the page's description). `path` is its page slug. */
-export function CommandPage({ path }: { path: string }) {
+export function CommandPage({ path, lang }: { path: string; lang: Lang }) {
   const command = CLI_COMMANDS.find((c) => c.slug === path);
   if (!command) throw new Error(`${path} has no docs page`);
-  return <CommandBody command={command} headings />;
+  return <CommandBody command={command} headings lang={lang} />;
 }
 
 /** A short callout on an operation's page when merchant accounts behave
@@ -121,11 +126,17 @@ export function MerchantNote({ opId, lang }: { opId: string; lang: Lang }) {
   if (!note) return null;
   return (
     <div className="my-4 rounded-lg border bg-fd-card px-4 py-3 text-sm text-fd-muted-foreground">
-      <strong className="text-fd-foreground">{note.label[lang]}:</strong> {inline(note.text[lang])}{" "}
+      <strong className="text-fd-foreground">
+        {note.label[lang]}
+        {lang === "zh" ? "：" : ":"}
+      </strong>
+      {lang === "zh" ? "" : " "}
+      {inline(note.text[lang])}
+      {lang === "zh" ? "" : " "}
       <Link href={localize(lang, note.href)} className="font-medium text-fd-foreground underline underline-offset-4">
         {note.linkText[lang]}
       </Link>
-      .
+      {lang === "zh" ? "。" : "."}
     </div>
   );
 }
@@ -151,25 +162,28 @@ export function SurfaceLinks({ name }: { name: ToolName }) {
 
 /** The sections that end an operation's page, after its HTTP request and
  *  responses: the MCP tool and the CLI command that take the same input. */
-export function OperationSurfaces({ name }: { name: ToolName }) {
+export function OperationSurfaces({ name, lang }: { name: ToolName; lang: Lang }) {
   const tool = MCP_TOOLS.find((t) => t.name === name);
   if (!tool) throw new Error(`${name} has no docs page`);
   const command = CLI_COMMANDS.find((c) => c.slug === tool.cliSlug);
   return (
     <>
       <Heading as="h2" id="mcp">
-        {SURFACE_HEADINGS.mcp}
+        {SURFACE_HEADINGS[lang].mcp}
       </Heading>
-      <p>{inline(toolSentence(tool.name, tool.access))}</p>
+      <p>{inline(toolSentence(tool.name, tool.access, lang))}</p>
       <p>
-        {inline(contentSentence(tool.name))} Errors are described in the <Link href="/mcp#errors">MCP overview</Link>.
+        {inline(contentSentence(tool.name, lang))}
+        {COMMAND_WORDS[lang].mcpErrors[0]}
+        <Link href={localize(lang, "/mcp#errors")}>{COMMAND_WORDS[lang].mcpErrors[1]}</Link>
+        {COMMAND_WORDS[lang].mcpErrors[2]}
       </p>
       {command && (
         <>
           <Heading as="h2" id="cli">
-            {SURFACE_HEADINGS.cli}
+            {SURFACE_HEADINGS[lang].cli}
           </Heading>
-          <CommandBody command={command} headings={false} />
+          <CommandBody command={command} headings={false} lang={lang} />
         </>
       )}
     </>
@@ -178,6 +192,6 @@ export function OperationSurfaces({ name }: { name: ToolName }) {
 
 /** A field list (`lib/markdown/widgets.ts` names them), which an MDX page
  *  keeps as `<Fields of="…" />`. */
-export function Fields({ of }: { of: string }) {
-  return <FieldTable rows={fieldRows(of)} />;
+export function Fields({ of, lang }: { of: string; lang?: string }) {
+  return <FieldTable rows={fieldRowsIn(langOf(lang), of)} words={FIELD_WORDS[langOf(lang)]} />;
 }

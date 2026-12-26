@@ -2,13 +2,13 @@ import { CONTRACT_VERSION, DOCS_ORIGIN } from "@fortrip/agent-contract";
 import type { InferPageType } from "fumadocs-core/source";
 import { llms } from "fumadocs-core/source/llms";
 
-import { i18n, isLang, type Lang, localizeHref } from "./i18n.ts";
+import { i18n, isLang, type Lang, localizeHref, UI } from "./i18n.ts";
 import { BLOCKS } from "./markdown/components.ts";
 import { operationMarkdown } from "./markdown/pages.ts";
 import { toMarkdown } from "./markdown/stringify.ts";
 import { buildOpenApi } from "./openapi/build.ts";
 import { POSTMAN_PATH } from "./openapi/postman.ts";
-import { SITE } from "./site.ts";
+import { SITE, UNRELEASED } from "./site.ts";
 import { source } from "./source.ts";
 
 type Page = InferPageType<typeof source>;
@@ -47,15 +47,18 @@ function offSite(markdown: string, url: string, lang: Lang): string {
     .join("");
 }
 
-/** A page as Markdown: its title, its description, then its body with every
- *  component as text (`lib/remark-components.ts`). */
+/** A page as Markdown: its title, its description, whether its version is
+ *  released, then its body with every component as text
+ *  (`lib/remark-components.ts`). */
 export async function pageMarkdown(page: Page): Promise<string> {
+  const lang = isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage;
   let body: string;
   if (page.type === "docs") body = await page.data.getText("processed");
   else if (page.type === "reference") body = page.data.markdown();
-  else body = operationMarkdown(page.slugs.at(-1) ?? "");
+  else body = operationMarkdown(page.slugs.at(-1) ?? "", lang);
   const description = page.data.description ? [`> ${page.data.description}`] : [];
-  return `${offSite([`# ${page.data.title}`, ...description, body.trim()].join("\n\n"), page.url, isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage)}\n`;
+  const unreleased = UNRELEASED ? [UI[lang].unreleased.replace("{version}", UNRELEASED)] : [];
+  return `${offSite([`# ${page.data.title}`, ...description, ...unreleased, body.trim()].join("\n\n"), page.url, lang)}\n`;
 }
 
 /** Pages of lookup data, by URL, with their data's Markdown: an agent gets
@@ -119,7 +122,7 @@ export function llmsIndex(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `Contract ${CONTRACT_VERSION}. Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
+    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
     "",
     ...groups,
     "",

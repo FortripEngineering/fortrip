@@ -5,8 +5,9 @@ import type { MDXComponents } from "mdx/types";
 import type { FC } from "react";
 
 import { CommandPage } from "../../components/reference.tsx";
-import { commandMarkdown } from "../markdown/pages.ts";
-import { CLI_COMMANDS } from "./cli-commands.ts";
+import { i18n, type Lang } from "../i18n.ts";
+import { COMMAND_WORDS, commandMarkdown } from "../markdown/pages.ts";
+import { CLI_COMMANDS, commandIn } from "./cli-commands.ts";
 
 /** A generated page, shaped like a compiled MDX page so one route renders both. */
 export interface ReferencePageData extends PageData {
@@ -48,29 +49,30 @@ function outline(
  *  operation's command is a section of the operation's page. */
 export const COMMANDS_WITH_PAGES = CLI_COMMANDS.filter((command) => !command.tool);
 
-const commandPages: ReferencePage[] = COMMANDS_WITH_PAGES.map((command) => ({
+const commandPages = (lang: Lang): ReferencePage[] => COMMANDS_WITH_PAGES.map((english) => commandIn(lang, english)).map((command) => ({
   type: "page",
   path: `cli/${command.slug}.mdx`,
+  locale: lang,
   data: {
     title: command.title,
     description: plain(command.summary),
-    body: () => <CommandPage path={command.slug} />,
-    markdown: () => commandMarkdown(command.slug),
+    body: () => <CommandPage path={command.slug} lang={lang} />,
+    markdown: () => commandMarkdown(command.slug, lang),
     ...outline(
       [command.invocation, command.summary],
       [
-        { id: "usage", title: "Usage", content: [command.usage] },
-        ...(command.how ? [{ id: "how", title: "How it works", content: command.how }] : []),
+        { id: "usage", title: COMMAND_WORDS[lang].usage, content: [command.usage] },
+        ...(command.how ? [{ id: "how", title: COMMAND_WORDS[lang].how, content: command.how }] : []),
         ...(command.flags
           ? [
               {
                 id: "options",
-                title: "Options",
+                title: COMMAND_WORDS[lang].options,
                 content: command.flags.map(([flag, , description]) => `${flag}: ${description}`),
               },
             ]
           : []),
-        { id: "output", title: "Output", content: [command.output] },
+        { id: "output", title: COMMAND_WORDS[lang].output, content: [command.output] },
       ],
     ),
   },
@@ -78,7 +80,7 @@ const commandPages: ReferencePage[] = COMMANDS_WITH_PAGES.map((command) => ({
 
 /** A folder's sidebar: its pages under their group names. The folder itself
  *  links to its overview (`index.mdx`). */
-function folder(dir: string, title: string, entries: Array<{ slug: string; group: string }>) {
+function folder(lang: Lang, dir: string, title: string, entries: Array<{ slug: string; group: string }>) {
   const pages: string[] = [];
   let group: string | undefined;
   for (const entry of entries) {
@@ -86,16 +88,16 @@ function folder(dir: string, title: string, entries: Array<{ slug: string; group
     group = entry.group;
     pages.push(entry.slug);
   }
-  return { type: "meta" as const, path: `${dir}/meta.json`, data: { title, pages } };
+  return { type: "meta" as const, path: `${dir}/meta.json`, locale: lang, data: { title, pages } };
 }
 
-/** One page per command that calls no operation. */
-export const REFERENCE_PAGES: ReferencePage[] = commandPages;
+/** One page per command that calls no operation, in each language. */
+export const REFERENCE_PAGES: ReferencePage[] = i18n.languages.flatMap(commandPages);
 
 /** The generated pages and their folders' sidebars, for the loader. */
 export const referenceSource: { files: VirtualFile<Config>[] } = {
   files: [
     ...REFERENCE_PAGES,
-    folder("cli", "CLI", COMMANDS_WITH_PAGES),
+    ...i18n.languages.map((lang) => folder(lang, "cli", "CLI", COMMANDS_WITH_PAGES.map((command) => commandIn(lang, command)))),
   ],
 };

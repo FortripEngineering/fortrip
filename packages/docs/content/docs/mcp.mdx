@@ -11,6 +11,32 @@ Prefer Streamable HTTP with OAuth. For stdio-only clients use the [local bridge]
 
 After authorization, discover available tools with `tools/list`. [Test the connection](/quickstart#ask) with `search_hotels` and stop before creating an order.
 
+## Optional sign-in [#optional-sign-in]
+
+By default a user signs in to Fortrip before the first call, and a request without a token answers `401`. We can turn on optional sign-in for your platform: your users then search hotels and see live prices first, and sign in when they book. To have it turned on, write to info@fortrip.ai.
+
+Once it is on, a request without an `Authorization` header can:
+
+- connect and list the tools;
+- call `search_hotels`, `get_hotel` and `get_hotel_offers`.
+
+Every other tool needs the user's account. In `tools/list`, each tool's `securitySchemes` says which it is: `noauth` and `oauth2` for a tool that works without sign-in, `oauth2` alone for one that doesn't.
+
+What your client does:
+
+1. Connect without a token. If that answers `401`, optional sign-in is off: start sign-in now.
+2. Start sign-in when a call answers `401`. The `WWW-Authenticate` header says where, and for a tool call `_meta["mcp/www_authenticate"]` in the body says the same.
+3. After sign-in, make the same call again, and send the token with every request from then on. An `offerId` from before sign-in still works.
+
+What differs before sign-in:
+
+- `search_hotels` may have no prices for the user's dates, and says so. `get_hotel_offers` checks live prices.
+- Prices don't include the user's coupons.
+- Calls are limited. Past the limit, a call answers `401` and asks for sign-in too.
+- A batch of requests answers `401`: send each on its own.
+
+A token that is wrong or has expired answers `401` with `error="invalid_token"`, for these tools too. Refresh it or start sign-in again.
+
 ## Tools [#tools]
 
 <ToolList />
@@ -85,4 +111,5 @@ What each call answers when sent again, and which errors to retry, are in [Retri
 
 - Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE. The authorization server's metadata is at <Fact path="OAUTH_METADATA_URL" />.
 - Dynamic client registration is supported, so your client can register itself.
-- Each end user signs in with their own Fortrip account. Their orders and payment links belong to that account.
+- Each end user signs in with their own Fortrip account, before the first call or, with [optional sign-in](#optional-sign-in), when they book. Their orders and payment links belong to that account.
+- If you offer Fortrip to your users, you can earn a share of what they book: see the [Fortrip Developer Program](/developer-program).

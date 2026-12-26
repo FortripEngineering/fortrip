@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import type { FieldRow } from "./schema-rows.ts";
 
+type Words = Record<"when" | "required" | "optional", string>;
+
 /** `code` spans inside plain descriptions. */
 export function inline(text: string): ReactNode[] {
   return text.split(/(`[^`]+`)/).map((part, i) =>
@@ -19,7 +21,7 @@ const BADGE = {
   optional: "bg-fd-secondary text-fd-muted-foreground",
 };
 
-export function FieldTable({ rows }: { rows: FieldRow[] }) {
+export function FieldTable({ rows, words }: { rows: FieldRow[]; words: Words }) {
   return (
     <div className="not-prose mt-4 border-t text-sm" role="list">
       {rows.map((row) => (
@@ -34,11 +36,11 @@ export function FieldTable({ rows }: { rows: FieldRow[] }) {
               {row.path}
             </code>
             <span className="font-mono text-xs text-fd-muted-foreground">
-              {row.variant ? `when ${row.type}` : row.type}
+              {row.variant ? `${words.when} ${row.type}` : row.type}
             </span>
             {row.badge && (
               <span className={`rounded px-1.5 text-[11px] leading-[18px] ${BADGE[row.badge]}`}>
-                {row.badge}
+                {words[row.badge]}
               </span>
             )}
           </div>

@@ -1,5 +1,8 @@
 import { type META_KEYS, type ToolName, toolsFor } from "@fortrip/agent-contract";
 
+import type { Lang } from "../i18n.ts";
+import { translate } from "../reference/translate.ts";
+
 /**
  * Which results carry each `_meta` key and what it holds, keyed by the
  * contract's `META_KEYS`, so a key the contract gains fails the typecheck
@@ -87,7 +90,11 @@ const series = (items: string[]) =>
 
 /** What `tool`'s result holds, in words: one text block, the answer and the
  *  rules that can end it. */
-export function contentSentence(tool: ToolName): string {
+export function contentSentence(tool: ToolName, lang: Lang): string {
+  if (lang === "zh") {
+    const rules = MCP_TEXT_RULES[tool].map((rule) => `${translate(lang, RULE_DOCS[rule].when)}附上${translate(lang, RULE_DOCS[rule].name)}`.replace(/附上(?=\w)/, "附上 "));
+    return `结果是一个文本块 \`content[0]\`：以简洁文本写成的回答${rules.length > 0 ? `；末尾在${rules.join("，在")}` : ""}。`;
+  }
   const rules = MCP_TEXT_RULES[tool].map((rule) => {
     const { name, when } = RULE_DOCS[rule];
     return `${name} when ${when}`;
@@ -97,14 +104,20 @@ export function contentSentence(tool: ToolName): string {
 }
 
 /** The headings of the sections that end an operation's page. */
-export const SURFACE_HEADINGS = { mcp: "MCP tool", cli: "CLI command" } as const;
+export const SURFACE_HEADINGS = {
+  en: { mcp: "MCP tool", cli: "CLI command" },
+  zh: { mcp: "MCP 工具", cli: "CLI 命令" },
+} as const satisfies Record<Lang, { mcp: string; cli: string }>;
 
 /** The tools the hosted server offers a client other than the CLI's bridge. */
 const HOSTED = new Set(toolsFor({ tokenPay: false }).map((tool) => tool.name));
 
 /** What a tool is over MCP, in words: its name, what a call does and where
  *  it is offered. Its input is the operation's, shown above it on the page. */
-export function toolSentence(name: ToolName, access: string): string {
+export function toolSentence(name: ToolName, access: string, lang: Lang): string {
+  if (lang === "zh") {
+    return `\`${name}\` · ${translate(lang, access)}。它把上面的输入作为一个对象接收。${HOSTED.has(name) ? "" : "只通过 CLI 的 `fortrip mcp` 提供。"}`;
+  }
   const where = HOSTED.has(name) ? "" : " It is offered through the CLI's `fortrip mcp` alone.";
   return `\`${name}\` · ${access}. It takes the input above as one object.${where}`;
 }
