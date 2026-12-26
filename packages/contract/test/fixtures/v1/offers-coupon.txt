@@ -1,5 +1,5 @@
 Live offers · 2026-11-14 → 2026-11-16 (2 nights) · 1 room: 2 adults
-total = the whole stay and every room, what an order of that offer alone is charged. Fees not in the total are in the property's currency, not converted. Times are UTC.
+total = the whole stay and every room, what an order of that offer alone is charged. Fees not in the total are in the property's currency, not converted.
 The coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.
 
 Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000 · 3 offers

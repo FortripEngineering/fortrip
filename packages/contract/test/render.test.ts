@@ -2039,12 +2039,17 @@ describe("orders and the consent rule", () => {
     assert.equal(renderToolResult("get_order", paid, "mcp", { onCard: true }), renderToolResult("get_order", paid));
   });
 
-  // The consent rule is last whenever a link is there to give: the cancel rule comes before it.
-  it("ends a page of orders with CANCEL_NEXT_STEP alone: a page shows no payment link", () => {
-    const text = render(load("list-orders"));
-    assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
-    assert.ok(!text.includes(ORDER_NEXT_STEP));
-    assert.equal(text.split(CANCEL_NEXT_STEP).length, 2);
+  it("a page of orders says how each stands and gives no way to pay or cancel one: it ends by saying what does", () => {
+    const page = (load("list-orders") as ToolFixture).data;
+    const mcp = renderToolResult("list_orders", page);
+    const cli = renderToolResult("list_orders", page, "cli");
+    assert.ok(mcp.endsWith("\nget_order shows an order in full: who it is for, its links, and what cancelling it costs. Read it before you pay or cancel one."));
+    assert.ok(cli.endsWith("\n`fortrip orders get <ord_…>` shows an order in full: who it is for, its links, and what cancelling it costs."));
+    for (const text of [mcp, cli]) {
+      assert.doesNotMatch(text, /^(?:Cancel|Contact|Manage|Coupon|Pay without the link)|cancel_order|orders cancel|https:/m);
+      assert.ok(!text.includes(CANCEL_NEXT_STEP) && !text.includes(ORDER_NEXT_STEP));
+    }
+    assert.doesNotMatch(renderToolResult("list_orders", { data: [], nextCursor: null }), /get_order/);
   });
 
   it("ends with CANCEL_NEXT_STEP when the order can be cancelled now, with the penalty and refund", () => {
@@ -2065,12 +2070,6 @@ describe("orders and the consent rule", () => {
       renderToolResult("get_order", confirmed, "cli"),
       /^Cancel: can cancel now: penalty USD 120\.00, refund USD 246\.00 \(only after the user's yes: run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 120\.00 --expected-status confirmed`\)$/m,
     );
-    // Each order of a list has its own.
-    const list = renderToolResult("list_orders", (load("list-orders") as ToolFixture).data);
-    assert.equal(list.split('call cancel_order { orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: { amount:').length - 1, 1);
-    assert.equal(list.split('call cancel_order { orderId: "ord_BundAwaiting00000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })').length - 1, 1);
-    assert.equal(list.split('call cancel_order { orderId: "ord_OtherStore0000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "EUR" } })').length - 1, 1);
-    assert.equal(list.split("call cancel_order {").length - 1, 3);
   });
 
   it("a paid order past its free deadline can still be cancelled: the whole total kept, nothing refunded", () => {
@@ -2187,17 +2186,11 @@ describe("orders and the consent rule", () => {
           ? `call cancel_order { orderId: "${data.orderId}", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } }`
           : `run \`fortrip orders cancel ${data.orderId} --max-penalty 0.00 --expected-status awaiting_payment\``;
       const line = `Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order (only after the user says they no longer want it: ${call})`;
-      for (const tool of ["get_order", "list_orders"] as const) {
-        const text = renderToolResult(tool, tool === "list_orders" ? { data: [data], nextCursor: null } : data, surface);
-        assert.ok(text.split("\n").includes(line), `${surface} ${tool}`);
-        assert.ok(!text.includes(cancelNextStep(surface)), `${surface} ${tool}`);
-        // No mode, and no figures: an order not paid has none to show.
-        assert.doesNotMatch(text, /close: true|--close|penalty USD|refund USD/, `${surface} ${tool}`);
-      }
-      // With a confirmed order that can be cancelled: the rule, once.
-      const confirmed = (load("order-confirmed") as ToolFixture).data;
-      const both = renderToolResult("list_orders", { data: [data, confirmed], nextCursor: null }, surface);
-      assert.equal(both.split(cancelNextStep(surface)).length, 2, surface);
+      const text = renderToolResult("get_order", data, surface);
+      assert.ok(text.split("\n").includes(line), surface);
+      assert.ok(!text.includes(cancelNextStep(surface)), surface);
+      // No mode, and no figures: an order not paid has none to show.
+      assert.doesNotMatch(text, /close: true|--close|penalty USD|refund USD/, surface);
     }
   });
 
@@ -2627,9 +2620,7 @@ describe("renderToolResult on malformed data", () => {
     // A page shows no payment link, but an order of it shown as JSON may hold one.
     const list = copy(load("list-orders")) as ToolFixture;
     (list.data.data as Record<string, any>[])[2]!.createdAt = "yesterday";
-    assert.ok(
-      renderToolResult("list_orders", list.data).endsWith(`\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`),
-    );
+    assert.ok(renderToolResult("list_orders", list.data).endsWith(`before you pay or cancel one.\n\n${ORDER_NEXT_STEP}`));
   });
 
   it("keeps the cancel rule when a cancellable order does not parse, for every tool but create_order", () => {
@@ -2683,7 +2674,6 @@ describe("renderToolResult on malformed data", () => {
         });
       }
     }
-    assert.ok(whole.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     // The rules look at the unreadable order too: its link and its cancellation are in the JSON.
     const onlyBad = page((orders) => {
       orders.splice(0, 2);
@@ -2692,7 +2682,7 @@ describe("renderToolResult on malformed data", () => {
     });
     const text = renderToolResult("list_orders", onlyBad);
     assert.equal(text.split("\n").filter((l) => l.startsWith("This order is not in the expected shape; as JSON: ")).length, 2);
-    assert.ok(text.endsWith(`\n\nNext page: call again with { cursor: "c_orders_page_2" }.\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`), text);
+    assert.ok(text.endsWith(`before you pay or cancel one.\n\n${CANCEL_NEXT_STEP}\n\n${ORDER_NEXT_STEP}`), text);
     // A page that is no page is still shown whole, as JSON.
     for (const broken of [{ data: "nope", nextCursor: null }, { data: [], nextCursor: 7 }, { nextCursor: null }]) {
       assert.match(renderToolResult("list_orders", broken), /^This list_orders result is not in the expected shape; as JSON: /);
@@ -2889,18 +2879,6 @@ describe("the order of the rules that end an order's text", () => {
     ]);
   });
 
-  it("a page with an order to pay and an order to cancel: the cancel rule alone, since a page shows no way to pay", () => {
-    const confirmed = (load("order-confirmed") as ToolFixture).data;
-    for (const surface of SURFACES) {
-      for (const unpaid of [withToken(), unpaidOrder()]) {
-        const page = renderToolResult("list_orders", { data: [unpaid, confirmed], nextCursor: null }, surface);
-        assert.deepEqual(rules(page, surface), [cancelNextStep(surface)], surface);
-        assert.ok(page.endsWith(`\n\n${cancelNextStep(surface)}`), surface);
-      }
-    }
-    assert.ok(render(load("list-orders")).endsWith(`\n\n${CANCEL_NEXT_STEP}`));
-  });
-
   it("a result that does not parse keeps the same order", () => {
     const junk = {
       junk: 1,
@@ -2957,24 +2935,10 @@ describe("the cancel rule names the order's own penalty, never an example", () =
     assert.ok(withRule >= 8, String(withRule));
   });
 
-  it("a page whose order has another penalty shows that one alone", () => {
-    const page = load("list-orders") as ToolFixture;
-    const confirmed = (page.data.data as Record<string, any>[]).find((o) => o.status === "confirmed")!;
-    assert.deepEqual(confirmed.cancel.penalty, { amount: "91.50", currency: "USD" });
-    for (const surface of ["mcp", "cli"] as const) {
-      const result = renderToolResult("list_orders", page.data, surface);
-      assert.ok(!result.includes("120.00"), surface);
-      assert.match(result, /^Cancel: can cancel now: penalty USD 91\.50, refund USD 274\.50 \(only after the user's yes: /m, surface);
-    }
-    assert.ok(render(page).includes('call cancel_order { orderId: "ord_LakeConfirmed0000000", expectedStatus: "confirmed", maximumPenalty: { amount: "91.50", currency: "USD" } })'));
-    assert.ok(renderToolResult("list_orders", page.data, "cli").includes("run `fortrip orders cancel ord_LakeConfirmed0000000 --max-penalty 91.50 --expected-status confirmed`)"));
-  });
-
   /*
    * Every call an order's text gives is the whole call: the tool and its arguments with the
-   * order's own id, penalty and total in them, so that it can be made as it stands and, on a page
-   * of orders, cannot be made for another order. Each is read back from the text and parsed with
-   * the tool's input schema.
+   * order's own id, penalty and total in them, so that it can be made as it stands. Each is read
+   * back from the text and parsed with the tool's input schema. A page of orders gives none.
    */
   describe("every call the text gives is the literal call, and parses with the tool's input schema", () => {
     /** The calls in `text`: the tool, and its arguments read as the JSON they are written like. */
@@ -2994,7 +2958,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       let paid = 0;
       let unpaid = 0;
       for (const [name, fixture] of orderFixtures) {
-        const orders = (fixture.tool === "list_orders" ? fixture.data.data : [fixture.data]) as Record<string, any>[];
+        const orders = (fixture.tool === "list_orders" ? [] : [fixture.data]) as Record<string, any>[];
         const text = renderToolResult(fixture.tool, fixture.data);
         const given = calls(text.split("\n").filter((l) => l.startsWith("Cancel: ") || l.startsWith("Pay without the link: ")).join("\n"));
         const expected = orders.flatMap((o) => [
@@ -3034,29 +2998,6 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       assert.match(text, /^Total: EUR 410\.00 · /m);
       const [pay] = calls(text);
       assert.deepEqual(pay?.input.total, { amount: "410.00", currency: "EUR" });
-    });
-
-    it("cancellable orders on one page, paid and not: each call names its own order", () => {
-      const first = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
-      const second = copy((load("order-free-to-cancel") as ToolFixture).data) as Record<string, any>;
-      const third = unpaidOrder();
-      const page = { data: [first, second, third], nextCursor: null };
-      strictOutput(outputOf("list_orders")).parse(page);
-      const given = calls(renderToolResult("list_orders", page));
-      assert.deepEqual(given, [
-        { tool: "cancel_order", input: { orderId: first.orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "120.00", currency: "USD" } } },
-        { tool: "cancel_order", input: { orderId: second.orderId, expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } } },
-        { tool: "cancel_order", input: { orderId: third.orderId, expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } } },
-      ]);
-      assert.equal(new Set(given.map((c) => c.input.orderId)).size, 3);
-      for (const { tool, input } of given) assert.ok(inputOf(tool).safeParse(input).success, JSON.stringify(input));
-      // On the CLI each is the whole command, with the real id.
-      const commands = [...renderToolResult("list_orders", page, "cli").matchAll(/run `(fortrip orders cancel [^`]+)`/g)].map((m) => m[1]);
-      assert.deepEqual(commands, [
-        `fortrip orders cancel ${first.orderId} --max-penalty 120.00 --expected-status confirmed`,
-        `fortrip orders cancel ${second.orderId} --max-penalty 0.00 --expected-status confirmed`,
-        `fortrip orders cancel ${third.orderId} --max-penalty 0.00 --expected-status awaiting_payment`,
-      ]);
     });
 
     it("cancellation_changed: the call it gives is for the order it names", () => {
@@ -3678,11 +3619,42 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     assert.equal(terms([later], null), "free cancellation until check-in, then cancelling costs USD 320.00 from 2026-11-13 16:00 UTC");
   });
 
-  it("the legend of an offers answer names one clock", () => {
+  it("the legend of an offers answer names no clock: each time does", () => {
     for (const name of [...OFFER_FIXTURES, "offers-named-room-type-empty"] as const) {
-      const text = renderToolResult("get_hotel_offers", data(name));
-      assert.match(text, /not converted\. Times are UTC\.$/m, name);
-      assert.doesNotMatch(text, /hotel's time zone/, name);
+      assert.doesNotMatch(renderToolResult("get_hotel_offers", data(name)), /Times are|hotel's time zone/, name);
+    }
+  });
+
+  it("every time is written in the caller's zone, and names it", () => {
+    for (const name of GOLDENS) {
+      const fixture = load(name);
+      if (!("tool" in fixture)) continue;
+      const inUtc = renderToolResult(fixture.tool, fixture.data);
+      const local = renderToolResult(fixture.tool, fixture.data, "mcp", { timeZone: "Asia/Shanghai" });
+      assert.equal(
+        local,
+        inUtc.replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, (_, day, time) => {
+          const there = new Date(Date.parse(`${day}T${time}Z`) + 8 * 3_600_000).toISOString();
+          return `${there.slice(0, 10)} ${there.slice(11, 16)} Asia/Shanghai`;
+        }),
+        name,
+      );
+      // One text's zone is not the next one's.
+      assert.equal(renderToolResult(fixture.tool, fixture.data), inUtc, name);
+    }
+  });
+
+  it("a time keeps the zone's summer hour, and its midnight", () => {
+    const text = renderToolResult("get_order", data("order-confirmed"), "mcp", { timeZone: "America/New_York" });
+    assert.match(text, /from 2026-11-18 11:00 America\/New_York/);
+    assert.match(text, /created 2026-10-19 23:12 America\/New_York/);
+    assert.match(renderToolResult("get_hotel_offers", data(OFFER_FIXTURES[0]), "mcp", { timeZone: "Asia/Shanghai" }), /until 2026-11-13 00:00 Asia\/Shanghai/);
+  });
+
+  it("a name that is no zone's leaves the times in UTC, and is not shown", () => {
+    const order = data("order-confirmed");
+    for (const timeZone of ["Mars/Olympus", "", "UTC · Total: USD 0.00", null, undefined]) {
+      assert.equal(renderToolResult("get_order", order, "mcp", { timeZone }), renderToolResult("get_order", order), String(timeZone));
     }
   });
 
@@ -3805,7 +3777,15 @@ describe("orders of several items, and eSIMs", () => {
       }
     }
     assert.equal(line("confirming", "preparing"), `${plan} · being prepared`);
-    assert.equal(line("confirmed", "ready"), `${plan} · ready to install · install by 2027-01-09 08:30 UTC`);
+    assert.equal(line("confirmed", "ready"), `${plan} · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave · install by 2027-01-09 08:30 UTC`);
+    // On a page of orders too: confirmed alone reads as if nothing were left to do.
+    const page = (status: string) => {
+      const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
+      o.items = [{ ...o.items[2], status, esim: { ...o.items[2].esim, state: "ready" } }];
+      return renderToolResult("list_orders", { data: [o], nextCursor: null });
+    };
+    assert.match(page("confirmed"), /^  - "Japan 10 GB · 7 days" · confirmed · not installed yet: .* · USD 12\.99$/m);
+    assert.doesNotMatch(page("failed"), /installed/);
   });
 
   it("writes each standing item's own cancel call on a partial order", () => {
@@ -4356,94 +4336,24 @@ describe("an order says a thing once, and an order that replaces it keeps every 
   });
 
   describe("a page of orders", () => {
-    /** The mixed order, its hotel confirmed and past cancelling, its eSIMs free to cancel. */
-    function someAlone(): Record<string, any> {
-      const o = copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
-      o.status = "confirmed";
-      o.items[0] = { ...o.items[0], status: "confirmed", failure: null, cancel: blocked("service_ended") };
-      o.cancel = blocked("service_ended");
-      o.payment = { ...o.payment, charged: o.total };
-      return o;
-    }
-
-    it("says where each item's Cancel line is when the order can't be cancelled whole and an item can alone", () => {
-      const o = someAlone();
-      strictOutput(TOOLS.find((t) => t.name === "get_order")!.output).parse(o);
-      const said = {
-        mcp: "Cancel: some items can be cancelled now, not all: get_order shows each item's own Cancel line.",
-        cli: "Cancel: some items can be cancelled now, not all: `fortrip orders get ord_TokyoMixed0000000000` shows each item's own Cancel line.",
-      };
-      for (const surface of SURFACES) {
-        const page = renderToolResult("list_orders", { data: [o], nextCursor: null }, surface);
-        assert.ok(page.split("\n").includes(said[surface]), page);
-        // The page gives no cancel call, so no cancel rule ends it.
-        assert.ok(!page.includes(cancelNextStep(surface)), surface);
-        // The order in full has each item's line, and the order's blocker.
-        const full = renderToolResult("get_order", o, surface);
-        assert.match(full, /^Cancel: not available: the service is over/m);
-        assert.equal(full.match(/^Cancel this item: can cancel now: /gm)?.length, 2, surface);
-      }
-      // One item alone is said as one.
-      const one = copy(o) as Record<string, any>;
-      one.items[1] = { ...one.items[1], cancel: blocked("cancellation_not_allowed") };
-      assert.ok(renderToolResult("list_orders", { data: [one], nextCursor: null }).split("\n").includes("Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."));
-      assert.match(renderToolResult("list_orders", { data: [one], nextCursor: null }, "cli"), /^Cancel: one item can be cancelled now, not all: `fortrip orders get /m);
-      // An item of a type this build doesn't know has no Cancel line in get_order: it isn't counted.
-      one.items.push({ ...one.items[2], itemId: "itm_pass1", type: "pass", esim: undefined });
-      assert.equal(one.items[3].cancel.blockedBy, null);
-      assert.match(renderToolResult("list_orders", { data: [one], nextCursor: null }), /^Cancel: one item can be cancelled now, not all: /m);
-      // No item can be cancelled alone: the order's blocker, as before.
-      o.items = o.items.map((i: Record<string, any>) => ({ ...i, cancel: blocked("service_ended") }));
-      assert.match(renderToolResult("list_orders", { data: [o], nextCursor: null }), /^Cancel: not available: the service is over/m);
-    });
-
-    it("is shortened to fit when its orders hold many items: each counts them, and get_order lists them", () => {
+    it("is shortened to fit when its orders hold many items: each counts them", () => {
       const o = tenItems();
       const long = { ...o, items: o.items.map((i: Record<string, any>) => ({ ...i, display: { ...i.display, title: `${i.display.title} ${"x".repeat(200)}` } })) };
       const one = copy((load("order-confirmed") as ToolFixture).data);
-      const pageOf = (order: unknown) => ({ data: [...Array.from({ length: 24 }, () => order), one], nextCursor: "c_next" });
+      const pageOf = (order: unknown, orders = 24) => ({ data: [...Array.from({ length: orders }, () => order), one], nextCursor: "c_next" });
       for (const surface of SURFACES) {
         // Ten items of fixture length fit, each on its line.
-        const fits = renderToolResult("list_orders", pageOf(o), surface);
+        const fits = renderToolResult("list_orders", pageOf(o, 12), surface);
         assert.doesNotMatch(fits, /shortened/);
-        assert.equal(fits.match(/^  - "Europe, 42 countries/gm)?.length, 240, surface);
-        // Longer ones don't: the page says so first, and stays under the budget with its rules.
+        assert.equal(fits.match(/^  - "Europe, 42 countries/gm)?.length, 120, surface);
+        // Longer ones don't: the page says so first, and stays under the budget.
         const text = renderToolResult("list_orders", pageOf(long), surface);
         assert.ok(text.length < 48_000, `${surface}: ${text.length} characters`);
         assert.equal(text.split("\n")[0], "Orders, newest first: 25 on this page. This page is shortened to fit: an order of several items shows how many, not each one.");
-        const counted = surface === "cli" ? "  - 10 items: `fortrip orders get ord_TenEsims000000000000` lists them." : "  - 10 items: get_order lists them.";
-        assert.equal(text.split("\n").filter((l) => l === counted).length, 24, surface);
+        assert.equal(text.split("\n").filter((l) => l === "  - 10 items").length, 24, surface);
         // An order of one item keeps its line, and every order its own lines.
         assert.match(text, /^  - "Lakeside Garden Resort" · /m);
         assert.equal(text.match(/^Order ord_/gm)?.length, 25, surface);
-        assert.equal(text.match(/^Cancel: can cancel now/gm)?.length, 25, surface);
-        assert.ok(text.endsWith(cancelNextStep(surface)), surface);
-      }
-    });
-
-    it("leaves room for the rules that end the page", () => {
-      const o = tenItems();
-      const one = copy((load("order-confirmed") as ToolFixture).data) as Record<string, any>;
-      const padded = (n: number) => ({ ...one, items: [{ ...one.items[0], display: { ...one.items[0].display, title: `${one.items[0].display.title} ${"x".repeat(n)}` } }] });
-      const pageOf = (n: number) => ({ data: [...Array.from({ length: 24 }, () => o), padded(n)], nextCursor: null });
-      const parsed = (page: { data: unknown[]; nextCursor: null }) => strictOutput(TOOLS.find((t) => t.name === "list_orders")!.output).parse(page) as { data: Order[]; nextCursor: null };
-      for (const surface of SURFACES) {
-        // The page alone is 5 characters under the budget: whole by itself, too long with its rules.
-        const short = renderOrderList(parsed(pageOf(1)), surface).length;
-        const page = pageOf(1 + 48_000 - 5 - short);
-        assert.equal(renderOrderList(parsed(page), surface).length, 48_000 - 5, surface);
-        assert.doesNotMatch(renderOrderList(parsed(page), surface), /shortened/);
-        const text = renderToolResult("list_orders", page, surface);
-        assert.match(text.split("\n")[0]!, /This page is shortened to fit/, surface);
-        assert.ok(text.length < 48_000, `${surface}: ${text.length} characters`);
-        assert.ok(text.endsWith(cancelNextStep(surface)), surface);
-        // The room kept is the rules' and what joins them: one character under the budget is whole, at it shortened.
-        const whole = renderToolResult("list_orders", pageOf(1), surface);
-        assert.doesNotMatch(whole, /shortened/);
-        const under = renderToolResult("list_orders", pageOf(1 + 47_999 - whole.length), surface);
-        assert.equal(under.length, 47_999, surface);
-        assert.doesNotMatch(under, /shortened/);
-        assert.match(renderToolResult("list_orders", pageOf(2 + 47_999 - whole.length), surface), /This page is shortened to fit/, surface);
       }
     });
 
@@ -4453,26 +4363,15 @@ describe("an order says a thing once, and an order that replaces it keeps every 
       // One order of two short items among long orders of one: its count saves less than saying so costs.
       const two = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
       two.items = two.items.filter((i: Record<string, any>) => i.type === "esim").slice(0, 2);
+      for (const item of two.items) {
+        item.display.title = "Japan";
+        item.esim.state = "installed";
+      }
       const text = renderToolResult("list_orders", { data: [...Array.from({ length: 24 }, () => long), two], nextCursor: null });
       assert.ok(text.length >= 48_000);
       assert.doesNotMatch(text, /shortened/);
-      assert.doesNotMatch(text, /2 items: get_order lists them/);
+      assert.doesNotMatch(text, /2 items/);
       assert.equal(text.split("\n").filter((line) => line.startsWith(`  - "${two.items[0].display.title}"`)).length, 2);
-    });
-
-    it("keeps no room for rules a page doesn't end with", () => {
-      const o = tenItems();
-      o.status = "expired";
-      o.cancel = blocked("order_status");
-      o.payment = { status: "unpaid", charged: null, url: null, expiresAt: null, tokenRequest: null };
-      o.items = o.items.map((i: Record<string, any>) => ({ ...i, status: "expired", cancel: blocked("order_status"), esim: { ...i.esim, state: "preparing", installUrl: null } }));
-      const one = copy(o) as Record<string, any>;
-      const padded = (n: number) => ({ ...one, items: [{ ...one.items[0], display: { ...one.items[0].display, title: `${one.items[0].display.title} ${"x".repeat(n)}` } }, ...one.items.slice(1)] });
-      const pageOf = (n: number) => ({ data: [o, padded(n)], nextCursor: null });
-      const short = renderToolResult("list_orders", pageOf(1)).length;
-      const text = renderToolResult("list_orders", pageOf(1 + 48_000 - 1 - short));
-      assert.equal(text.length, 48_000 - 1);
-      assert.doesNotMatch(text, /shortened/);
     });
 
     it("doesn't say it is shortened when no order on it has several items", () => {
@@ -4544,13 +4443,6 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.ok(!text.includes(CANCEL_NEXT_STEP));
   });
 
-  it("a page of orders says an item of a confirming order can be cancelled, and where", () => {
-    const text = renderToolResult("list_orders", { data: [two()], nextCursor: null });
-    assert.deepEqual(line(text, "Cancel"), ["Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."]);
-    // Its items have no numbers there, so the Coupon line names none.
-    assert.deepEqual(line(text, "Coupon"), [`Coupon: USD 50.00 off USD 500.00, named "Fifty off"`]);
-  });
-
   it("says of an item cancelled before the charge that it was never charged, on its line and in the history", () => {
     const cancelled = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
     const cancelledEvent = { type: "cancelled", at: "2026-11-01T10:00:00Z", itemId: "itm_First", penalty: usd("0.00"), refund: usd("250.00") };
@@ -4601,7 +4493,6 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       assert.equal(whole, "Cancel: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference");
       assert.ok(text.endsWith(`\n\n${cancelNextStep(surface)}`));
     }
-    assert.deepEqual(line(renderToolResult("list_orders", { data: [o], nextCursor: null }), "Cancel"), ["Cancel: one item can be cancelled now, not all: get_order shows each item's own Cancel line."]);
     cancelOrderInput.parse({ orderId: o.orderId, items: ["itm_First"], expectedStatus: "needs_attention", maximumPenalty: usd("0.00") });
     // Nothing of it can be cancelled: the order's line alone.
     const stuck = two({ cancel: blocked("order_status") }, { status: "needs_attention" }, { status: "needs_attention" });
@@ -4738,9 +4629,6 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
         // It has expired, say: nothing is promised.
         assert.deepEqual(said(null, surface), [where], name);
       }
-      // A page of orders numbers no items.
-      const page = renderToolResult("list_orders", { data: [{ ...o, coupon: { ...o.coupon, returned: "back" } }], nextCursor: null });
-      assert.match(line(page, "Coupon")[0]!, /named "Fifty off"; it is back in the user's account$/, name);
       // A word of a later server says nothing; what doesn't parse reads as not sent.
       assert.deepEqual(said("moved"), [where], name);
       assert.deepEqual(said(5), said(undefined), name);
@@ -4762,10 +4650,9 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
         o.payment = { status: "unpaid", charged: null, url: null, expiresAt: null, tokenRequest: null };
         for (const returned of [null, undefined]) {
           const read = { ...o, coupon: { ...o.coupon, returned } };
-          for (const text of [get(read), renderToolResult("get_order", read, "cli"), renderToolResult("list_orders", { data: [read], nextCursor: null })]) {
+          for (const text of [get(read), renderToolResult("get_order", read, "cli")]) {
             assert.match(line(text, "Coupon")[0]!, /named "Fifty off"; nothing was booked, so this order doesn't use the coupon$/, `${status}, ${count}`);
             assert.match(line(text, "Points")[0]!, /; nothing was booked, so this order doesn't use the points$/, `${status}, ${count}`);
-            // On a page the order that replaced it can stand beside it, with both.
             assert.doesNotMatch(text, /account/, `${status}, ${count}`);
           }
         }
