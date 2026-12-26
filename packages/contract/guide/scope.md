@@ -33,7 +33,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `{{tool:hotels price-match-status}}` | The progress or result of that check |
 | `{{tool:orders create}}` | A real order. A merchant API key reserves credit and books immediately |
 | `{{tool:orders get}}` | One order: each item's status and terms |
-| `{{tool:orders list}}` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `{{tool:orders get}}` still returns them |
+| `{{tool:orders list}}` | The user's orders, newest first, including those made on the Fortrip website, then the user's points, when there are any. Expired and closed orders older than 7 days are left out; `{{tool:orders get}}` still returns them |
 | `{{tool:orders cancel}}` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
 {{#if token-pay}}
 | `{{tool:orders pay}}` | Pays an order without its link, by a shared payment token from the user's wallet |

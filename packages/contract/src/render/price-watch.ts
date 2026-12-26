@@ -58,8 +58,9 @@ function aboutLine(w: PriceWatch): Ours {
   );
 }
 
-/** "USD 383.83 before any coupon or points (USD 180.45 with what the user has
- *  now)": a price that is compared, and what an order at it would be charged. */
+/** "USD 383.83 before any coupon or points (USD 180.45 with those the user can
+ *  use now)": a price that is compared, and what an order at it would be
+ *  charged. */
 const comparedPrice = (total: Money, afterDiscounts?: Money | null): Ours =>
   afterDiscounts
     ? ours`${money(total)} ${BEFORE_DISCOUNTS} (${money(afterDiscounts)} with those the user can use now)`
