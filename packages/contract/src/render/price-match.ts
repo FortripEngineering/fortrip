@@ -1,6 +1,9 @@
 import type { PriceMatch } from "../outputs/price-match.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, plural, when } from "./format.ts";
+import { readableDiscounts } from "./offers.ts";
+import { discounted, totalText } from "./points.ts";
+import { isObject } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -10,7 +13,8 @@ import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
  * its steps and its note, a room's name and terms as a site gave them) is
  * in quotes; what Fortrip generates (ids, links, amounts, dates) is bare.
  * Fortrip's own prices here are before any discounts, so an order can be
- * charged less: only the other site's is called a total.
+ * charged less: only the other site's is called a total, and what is charged
+ * once the user's coupon or points are off, in the words offers have for it.
  * A status this build does not know says nothing of a match.
  */
 
@@ -29,7 +33,7 @@ const VIA_WORDS: Record<string, string> = {
 /** Why there is no new offer, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
-  code_lower: "a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.",
+  code_lower: "a coupon in the user's account takes at least as much off as a match could.",
   not_offered: "that site does not sell this room for these dates, so there is no price to match.",
   site_unreadable: "Fortrip could not see this stay's price on that site, so it could not check it.",
   site_not_covered: "Fortrip only matches well-known booking sites and the hotel's own site.",
@@ -39,6 +43,11 @@ const REASON_WORDS: Record<string, string> = {
   unfinished: "the check could not finish in time; the same request again starts a new check.",
   unavailable: "price match is not available right now.",
 };
+
+/** Whether the price with the coupon that made a match pointless is told only
+ *  by the note: a server before 9.0 sends no `coupon`. With one, the note
+ *  would say it a second time. */
+const noteHasPrice = (r: PriceMatch): boolean => r.reason === "code_lower" && !r.coupon && r.note !== null;
 
 /** The call that reads the price match again, as `surface` makes it. Before
  *  an id exists, the same request again answers the same price match. */
@@ -89,7 +98,7 @@ const progressLine = (r: PriceMatch): Ours[] =>
   r.progressUrl === null ? [] : [ours`Progress page, to share with the user: ${token("url", r.progressUrl)}`];
 
 const noteLine = (r: PriceMatch): Ours[] =>
-  r.note === null ? [] : [ours`Note from the check: ${theirs(r.note)}`];
+  r.note === null || (r.reason === "code_lower" && r.coupon) ? [] : [ours`Note from the check: ${theirs(r.note)}`];
 
 /** The lines every status but checking ends its data with. */
 const aboutLines = (r: PriceMatch): Ours[] => [...progressLine(r), ...noteLine(r)];
@@ -140,6 +149,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
       ours`The bookable offer is missing from this completed check. Tell the user it could not be retrieved.`,
     ];
   }
+  const charged = discounted(m.total, r);
   const other =
     r.status === "partial"
       ? [
@@ -147,7 +157,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
         ]
       : [];
   return [
-    ours`New offer: ${token("id", m.offerId)} · ${money(m.total)} before any discounts, ${money(m.saved)} less than the price of offer ${token("id", r.offerId)}`,
+    ours`New offer: ${token("id", m.offerId)} · ${charged ? ours`${totalText(charged)}, which is` : ours`${money(m.total)} before any discounts,`} ${money(m.saved)} less than the price of offer ${token("id", r.offerId)}`,
     ...other,
     ...ourFeesLine(r),
     ...seenLines(r),
@@ -159,14 +169,25 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
 }
 
 function declinedLines(r: PriceMatch): Ours[] {
-  const why = r.reason === null ? ours`not stated.` : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
+  const why = noteHasPrice(r)
+    ? ours`a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.`
+    : r.reason === null
+      ? ours`not stated.`
+      : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
+  const charged = discounted(r.ourTotal, r);
   return [
     ...seenLines(r),
     ours`Why: ${why}`,
     ...feeLine(r),
     ...aboutLines(r),
-    ours`No new offer: offer ${token("id", r.offerId)} stays as it was.`,
+    ours`No new offer: offer ${token("id", r.offerId)} stays as it was${charged ? ours`, ${totalText(charged)}` : ours``}.`,
   ];
+}
+
+/** A price match without a coupon or points that can't be read. */
+export function readableMatch(value: unknown): unknown {
+  if (!isObject(value)) return value;
+  return readableDiscounts(value, isObject(value.matchedOffer) ? value.matchedOffer.total : value.ourTotal);
 }
 
 export function renderPriceMatch(r: PriceMatch, surface: RenderSurface = "mcp"): string {

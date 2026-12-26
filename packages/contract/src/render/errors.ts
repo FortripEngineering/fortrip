@@ -23,6 +23,7 @@ import {
 } from "./offers.ts";
 import { blockerText, cancelCall, cancelFigures, cancelLine, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
 import { BEFORE_DISCOUNTS } from "./points.ts";
+import { isObject } from "./readable.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -267,9 +268,6 @@ function itemsCancelLines(
     own(cancelNextStep(surface)),
   ];
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Stands for the changes of an offer when none of them can be read: the
  *  error always says at least one. */

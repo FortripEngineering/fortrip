@@ -1,8 +1,10 @@
+import type { Money } from "../conventions/money.ts";
 import { type HotelPriceWatch, type PriceWatch, type PriceWatches, type SharedPriceWatch, sharedPriceWatch } from "../outputs/price-watch.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, stayLine, when } from "./format.ts";
 import { cancellationHead, confirmationText, feesText, mealsWithLabel } from "./offers.ts";
 import { BEFORE_DISCOUNTS } from "./points.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -56,11 +58,18 @@ function aboutLine(w: PriceWatch): Ours {
   );
 }
 
+/** "USD 383.83 before any coupon or points (USD 180.45 with what the user has
+ *  now)": a price that is compared, and what an order at it would be charged. */
+const comparedPrice = (total: Money, afterDiscounts?: Money | null): Ours =>
+  afterDiscounts
+    ? ours`${money(total)} ${BEFORE_DISCOUNTS} (${money(afterDiscounts)} with what the user has now)`
+    : ours`${money(total)} ${BEFORE_DISCOUNTS}`;
+
 /** The offer a lower price is compared with: its price, and its terms where
  *  this build knows them. What cancelling would cost is left out: it is of
  *  this price, and an order with a coupon or points is charged less. */
 function seenText(w: PriceWatch, shared: SharedPriceWatch): Ours {
-  const seen = ours`${money(shared.seenTotal)} ${BEFORE_DISCOUNTS}, as offered ${when(shared.seenAt)}`;
+  const seen = ours`${comparedPrice(shared.seenTotal, shared.droppedTotal ? null : shared.afterDiscounts)}, as offered ${when(shared.seenAt)}`;
   if (!isHotel(w)) return seen;
   const { meals, cancellation, confirmation, payAtProperty } = w.hotel;
   return ours`${seen} (${joined([mealsWithLabel(meals), cancellationHead(cancellation), confirmationText(confirmation), feesText(payAtProperty)], "; ")})`;
@@ -91,7 +100,7 @@ function listLines(w: PriceWatch, surface: RenderSurface): Ours[] {
   if (status === "dropped" && droppedTotal !== null) {
     const live = ours`To book it, get its live offers first, since the price can have changed again`;
     return [
-      ours`- Price dropped, watch ${watchId(w)}: ${aboutLine(w)} · ${money(droppedTotal)} ${BEFORE_DISCOUNTS}, ${checkedAt === null ? ours`when Fortrip looked` : ours`on ${when(checkedAt)}`}, on terms no worse than before; it was ${seenText(w, shared)}. The watch has ended, and Fortrip emails the user about the drop.`,
+      ours`- Price dropped, watch ${watchId(w)}: ${aboutLine(w)} · ${comparedPrice(droppedTotal, shared.afterDiscounts)}, ${checkedAt === null ? ours`when Fortrip looked` : ours`on ${when(checkedAt)}`}, on terms no worse than before; it was ${seenText(w, shared)}. The watch has ended, and Fortrip emails the user about the drop.`,
       isHotel(w) ? ours`  ${live}: ${offersCall(w, surface)}.` : ours`  ${live}.`,
     ];
   }
@@ -144,6 +153,13 @@ const stoppedLine = (w: PriceWatch): Ours =>
 function listedLines(r: PriceWatches, surface: RenderSurface): Ours[] {
   if (r.watches.length === 0) return [ours`No price watches: the user has none now, and no watched price dropped lately.`];
   return [ours`Price watches. ${countLine(r)}`, ...r.watches.flatMap((w) => listLines(w, surface))];
+}
+
+/** Price watches without the `afterDiscounts` that can't be read. */
+export function readablePriceWatches(value: unknown): unknown {
+  if (!isObject(value)) return value;
+  const read = (watch: unknown) => (isObject(watch) ? withoutUnread(watch, { afterDiscounts: sharedPriceWatch.shape.afterDiscounts }) : watch);
+  return { ...value, watch: read(value.watch), ...(Array.isArray(value.watches) && { watches: value.watches.map(read) }) };
 }
 
 export function renderPriceWatches(r: PriceWatches, surface: RenderSurface = "mcp"): string {

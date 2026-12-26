@@ -52,6 +52,12 @@ export const sharedPriceWatch = openObject({
     .describe(
       "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise.",
     ),
+  afterDiscounts: money
+    .nullable()
+    .optional()
+    .describe(
+      "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user has now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+    ),
 });
 
 export type SharedPriceWatch = z.infer<typeof sharedPriceWatch>;

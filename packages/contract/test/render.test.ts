@@ -99,9 +99,12 @@ const GOLDENS = [
   "price-match-declined-not-offered",
   "price-match-declined-unreadable",
   "price-match-declined-before-check",
+  "price-match-points-matched",
+  "price-match-points-declined",
   "price-watch-started",
   "price-watch-updated",
   "price-watch-listed",
+  "price-watch-points-listed",
   "price-watch-stopped",
   "price-watch-refused-limit",
 ] as const;

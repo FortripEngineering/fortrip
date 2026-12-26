@@ -8,7 +8,7 @@ import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, ty
 import type { RenderSurface } from "../tools.ts";
 import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
 import { balanceText, heldLines } from "./points.ts";
-import { withoutUnread } from "./readable.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /* `search_hotels` (spec §12, §7.6, §7.8). The names of places and hotels,
@@ -378,9 +378,6 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
       return null;
   }
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * A search as it came, without the optional parts that do not parse, so that

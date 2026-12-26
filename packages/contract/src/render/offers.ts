@@ -6,13 +6,10 @@ import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
 import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, heldLines, pointsText, totalText } from "./points.ts";
-import { withoutUnread } from "./readable.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /* `get_hotel_offers` (spec §9), and the terms orders and errors share. */
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Under this a tool result fits the tool-result caps of the clients measured. */
 export const BUDGET_CHARS = 48_000;
@@ -464,12 +461,14 @@ const OPTIONAL_PARTS = { coupon: offerCoupon.nullable(), points: offerPoints.nul
 
 /** An offer as it came, without the optional parts that can't be read, so
  *  that those do not cost it its text. */
-export function readableOffer(offer: unknown): unknown {
-  if (!isObject(offer)) return offer;
-  const price = offer.total ?? offer.price;
+export const readableOffer = (offer: unknown): unknown =>
+  isObject(offer) ? readableDiscounts(offer, offer.total ?? offer.price) : offer;
+
+/** The same for anything with the parts of an offer whose price is `price`. */
+export function readableDiscounts(value: Record<string, unknown>, price: unknown): Record<string, unknown> {
   const currency = isObject(price) ? price.currency : null;
   const inCurrency = OPTIONAL_PARTS.points.refine((p) => p === null || (p.off.currency === currency && p.total.currency === currency));
-  return withoutUnread(offer, { ...OPTIONAL_PARTS, points: inCurrency });
+  return withoutUnread(value, { ...OPTIONAL_PARTS, points: inCurrency });
 }
 
 /** Hotels' offers as they came, each read by `readableOffer`. */

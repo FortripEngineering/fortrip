@@ -1157,7 +1157,7 @@ describe("hotels price-match", () => {
         found++;
       }
     }
-    assert.equal(found, 3);
+    assert.equal(found, 4);
   });
 });
 

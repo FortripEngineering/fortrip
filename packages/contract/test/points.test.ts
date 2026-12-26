@@ -15,12 +15,14 @@ import {
   orderPoints,
   pointsBalance,
   pointsEarned,
+  priceMatch,
   renderError,
   renderToolResult,
   searchResult,
   type ToolName,
 } from "../src/index.ts";
 import { orderCancelled, orderEvent } from "../src/outputs/order.ts";
+import { priceWatch } from "../src/outputs/price-watch.ts";
 import { type RenderSurface, toolsFor } from "../src/tools.ts";
 
 /*
@@ -78,6 +80,8 @@ describe("the shapes of points", () => {
       [esimOffer, esim, ["coupon", "points", "earns"]],
       [searchResult, data("search-points"), ["points"]],
       [orderList, data("list-orders-points"), ["points", "held"]],
+      [priceMatch, data("price-match-points-declined"), ["coupon", "points"]],
+      [priceWatch, data("price-watch-points-listed").watches[0], ["afterDiscounts"]],
       [order, paid, ["points"]],
       [orderCancel, paid.items[0].cancel, ["returnsPoints"]],
       [orderCancelled, cancelled.items[0].cancelled, ["returnedPoints"]],
@@ -655,7 +659,7 @@ describe("an order with points", () => {
  * Every place an answer can say something of points, found by what stands
  * around it, with `put` in place of what it says.
  */
-function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPoints" | "returnedPoints" | "held" | "moreThanOffered") => unknown): unknown {
+function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPoints" | "returnedPoints" | "held" | "moreThanOffered" | "coupon" | "afterDiscounts") => unknown): unknown {
   // A change of the points is a place of its own: without points there is none.
   const isChange = (v: unknown) => typeof v === "object" && v !== null && (v as Json).field === "points";
   if (Array.isArray(value)) {
@@ -677,6 +681,8 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points");
+  if (has("priceMatchId", "ourTotal")) Object.assign(out, { coupon: put("coupon"), points: put("points") });
+  if (has("watchId", "seenTotal")) out.afterDiscounts = put("afterDiscounts");
   return out;
 }
 
@@ -706,6 +712,52 @@ describe("the user's points after a page of their orders", () => {
   it("couldn't be read is said, not left out", () => {
     const { points: _points, ...unread } = page();
     assert.equal(end({ ...unread, held: null }), "The user's coupons or points couldn't be read just now: that doesn't say there are none.");
+  });
+});
+
+describe("a price match and a price watch with a coupon and points", () => {
+  it("a match gives the new offer as offers do: what it is charged, what comes off and the price before", () => {
+    for (const status of ["matched", "partial"]) {
+      const match: Json = { ...data("price-match-points-matched"), status };
+      assert.equal(
+        line(text("get_price_match", match), "New offer: "),
+        "New offer: off_BundRiverMatched0000 · USD 145.00 total after 16,500 points (-USD 165.00), USD 310.00 before, which is USD 55.00 less than the price of offer off_BundRiverDeluxe00000",
+      );
+      // Points of another currency than the price come off no such price.
+      match.points = { ...match.points, total: { amount: "145.00", currency: "EUR" } };
+      assert.match(line(text("get_price_match", match), "New offer: "), / · USD 310\.00 before any discounts, USD 55\.00 less than the price of offer off_BundRiverDeluxe00000$/);
+    }
+  });
+
+  it("one declined for the coupon gives the price with it, and the note that said so isn't said again", () => {
+    const declined = data("price-match-points-declined");
+    const said = text("get_price_match", declined);
+    assert.equal(line(said, "Why: "), "Why: a coupon in the user's account takes at least as much off as a match could.");
+    assert.ok(said.endsWith('\nNo new offer: offer off_BundRiverDeluxe00000 stays as it was, USD 163.50 total after coupon "First stay 10%" (-USD 36.50) and 16,500 points (-USD 165.00), USD 365.00 before.'), said);
+    assert.doesNotMatch(said, /Note from the check/);
+    // Points take as much off a match, so another reason gives them too, and keeps its note.
+    const higher = text("get_price_match", { ...declined, reason: "not_lower", coupon: null, points: { ...declined.points, total: usd("200.00") } });
+    assert.match(higher, /^Note from the check: /m);
+    assert.ok(higher.endsWith("stays as it was, USD 200.00 total after 16,500 points (-USD 165.00), USD 365.00 before."), higher);
+    // A server before 9.0 gives the coupon's price in the note alone.
+    const { coupon: _coupon, points: _points, ...before } = declined;
+    assert.match(text("get_price_match", before), /^Why: .*; the note gives the price with it and how to use it\.\n(?:.*\n)*Note from the check: .*\nNo new offer: offer off_BundRiverDeluxe00000 stays as it was\.$/m);
+    assert.match(line(text("get_price_match", { ...before, note: null }), "Why: "), /as a match could\.$/);
+  });
+
+  it("a match being checked says nothing of them", () => {
+    const { coupon, points } = data("price-match-points-declined");
+    const checking = data("price-match-checking");
+    assert.equal(text("get_price_match", { ...checking, coupon, points }), text("get_price_match", checking));
+  });
+
+  it("a watch compares the price before them, and gives what the user would be charged now beside the price that counts now", () => {
+    const [watching, dropped] = text("watch_price", data("price-watch-points-listed")).split("\n").filter((l) => l.startsWith("- "));
+    assert.match(watching!, / · compared with USD 320\.00 before any coupon or points \(USD 123\.00 with what the user has now\), as offered /);
+    assert.match(dropped!, / · USD 756\.00 before any coupon or points \(USD 591\.00 with what the user has now\), on .*; it was USD 840\.00 before any coupon or points, as offered /);
+    const [watch] = data("price-watch-points-listed").watches;
+    const started = { ...data("price-watch-points-listed"), outcome: "started", watch };
+    assert.match(line(text("watch_price", started), "Compared with: "), /^Compared with: USD 320\.00 before any coupon or points \(USD 123\.00 with what the user has now\), as offered /);
   });
 });
 

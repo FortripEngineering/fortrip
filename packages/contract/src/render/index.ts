@@ -23,8 +23,8 @@ import { inTimeZone, raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, readableOrderList, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
-import { renderPriceMatch } from "./price-match.ts";
-import { renderPriceWatches } from "./price-watch.ts";
+import { readableMatch, renderPriceMatch } from "./price-match.ts";
+import { readablePriceWatches, renderPriceWatches } from "./price-watch.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
 
@@ -133,7 +133,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     if (!schema) throw new Error(`no output schema for ${tool}`);
     const readable = READABLE[tool];
     if (tool === "request_price_match" || tool === "get_price_match")
-      return renderPriceMatch(readablePriceMatch.parse(data), surface);
+      return renderPriceMatch(readablePriceMatch.parse(readableMatch(data)), surface);
     parsed = parseOpen(schema, readable ? readable(data) : data);
   } catch {
     const spec = COMMANDS.find((command) => command.tool === tool);
@@ -191,6 +191,7 @@ const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   create_order: readableOrder,
   get_order: readableOrder,
   list_orders: readableOrderList,
+  watch_price: readablePriceWatches,
   cancel_order: readableOrder,
   pay_order: readableOrder,
 };

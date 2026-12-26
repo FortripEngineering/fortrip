@@ -25,7 +25,7 @@ import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
 import { accountLines, dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
-import { withoutUnread } from "./readable.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -937,9 +937,6 @@ export function blockerText(c: OrderCancel, status?: string): Ours {
   }
   return label(CANCEL_BLOCKER_WORDS, c.blockedBy ?? "", ours`reason not recognized`);
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** A cancel without a count of points that does not parse, or that a blocker
  *  can't come with. */
