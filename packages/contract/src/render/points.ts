@@ -44,18 +44,24 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  no offer says: a fixed amount comes off one of them, a percentage off each,
  *  points off a second one only as far as they reach. So it says how to add
  *  them up from the prices before. Offers that count different coupons, each
- *  the best for it, can't be: ordered apart, each takes its own. Points are
- *  the user's to keep, so it says where to turn them off. */
+ *  the best for it, can't be: ordered apart, each takes its own. Nor can
+ *  those that count a percentage: one order's totals do add up. With points
+ *  it says how all the same, since the totals then come to too little, which
+ *  is worse than too much. Points are the user's to keep, so it says where to
+ *  turn them off. */
 export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
   const points = offers.some((o) => o.points);
+  const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
-  const coupons = new Set(offers.filter(hasCoupon).map((o) => o.coupon?.name)).size;
+  const coupons = new Set(counted.map((o) => o.coupon?.name)).size;
+  // A fixed amount is the same on each.
+  const uneven = new Set(counted.map((o) => o.coupon?.discount.amount)).size > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
     ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
     : ours`The coupon comes off by itself, and each total counts it`;
-  if (coupons > 1)
+  if (coupons > 1 || (!points && uneven))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
   const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
   const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");

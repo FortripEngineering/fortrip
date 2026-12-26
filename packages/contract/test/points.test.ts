@@ -223,6 +223,23 @@ describe("an offer with points", () => {
     assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`));
   });
 
+  it("a percentage comes off every stay of one order: nothing says not to add its totals up", () => {
+    const stays = data("offers-coupon");
+    const [first, second] = stays.hotels[0].offers;
+    Object.assign(first, { total: usd("400.00"), coupon: { name: "First booking gift", discount: usd("40.00"), total: usd("360.00") } });
+    Object.assign(second, { total: usd("300.00"), coupon: { name: "First booking gift", discount: usd("30.00"), total: usd("270.00") } });
+    stays.hotels[0].offers = [first, second];
+    const rendered = text("get_hotel_offers", stays);
+    assert.match(line(rendered, "1. Offer "), / · USD 360\.00 total after coupon "First booking gift" \(-USD 40\.00\), USD 400\.00 before · /);
+    assert.match(line(rendered, "2. Offer "), / · USD 270\.00 total after coupon "First booking gift" \(-USD 30\.00\), USD 300\.00 before · /);
+    // One order of both is 10% off 700: 630, as the totals add up to. Less one coupon as an offer shows it, 660.
+    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`), rendered);
+    // 3,000 points come off once: 600. The totals add up to 570, too low; the prices less one coupon and the points come to 630.
+    first.points = { used: 3000, off: usd("30.00"), total: usd("330.00") };
+    second.points = { used: 3000, off: usd("30.00"), total: usd("240.00") };
+    assert.ok(text("get_hotel_offers", stays).includes(`\n${COME_OFF}\n`));
+  });
+
   it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
     const odd = data("offers-points");
     const [, second] = odd.hotels[0].offers;
