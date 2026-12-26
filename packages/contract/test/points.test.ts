@@ -157,9 +157,14 @@ describe("the shapes of points", () => {
 
 describe("an offer with points", () => {
   // Not "once": a percentage comes off every item of its order, and points left over off a second offer.
+  const several = (same: string, off: string) =>
+    `Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`;
+  const HALF = "Points pay at most half of a price, after any coupon.";
+  const BOTH = "The coupon and the points come off by themselves, and each total counts them; the user can turn the points off on the payment page.";
+  const COME_OFF = `${BOTH} ${HALF} ${several("coupon and points", "that one coupon and no more points than the user has")}`;
+  const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
+  const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
   const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
-  const COME_OFF = `The coupon and the points come off by themselves, and each total counts them; the user can turn the points off on the payment page. Several ${APART}`;
-  const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. Several ${APART}`;
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
   const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
   const earnsOn = (day: string) => earnsLegend(`the booking brings the user on ${day}`);
@@ -193,10 +198,10 @@ describe("an offer with points", () => {
     none.hotels[0].offers = [none.hotels[0].offers[1]];
     const without = text("get_hotel_offers", none);
     assert.ok(without.includes(`\n${POINTS_COME_OFF}\nearns = `), without);
-    assert.doesNotMatch(without.replaceAll("before any coupon or points", ""), /coupon/);
+    assert.doesNotMatch(without.replaceAll("before any coupon or points", "").replace(HALF, ""), /coupon/);
   });
 
-  it("coupons that differ are each named on their own offer", () => {
+  it("coupons that differ are each named on their own offer, and nothing says that they are one", () => {
     const apart = data("offers-points");
     const [first, second] = apart.hotels[0].offers;
     second.coupon = { name: "Spring 5%", discount: usd("10.00"), total: usd("190.00") };
@@ -205,6 +210,17 @@ describe("an offer with points", () => {
     const rendered = text("get_hotel_offers", apart);
     assert.match(line(rendered, "1. Offer "), / after coupon "First stay 10%" \(-USD 90\.00\) and 16,500 points \(-USD 165\.00\), USD /);
     assert.match(line(rendered, "2. Offer "), / after coupon "Spring 5%" \(-USD 10\.00\) and 9,500 points \(-USD 95\.00\), USD /);
+    // Ordered apart, each takes its own: their totals can be added up then.
+    assert.ok(rendered.includes(`\n${BOTH} Several ${APART}\n`), rendered);
+    // One that can't be read may be another than the one named. Alone, it is one.
+    second.coupon.name = 7;
+    assert.ok(text("get_hotel_offers", apart).includes(`\n${BOTH} Several ${APART}\n`));
+    first.coupon.name = 7;
+    assert.ok(text("get_hotel_offers", apart).includes(`\n${COME_OFF}\n`));
+    // The same of coupons without points.
+    const esims = data("esim-search-coupon");
+    esims.offers[2].coupon.name = "Spring 5%";
+    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`));
   });
 
   it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
@@ -290,12 +306,12 @@ describe("an offer with points", () => {
     for (const o of result.offers) Object.assign(o, { coupon: null, points: { used: 100, off: usd("1.00"), total: usd((Number(o.price.amount) - 1).toFixed(2)) } });
     const none = text("search_esims", result);
     assert.ok(none.includes(`\n${ESIM_TOTAL} ${POINTS_COME_OFF}\n`), none);
-    assert.doesNotMatch(none, /coupon/);
+    assert.doesNotMatch(none.replace(HALF, ""), /coupon/);
   });
 
   it("an eSIM's coupon is said without points too, and what an order then comes to", () => {
     const rendered = text("search_esims", data("esim-search-coupon"));
-    assert.equal(rendered.split(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`).length, 2, rendered);
+    assert.equal(rendered.split(`\n${ESIM_TOTAL} ${COUPON_COMES_OFF}\n`).length, 2, rendered);
     assert.match(line(rendered, "- Offer off_JapanEsim20GB"), / · USD 18\.00 total after coupon "Travel data gift" \(-USD 2\.00\), USD 20\.00 before · install /);
     assert.match(line(rendered, "- Offer off_JapanEsim03GB"), / · USD 5\.99 · install /);
     assert.doesNotMatch(rendered, /points/);

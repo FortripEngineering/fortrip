@@ -42,14 +42,31 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
 /** What a result says once of what comes off its totals: each offer is priced
  *  as if it were the only one ordered. How much comes off several together,
  *  no offer says: a fixed amount comes off one of them, a percentage off each,
- *  points off a second one only as far as they reach. Points are the user's
- *  to keep, so it says where to turn them off. */
+ *  points off a second one only as far as they reach. So it says how to add
+ *  them up from the prices before. Offers that count different coupons, each
+ *  the best for it, can't be: ordered apart, each takes its own. Points are
+ *  the user's to keep, so it says where to turn them off. */
 export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
-  const together = ours`offers or eSIMs, in one order or more, can cost more than their totals added up.`;
-  if (!offers.some((o) => o.points)) return ours`The coupon comes off by itself, and each total counts it: several ${together}`;
-  const [both, them] = offers.some(hasCoupon) ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
-  return ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page. Several ${together}`;
+  const points = offers.some((o) => o.points);
+  // One that can't be read is one more.
+  const coupons = new Set(offers.filter(hasCoupon).map((o) => o.coupon?.name)).size;
+  const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
+  const lead = points
+    ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
+    : ours`The coupon comes off by itself, and each total counts it`;
+  if (coupons > 1)
+    return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
+  const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
+  return joined(
+    [
+      ours`${lead}.`,
+      points && ours`Points pay at most half of a price, after any coupon.`,
+      ours`Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
+    ],
+    " ",
+  );
 }
 
 /** "Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925
