@@ -3644,6 +3644,21 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
+  it("an error's times are in the caller's zone too, and a coupon's last day is the caller's", () => {
+    const changed = load("error-offer-changed-points") as ErrorFixture;
+    const inUtc = renderError(changed.envelope, changed.status);
+    const local = renderError(changed.envelope, changed.status, "mcp", { timeZone: "Asia/Shanghai" });
+    assert.match(inUtc, /\d{2}:\d{2} UTC/);
+    assert.doesNotMatch(local, /UTC/);
+    assert.match(local, /\d{2}:\d{2} Asia\/Shanghai/);
+    assert.equal(renderError(changed.envelope, changed.status), inUtc);
+
+    // It ends at 15:59 UTC.
+    const search = (timeZone?: string) => renderToolResult("search_hotels", (load("search-coupons") as ToolFixture).data, "mcp", { timeZone });
+    assert.match(search(), /"Welcome coupon", until 2027-01-31;/);
+    assert.match(search("Australia/Sydney"), /"Welcome coupon", until 2027-02-01;/);
+  });
+
   it("a time keeps the zone's summer hour, and its midnight", () => {
     const text = renderToolResult("get_order", data("order-confirmed"), "mcp", { timeZone: "America/New_York" });
     assert.match(text, /from 2026-11-18 11:00 America\/New_York/);
@@ -4336,6 +4351,21 @@ describe("an order says a thing once, and an order that replaces it keeps every 
   });
 
   describe("a page of orders", () => {
+    it("says why an order failed, what was charged of one that went through in part, and that one being paid has no link yet", () => {
+      const data = (name: Golden) => copy((load(name) as ToolFixture).data) as Record<string, any>;
+      const pageOf = (order: unknown) => renderToolResult("list_orders", { data: [order], nextCursor: null });
+      const failed = data("order-failed");
+      const said = (text: string, start: string) => text.split("\n").filter((l) => l.startsWith(start));
+      for (const start of ["Why it failed: ", "Money: "]) {
+        assert.equal(said(pageOf(failed), start).length, 1, start);
+        assert.deepEqual(said(pageOf(failed), start), said(renderToolResult("get_order", failed), start));
+      }
+      assert.match(pageOf(data("order-mixed-outcome")), /^Charged: USD /m);
+      assert.match(pageOf({ ...data("order-awaiting-payment"), payment: { ...data("order-awaiting-payment").payment, url: null, expiresAt: null } }), /^Payment link: none while a payment is being processed/m);
+      // What to do while it waits is in the order's own text, whose Terms line it names.
+      assert.doesNotMatch(pageOf(data("order-confirming")), /Next: |Terms line/);
+    });
+
     it("is shortened to fit when its orders hold many items: each counts them", () => {
       const o = tenItems();
       const long = { ...o, items: o.items.map((i: Record<string, any>) => ({ ...i, display: { ...i.display, title: `${i.display.title} ${"x".repeat(200)}` } })) };

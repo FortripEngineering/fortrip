@@ -121,13 +121,23 @@ function isTimeZone(name: string): boolean {
 /** An instant, with its zone: "2026-11-12 16:00 UTC", "2026-11-13 00:00
  *  Asia/Shanghai". */
 export function when(instant: string): Ours {
-  // Anything but an RFC 3339 instant is shown whole, in quotes: it is not an
-  // instant of ours.
+  const at = local(instant);
+  return at === null ? theirs(instant) : ours`${own(at)} ${token("timeZone", zone)}`;
+}
+
+/** The day of an instant, where only the day is told: "2026-11-12". */
+export function day(instant: string): Ours {
+  const at = local(instant);
+  return at === null ? theirs(instant) : own(at.slice(0, 10));
+}
+
+/** "2026-11-12 16:00", in the text's zone. Null for anything but an RFC 3339
+ *  instant: it is not one of ours, and is shown whole, in quotes. */
+function local(instant: string): string | null {
   const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(instant) ? Date.parse(instant) : Number.NaN;
-  if (Number.isNaN(at)) return theirs(instant);
+  if (Number.isNaN(at)) return null;
   // Swedish writes a date and a time as ISO 8601 does.
-  const local = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }).format(at);
-  return ours`${own(local)} ${token("timeZone", zone)}`;
+  return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }).format(at);
 }
 
 /** The characters `JSON.stringify` leaves as they are that a reader or a
