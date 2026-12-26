@@ -26,21 +26,21 @@
           "place": null
         },
         "total": {
-          "amount": "405.00",
+          "amount": "540.00",
           "currency": "USD"
         },
         "discount": null,
         "points": {
-          "used": 40500,
+          "used": 27000,
           "off": {
-            "amount": "405.00",
+            "amount": "270.00",
             "currency": "USD"
           }
         },
         "earns": {
-          "points": 2025,
+          "points": 2700,
           "worth": {
-            "amount": "20.25",
+            "amount": "27.00",
             "currency": "USD"
           },
           "on": "2026-11-24",
@@ -49,15 +49,15 @@
         "cancel": {
           "blockedBy": null,
           "penalty": {
-            "amount": "135.00",
+            "amount": "180.00",
             "currency": "USD"
           },
           "refund": {
-            "amount": "270.00",
+            "amount": "360.00",
             "currency": "USD"
           },
           "returnsCoupon": null,
-          "returnsPoints": 27000
+          "returnsPoints": 18000
         },
         "cancelled": null,
         "failure": null,
@@ -114,16 +114,18 @@
               {
                 "startsAt": null,
                 "amount": {
-                  "amount": "135.00",
+                  "amount": "180.00",
                   "currency": "USD"
-                }
+                },
+                "points": 9000
               },
               {
                 "startsAt": "2026-11-18T16:00:00Z",
                 "amount": {
-                  "amount": "405.00",
+                  "amount": "540.00",
                   "currency": "USD"
-                }
+                },
+                "points": 27000
               }
             ]
           },
@@ -150,7 +152,7 @@
       }
     ],
     "total": {
-      "amount": "405.00",
+      "amount": "540.00",
       "currency": "USD"
     },
     "subtotal": {
@@ -159,16 +161,16 @@
     },
     "coupon": null,
     "points": {
-      "used": 40500,
+      "used": 27000,
       "off": {
-        "amount": "405.00",
+        "amount": "270.00",
         "currency": "USD"
       }
     },
     "payment": {
       "status": "paid",
       "charged": {
-        "amount": "405.00",
+        "amount": "540.00",
         "currency": "USD"
       },
       "url": null,
@@ -178,15 +180,15 @@
     "cancel": {
       "blockedBy": null,
       "penalty": {
-        "amount": "135.00",
+        "amount": "180.00",
         "currency": "USD"
       },
       "refund": {
-        "amount": "270.00",
+        "amount": "360.00",
         "currency": "USD"
       },
       "returnsCoupon": null,
-      "returnsPoints": 27000
+      "returnsPoints": 18000
     },
     "manageUrl": "https://fortrip.ai/orders/ord_LakePointsBack000000",
     "history": [
@@ -199,7 +201,7 @@
         "type": "payment_held",
         "at": "2026-10-20T03:14:00Z",
         "amount": {
-          "amount": "450.00",
+          "amount": "600.00",
           "currency": "USD"
         }
       },
@@ -212,7 +214,7 @@
         "type": "paid",
         "at": "2026-10-20T03:40:00Z",
         "amount": {
-          "amount": "450.00",
+          "amount": "600.00",
           "currency": "USD"
         }
       },
@@ -226,15 +228,15 @@
         },
         "returned": {
           "amount": {
-            "amount": "45.00",
+            "amount": "60.00",
             "currency": "USD"
           },
           "status": "succeeded",
           "succeededAt": "2026-10-26T02:15:00Z",
           "points": {
-            "back": 4500,
+            "back": 3000,
             "off": {
-              "amount": "45.00",
+              "amount": "30.00",
               "currency": "USD"
             }
           }

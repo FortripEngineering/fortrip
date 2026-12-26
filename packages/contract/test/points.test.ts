@@ -148,6 +148,9 @@ describe("the shapes of points", () => {
       assert.equal(cents(o.subtotal), cents(o.total) + cents(o.coupon?.discount) + cents(o.points.off), name);
       assert.equal(cents(o.points.off), o.items.reduce((n: number, i: Json) => n + cents(i.points.off), 0), name);
       assert.equal(o.points.used, o.items.reduce((n: number, i: Json) => n + i.points.used, 0), name);
+      // What a penalty keeps of the points is told with what it keeps of the money, and is the same part of it.
+      for (const { hotel, points, total } of o.items)
+        for (const p of hotel?.cancellation.penalties ?? []) assert.ok(Math.abs(p.points / points.used - cents(p.amount) / cents(total)) < 0.001, name);
     }
   });
 });
@@ -503,21 +506,21 @@ describe("an order with points", () => {
     }
   });
 
-  it("a price drop says in one line what it saved and how that comes back, and the two add up", () => {
+  it("a price drop says in one line what it saved and how much of it comes back in money and in points, which add up", () => {
     const rebooked = data("order-points-rebooked");
     const drop = rebooked.history.at(-1);
     parsesBoth(orderEvent, drop);
     assert.equal(Number(drop.saved.amount), Number(drop.returned.amount.amount) + Number(drop.returned.points.off.amount));
     const LOWERED = "- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less";
-    assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 45.00, returned 2026-10-26 02:15 UTC; 4,500 points (USD 45.00), back in the user's account`]);
+    assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 60.00, returned 2026-10-26 02:15 UTC; 3,000 points (USD 30.00), back in the user's account`]);
     Object.assign(drop.returned, { status: "pending", succeededAt: null });
-    assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 45.00, on its way; 4,500 points (USD 45.00), back in the user's account`]);
+    assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 60.00, on its way; 3,000 points (USD 30.00), back in the user's account`]);
     // Paid without points: all of it in money.
     Object.assign(drop.returned, { amount: usd("90.00"), points: null });
     parsesBoth(orderEvent, drop);
     assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 90.00, on its way`]);
     // Not said, or not readable: a refund event says it, as before, and the rest of the history stays.
-    for (const returned of [null, undefined, {}, "soon", { ...drop.returned, points: 4500 }]) {
+    for (const returned of [null, undefined, {}, "soon", { ...drop.returned, points: 3000 }]) {
       drop.returned = returned;
       assert.deepEqual(happened(rebooked, 1), [LOWERED], JSON.stringify(returned));
     }
