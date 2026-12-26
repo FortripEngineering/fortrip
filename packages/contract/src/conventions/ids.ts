@@ -17,6 +17,14 @@ export const roomTypeId = prefixed("rmt", "roomTypeId");
 export const orderId = prefixed("ord", "orderId");
 /** One item of an order. `get_order` takes it in place of the order's id. */
 export const itemId = prefixed("itm", "itemId");
+/** The order's Fortrip reference, for support. Opaque: its format may
+ *  change, and orders keep the reference they were made with. */
+export const orderReference = z
+  .string()
+  .describe(
+    "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it.",
+  );
+
 /** An orderId, or the order's Fortrip reference as the user quotes it: `FT-`
  *  then letters or digits, in either case. */
 export const orderIdOrReference = z

@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import type { z } from "zod";
+
+import { strictOutput } from "../src/conventions/open.ts";
+import { esimSearchResult, heldByOrder, hotelOffersResult, order, renderToolResult, searchResult, type ToolName } from "../src/index.ts";
+
+/*
+ * What an unpaid order of the user's holds: a coupon and points that no other
+ * order can use until then. An assistant that isn't told reads "none", and an
+ * order that comes to more than its offer has no reason.
+ */
+
+type Json = Record<string, any>;
+
+const data = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
+const text = (tool: ToolName, value: unknown) => renderToolResult(tool, value);
+const usd = (amount: string) => ({ amount, currency: "USD" });
+
+const KYOTO = { orderId: "ord_KyotoHeld0000000000", reference: "FT-BTK8UDA9", until: "2026-12-10T11:20:00Z", coupon: "First stay 10%", points: 11925 };
+const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
+const UNREAD = "Not all of the user's coupons and points could be read just now: there may be more.";
+
+const SEARCHES: [ToolName, z.ZodType, () => Json][] = [
+  ["search_hotels", searchResult, () => data("search-shanghai-area")],
+  ["get_hotel_offers", hotelOffersResult, () => data("offers-one-hotel-room-types")],
+  ["search_esims", esimSearchResult, () => data("esim-search")],
+];
+
+function parsesBoth(schema: z.ZodType, value: unknown) {
+  assert.deepEqual(schema.parse(value), value);
+  assert.deepEqual(strictOutput(schema).parse(value), value);
+}
+
+describe("what an unpaid order holds", () => {
+  it("is a coupon, points or both, never neither", () => {
+    for (const held of [KYOTO, { ...KYOTO, coupon: null }, { ...KYOTO, points: 0 }]) parsesBoth(heldByOrder, held);
+    assert.equal(heldByOrder.safeParse({ ...KYOTO, coupon: null, points: 0 }).success, false);
+  });
+
+  for (const [tool, schema, answer] of SEARCHES) {
+    // A search's prices are without every coupon and all points: only offers would count these.
+    const UNCOUNTED = tool === "search_hotels" ? " Tell the user once." : " No price here counts them.";
+
+    it(`${tool}: none, held and couldn't be read are three answers`, () => {
+      const before = text(tool, answer());
+      const said = (held: unknown) => text(tool, { ...answer(), held });
+      for (const held of [[], [KYOTO], null]) parsesBoth(schema, { ...answer(), held });
+      assert.equal(said([]), before);
+      assert.equal(said([KYOTO]).split(`\n${HOLDS}${UNCOUNTED}`).length, 2, said([KYOTO]));
+      assert.equal(said(null).split(`\n${UNREAD}`).length, 2, said(null));
+      assert.doesNotMatch(before, /Unpaid order|could be read/);
+      // One that can't be read costs the answer nothing.
+      for (const bad of [{}, [{ ...KYOTO, until: "soon" }], [{ ...KYOTO, coupon: null, points: 0 }], "FT-BTK8UDA9"]) assert.equal(said(bad), before);
+    });
+
+    it(`${tool}: each of several orders says its own`, () => {
+      const rendered = text(tool, { ...answer(), held: [{ ...KYOTO, points: 0 }, { ...KYOTO, reference: "FT-7KQ2MX9P", until: "2026-12-10T12:05:00Z", coupon: null, points: 1 }] });
+      assert.ok(
+        rendered.includes(
+          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + UNCOUNTED,
+        ),
+        rendered,
+      );
+    });
+  }
+
+  it("an eSIM search that found none says it too", () => {
+    assert.match(text("search_esims", { offers: [], held: [KYOTO] }), /\nUnpaid order FT-BTK8UDA9 holds /);
+  });
+});
+
+describe("an order that came to more than its offer", () => {
+  const MORE = "That is USD 209.25 more than with the coupon and points its offers counted (USD 645.00).";
+
+  it("says by how much, and which order holds what, under its total", () => {
+    const o = data("order-points-held");
+    parsesBoth(order, o);
+    assert.ok(
+      text("create_order", o).includes(`\nTotal: USD 854.25 · payment unpaid\n${MORE} ${HOLDS} Even then this total stays until the user adds them on this order's payment page. Tell the user.\n`),
+      text("create_order", o),
+    );
+    // One thing held is "it".
+    const [held] = o.moreThanOffered.held;
+    const alone = (h: Json) => text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [h] } });
+    for (const h of [{ ...held, points: 0 }, { ...held, coupon: null, points: 1 }]) assert.match(alone(h), /, or until it is cancelled\. Even then this total stays until the user adds it on this order's payment page\. Tell the user\.$/m);
+    // What took it is not held any more: it says no more than it knows.
+    for (const held of [[], null]) assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }).includes(`\n${MORE} Tell the user.\n`), String(held));
+    const { moreThanOffered: _gone, ...without } = o;
+    assert.doesNotMatch(text("create_order", without), /more than with/);
+    for (const bad of [null, {}, { by: usd("209.25") }]) assert.equal(text("create_order", { ...o, moreThanOffered: bad }), text("create_order", without));
+  });
+});

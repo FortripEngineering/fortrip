@@ -4831,6 +4831,60 @@
           ],
           "additionalProperties": {}
         }
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -7172,6 +7226,60 @@
           ],
           "additionalProperties": {}
         }
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -7653,7 +7761,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -8375,6 +8483,19 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {}
+                              },
+                              "points": {
+                                "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -8844,7 +8965,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -9303,7 +9424,7 @@
                 "description": "What the coupon takes off subtotal."
               },
               "returned": {
-                "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+                "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                 "anyOf": [
                   {
                     "anyOf": [
@@ -9366,6 +9487,28 @@
                 ],
                 "additionalProperties": {},
                 "description": "What they take off, after any coupon."
+              },
+              "returned": {
+                "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "coming",
+                          "back"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -9416,6 +9559,110 @@
         "required": [
           "code",
           "reason"
+        ],
+        "additionalProperties": {}
+      },
+      "moreThanOffered": {
+        "description": "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {},
+            "description": "How much more."
+          },
+          "offered": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {},
+            "description": "What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string",
+                      "pattern": "^ord_[0-9A-Za-z]+$"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                    },
+                    "until": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                      "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                    },
+                    "coupon": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The name of the coupon it holds; null for none."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many points it holds; 0 for none."
+                    }
+                  },
+                  "required": [
+                    "orderId",
+                    "reference",
+                    "until",
+                    "coupon",
+                    "points"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."
+          }
+        },
+        "required": [
+          "by",
+          "offered",
+          "held"
         ],
         "additionalProperties": {}
       },
@@ -10329,7 +10576,7 @@
                       "description": "When it was returned; null while it is pending."
                     },
                     "points": {
-                      "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                      "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "integer",
@@ -10384,7 +10631,115 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
+                      "description": "How much less the same stay was rebooked for."
+                    },
+                    "returned": {
+                      "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            "status": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "succeeded"
+                                  ]
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ],
+                              "description": "pending: on its way. succeeded: returned."
+                            },
+                            "succeededAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When it was returned; null while it is pending."
+                            },
+                            "points": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "back": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "description": "How many points: they are in the user's account already."
+                                    },
+                                    "off": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What they had taken off. With amount, it adds up to saved."
+                                    }
+                                  },
+                                  "required": [
+                                    "back",
+                                    "off"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The points that came back; null when the stay used none."
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "status",
+                            "succeededAt",
+                            "points"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -10806,7 +11161,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -11528,6 +11883,19 @@
                                         "currency"
                                       ],
                                       "additionalProperties": {}
+                                    },
+                                    "points": {
+                                      "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0.",
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -11997,7 +12365,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them."
+                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -12456,7 +12824,7 @@
                       "description": "What the coupon takes off subtotal."
                     },
                     "returned": {
-                      "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+                      "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "anyOf": [
@@ -12519,6 +12887,28 @@
                       ],
                       "additionalProperties": {},
                       "description": "What they take off, after any coupon."
+                    },
+                    "returned": {
+                      "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "coming",
+                                "back"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -12569,6 +12959,110 @@
               "required": [
                 "code",
                 "reason"
+              ],
+              "additionalProperties": {}
+            },
+            "moreThanOffered": {
+              "description": "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "How much more."
+                },
+                "offered": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."
+                },
+                "held": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string",
+                            "pattern": "^ord_[0-9A-Za-z]+$"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                          },
+                          "until": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                            "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                          },
+                          "coupon": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The name of the coupon it holds; null for none."
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many points it holds; 0 for none."
+                          }
+                        },
+                        "required": [
+                          "orderId",
+                          "reference",
+                          "until",
+                          "coupon",
+                          "points"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."
+                }
+              },
+              "required": [
+                "by",
+                "offered",
+                "held"
               ],
               "additionalProperties": {}
             },
@@ -13482,7 +13976,7 @@
                             "description": "When it was returned; null while it is pending."
                           },
                           "points": {
-                            "description": "How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0.",
+                            "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                             "anyOf": [
                               {
                                 "type": "integer",
@@ -13537,7 +14031,115 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."
+                            "description": "How much less the same stay was rebooked for."
+                          },
+                          "returned": {
+                            "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "succeeded"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "description": "pending: on its way. succeeded: returned."
+                                  },
+                                  "succeededAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "When it was returned; null while it is pending."
+                                  },
+                                  "points": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "back": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many points: they are in the user's account already."
+                                          },
+                                          "off": {
+                                            "type": "object",
+                                            "properties": {
+                                              "amount": {
+                                                "type": "string",
+                                                "pattern": "^\\d+(\\.\\d+)?$"
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "pattern": "^[A-Z]{3}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "amount",
+                                              "currency"
+                                            ],
+                                            "additionalProperties": {},
+                                            "description": "What they had taken off. With amount, it adds up to saved."
+                                          }
+                                        },
+                                        "required": [
+                                          "back",
+                                          "off"
+                                        ],
+                                        "additionalProperties": {}
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The points that came back; null when the stay used none."
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "status",
+                                  "succeededAt",
+                                  "points"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -13645,6 +14247,122 @@
           }
         ],
         "description": "Pass it back as cursor for the next page; null on the last page."
+      },
+      "points": {
+        "description": "On the first page: the points in the user's account and those to come. null when there are neither. Absent on a later page, when they couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The points the user can use now: none that an unpaid order holds."
+              },
+              "worth": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What they take off a price today, in the currency of a search that names none."
+              },
+              "lastDay": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The last day all of them can be used (YYYY-MM-DD), good until that day is over everywhere on Earth: say this date as it is. Earning or using points before then moves it on. null when they don't expire."
+              },
+              "coming": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many the user's bookings are still to bring. They are not the user's yet."
+              }
+            },
+            "required": [
+              "balance",
+              "worth",
+              "lastDay",
+              "coming"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -13981,7 +14699,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; note gives the price with it and how the user can use it. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -13993,6 +14711,130 @@
           }
         ],
         "description": "One sentence about the check; null when there is none."
+      },
+      "coupon": {
+        "description": "The coupon create_order applies by itself now to an order of matchedOffer, or, without one, of offerId; its total is that offer's less the coupon. null when it applies none: an order at a matched price takes no coupon. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What the coupon is called, in the language asked for."
+              },
+              "discount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What the coupon takes off the offer's total, or off an eSIM offer's price."
+              },
+              "total": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+              }
+            },
+            "required": [
+              "name",
+              "discount",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "points": {
+        "description": "The points create_order uses by itself now on an order of that same offer, after any coupon: what is really charged is points.total. null when it would use none. Absent when coupon is.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "used": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many points the order uses."
+              },
+              "off": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What they take off, after any coupon."
+              },
+              "total": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What an order of one of this offer alone is charged: its price less the coupon and the points."
+              }
+            },
+            "required": [
+              "used",
+              "off",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "propertyFeeLeftOut": {
         "anyOf": [
@@ -14174,6 +15016,32 @@
                       }
                     ],
                     "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                  },
+                  "afterDiscounts": {
+                    "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?$"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "hotel": {
                     "type": "object",
@@ -14884,6 +15752,32 @@
                     }
                   ],
                   "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
+                },
+                "afterDiscounts": {
+                  "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "hotel": {
                   "type": "object",
@@ -16610,6 +17504,60 @@
               "lastDay"
             ],
             "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
           },
           {
             "type": "null"

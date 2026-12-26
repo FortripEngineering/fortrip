@@ -250,7 +250,7 @@ describe("the settled rules (design §3.4)", () => {
     // How long an order and a payment take: the two descriptions.
     assert.match(
       descriptionOf("create_order"),
-      /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./,
+      /It can take about two minutes\. If it times out, repeat the same call: it returns the same order\./,
     );
     assert.match(
       tools,
@@ -1075,7 +1075,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
   it("the CLI skill's command table and list_orders' description say what a list of orders leaves out", () => {
     assert.ok(
       renderGuide("cli", "main").split("\n").includes(
-        "| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |",
+        "| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website, then the user's points, when there are any. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |",
       ),
     );
     assert.ok(descriptionOf("list_orders").endsWith("Expired and closed orders older than 7 days are left out; get_order still returns them."));

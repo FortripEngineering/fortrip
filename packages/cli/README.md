@@ -70,7 +70,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `prices watch` | Email the user once if the price of an offer drops; list or stop the watches |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
-| `orders list` | List your orders, newest first |
+| `orders list` | List your orders, newest first, then your points |
 | `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
 | `orders pay <orderId>` | Pay an order with a Link token (US and Canada), instead of its payment link |
 | `login` | Sign in through the browser |

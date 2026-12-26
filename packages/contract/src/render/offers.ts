@@ -1,23 +1,23 @@
 import type { RoomType } from "../outputs/hotel.ts";
+import { heldField } from "../outputs/held.ts";
 import { type HotelOffersResult, type Offer, type OffersRoomType, offerCoupon } from "../outputs/offer.ts";
 import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
-import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, totalText } from "./points.ts";
-import { withoutUnread } from "./readable.ts";
+import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, pointsText, totalText, uncountedLines } from "./points.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /* `get_hotel_offers` (spec §9), and the terms orders and errors share. */
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Under this a tool result fits the tool-result caps of the clients measured. */
 export const BUDGET_CHARS = 48_000;
 
 type Meals = Offer["meals"];
 type Cancellation = Offer["cancellation"];
+/** An offer's penalties are of money alone; an order's say the points too. */
+type Penalty = Cancellation["penalties"][number] & { points?: number | null };
 type PayAtProperty = Offer["payAtProperty"];
 type Confirmation = Offer["confirmation"];
 
@@ -66,16 +66,17 @@ export function cancellationHead(c: Cancellation): Ours {
 }
 
 /** "free cancellation until 2026-11-12 16:00 UTC, then cancelling costs
- *  USD 182.50": an amount says that it is what cancelling costs, or it is
- *  read as the price. */
-export function cancellationText(c: Cancellation): Ours {
+ *  USD 182.50", or "USD 182.50 and 4,500 points": an amount says that it is
+ *  what cancelling costs, or it is read as the price. */
+export function cancellationText(c: Omit<Cancellation, "penalties"> & { penalties: Penalty[] }): Ours {
   const head = cancellationHead(c);
   if (c.status === "unknown" || c.penalties.length === 0) return head;
   const amounts = joined(
-    c.penalties.map(({ amount, startsAt }) =>
+    c.penalties.map(({ amount, points, startsAt }) => {
+      const cost = points ? ours`${money(amount)} and ${pointsText(points)}` : money(amount);
       // The free time's end, just said, is where the first one starts.
-      startsAt !== null && startsAt === c.freeCancellationEndsAt ? money(amount) : ours`${money(amount)} from ${startsAt === null ? "booking" : when(startsAt)}`,
-    ),
+      return startsAt !== null && startsAt === c.freeCancellationEndsAt ? cost : ours`${cost} from ${startsAt === null ? "booking" : when(startsAt)}`;
+    }),
     "; ",
   );
   return ours`${head}${c.status === "free" ? ", then" : ":"} cancelling costs ${amounts}`;
@@ -460,12 +461,14 @@ const OPTIONAL_PARTS = { coupon: offerCoupon.nullable(), points: offerPoints.nul
 
 /** An offer as it came, without the optional parts that can't be read, so
  *  that those do not cost it its text. */
-export function readableOffer(offer: unknown): unknown {
-  if (!isObject(offer)) return offer;
-  const price = offer.total ?? offer.price;
+export const readableOffer = (offer: unknown): unknown =>
+  isObject(offer) ? readableDiscounts(offer, offer.total ?? offer.price) : offer;
+
+/** The same for anything with the parts of an offer whose price is `price`. */
+export function readableDiscounts(value: Record<string, unknown>, price: unknown): Record<string, unknown> {
   const currency = isObject(price) ? price.currency : null;
   const inCurrency = OPTIONAL_PARTS.points.refine((p) => p === null || (p.off.currency === currency && p.total.currency === currency));
-  return withoutUnread(offer, { ...OPTIONAL_PARTS, points: inCurrency });
+  return withoutUnread(value, { ...OPTIONAL_PARTS, points: inCurrency });
 }
 
 /** Hotels' offers as they came, each read by `readableOffer`. */
@@ -475,7 +478,7 @@ export function readableOffers(value: unknown): unknown {
     if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
     return { ...hotel, offers: hotel.offers.map(readableOffer) };
   });
-  return { ...value, hotels };
+  return { ...withoutUnread(value, { held: heldField }), hotels };
 }
 
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): string {
@@ -497,6 +500,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
   ];
   if (comeOff) lines.push(comeOff);
+  lines.push(...uncountedLines(r.held));
   lines.push(...above.legend);
   if (form.earns) lines.push(...earnings.legend);
   else if (offers.some((o) => o.earns)) lines.push(ours`Left out to fit: the points each booking earns.`);

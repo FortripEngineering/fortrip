@@ -1,0 +1,11 @@
+Orders, newest first: 1 on this page.
+
+Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · confirmed · created 2026-12-10 09:05 UTC · updated 2026-12-17 07:30 UTC
+  - "Lakeside Garden Resort" · 2026-12-18 → 2026-12-21 · confirmed · USD 648.98
+  - "Japan 10 GB · 7 days" · confirmed · installed · USD 16.02
+Total: USD 665.00 · payment paid
+
+Last page.
+get_order shows an order in full: who it is for, its links, and what cancelling it costs. Read it before you pay or cancel one.
+
+Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26; 3,244 more to come from their bookings. Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.

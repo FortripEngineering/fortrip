@@ -1,7 +1,8 @@
 import type { Money } from "../conventions/money.ts";
+import type { HeldByOrder } from "../outputs/held.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
-import type { OfferPoints, PointsEarned } from "../outputs/points.ts";
-import { money, plural, sum } from "./format.ts";
+import type { OfferPoints, PointsAndComing, PointsBalance, PointsEarned } from "../outputs/points.ts";
+import { money, num, plural, sum, when } from "./format.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -41,14 +42,57 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
 /** What a result says once of what comes off its totals: each offer is priced
  *  as if it were the only one ordered. How much comes off several together,
  *  no offer says: a fixed amount comes off one of them, a percentage off each,
- *  points off a second one only as far as they reach. */
+ *  points off a second one only as far as they reach. Points are the user's
+ *  to keep, so it says where to turn them off. */
 export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
-  const both = offers.some(hasCoupon) ? ours`The coupon and the points` : ours`The points`;
-  const what = offers.some((o) => o.points)
-    ? ours`${both} come off by themselves, and each total counts them`
-    : ours`The coupon comes off by itself, and each total counts it`;
-  return ours`${what}: several offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  const together = ours`offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  if (!offers.some((o) => o.points)) return ours`The coupon comes off by itself, and each total counts it: several ${together}`;
+  const [both, them] = offers.some(hasCoupon) ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
+  return ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page. Several ${together}`;
+}
+
+/** "Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925
+ *  points until 2026-12-10 11:20 UTC, or until it is cancelled.": one
+ *  sentence for each order. */
+export const heldText = (held: readonly HeldByOrder[]): Ours =>
+  joined(
+    held.map((h) => {
+      const what = joined([h.coupon !== null && ours`the coupon ${theirs(h.coupon)}`, h.points > 0 && pointsText(h.points)], " and ");
+      return ours`Unpaid order ${token("id", h.reference)} holds ${what} until ${when(h.until)}, or until it is cancelled.`;
+    }),
+    " ",
+  );
+
+const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
+
+type Held = readonly HeldByOrder[] | null | undefined;
+
+/** The lines on what other orders hold. A user with nothing held reads
+ *  nothing of it. */
+export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : held?.length ? [heldText(held)] : []);
+
+/** The same under offers, which count what the user can use: not this. */
+export const uncountedLines = (held: Held): Ours[] => (held?.length ? [ours`${heldText(held)} No price here counts them.`] : heldLines(held));
+
+/** What the line on the user's own points begins with. */
+export const POINTS_NOW = ours`Points the user can use now`;
+
+/** "16,500, worth USD 165.00, until 2027-12-22": how many those are. */
+export const balanceText = (p: PointsBalance): Ours =>
+  joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
+
+/** What the user has, has to come and has held, in the one line after a page
+ *  of their orders; none when all of it is nothing. */
+export function accountLines(points: PointsAndComing | null | undefined, held: Held): Ours[] {
+  const parts = [
+    points &&
+      (points.balance > 0
+        ? ours`${POINTS_NOW}: ${joined([balanceText(points), points.coming > 0 && ours`${num(points.coming)} more to come from their bookings`], "; ")}.`
+        : points.coming > 0 && ours`${POINTS_NOW}: none; ${num(points.coming)} to come from their bookings.`),
+    ...heldLines(held),
+  ].filter((part): part is Ours => Boolean(part));
+  return parts.length ? [joined(parts, " ")] : [];
 }
 
 /** "coupon "First stay 10%"" */
@@ -78,14 +122,17 @@ export function totalText(offer: Discounted, named = couponText): Ours {
   return ours`${money((points ?? coupon)!.total)} total after ${off}, ${money(before)} before`;
 }
 
-/** Points a booking has brought the user, who may have used them since:
- *  "3,225 points (worth USD 32.25 today)", what that many are worth. */
-export const earnedText = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} today)`;
+/** "3,225 points, added to the user's account on 2026-12-22": points a booking
+ *  has brought, never with a worth, as the user may have used them since. */
+export function earnedText(e: PointsEarned): Ours {
+  const added = ours`${pointsText(e.points)}, added to the user's account`;
+  return e.on === null ? added : ours`${added} on ${token("date", e.on)}`;
+}
 
 /** Points the user doesn't have yet, as an assistant tells them. */
-const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off your next booking)`;
+const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off the user's next booking)`;
 
-/** "3,225 points (worth USD 32.25 off your next booking) on 2026-12-22": what
+/** "3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22": what
  *  a booking earns, and when the user has it. */
 export const earnsText = (e: PointsEarned): Ours =>
   ours`${worthNext(e)} ${e.on === null ? ours`within a day of installing the eSIM` : ours`on ${token("date", e.on)}`}`;

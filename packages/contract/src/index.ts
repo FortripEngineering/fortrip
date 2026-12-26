@@ -9,7 +9,7 @@ export {
   type OptionSpec,
   type PositionalSpec,
 } from "./commands.ts";
-export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
+export { hotelId, itemId, offerId, orderId, orderIdOrItemOrReference, orderIdOrReference, orderReference, placeId, priceMatchId, priceWatchId, roomTypeId } from "./conventions/ids.ts";
 export { money, requestMoney, statedMoney, type Money } from "./conventions/money.ts";
 export { openObject, openUnion, parseOpen, strictOutput } from "./conventions/open.ts";
 export { instant, localDate, localDateOrDateTime, localDateTime, localTime, timeZone } from "./conventions/time.ts";
@@ -110,14 +110,17 @@ export {
   EARNS_STATES,
   offerPoints,
   orderPoints,
+  pointsAndComing,
   pointsBalance,
   pointsEarned,
   type EarnsState,
   type OfferPoints,
   type OrderPoints,
+  type PointsAndComing,
   type PointsBalance,
   type PointsEarned,
 } from "./outputs/points.ts";
+export { heldByOrder, type HeldByOrder } from "./outputs/held.ts";
 export {
   ESIM_DAYS_FROM,
   ESIM_STATES,
@@ -143,7 +146,6 @@ export {
   orderItemDisplay,
   orderList,
   orderPriceMatch,
-  orderReference,
   ORDER_BILLINGS,
   ORDER_STATUSES,
   orderCoupon,

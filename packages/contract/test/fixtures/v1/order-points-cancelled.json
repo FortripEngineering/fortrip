@@ -108,7 +108,8 @@
                 "amount": {
                   "amount": "215.00",
                   "currency": "USD"
-                }
+                },
+                "points": 5500
               }
             ]
           },

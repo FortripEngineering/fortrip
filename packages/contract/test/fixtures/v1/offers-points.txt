@@ -1,6 +1,6 @@
 Live offers · 2026-12-18 → 2026-12-21 (3 nights) · 1 room: 2 adults
 total = the whole stay and every room, what an order of that offer alone is charged. Fees not in the total are in the property's currency, not converted.
-The coupon and the points come off by themselves, and each total counts them: several offers or eSIMs, in one order or more, can cost more than their totals added up.
+The coupon and the points come off by themselves, and each total counts them; the user can turn the points off on the payment page. Several offers or eSIMs, in one order or more, can cost more than their totals added up.
 earns = points the booking brings the user on 2026-12-22, and what they take off the user's next booking; no price here counts them.
 
 Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000 · 2 offers

@@ -99,7 +99,7 @@ const PLAIN_ENGLISH = new Set([
   // A price match.
   "note", "room", "saved", "seen", "step", "terms", "via",
   // An order's history.
-  "by", "history",
+  "back", "by", "history",
   // Whether an order's coupon came back.
   "returned",
   // A merchant account's orders and credit.
@@ -109,7 +109,7 @@ const PLAIN_ENGLISH = new Set([
   // The coupons of an account.
   "coupons", "off", "percent", "categories",
   // Points.
-  "points", "balance", "worth", "earns", "on", "used",
+  "points", "balance", "worth", "coming", "earns", "on", "used",
   // A corrected search text.
   "city", "given",
   // Orders of several items, and eSIMs.
@@ -117,6 +117,8 @@ const PLAIN_ENGLISH = new Set([
   "networks", "operator", "generation", "price", "charged",
   // Price watches.
   "outcome", "watch", "watches",
+  // What an unpaid order holds, and an order that came to more than offered.
+  "held", "offered",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());
