@@ -1265,7 +1265,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   const CANCEL_RULE = /^Before you (?:call cancel_order with maximumPenalty|run `fortrip orders cancel` with --max-penalty), show the user /;
 
   /** A page of orders' one "Payment link:" line: where the link is shown. */
-  const LIST_PAYMENT_LINK = /^Payment link: (?:get_order|`fortrip orders get .+`) shows it, with the order in full\.$/;
+  const LIST_PAYMENT_LINK = /^Payment link: (?:get_order|`fortrip orders get .+`) shows it\.(?: It expires .+\.)?$/;
 
   /** How a line of an order, or of a list of orders, begins. */
   const ORDER_OWN = [
@@ -1315,6 +1315,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Orders, newest first: /,
     /^Last page\.$/,
     /^Next page: /,
+    /^(?:get_order|`fortrip orders get <ord_…>`) shows an order in full: /,
     // The rules after the data
     /^Before you give the user an order's payment link, show them /,
     /^To pay without the link: only if you have a tool /,

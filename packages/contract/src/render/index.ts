@@ -19,7 +19,7 @@ import {
   type ToolName,
 } from "../tools.ts";
 import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
-import { raw } from "./format.ts";
+import { inTimeZone, raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
@@ -88,6 +88,10 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  * its own cards: the card lays a hotel out, so the hint says nothing of that,
  * and pressing an order's Pay button is the yes, so the consent rule is left
  * out. The cancel rule and the pay rule stay: no button stands for either.
+ *
+ * `options.timeZone`, the user's, when the caller knows it (an IANA name): every
+ * time is written in it, and names it. Without one, or with a name that is no
+ * zone's, times are in UTC.
  */
 export function renderToolResult(
   tool: RenderedTool,
@@ -97,10 +101,10 @@ export function renderToolResult(
 ): string {
   const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
-  return resultText(tool, read, surface, hint.length, !options.onCard) + hint;
+  return inTimeZone(options.timeZone, () => resultText(tool, read, surface, hint.length, !options.onCard)) + hint;
 }
 
-export type RenderOptions = { tokenPay?: boolean; onCard?: boolean };
+export type RenderOptions = { tokenPay?: boolean; onCard?: boolean; timeZone?: string | null };
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
  *  not offered payment by token is shown. Anything else is left as it came. */
@@ -173,9 +177,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
         const read = orderSchema.safeParse(readableOrder(value));
         return read.success ? read.data : new UnreadableOrder(value);
       });
-      // The rules come after the page: it is shortened to leave them room.
-      const rules = withConsent(tool, surface, "", orders, asksYes).length;
-      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface, rules ? rules + 2 : 0), orders, asksYes);
+      return withConsent(tool, surface, renderOrderList({ ...page, data: orders }, surface), orders, asksYes);
     }
   }
 }
@@ -256,13 +258,13 @@ function withConsent(
 ): string {
   const some = (read: (o: Order) => boolean, held: (value: unknown) => boolean) =>
     orders.some((o) => (o instanceof UnreadableOrder ? held(o.value) : read(o)));
-  // A page of orders shows no payment link and no way to pay, get_order
-  // showing an order in full first; one shown as JSON still may.
-  const list = tool === "list_orders";
+  // A page of orders shows no payment link and no way to pay or cancel,
+  // get_order showing an order in full first; one shown as JSON still may.
+  const full = tool !== "list_orders";
   return withRules(text, surface, {
-    cancel: CANCEL_TOOLS.has(tool) && some((o) => hasOpenCancel(o, list), holdsCancellable),
-    consent: asksYes && some((o) => !list && o.payment.url !== null, holdsPaymentUrl),
-    pay: some((o) => !list && o.payment.tokenRequest !== null, holdsTokenRequest),
+    cancel: CANCEL_TOOLS.has(tool) && some((o) => full && hasOpenCancel(o), holdsCancellable),
+    consent: asksYes && some((o) => full && o.payment.url !== null, holdsPaymentUrl),
+    pay: some((o) => full && o.payment.tokenRequest !== null, holdsTokenRequest),
   });
 }
 

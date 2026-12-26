@@ -46,7 +46,7 @@ export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   create_order: ["consent", "pay"],
   get_order: ["cancel", "consent", "pay"],
   // A page of orders gives no payment link and no way to pay.
-  list_orders: ["cancel"],
+  list_orders: [],
   cancel_order: ["cancel", "consent", "pay"],
   pay_order: ["cancel", "consent", "pay"],
 };

@@ -93,13 +93,51 @@ export function party(rooms: Room[]): Ours {
   return ours`${parties.length} rooms: ${joined(parties.map((p, i) => ours`room ${i + 1} ${p}`), "; ")}`;
 }
 
-/** An instant in UTC: "2026-11-12 16:00 UTC". */
+const UTC = "UTC";
+/** The time zone of the text being written (`inTimeZone`). */
+let zone = UTC;
+
+/** What `render` writes, with its times in `timeZone`; in UTC when it is not
+ *  a zone. A renderer is synchronous, so one text's zone is never another's. */
+export function inTimeZone<T>(timeZone: string | null | undefined, render: () => T): T {
+  const before = zone;
+  zone = timeZone && isTimeZone(timeZone) ? timeZone : UTC;
+  try {
+    return render();
+  } finally {
+    zone = before;
+  }
+}
+
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** An instant, with its zone: "2026-11-12 16:00 UTC", "2026-11-13 00:00
+ *  Asia/Shanghai". */
 export function when(instant: string): Ours {
-  // The date and the minute of an RFC 3339 instant; anything else is shown
-  // whole, in quotes: it is not an instant of ours.
-  const read = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(instant);
-  if (!read) return theirs(instant);
-  return ours`${own(read[1]!)} ${own(read[2]!)} UTC`;
+  const at = local(instant);
+  return at === null ? theirs(instant) : ours`${own(at)} ${token("timeZone", zone)}`;
+}
+
+/** The day of an instant, where only the day is told: "2026-11-12". */
+export function day(instant: string): Ours {
+  const at = local(instant);
+  return at === null ? theirs(instant) : own(at.slice(0, 10));
+}
+
+/** "2026-11-12 16:00", in the text's zone. Null for anything but an RFC 3339
+ *  instant: it is not one of ours, and is shown whole, in quotes. */
+function local(instant: string): string | null {
+  const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(instant) ? Date.parse(instant) : Number.NaN;
+  if (Number.isNaN(at)) return null;
+  // Swedish writes a date and a time as ISO 8601 does.
+  return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }).format(at);
 }
 
 /** The characters `JSON.stringify` leaves as they are that a reader or a

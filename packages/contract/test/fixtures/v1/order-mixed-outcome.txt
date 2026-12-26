@@ -8,11 +8,11 @@ Terms: partial penalty now: cancelling costs USD 120.00 from booking; USD 366.00
 Hotel confirmation number: none yet
 Why it failed: the offer could no longer be booked when the supplier was asked; search again and let the user choose again
 Item 2 of 3: itm_JapanEsim30000000000 · confirmed · USD 12.99
-eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · ready to install · install by 2027-01-09 08:30 UTC
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim30000000000?k=Qx83
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 12.99 (only after the user's yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", items: ["itm_JapanEsim30000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 3 of 3: itm_JapanEsim40000000000 · confirmed · USD 12.99
-eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · ready to install · install by 2027-01-09 08:30 UTC
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim40000000000?k=Qx84
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 12.99 (only after the user's yes: call cancel_order { orderId: "ord_TokyoMixed0000000000", expectedStatus: "partial", items: ["itm_JapanEsim40000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"

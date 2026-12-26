@@ -33,7 +33,7 @@ What changed, and what to do:
 - **Cancel selected items on a paid order.** Send the item IDs and the sum of their penalties. Omit the IDs to cancel the remaining order. An unpaid order closes whole. `cancellation_changed` and `order_not_cancellable` list the items the request named, each with its own cancellation terms. Their `cancel` is the one asked for: those items' together, or the order's.
 - **Cancel a confirmed item before the charge.** While another item is still confirming and the payment is only held, an item whose terms keep nothing can be cancelled: send its ID with `expectedStatus: "confirming"`. Its share is then never charged. An item with a penalty has the blocker `payment_in_progress` until the charge.
 - **Cancel an item while Fortrip looks into another.** The order then reads `needs_attention` and can't be cancelled whole, but an item whose own `cancel` has no blocker can be: send its ID with `expectedStatus: "needs_attention"`.
-- **A page of orders shows each item on one line.** In text, `list_orders` gives no payment link; `get_order` shows the order in full with its link. A page too long for one result says so on its first line, and shows how many items an order of several holds in place of each one.
+- **A page of orders says how each order stands.** In text, `list_orders` gives each order's status, its items on one line each, its total, why it failed when it did, and when its payment link expires. The contact, the coupon, the links and the cancellation terms are in `get_order`: read an order there before you pay or cancel it. The JSON has them all, as before. A page too long for one result says so on its first line, and shows how many items an order of several holds in place of each one.
 - **Three reasons are renamed, to fit any item.** Handle each new value where you handled the old one:
   - `stay_over` is now `service_ended`, in `cancel.blockedBy`: the service has ended.
   - `rate_unavailable` is now `offer_unavailable`, in an item's `failure.reason` and a `failed` history event's `reason`: the offer could no longer be booked.
@@ -45,7 +45,7 @@ What changed, and what to do:
 ### eSIMs
 
 - **Search fixed-data eSIMs.** `POST /v1/esims/search` and `search_esims` take country codes and optional days. Each offer covers all the requested countries and states its data, duration, networks, price and installation window. When none is found, fewer days or a search for each country may find some. While eSIMs aren't on sale the answer is `ordering_paused`.
-- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
+- **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state, and one not installed yet says so and what to do, on a page of orders too. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant.
 
 ### Currencies
 
@@ -116,6 +116,8 @@ What changed, and what to do:
 - **A change to a paid order goes through the tools.** `create_order`'s description says to make a new order and cancel the old one once the new one is confirmed; before, it sent every change to support.
 - **When a tool says the user isn't signed in**, the instructions say to have them sign in to Fortrip in their app and make the call again; before, to ask them to reconnect.
 
+- **Times are in the user's time zone when the app gives it.** ChatGPT does, in a call's `_meta["openai/userLocation"]`; for any other app they are in UTC. Every time in a text names its zone. The JSON is in UTC, as before.
+
 ### CLI
 
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
@@ -144,6 +146,7 @@ What changed, and what to do:
 - **Points exports.** `pointsBalance`, `offerPoints`, `pointsEarned` and `orderPoints` are the schemas of the points fields, each with its type (`PointsBalance` and so on). `EARNS_STATES` and `EarnsState` list the values of an item's `earns.state`.
 - **Item exports.** `HotelItem` and `EsimItem` are the types of an order's items. `orderItemDisplay` and `OrderItemDisplay` describe an item's `display`. `itemId` is the schema of an item's ID, and `orderIdOrItemOrReference` of what `get_order` takes.
 - **eSIM exports.** `EsimOffer`, `EsimSearchResult`, `EsimState` and `SearchEsimsInput` are the types of the eSIM schemas. `NETWORK_GENERATIONS` lists what a network's `generation` can be.
+- **`renderToolResult` and `renderError` take `timeZone`.** With an IANA zone in its options (`RenderOptions`), the times in the text are in that zone; without one, or with a name that isn't a zone, in UTC.
 - **`renderGuide` takes `esim`.** With `esim: false` in its options (`GuideOptions`), the guide keeps its hotel-only lines.
 
 ## 8.3.0

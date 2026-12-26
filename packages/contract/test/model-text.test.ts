@@ -329,7 +329,8 @@ describe("the three pinned rules are in the result they govern", () => {
       assert.ok(cancelNextStep(surface).includes(RULE), surface);
       // The last paragraph of every read that holds an order that can be cancelled.
       assert.ok(renderToolResult("get_order", confirmed, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
-      assert.ok(renderToolResult("list_orders", { data: [confirmed], nextCursor: null }, surface).endsWith(`\n\n${cancelNextStep(surface)}`), surface);
+      // A page of orders has no way to cancel: get_order shows an order in full first.
+      assert.ok(!renderToolResult("list_orders", { data: [confirmed], nextCursor: null }, surface).includes(cancelNextStep(surface)), surface);
     }
   });
 

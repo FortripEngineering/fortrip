@@ -494,7 +494,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     : ours``;
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
-    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted. Times are UTC.`,
+    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
   ];
   if (comeOff) lines.push(comeOff);
   lines.push(...above.legend);

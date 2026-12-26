@@ -12,7 +12,7 @@ import type { OfferCoupon } from "../outputs/offer.ts";
 import { type OfferChange, offerChange } from "../outputs/order.ts";
 import type { OfferPoints } from "../outputs/points.ts";
 import { cancelNextStep, type RenderSurface, type ToolName } from "../tools.ts";
-import { km, label, money, named, num, plural, raw, sum } from "./format.ts";
+import { inTimeZone, km, label, money, named, num, plural, raw, sum } from "./format.ts";
 import {
   cancellationText,
   confirmationText,
@@ -651,7 +651,16 @@ export function renderError(
   envelope: unknown,
   status?: number,
   surface: RenderSurface = "mcp",
-  options: { tokenPay?: boolean; tool?: ToolName } = {},
+  options: { tokenPay?: boolean; tool?: ToolName; timeZone?: string | null } = {},
+): string {
+  return inTimeZone(options.timeZone, () => errorText(envelope, status, surface, options));
+}
+
+function errorText(
+  envelope: unknown,
+  status: number | undefined,
+  surface: RenderSurface,
+  options: { tokenPay?: boolean; tool?: ToolName },
 ): string {
   let known: KnownErrorBody | null = null;
   let body: Record<string, unknown> | null = null;
