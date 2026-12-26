@@ -86,3 +86,13 @@ What each call answers when sent again, and which errors to retry, are in [Retri
 - Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE. The authorization server's metadata is at <Fact path="OAUTH_METADATA_URL" />.
 - Dynamic client registration is supported, so your client can register itself.
 - Each end user signs in with their own Fortrip account. Their orders and payment links belong to that account.
+
+## Earning a commission [#commission]
+
+An AI assistant or agent that offers Fortrip to its users can earn a share of what they book in it. The user pays the same price as anywhere else.
+
+To join, email info@fortrip.ai. We agree on a rate with you and recognize your orders by an OAuth client: one we register for you, or the one your users already sign in through.
+
+- **What counts.** Every order made through that client from then on, at the rate in force when it is made. Orders made with an API key or the CLI don't count.
+- **How much.** The rate, applied to what the user paid after discounts and refunds, and never more than Fortrip earns on the booking. A cancelled booking earns nothing, even when a penalty is kept.
+- **When.** A stay counts in the month of its check-out, an eSIM in the month it is delivered. We send a statement and pay every month. A later refund or cancellation is taken off in the month it happens.
