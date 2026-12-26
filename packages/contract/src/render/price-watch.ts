@@ -62,7 +62,7 @@ function aboutLine(w: PriceWatch): Ours {
  *  now)": a price that is compared, and what an order at it would be charged. */
 const comparedPrice = (total: Money, afterDiscounts?: Money | null): Ours =>
   afterDiscounts
-    ? ours`${money(total)} ${BEFORE_DISCOUNTS} (${money(afterDiscounts)} with what the user has now)`
+    ? ours`${money(total)} ${BEFORE_DISCOUNTS} (${money(afterDiscounts)} with those the user can use now)`
     : ours`${money(total)} ${BEFORE_DISCOUNTS}`;
 
 /** The offer a lower price is compared with: its price, and its terms where

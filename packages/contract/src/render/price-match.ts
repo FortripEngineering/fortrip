@@ -13,8 +13,8 @@ import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
  * its steps and its note, a room's name and terms as a site gave them) is
  * in quotes; what Fortrip generates (ids, links, amounts, dates) is bare.
  * Fortrip's own prices here are before any discounts, so an order can be
- * charged less: only the other site's is called a total, and what is charged
- * once the user's coupon or points are off, in the words offers have for it.
+ * charged less. Only the other site's is called a total, and what an order is
+ * charged, in the words offers have for it, once it is known what comes off.
  * A status this build does not know says nothing of a match.
  */
 
@@ -150,6 +150,13 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
     ];
   }
   const charged = discounted(m.total, r);
+  // Offers count the user's coupon in their totals, so its absence here is said.
+  const noCoupon = r.coupon === null ? ours`. No coupon comes off a matched price.` : ours``;
+  const price = charged
+    ? ours`${totalText(charged)}${noCoupon}`
+    : r.coupon === null && r.points === null
+      ? ours`${money(m.total)} total${noCoupon}`
+      : ours`${money(m.total)} before any discounts, ${money(m.saved)} less than the price of offer ${token("id", r.offerId)}`;
   const other =
     r.status === "partial"
       ? [
@@ -157,7 +164,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
         ]
       : [];
   return [
-    ours`New offer: ${token("id", m.offerId)} · ${charged ? ours`${totalText(charged)}, which is` : ours`${money(m.total)} before any discounts,`} ${money(m.saved)} less than the price of offer ${token("id", r.offerId)}`,
+    ours`New offer: ${token("id", m.offerId)} · ${price}`,
     ...other,
     ...ourFeesLine(r),
     ...seenLines(r),

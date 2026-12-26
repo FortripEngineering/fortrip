@@ -56,7 +56,7 @@ export const sharedPriceWatch = openObject({
     .nullable()
     .optional()
     .describe(
-      "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user has now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+      "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
     ),
 });
 

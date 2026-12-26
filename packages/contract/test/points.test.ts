@@ -721,8 +721,10 @@ describe("a price match and a price watch with a coupon and points", () => {
       const match: Json = { ...data("price-match-points-matched"), status };
       assert.equal(
         line(text("get_price_match", match), "New offer: "),
-        "New offer: off_BundRiverMatched0000 · USD 145.00 total after 16,500 points (-USD 165.00), USD 310.00 before, which is USD 55.00 less than the price of offer off_BundRiverDeluxe00000",
+        "New offer: off_BundRiverMatched0000 · USD 145.00 total after 16,500 points (-USD 165.00), USD 310.00 before. No coupon comes off a matched price.",
       );
+      // The user has none to use: what they are charged is the matched price.
+      assert.equal(line(text("get_price_match", { ...match, points: null }), "New offer: "), "New offer: off_BundRiverMatched0000 · USD 310.00 total. No coupon comes off a matched price.");
       // Points of another currency than the price come off no such price.
       match.points = { ...match.points, total: { amount: "145.00", currency: "EUR" } };
       assert.match(line(text("get_price_match", match), "New offer: "), / · USD 310\.00 before any discounts, USD 55\.00 less than the price of offer off_BundRiverDeluxe00000$/);
@@ -753,11 +755,11 @@ describe("a price match and a price watch with a coupon and points", () => {
 
   it("a watch compares the price before them, and gives what the user would be charged now beside the price that counts now", () => {
     const [watching, dropped] = text("watch_price", data("price-watch-points-listed")).split("\n").filter((l) => l.startsWith("- "));
-    assert.match(watching!, / · compared with USD 320\.00 before any coupon or points \(USD 123\.00 with what the user has now\), as offered /);
-    assert.match(dropped!, / · USD 756\.00 before any coupon or points \(USD 591\.00 with what the user has now\), on .*; it was USD 840\.00 before any coupon or points, as offered /);
+    assert.match(watching!, / · compared with USD 320\.00 before any coupon or points \(USD 123\.00 with those the user can use now\), as offered /);
+    assert.match(dropped!, / · USD 756\.00 before any coupon or points \(USD 591\.00 with those the user can use now\), on .*; it was USD 840\.00 before any coupon or points, as offered /);
     const [watch] = data("price-watch-points-listed").watches;
     const started = { ...data("price-watch-points-listed"), outcome: "started", watch };
-    assert.match(line(text("watch_price", started), "Compared with: "), /^Compared with: USD 320\.00 before any coupon or points \(USD 123\.00 with what the user has now\), as offered /);
+    assert.match(line(text("watch_price", started), "Compared with: "), /^Compared with: USD 320\.00 before any coupon or points \(USD 123\.00 with those the user can use now\), as offered /);
   });
 });
 
@@ -769,14 +771,18 @@ describe("without points, nothing changes", () => {
     .map((f) => f.replace(/\.json$/, ""));
   const render = (f: Fixture, surface: RenderSurface) => ("tool" in f ? renderToolResult(f.tool, f.data, surface) : renderError(f.envelope, f.status, surface));
   const SURFACES = ["mcp", "cli"] as const;
+  /** But for a matched price that nothing comes off: what an order is charged
+   *  is known then, and called its total. */
+  const known = (rendered: string) =>
+    rendered.replace(/^(New offer: \S+ · \S+ \S+) before any discounts, .+$/m, "$1 total. No coupon comes off a matched price.");
 
   it("null everywhere, and nothing held, reads as an answer from before points, byte for byte", () => {
     let places = 0;
     for (const name of before) {
       const fixture = load(name);
       const nulls = atEveryPlace(fixture, (key) => (places++, key === "held" ? [] : null)) as Fixture;
-      assert.equal(`${render(nulls, "mcp")}\n`, readFileSync(new URL(`${name}.txt`, DIR), "utf8"), name);
-      for (const surface of SURFACES) assert.equal(render(nulls, surface), render(fixture, surface), `${name} ${surface}`);
+      assert.equal(`${render(nulls, "mcp")}\n`, known(readFileSync(new URL(`${name}.txt`, DIR), "utf8")), name);
+      for (const surface of SURFACES) assert.equal(render(nulls, surface), known(render(fixture, surface)), `${name} ${surface}`);
     }
     assert.ok(places > 100, `${places} places`);
   });

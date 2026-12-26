@@ -15018,7 +15018,7 @@
                     "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                   },
                   "afterDiscounts": {
-                    "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user has now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                    "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -15754,7 +15754,7 @@
                   "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                 },
                 "afterDiscounts": {
-                  "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user has now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                  "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "object",
