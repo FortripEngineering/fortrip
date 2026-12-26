@@ -79,7 +79,7 @@ export const UI = {
     languageName: "简体中文",
     htmlLang: "zh-CN",
     siteDescription: "把 AI 智能体接入 Fortrip，搜索、比价并预订酒店。",
-    forAgents: "给智能体用的 Fortrip",
+    forAgents: "面向智能体的 Fortrip",
     quickstart: "快速开始",
     sections: "栏目",
     guide: "指南",
