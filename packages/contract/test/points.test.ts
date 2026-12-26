@@ -20,7 +20,7 @@ import {
   type ToolName,
 } from "../src/index.ts";
 import { orderCancelled, orderEvent } from "../src/outputs/order.ts";
-import type { RenderSurface } from "../src/tools.ts";
+import { type RenderSurface, toolsFor } from "../src/tools.ts";
 
 /*
  * Points: what an answer says the user pays, keeps and gets back with them.
@@ -644,5 +644,14 @@ describe("without points, nothing changes", () => {
     assert.match(rendered, /^Offer off_BundKingBefore000000 changed:\nNew offer:\nOffer off_BundKingBreakfast000 .* · USD 645\.00 total after /m);
     assert.match(rendered, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
     assert.doesNotMatch(rendered, /Details: |16500/);
+  });
+});
+
+describe("what the tools say of points before a call", () => {
+  const description = (name: string) => toolsFor({ tokenPay: false }).find((t) => t.name === name)!.description;
+
+  it("ordering uses them by itself, as it does the coupon; the user's orders are where to ask how many there are", () => {
+    assert.match(description("create_order"), /\. The user's best coupon and points come off by themselves; a code the user gives for a coupon goes in couponCode\./);
+    assert.match(description("list_orders"), /^Use this when the user asks what they have booked or how many points they have, or about an order /);
   });
 });
