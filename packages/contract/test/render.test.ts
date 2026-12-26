@@ -53,6 +53,7 @@ const GOLDENS = [
   "offers-coupon",
   "offers-points",
   "offers-points-jpy",
+  "offers-points-held",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -63,6 +64,7 @@ const GOLDENS = [
   "order-payment-processing",
   "order-coupon",
   "order-points",
+  "order-points-held",
   "order-points-earned",
   "order-points-cancelled",
   "order-points-cancelled-cny",
@@ -87,6 +89,7 @@ const GOLDENS = [
   "order-esim-top-up",
   "manage-esim",
   "list-orders",
+  "list-orders-points",
   "cancel-order",
   "error-payment-total-mismatch",
   "error-offer-unavailable",
@@ -100,9 +103,12 @@ const GOLDENS = [
   "price-match-declined-not-offered",
   "price-match-declined-unreadable",
   "price-match-declined-before-check",
+  "price-match-points-matched",
+  "price-match-points-declined",
   "price-watch-started",
   "price-watch-updated",
   "price-watch-listed",
+  "price-watch-points-listed",
   "price-watch-stopped",
   "price-watch-refused-limit",
 ] as const;
@@ -2873,13 +2879,14 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website, one with a coupon and one with points; a page of orders shows no link.
+    // An order awaiting payment, one payable by token, one made on the website, one with a coupon and two with points; a page of orders shows no link.
     assert.deepEqual([...new Set(holding)].sort(), [
       "order-awaiting-payment",
       "order-coupon",
       "order-made-on-website",
       "order-payable-by-token",
       "order-points",
+      "order-points-held",
     ]);
   });
 
@@ -4625,6 +4632,49 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.deepEqual(paid(open("150.00", false, "100.00"), open("200.00"), open("350.00", false, "100.00"))[0], "Cancel this item: can cancel now: penalty USD 100.00, refund USD 150.00; the coupon does not come back");
   });
 
+  it("a coupon that another item still uses is not lost with this one", () => {
+    const stands = (discount: string | null) => ({ status: "confirmed", discount: discount === null ? null : usd(discount), cancel: open("200.00", discount === null ? null : false) });
+    const said = (...items: Record<string, any>[]) => {
+      const o = two(items[0], items[1], { status: "confirmed", cancel: open("450.00", true) });
+      if (items[2]) o.items.push({ ...o.items[1], itemId: "itm_Third", ...items[2] });
+      o.payment.status = "paid";
+      strictOutput(output).parse(o);
+      return line(get(o), "Cancel this item").map((l) => l.replace(/^.*?: can cancel now: penalty USD [\d.]+, refund USD [\d.]+/, "").replace(/ \(only after .*$/, ""));
+    };
+    assert.deepEqual(said(stands("30.00"), stands("20.00")), ["; the coupon stays on item 2", "; the coupon stays on item 1"]);
+    // With a penalty too: item 2 keeps its discount.
+    assert.deepEqual(said({ ...stands("30.00"), cancel: open("150.00", false, "50.00") }, stands("20.00"))[0], "; the coupon stays on item 2");
+    assert.deepEqual(said(stands("30.00"), stands("20.00"), stands("10.00"))[0], "; the coupon stays on items 2 and 3");
+    // An item without a discount, or gone, holds no coupon.
+    assert.deepEqual(said({ ...stands("30.00"), cancel: open("150.00", false, "50.00") }, stands(null)), ["; the coupon does not come back", ""]);
+    // One cancelled for a penalty used the coupon, and no other item has it.
+    const gone = { status: "cancelled", discount: usd("20.00"), cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("50.00"), refund: usd("150.00") } };
+    assert.deepEqual(said(stands("30.00"), gone, stands(null))[0], "; the coupon does not come back");
+    // Cancelling all that stands leaves it on nothing.
+    const whole = two(stands("30.00"), gone, { status: "partial", cancel: open("200.00", false) });
+    whole.payment.status = "paid";
+    assert.match(line(get(whole), "Cancel: ")[0]!, /, refund USD 200\.00; the coupon does not come back \(only after /);
+  });
+
+  it("an error about some items knows no other: one free of charge says that it alone doesn't bring the coupon back", () => {
+    const error = (cancel: unknown) =>
+      renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel, items: [{ itemId: "itm_a", cancel }] }), 409);
+    assert.match(error(open("200.00", false)), /, refund USD 200\.00; cancelling this alone doesn't bring the coupon back \(only after /);
+    // With a penalty the coupon is used: cancelling the rest too doesn't bring it back.
+    assert.match(error(open("150.00", false, "50.00")), /, refund USD 150\.00; the coupon does not come back \(only after /);
+    // Together with an item that has a penalty and no coupon, the coupon's own is still free.
+    const both = [open("200.00", false), open("150.00", null, "50.00")].map((cancel, i) => ({ itemId: `itm_${i}`, cancel }));
+    const together = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel: open("350.00", false, "50.00"), items: both }), 409);
+    assert.match(together, /: penalty USD 50\.00, refund USD 350\.00; cancelling these alone doesn't bring the coupon back \(only after /);
+    // Nor does it when the penalty is the coupon's own item's, and the other is free.
+    const used = [open("150.00", false, "50.00"), open("200.00", null)].map((cancel, i) => ({ itemId: `itm_${i}`, cancel }));
+    const penalized = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel: open("350.00", false, "50.00"), items: used }), 409);
+    assert.match(penalized, /: penalty USD 50\.00, refund USD 350\.00; the coupon does not come back \(only after /);
+    // The whole order leaves the coupon on nothing: a penalty kept before has used it.
+    const whole = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "partial", cancel: open("200.00", false), items: [] }), 409);
+    assert.match(whole, /, refund USD 200\.00; the coupon does not come back \(only after /);
+  });
+
   it("the Coupon line says which items it is on, and what becomes of it when they go", () => {
     const coupon = (o: Record<string, any>) => line(get(o), "Coupon")[0]!.replace(`Coupon: USD 50.00 off USD 500.00, named "Fifty off"`, "");
     const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
@@ -4717,7 +4767,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.match(line(get(waits), "Coupon")[0]!, /it goes back to the user's account if that item fails/);
   });
 
-  it("an order that was never paid says only that it doesn't use its coupon and its points, whatever `returned` says: the order that replaced it may, or the coupon has expired", () => {
+  it("an order that was never paid says only that it doesn't use its coupon and its points, unless the answer says that they are back: the order that replaced it may use them, or the coupon has expired", () => {
     for (const status of ["closed", "expired"])
       for (const count of [1, 2]) {
         const never = { status, cancel: blocked("order_status") };
@@ -4753,7 +4803,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       /refunded if it was(.*?) \(only after/.exec(text([...returns.map((r, i) => ({ itemId: `itm_${i}`, cancel: open("10.00", r) })), { itemId: "itm_b", cancel: blocked("order_status") }])[2]!)![1];
     assert.equal(together(null, null), "");
     assert.equal(together(null, true), "; the coupon goes back to the user's account");
-    assert.equal(together(null, false), "; the coupon does not come back");
+    assert.equal(together(null, false), "; cancelling these alone doesn't bring the coupon back");
     assert.equal(together(false, false), "; the coupon may not come back");
   });
 

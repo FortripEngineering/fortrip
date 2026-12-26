@@ -1010,8 +1010,11 @@ const PUBLIC_KEYS = new Set([
   "categories", "returnsCoupon", "returned",
   // Points, in 9.0: an account's, and what they take off, earn and return.
   "points", "balance", "worth", "lastDay", "earns", "on", "returnsPoints", "returnedPoints",
+  "back", "coming",
+  // What an unpaid order holds, and an order that came to more than offered.
+  "held", "moreThanOffered", "offered",
   // Price watches in 9.0.
-  "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
+  "afterDiscounts", "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
 ]);
 
 function propertyNames(node: JsonSchema, into = new Set<string>()): Set<string> {
@@ -1305,13 +1308,14 @@ describe("an offer has no expiry", () => {
   });
 
   // Null says "does not apply" or "not on record"; a field left out is a broken answer.
-  it("a price match and a price seen always have every field", () => {
+  it("a price match and a price seen always have every field, but for the two a server before 9.0 doesn't send", () => {
     const strict = strictOutput(priceMatch);
     const matched = JSON.parse(fixtureText("price-match-matched")).data as Record<string, any>;
     assert.equal(strict.safeParse(matched).success, true);
     for (const status of ["matched", "partial"])
       assert.equal(strict.safeParse({ ...matched, status, matchedOffer: null }).success, false);
     for (const key of Object.keys(priceMatch.shape)) {
+      if (key === "coupon" || key === "points") continue;
       const { [key]: _, ...rest } = matched;
       assert.equal(strict.safeParse(rest).success, false, key);
     }

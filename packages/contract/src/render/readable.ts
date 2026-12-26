@@ -1,5 +1,8 @@
 import type { z } from "zod";
 
+export const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
 /** `value` without those of its optional `parts` that do not parse: each
  *  reads as one that wasn't sent, and costs what is around it nothing. */
 export function withoutUnread(value: Record<string, unknown>, parts: Record<string, z.ZodType>): Record<string, unknown> {

@@ -1,10 +1,10 @@
 Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · cancelled · created 2026-12-10 09:05 UTC · updated 2026-12-17 08:00 UTC
-Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215.00, refund USD 430.00 and 11,000 points
+Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215.00, refund USD 430.00 and 11,000 points; the coupon is used
 Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-12-18 → 2026-12-21 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
-Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 215.00 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 215.00 and 5,500 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 645.00 · payment refund pending

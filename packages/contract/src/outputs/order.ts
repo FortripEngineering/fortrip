@@ -1,15 +1,16 @@
 import { z } from "zod";
 
-import { hotelId, itemId, offerId, orderId, priceMatchId } from "../conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, orderReference, priceMatchId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
 import { instant, localDate, localDateOrDateTime } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localName, stayEcho } from "./common.ts";
 import { esimFields } from "./esim.ts";
+import { heldByOrder, heldField } from "./held.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, offerCoupon, payAtProperty } from "./offer.ts";
-import { itemEarns, offerPoints, orderPoints, pointCount } from "./points.ts";
+import { itemEarns, offerPoints, orderPoints, pointCount, pointsAndComing } from "./points.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
@@ -94,7 +95,7 @@ export const orderCoupon = openObject({
     .nullable()
     .optional()
     .describe(
-      "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+      "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
     ),
 });
 
@@ -270,14 +271,6 @@ export const orderCancel = openObject({
 
 export type OrderCancel = z.infer<typeof orderCancel>;
 
-/** The order's Fortrip reference, for support. Opaque: its format may
- *  change, and orders keep the reference they were made with. */
-export const orderReference = z
-  .string()
-  .describe(
-    "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it.",
-  );
-
 /** A room of the order: its party, the guests named for it, and the room
  *  type and meals booked for it. */
 const orderRoom = stayEcho.shape.rooms.element.extend({
@@ -304,6 +297,24 @@ export const orderCancelled = openObject({
     .nullable()
     .optional()
     .describe("How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0."),
+});
+
+/** An item's terms: its offer's, and what each penalty keeps of its points. */
+const itemCancellation = cancellation.extend({
+  penalties: z
+    .array(
+      cancellation.shape.penalties.element.extend({
+        points: pointCount.nullable().optional().describe("How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0."),
+      }),
+    )
+    .describe(cancellation.shape.penalties.description!),
+});
+
+/** Why an order came to more than its offers let expect. */
+export const moreThanOffered = openObject({
+  by: money.describe("How much more."),
+  offered: money.describe("What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."),
+  held: z.array(heldByOrder).nullable().describe("The orders that hold them now, and until when. What they hold doesn't come off this order by itself once it is free: the user adds it on its payment page. Empty when none does any more, null when that couldn't be read."),
 });
 
 /** Why a failed item booked nothing. */
@@ -399,7 +410,7 @@ const hotelItem = openObject({
       .string()
       .nullable()
       .describe("The requests for the hotel, as given when ordering; null when none were given. Not guaranteed."),
-    cancellation: cancellation.describe(
+    cancellation: itemCancellation.describe(
       "The cancellation terms the item was ordered on, read at readAt; cancel says what can be done now.",
     ),
     confirmation: confirmation.describe(
@@ -466,6 +477,25 @@ const actor = openEnum(HISTORY_ACTORS).describe(
 );
 
 
+/** Money on its way back, or returned. */
+const moneyBack = {
+  amount: money,
+  status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
+  succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+};
+
+/** How what a price drop saved comes back: a part in money and a part in
+ *  points, as the order was paid. */
+export const priceDropReturned = openObject({
+  ...moneyBack,
+  points: openObject({
+    back: pointCount.describe("How many points: they are in the user's account already."),
+    off: money.describe("What they had taken off. With amount, it adds up to saved."),
+  })
+    .nullable()
+    .describe("The points that came back; null when the stay used none."),
+});
+
 /** One thing that happened to an order. Money is in the total's currency. */
 export const orderEvent = openUnion("type", [
   event("ordered", { by: actor }),
@@ -484,16 +514,18 @@ export const orderEvent = openUnion("type", [
     refund: money.describe("What the cancellation's terms return. Whether it went out is a refund event's to say, when there is one."),
   }),
   event("refund", {
-    amount: money,
-    status: openEnum(REFUND_STATUSES).describe("pending: on its way. succeeded: returned."),
-    succeededAt: instant.nullable().describe("When it was returned; null while it is pending."),
+    ...moneyBack,
     points: pointCount
       .nullable()
       .optional()
-      .describe("How many points came back with it, beside the money; null when none are on record for it. Absent from a server before 9.0."),
+      .describe("How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0."),
   }),
   event("price_lowered", {
-    saved: money.describe("How much less the same stay was rebooked for. Whether it was returned is a refund event's to say, when there is one."),
+    saved: money.describe("How much less the same stay was rebooked for."),
+    returned: priceDropReturned
+      .nullable()
+      .optional()
+      .describe("How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one."),
   }),
   event("needs_attention", {}),
   event("note", { text: z.string().describe("A note to the user from Fortrip's support, as written.") }),
@@ -542,6 +574,14 @@ export const order = openObject({
       "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   points: orderPoints
+    .extend({
+      returned: openEnum(COUPON_RETURNS)
+        .nullable()
+        .optional()
+        .describe(
+          "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+        ),
+    })
     .nullable()
     .optional()
     .describe(
@@ -551,6 +591,11 @@ export const order = openObject({
     .optional()
     .describe(
       "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
+    ),
+  moreThanOffered: moreThanOffered
+    .optional()
+    .describe(
+      "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
     ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()
@@ -635,6 +680,13 @@ export const orderList = openObject({
     .string()
     .nullable()
     .describe("Pass it back as cursor for the next page; null on the last page."),
+  points: pointsAndComing
+    .nullable()
+    .optional()
+    .describe(
+      "On the first page: the points in the user's account and those to come. null when there are neither. Absent on a later page, when they couldn't be read this time, for a merchant account and from a server before 9.0.",
+    ),
+  held: heldField,
 });
 
 export type OrderList = z.infer<typeof orderList>;

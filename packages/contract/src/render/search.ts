@@ -2,12 +2,13 @@ import { z } from "zod";
 
 import { LIMITS } from "../limits.ts";
 import { accountCoupon } from "../outputs/coupon.ts";
+import { heldField } from "../outputs/held.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
-import { pointsText } from "./points.ts";
-import { withoutUnread } from "./readable.ts";
+import { balanceText, heldLines, POINTS_NOW } from "./points.ts";
+import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /* `search_hotels` (spec §12, §7.6, §7.8). The names of places and hotels,
@@ -263,12 +264,8 @@ function couponsLine(coupons: readonly Coupon[], priced: boolean): Ours {
 /** The account's points (`points`), as `couponsLine` says its coupons. Ordering
  *  uses them on a part of a price only: how much, live offers say. */
 function pointsLine(p: PointsBalance, priced: boolean): Ours {
-  const has = joined(
-    [pointsText(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`],
-    ", ",
-  );
-  const head = priced ? ours`Points in the user's account, not in the prices above` : ours`Points in the user's account`;
-  return ours`${head}: ${has}. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them.`;
+  const head = priced ? ours`${POINTS_NOW}, not in the prices above` : POINTS_NOW;
+  return ours`${head}: ${balanceText(p)}. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them.`;
 }
 
 /** The place a search is in, in words; a search with none still reads. */
@@ -382,9 +379,6 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
   }
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
 /**
  * A search as it came, without the optional parts that do not parse, so that
  * they do not cost the search its text: a note whose details do not parse is
@@ -393,7 +387,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable() });
+  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable(), held: heldField });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
@@ -470,6 +464,7 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
   const discounts = [
     ...(r.coupons?.length ? [couponsLine(r.coupons, priced)] : []),
     ...(r.points?.balance ? [pointsLine(r.points, priced)] : []),
+    ...heldLines(r.held),
   ];
   if (discounts.length > 0) lines.push(ours``, ...discounts.slice(0, -1), ours`${discounts.at(-1)!} Tell the user once.`);
   return lines.join("\n");

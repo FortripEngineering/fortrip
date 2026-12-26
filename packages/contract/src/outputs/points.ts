@@ -24,6 +24,14 @@ export const pointsBalance = openObject({
 
 export type PointsBalance = z.infer<typeof pointsBalance>;
 
+/** The same after a list of the user's orders, with what those still bring. */
+export const pointsAndComing = pointsBalance.extend({
+  worth: money.describe("What they take off a price today, in the currency of a search that names none."),
+  coming: pointCount.describe("How many the user's bookings are still to bring. They are not the user's yet."),
+});
+
+export type PointsAndComing = z.infer<typeof pointsAndComing>;
+
 /** The points an order of one offer alone would use, and what is then paid. */
 export const offerPoints = openObject({
   used: pointCount.describe("How many points the order uses."),
@@ -68,7 +76,7 @@ export type EarnsState = (typeof EARNS_STATES)[number];
 /** The points an order's item earns, and whether the user has them. */
 export const itemEarns = pointsEarned.extend({
   worth: money.describe(
-    "Until state is given, what they take off the user's next booking. Once it is, what that many points are worth today: the user may have used them since. In the currency of the price beside them.",
+    "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says.",
   ),
   state: openEnum(EARNS_STATES).describe(
     "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",

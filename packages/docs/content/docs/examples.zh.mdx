@@ -115,7 +115,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="get-price-match" />
 
-核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券（`note` 给出用券后的价格）。
+核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券。`coupon` 和 `points` 给出自动抵扣后的价格：有新报价时是新报价的，没有时是原报价的。
 
 <ResponseExample name="get-price-match" />
 
@@ -131,4 +131,4 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="watch-price" />
 
-同一房型、日期、入住人数和货币只有一条提醒：再发送该房型的新 `offerId`，提醒就改按新报价的价格和条款比较，返回 `updated`。用 `stop` 传 `watchId` 可以停止一条。两个都不传时列出所有提醒，包括近期已降价的：这类提醒的 `status` 是 `dropped`，查到的总价在 `droppedTotal`。这个总价不是报价。用提醒里的酒店、入住信息、`roomTypeId` 和 `seenTotal.currency` 重新获取[实时报价](#offers)，再从中预订。没能开始提醒时，返回 `refused` 和 `reason`。
+同一房型、日期、入住人数和货币只有一条提醒：再发送该房型的新 `offerId`，提醒就改按新报价的价格和条款比较，返回 `updated`。用 `stop` 传 `watchId` 可以停止一条。两个都不传时列出所有提醒，包括近期已降价的：这类提醒的 `status` 是 `dropped`，查到的总价在 `droppedTotal`，是用券和积分之前的；`afterDiscounts` 是用上用户的券和积分后要付的金额。这个总价不是报价。用提醒里的酒店、入住信息、`roomTypeId` 和 `seenTotal.currency` 重新获取[实时报价](#offers)，再从中预订。没能开始提醒时，返回 `refused` 和 `reason`。

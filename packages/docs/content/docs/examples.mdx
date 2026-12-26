@@ -115,7 +115,7 @@ Read the price match again after `checkAgainAfterSeconds` for as long as its `st
 
 <Example name="get-price-match" />
 
-The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a coupon in the user's account already takes off at least as much as a match could: order the original offer, and ordering applies the best coupon in the user's account by itself (`note` gives the price with it).
+The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a coupon in the user's account already takes off at least as much as a match could: order the original offer, and ordering applies the best coupon in the user's account by itself. `coupon` and `points` give the price after what comes off by itself: of the new offer when there is one, else of the original.
 
 <ResponseExample name="get-price-match" />
 
@@ -131,4 +131,4 @@ The answer, abridged:
 
 <ResponseExample name="watch-price" />
 
-A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
+A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.

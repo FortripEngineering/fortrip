@@ -4,6 +4,7 @@ import { itemId, offerId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
+import { heldField } from "./held.ts";
 import { offerCouponField } from "./offer.ts";
 import { offerEarnsField, offerPointsField } from "./points.ts";
 
@@ -100,6 +101,7 @@ export const esimSearchResult = openObject({
     .nullable()
     .describe("The eSIM these offers add data and days to, as addTo asked; null for offers of new eSIMs."),
   offers: z.array(esimOffer),
+  held: heldField,
 });
 
 export type EsimSearchResult = z.infer<typeof esimSearchResult>;

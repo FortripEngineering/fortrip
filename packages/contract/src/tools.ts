@@ -264,7 +264,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "manage_esim",
     title: "Manage eSIM",
     description:
-      "Use this when the user wants to stop the data of an eSIM that is on a phone, such as a lost one, or to start it again. A pause can be undone; the eSIM's days go on counting. It returns the eSIM's order. For more data or days, use search_esims with addTo.",
+      "Use this when the user wants to stop the data of an eSIM that is on a phone, such as a lost one, or to start it again. If the user is online through that eSIM, a pause takes them offline. It can be undone; the eSIM's days go on counting. It returns the eSIM's order.",
     // A pause cuts off a phone that may be in use: the client confirms the
     // call, as it does an order's. The same call again changes nothing.
     annotations: {
@@ -325,7 +325,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon in the user's account is applied by itself; a code the user gives for a coupon goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, call it again with the same details: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon and the points in the user's account come off by themselves; a coupon code they give goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, repeat the same call: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -352,7 +352,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
+      "Use this when the user asks what they have booked or how many points they have (said last, when there are any), or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,

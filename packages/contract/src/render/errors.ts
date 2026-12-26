@@ -23,6 +23,7 @@ import {
 } from "./offers.ts";
 import { blockerText, cancelCall, cancelFigures, cancelLine, ESIM_STATE_WORDS, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
 import { BEFORE_DISCOUNTS } from "./points.ts";
+import { isObject } from "./readable.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -223,7 +224,11 @@ function togetherText(
   const partly = counts.includes(undefined) && counts.some((p) => p !== undefined);
   const back = partly ? "unknown" : points.length ? points.reduce((total, p) => total + p, 0) : null;
   const returnsCoupon = coupon.includes(true) ? true : coupon.length === 1 ? false : null;
-  const together = cancelFigures({ penalty, refund, returnsCoupon }, back, d.status);
+  // Free of charge for the item it is on, the coupon comes back once every
+  // other item that uses it is cancelled too; a penalty uses it.
+  const free = open.some((i) => i.cancel.returnsCoupon === false && Number(i.cancel.penalty!.amount) === 0);
+  const notLost = free ? ours`cancelling ${open.length === 1 ? ours`this` : ours`these`} alone doesn't bring the coupon back` : null;
+  const together = cancelFigures({ penalty, refund, returnsCoupon, notLost }, back, d.status);
   return coupon.length > 1 && !returnsCoupon
     ? ours`${together}; the coupon may not come back (only after the user's yes: ${call})`
     : ours`${together} (only after the user's yes: ${call})`;
@@ -271,9 +276,6 @@ function itemsCancelLines(
     own(cancelNextStep(surface)),
   ];
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Stands for the changes of an offer when none of them can be read: the
  *  error always says at least one. */

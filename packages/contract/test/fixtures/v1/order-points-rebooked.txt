@@ -3,21 +3,20 @@ Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGard
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
-Terms: partial penalty now: cancelling costs USD 135.00 from booking; USD 405.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
+Terms: partial penalty now: cancelling costs USD 180.00 and 9,000 points from booking; USD 540.00 and 27,000 points from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
-Earns: 2,025 points (worth USD 20.25 off your next booking) on 2026-11-24
+Earns: 2,700 points (worth USD 27.00 off the user's next booking) on 2026-11-24
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
-Total: USD 405.00 · payment paid
-Points: USD 405.00 off USD 810.00, with 40,500 points
-Cancel: can cancel now: penalty USD 135.00, refund USD 270.00 and 27,000 points; the user loses the 2,025 points this order would still earn (only after the user's yes: call cancel_order { orderId: "ord_LakePointsBack000000", expectedStatus: "confirmed", maximumPenalty: { amount: "135.00", currency: "USD" } })
+Total: USD 540.00 · payment paid
+Points: USD 270.00 off USD 810.00, with 27,000 points
+Cancel: can cancel now: penalty USD 180.00, refund USD 360.00 and 18,000 points; the user loses the 2,700 points this order would still earn (only after the user's yes: call cancel_order { orderId: "ord_LakePointsBack000000", expectedStatus: "confirmed", maximumPenalty: { amount: "180.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_LakePointsBack000000
 
 What happened, oldest first:
 - 2026-10-20 03:12 UTC: ordered by the user
-- 2026-10-20 03:14 UTC: payment of USD 450.00 held, not charged yet
+- 2026-10-20 03:14 UTC: payment of USD 600.00 held, not charged yet
 - 2026-10-20 03:40 UTC: confirmed by the supplier
-- 2026-10-20 03:40 UTC: paid USD 450.00
-- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less
-- 2026-10-24 08:01 UTC: refund of USD 45.00 and 4,500 points, returned 2026-10-26 02:15 UTC
+- 2026-10-20 03:40 UTC: paid USD 600.00
+- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less: USD 60.00, returned 2026-10-26 02:15 UTC; 3,000 points (USD 30.00), back in the user's account
 
 Before you call cancel_order with maximumPenalty, show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon or points on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty.

@@ -695,7 +695,7 @@ describe("TOOLS", () => {
     assert.match(changed, /^Error offer_changed \(HTTP 409\): the price or terms changed since the offer, and nothing was ordered\.$/m);
     assert.match(changed, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
     assert.match(description, /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
-    assert.match(description, /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./);
+    assert.match(description, /It can take about two minutes\. If it times out, repeat the same call: it returns the same order\./);
     assert.match(description, /payment link/);
     assert.ok(description.includes(SUPPORT_EMAIL), description);
     // Spec §5.7: create_order points to cancel_order instead.

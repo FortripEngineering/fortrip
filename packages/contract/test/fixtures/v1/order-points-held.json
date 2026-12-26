@@ -1,0 +1,204 @@
+{
+  "tool": "create_order",
+  "data": {
+    "orderId": "ord_TokyoBundle000000000",
+    "reference": "FT-7KQ2MX9P",
+    "status": "awaiting_payment",
+    "createdAt": "2026-12-10T09:05:00Z",
+    "updatedAt": "2026-12-10T09:05:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": "+351 912 345 678"
+    },
+    "items": [
+      {
+        "itemId": "itm_TokyoHotel0000000000",
+        "type": "hotel",
+        "offerId": "off_TokyoHotel0000000000",
+        "status": "awaiting_payment",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-12-18T15:00",
+          "endsAt": "2026-12-21T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": "Hangzhou, China"
+        },
+        "total": {
+          "amount": "854.25",
+          "currency": "USD"
+        },
+        "discount": null,
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null,
+          "returnsPoints": null
+        },
+        "cancelled": null,
+        "failure": null,
+        "hotel": {
+          "hotelId": "htl_LakesideGarden000000",
+          "name": "Lakeside Garden Resort",
+          "localName": "湖畔花园度假酒店",
+          "checkIn": "2026-12-18",
+          "checkOut": "2026-12-21",
+          "timeZone": "Asia/Shanghai",
+          "rooms": [
+            {
+              "adults": 2,
+              "childrenAges": [
+                5,
+                9
+              ],
+              "guests": [
+                {
+                  "firstName": "Ana",
+                  "lastName": "Costa"
+                },
+                {
+                  "firstName": "Tom",
+                  "lastName": "Costa"
+                }
+              ],
+              "roomType": {
+                "name": {
+                  "text": "Deluxe King Room",
+                  "locale": "en"
+                },
+                "beds": null,
+                "areaSqm": null,
+                "maxOccupancy": null,
+                "window": null
+              },
+              "meals": {
+                "known": true,
+                "included": [],
+                "unspecifiedMainMeals": 0,
+                "allInclusive": false,
+                "guestsCoveredPerRoom": null,
+                "label": null
+              }
+            }
+          ],
+          "specialRequests": "Late arrival, around 23:00. A quiet room if possible.",
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-12-10T09:00:00Z",
+            "freeCancellationEndsAt": "2026-12-16T16:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-12-16T16:00:00Z",
+                "amount": {
+                  "amount": "284.75",
+                  "currency": "USD"
+                },
+                "points": 1525
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": [
+              {
+                "kind": "resort_fee",
+                "amount": {
+                  "amount": "80.00",
+                  "currency": "CNY"
+                },
+                "mandatory": true
+              }
+            ]
+          },
+          "confirmationNumber": null,
+          "priceMatch": null
+        },
+        "points": {
+          "used": 4575,
+          "off": {
+            "amount": "45.75",
+            "currency": "USD"
+          }
+        },
+        "earns": {
+          "points": 4271,
+          "worth": {
+            "amount": "42.71",
+            "currency": "USD"
+          },
+          "on": "2026-12-22",
+          "state": "ahead"
+        }
+      }
+    ],
+    "total": {
+      "amount": "854.25",
+      "currency": "USD"
+    },
+    "subtotal": {
+      "amount": "900.00",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "payment": {
+      "status": "unpaid",
+      "charged": null,
+      "url": "https://fortrip.ai/pay/ord_TokyoBundle000000000?s=Lk9a1B2c3D4",
+      "expiresAt": "2026-12-10T12:50:00Z",
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": null,
+      "penalty": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "refund": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "returnsCoupon": null,
+      "returnsPoints": 4575
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_TokyoBundle000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-12-10T09:05:00Z",
+        "by": "assistant"
+      }
+    ],
+    "points": {
+      "used": 4575,
+      "off": {
+        "amount": "45.75",
+        "currency": "USD"
+      }
+    },
+    "moreThanOffered": {
+      "by": {
+        "amount": "209.25",
+        "currency": "USD"
+      },
+      "offered": {
+        "amount": "645.00",
+        "currency": "USD"
+      },
+      "held": [
+        {
+          "orderId": "ord_KyotoHeld0000000000",
+          "reference": "FT-BTK8UDA9",
+          "until": "2026-12-10T11:20:00Z",
+          "coupon": "First stay 10%",
+          "points": 11925
+        }
+      ]
+    }
+  }
+}

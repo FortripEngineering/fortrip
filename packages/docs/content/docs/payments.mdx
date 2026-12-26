@@ -37,6 +37,7 @@ The cases to plan for (every code is in the [error codes](/errors#codes)):
 - **The offer changed.** Fortrip checks the offers first. If the price or any term changed, the answer is `409 offer_changed` and no order is made ([below](#offer-changed)).
 - **A guest name is refused.** A guest name that the hotel's booking system would refuse answers `invalid_request` with a pointer to the name, before any order is made. If the name is the guest's real one, as on their passport, don't alter it to get past the check: the stay is booked under that name. The user emails <Fact path="SUPPORT_EMAIL" /> instead.
 - **The call timed out.** It is [safe to send again](/api#retries) with the same details.
+- **Another unpaid order holds the coupon or points.** No other order can use them meanwhile. They are free again when that order is cancelled or runs out of time, and used once it is paid. A search or offers answer lists such orders in `held`, and its prices are without them. When an order can't have the coupon and points its offers counted, `moreThanOffered` gives how much more it comes to, and the order that holds them. The new order's total doesn't drop by itself when that one ends: the user adds them on its payment page. Tell the user before they pay.
 
 To change an unpaid order, create a new order with the offers the user wants to keep or add. When it has an offer of the unpaid order, it replaces that order, and the answer names it in `replaces`. Use the new payment link. An unpaid order's `canAdd` lists what the user can still add.
 
@@ -52,13 +53,13 @@ Through HTTP, `error.details.offerId` identifies the original offer that changed
 
 The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon and the points. `coupon` is `{ name, discount, returned }`, the applied coupon's name, the amount it takes off and whether it came back, or `null` when none applies. A coupon has no code. `points` is `{ used, off }`, how many points the order uses and the amount they take off, or `null` when it uses none. Fees paid at the hotel are separate.
 
-Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
+Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room; a penalty in its `cancellation` has `points`, how many of the item's points the cancellation keeps besides the amount. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 
 An item's `earns` is `{ points, worth, on, state }`: the points the booking brings the user, what they are worth and where they are.
 
 - **`ahead`**: the user doesn't have them yet. `worth` is what they take off the user's next booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, and its `on` is `null`.
 - **`due`**: that time has come and they are on their way, not in the account yet. Say that, and give no day.
-- **`given`**: they were added to the account. `worth` is what that many are worth today; the user may have used them since.
+- **`given`**: they were added to the account, a hotel's on `on`. Don't show `worth` any more: the user may have used them since. A search and the first page of `list_orders` say what the account has.
 
 `earns` is `null` when the item earns none, as one that failed or was cancelled does. It is left out while the item is being cancelled or a person at Fortrip looks into it.
 
@@ -89,7 +90,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, change or remove the coupon, or turn the points off, each of which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, add, change or remove the coupon, or turn the points on or off, each of which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 
@@ -138,7 +139,7 @@ While Fortrip looks into one item, the order reads `needs_attention`. Another it
 
 ### Cancel an unpaid order [#close]
 
-An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`. An order that was never paid, `closed` or `expired`, gives back its coupon and its points, though its `coupon.returned` is `null`.
+An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`. An order that was never paid, `closed` or `expired`, gives back its coupon and its points: its `coupon.returned` and `points.returned` are `back` once the user can use them again, and `null` when an order that replaced it holds them.
 
 While a payment is under way, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
 
