@@ -250,7 +250,7 @@ describe("the settled rules (design §3.4)", () => {
     // How long an order and a payment take: the two descriptions.
     assert.match(
       descriptionOf("create_order"),
-      /It can take about two minutes\. If it times out, call it again with the same details: it returns the same order\./,
+      /It can take about two minutes\. If it times out, send the same details again: it returns the same order\./,
     );
     assert.match(
       tools,
