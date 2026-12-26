@@ -91,8 +91,15 @@ type Held = readonly HeldByOrder[] | null | undefined;
  *  nothing of it. */
 export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : held?.length ? [heldText(held)] : []);
 
-/** The same under offers, which count what the user can use: not this. */
-export const uncountedLines = (held: Held): Ours[] => (held?.length ? [ours`${heldText(held)} No price here counts them.`] : heldLines(held));
+/** The same under offers, which count what the user can use: not this. An
+ *  order of one of them with that order's own offers does replace it, and
+ *  then has what it held. */
+export const uncountedLines = (held: Held): Ours[] =>
+  held?.length
+    ? [
+        ours`${heldText(held)} No price here counts them, and none can be given with them: until they are free again, an order of any offer here alone goes without them, and doesn't replace ${held.length === 1 ? ours`that one` : ours`those orders`}.`,
+      ]
+    : heldLines(held);
 
 /** What the line on the user's own points begins with. */
 export const POINTS_NOW = ours`Points the user can use now`;

@@ -45,7 +45,11 @@ describe("what an unpaid order holds", () => {
 
   for (const [tool, schema, answer] of SEARCHES) {
     // A search's prices are without every coupon and all points: only offers would count these.
-    const UNCOUNTED = tool === "search_hotels" ? " Tell the user once." : " No price here counts them.";
+    const without = (replaced: string) =>
+      tool === "search_hotels"
+        ? " Tell the user once."
+        : ` No price here counts them, and none can be given with them: until they are free again, an order of any offer here alone goes without them, and doesn't replace ${replaced}.`;
+    const UNCOUNTED = without("that one");
 
     it(`${tool}: none, held and couldn't be read are three answers`, () => {
       const before = text(tool, answer());
@@ -72,7 +76,7 @@ describe("what an unpaid order holds", () => {
       const rendered = text(tool, { ...answer(), held: [{ ...KYOTO, points: 0 }, { ...KYOTO, reference: "FT-7KQ2MX9P", until: "2026-12-10T12:05:00Z", coupon: null, points: 1 }] });
       assert.ok(
         rendered.includes(
-          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + UNCOUNTED,
+          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + without("those orders"),
         ),
         rendered,
       );
