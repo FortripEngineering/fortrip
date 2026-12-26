@@ -4971,7 +4971,7 @@
         }
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -4987,9 +4987,16 @@
                   "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                 },
                 "until": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                 },
                 "coupon": {
                   "anyOf": [
@@ -7367,7 +7374,7 @@
         }
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -7383,9 +7390,16 @@
                   "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                 },
                 "until": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                 },
                 "coupon": {
                   "anyOf": [
@@ -9784,9 +9798,16 @@
                       "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                     },
                     "until": {
-                      "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                      "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                     },
                     "coupon": {
                       "anyOf": [
@@ -13210,9 +13231,16 @@
                             "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                           },
                           "until": {
-                            "type": "string",
-                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                            "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                           },
                           "coupon": {
                             "anyOf": [
@@ -14502,7 +14530,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -14518,9 +14546,16 @@
                   "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                 },
                 "until": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                 },
                 "coupon": {
                   "anyOf": [
@@ -17702,7 +17737,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -17718,9 +17753,16 @@
                   "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
                 },
                 "until": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
                 },
                 "coupon": {
                   "anyOf": [

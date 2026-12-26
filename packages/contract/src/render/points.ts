@@ -54,12 +54,14 @@ export function comeOffText(offers: Discounted[]): Ours | null {
 
 /** "Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925
  *  points until 2026-12-10 11:20 UTC, or until it is cancelled.": one
- *  sentence for each order. */
+ *  sentence for each order. While a payment is on its way it ends in "unless
+ *  its payment, now on its way, fails.": one that goes through uses them. */
 export const heldText = (held: readonly HeldByOrder[]): Ours =>
   joined(
     held.map((h) => {
       const what = joined([h.coupon !== null && ours`the coupon ${theirs(h.coupon)}`, h.points > 0 && pointsText(h.points)], " and ");
-      return ours`Unpaid order ${token("id", h.reference)} holds ${what} until ${when(h.until)}, or until it is cancelled.`;
+      const end = h.until === null ? ours`unless its payment, now on its way, fails` : ours`until ${when(h.until)}, or until it is cancelled`;
+      return ours`Unpaid order ${token("id", h.reference)} holds ${what} ${end}.`;
     }),
     " ",
   );
