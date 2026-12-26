@@ -149,8 +149,8 @@ export const CALLS = {
 
 /**
  * The consent rule of a cancellation, as `surface` names the call. It
- * follows the text of every `get_order`, `list_orders`, `cancel_order` and
- * `pay_order` result that holds a paid order whose Cancel line says it can
+ * follows the text of every `get_order`, `cancel_order` and `pay_order`
+ * result that holds a paid order whose Cancel line says it can
  * be cancelled: the last paragraph there, or the one before
  * `ORDER_NEXT_STEP` when the result also holds a payment link. It names no
  * penalty: the figure and the call that passes it are the order's own, on

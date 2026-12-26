@@ -194,7 +194,7 @@ const FAILED_CREDIT_WORDS: Record<string, string> = {
 /** Where an eSIM stands, in words. */
 const ESIM_STATE_WORDS: Record<string, string> = {
   preparing: "being prepared",
-  ready: "ready to install",
+  ready: "not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave",
   installed: "installed",
   in_use: "in use",
   used_up: "its data is used up",
@@ -466,12 +466,11 @@ function cancelsByItem(o: Order): boolean {
 }
 
 /** Whether an order's text has a Cancel line a paid order can be cancelled
- *  by now, the order's or, outside a page of orders, an item's: the cancel
- *  rule follows it. */
-export function hasOpenCancel(o: Order, list = false): boolean {
+ *  by now, the order's or an item's: the cancel rule follows it. */
+export function hasOpenCancel(o: Order): boolean {
   if (o.status === "awaiting_payment") return false;
   if (o.cancel.blockedBy === null) return true;
-  return !list && cancelsByItem(o) && o.items.some((i) => isKnown(i) && !OVER.has(i.status) && i.cancel.blockedBy === null);
+  return cancelsByItem(o) && o.items.some((i) => isKnown(i) && !OVER.has(i.status) && i.cancel.blockedBy === null);
 }
 
 /** An item of an order of several: a line naming it, then what it is, why
@@ -542,11 +541,13 @@ function displayDates(item: Item): Ours | null {
  *  and total. */
 function itemSummary(item: Item): Ours {
   const status = (item as { status?: unknown }).status;
+  const esim = item.type === "esim" && status === "confirmed" && (item as EsimItem).esim;
   return joined(
     [
       ours`  - ${titleOf(item)}`,
       displayDates(item),
       typeof status === "string" && label(ITEM_STATUS_WORDS, status, ours`status not recognized`),
+      esim && label(ESIM_STATE_WORDS, esim.state, ours`state not recognized`),
       isKnown(item) ? money(item.total) : unknownTotal(item),
     ],
     " · ",
@@ -565,9 +566,8 @@ const neverPaid = (o: Order) => o.status === "closed" || o.status === "expired";
  *  coupon's `returned` says so, and once it is back that too. An answer without
  *  it is read off the items, which can't tell that it is back, or that the user
  *  could no longer use it. One never paid says only that it doesn't use it
- *  (`neverPaid`). A page of orders (`list`) numbers no items, so it says only
- *  what becomes of the coupon. */
-function couponFate(o: Order, list: boolean): Ours {
+ *  (`neverPaid`). */
+function couponFate(o: Order): Ours {
   // Of an item of a type this build doesn't know too: it may have a discount.
   const items = o.items as Partial<KnownItem>[];
   const returned = o.coupon?.returned;
@@ -588,9 +588,8 @@ function couponFate(o: Order, list: boolean): Ours {
     return discount.success ? [{ item, n: num(i + 1), discount: money(discount.data) }] : [];
   });
   if (!on.length) return told;
-  const where = list
-    ? ours``
-    : on.length === 1
+  const where =
+    on.length === 1
       ? ours`, all on item ${on[0]!.n}`
       : ours`, ${joined(on.map((x) => ours`${x.discount} on item ${x.n}`), ", ")}`;
   if (told) return ours`${where}${told}`;
@@ -603,7 +602,7 @@ function couponFate(o: Order, list: boolean): Ours {
   // An item that can be cancelled says whether the coupon comes back; where it
   // says nothing of that, nothing is promised.
   const unsaid = on.some((x) => x.item.cancel?.blockedBy === null && x.item.cancel.returnsCoupon === null);
-  if (list || !mayFail || unsaid || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
+  if (!mayFail || unsaid || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
   return ours`${where}; it goes back to the user's account if ${on.length === 1 ? ours`that item` : ours`each of them`} fails or is cancelled free of charge`;
 }
 
@@ -612,9 +611,8 @@ function couponFate(o: Order, list: boolean): Ours {
  *  when nothing they were on was booked: never that they have, as a status
  *  says so first. One never paid says only that it doesn't use them
  *  (`neverPaid`). While the order is unpaid it says that the user can turn
- *  them off, which no call can. A page of orders (`list`) numbers no items
- *  and is no place to pay from. */
-function pointsLine(o: Order, points: NonNullable<Order["points"]>, list: boolean): Ours {
+ *  them off, which no call can. */
+function pointsLine(o: Order, points: NonNullable<Order["points"]>): Ours {
   const off = o.coupon ? ours`off after the coupon` : o.subtotal ? ours`off ${money(o.subtotal)}` : ours`off`;
   // Of an item of a type this build doesn't know too: it may have used some.
   const items = o.items as Partial<KnownItem>[];
@@ -626,7 +624,7 @@ function pointsLine(o: Order, points: NonNullable<Order["points"]>, list: boolea
     return used ? [{ used: num(used), where: ours`on item ${i + 1}${back}` }] : [];
   });
   const where =
-    list || items.length === 1 || on.length === 0
+    items.length === 1 || on.length === 0
       ? ours``
       : on.length === 1
         ? ours`(all ${on[0]!.where})`
@@ -634,7 +632,7 @@ function pointsLine(o: Order, points: NonNullable<Order["points"]>, list: boolea
   const line = joined([ours`Points: ${money(points.off)} ${off}, with ${pointsText(points.used)}`, where], " ");
   if (neverPaid(o)) return ours`${line}; nothing was booked, so this order doesn't use the points`;
   if (nothingBooked) return ours`${line}; nothing was booked, so they go back to the user's account`;
-  return o.status === "awaiting_payment" && !list
+  return o.status === "awaiting_payment"
     ? ours`${line}. The user can turn them off on the payment page.`
     : line;
 }
@@ -654,19 +652,27 @@ function chargedLine(o: Order): Ours | null {
     : ours`Charged: ${money(charged)}, for the items that went through; the rest was never charged, or goes back to the user`;
 }
 
-/** The payment's lines. On a page of orders (`list`), no payment link and
- *  no way to pay: the user is shown an order in full before paying it. */
-function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
+/** "Total: USD 365.00 · payment paid". */
+const totalLine = (o: Order): Ours =>
+  joined(
+    [
+      ours`Total: ${money(o.total)}`,
+      ours`payment ${label(o.billing === "merchant" ? CREDIT_WORDS : PAYMENT_WORDS, o.payment.status, ours`status not recognized`)}`,
+    ],
+    " · ",
+  );
+
+/** Why an order still to be paid shows no payment link. */
+function noLinkLine(o: Order): Ours | null {
+  if (o.payment.url !== null || o.status !== "awaiting_payment" || o.payment.status !== "unpaid") return null;
+  return o.billing === "merchant"
+    ? ours`Billing to the credit line was cut short, and may still go through: creating the order again with the same details and the account's API key finishes it, and its answer says where the order stands. Until then, don't book the stay elsewhere.`
+    : ours`Payment link: none while a payment is being processed; read this order again shortly.`;
+}
+
+function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   const p = o.payment;
-  const lines = [
-    joined(
-      [
-        ours`Total: ${money(o.total)}`,
-        ours`payment ${label(o.billing === "merchant" ? CREDIT_WORDS : PAYMENT_WORDS, p.status, ours`status not recognized`)}`,
-      ],
-      " · ",
-    ),
-  ];
+  const lines = [totalLine(o)];
   const charged = chargedLine(o);
   if (charged) lines.push(charged);
   if (o.coupon) {
@@ -674,56 +680,38 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
     const coupon = o.subtotal
       ? ours`Coupon: ${money(discount)} off ${money(o.subtotal)}, named ${theirs(name)}`
       : ours`Coupon: ${money(discount)} off, named ${theirs(name)}`;
-    lines.push(ours`${coupon}${couponFate(o, list)}`);
+    lines.push(ours`${coupon}${couponFate(o)}`);
   }
-  if (o.points) lines.push(pointsLine(o, o.points, list));
+  if (o.points) lines.push(pointsLine(o, o.points));
   if (o.couponRefused) {
     lines.push(
       ours`Coupon code ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
     );
   }
-  if (p.url !== null && list) {
-    lines.push(
-      surface === "cli"
-        ? ours`Payment link: \`fortrip orders get ${token("id", o.orderId)}\` shows it, with the order in full.`
-        : ours`Payment link: get_order shows it, with the order in full.`,
-    );
-  } else if (p.url !== null) {
+  if (p.url !== null) {
     lines.push(
       p.expiresAt !== null
         ? ours`Payment link (expires ${when(p.expiresAt)}): ${token("url", p.url)}`
         : ours`Payment link: ${token("url", p.url)}`,
     );
-  } else if (o.status === "awaiting_payment" && p.status === "unpaid") {
-    lines.push(
-      o.billing === "merchant"
-        ? ours`Billing to the credit line was cut short, and may still go through: creating the order again with the same details and the account's API key finishes it, and its answer says where the order stands. Until then, don't book the stay elsewhere.`
-        : ours`Payment link: none while a payment is being processed; read this order again shortly.`,
-    );
   }
-  if (p.tokenRequest && !list) lines.push(tokenLine(o, p.tokenRequest, surface));
+  const noLink = noLinkLine(o);
+  if (noLink) lines.push(noLink);
+  if (p.tokenRequest) lines.push(tokenLine(o, p.tokenRequest, surface));
   // An item of a type this build doesn't know stands unless its status says it is over.
   const mayStand = (i: Item) => {
     const status = (i as { status?: unknown }).status;
     return typeof status !== "string" || !OVER.has(status);
   };
   const nothingStands = o.status === "partial" && o.cancel.blockedBy === "order_status" && !o.items.some(mayStand);
-  // A page of orders has no item's own Cancel line: an order that can't be
-  // cancelled whole, with an item that can be alone, says where they are.
-  const someAlone = list && o.cancel.blockedBy !== null && hasOpenCancel(o);
-  const alone = o.items.filter((i) => isKnown(i) && !OVER.has(i.status) && i.cancel.blockedBy === null).length === 1 ? ours`one item` : ours`some items`;
   lines.push(
     nothingStands
       ? ours`Cancel: not available: ${NOTHING_STANDS}`
-      : someAlone
-        ? surface === "cli"
-          ? ours`Cancel: ${alone} can be cancelled now, not all: \`fortrip orders get ${token("id", o.orderId)}\` shows each item's own Cancel line.`
-          : ours`Cancel: ${alone} can be cancelled now, not all: get_order shows each item's own Cancel line.`
-        : cancelLine(o.cancel, o.orderId, surface, o.status, {
-            everyItem: cancelsByItem(o),
-            payment: p.status,
-            points: { used: o.points != null, toCome: pointsToCome(o.items) },
-          }),
+      : cancelLine(o.cancel, o.orderId, surface, o.status, {
+          everyItem: cancelsByItem(o),
+          payment: p.status,
+          points: { used: o.points != null, toCome: pointsToCome(o.items) },
+        }),
   );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
@@ -1065,28 +1053,46 @@ export function historyLines(o: Order): Ours[] {
   ];
 }
 
-/** An order's text. On a page of orders (`list`), each item is one line,
- *  or, on a page shortened to fit (`counted`), the items of an order of
- *  several are one line that counts them. */
-export function orderLines(o: Order, surface: RenderSurface = "mcp", list = false, counted = false): Ours[] {
-  const items =
-    list && counted && o.items.length > 1
-      ? [
-          surface === "cli"
-            ? ours`  - ${num(o.items.length)} items: \`fortrip orders get ${token("id", o.orderId)}\` lists them.`
-            : ours`  - ${num(o.items.length)} items: get_order lists them.`,
-        ]
-    : list ? o.items.map(itemSummary)
-    : o.items.length === 1 ? itemLines(o.items[0]!, o.status === "awaiting_payment")
-    : o.items.flatMap((item, i) => itemBlock(item, i, o, surface));
+const orderLine = (o: Order): Ours =>
+  ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt)} · updated ${when(o.updatedAt)}`;
+
+/** An order's text. */
+export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {
   return [
-    ours`Order ${token("id", o.orderId)} · reference ${token("id", o.reference)} · ${label(ORDER_STATUS_WORDS, o.status, ours`status not recognized`)} · created ${when(o.createdAt)} · updated ${when(o.updatedAt)}`,
+    orderLine(o),
     ...outcomeLines(o),
-    ...items,
+    ...(o.items.length === 1
+      ? itemLines(o.items[0]!, o.status === "awaiting_payment")
+      : o.items.flatMap((item, i) => itemBlock(item, i, o, surface))),
     contactLine(o.contact),
-    ...paymentLines(o, surface, list),
+    ...paymentLines(o, surface),
   ];
 }
+
+/** An order on a page of them: how it and each item stand, and what is left
+ *  to do. The rest is `get_order`'s, read before the order is paid or
+ *  cancelled. On a page shortened to fit (`counted`), the items of an order
+ *  of several are one line that counts them. */
+function listedLines(o: Order, surface: RenderSurface, counted: boolean): Ours[] {
+  const { url, expiresAt } = o.payment;
+  return [
+    orderLine(o),
+    ...outcomeLines(o),
+    ...(counted && o.items.length > 1 ? [ours`  - ${num(o.items.length)} items`] : o.items.map(itemSummary)),
+    totalLine(o),
+    chargedLine(o),
+    url === null
+      ? noLinkLine(o)
+      : joined(
+          [ours`Payment link: ${getOrder(o.orderId, surface)} shows it.`, expiresAt !== null && ours`It expires ${when(expiresAt)}.`],
+          " ",
+        ),
+  ].filter((line) => line !== null);
+}
+
+/** How `surface` reads one order in full. */
+const getOrder = (orderId: string, surface: RenderSurface): Ours =>
+  surface === "cli" ? ours`\`fortrip orders get ${token("id", orderId)}\`` : ours`get_order`;
 
 /**
  * The rules that end an order's own text, each only when it applies: which
@@ -1172,19 +1178,18 @@ export function renderOrder(o: Order, surface: RenderSurface = "mcp"): string {
 }
 
 /**
- * A page of orders. `reserve` is what the caller adds after it (the rules).
+ * A page of orders.
  * When the whole would not stay under `BUDGET_CHARS`, the page is shortened
  * where that makes it shorter: an order of several items counts them on one
- * line, and `get_order` lists them. Nothing else of an order is left out,
- * so a page whose length is elsewhere stays as it is.
+ * line. Nothing else is left out, so a page whose length is elsewhere stays
+ * as it is.
  */
 export function renderOrderList(
   list: { data: (Order | UnreadableOrder)[]; nextCursor: string | null },
   surface: RenderSurface = "mcp",
-  reserve = 0,
 ): string {
   const full = orderListText(list, surface, false);
-  if (full.length + reserve < BUDGET_CHARS) return full;
+  if (full.length < BUDGET_CHARS) return full;
   // Counting saves nothing where no order has several items, and can cost
   // more than it saves: the line that says so is longer than one item's.
   const counted = orderListText(list, surface, true);
@@ -1208,7 +1213,7 @@ function orderListText(
       ours``,
       ...(o instanceof UnreadableOrder
         ? [ours`This order is not in the expected shape; as JSON: ${raw(o.value)}`]
-        : orderLines(o, surface, true, counted)),
+        : listedLines(o, surface, counted)),
     );
   }
   lines.push(
@@ -1219,5 +1224,12 @@ function orderListText(
         ? ours`Next page: run again with --cursor ${token("cursor", list.nextCursor)}.`
         : ours`Next page: call again with { cursor: ${theirs(list.nextCursor)} }.`,
   );
+  if (list.data.length > 0) {
+    lines.push(
+      surface === "cli"
+        ? ours`\`fortrip orders get <ord_…>\` shows an order in full: who it is for, its links, and what cancelling it costs.`
+        : ours`get_order shows an order in full: who it is for, its links, and what cancelling it costs. Read it before you pay or cancel one.`,
+    );
+  }
   return lines.join("\n");
 }

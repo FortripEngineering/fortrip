@@ -8,7 +8,7 @@ Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: partial penalty now: cancelling costs USD 120.00 from booking; USD 366.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
 Item 2 of 3: itm_JapanEsim10000000000 · confirmed · USD 12.99
-eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · ready to install · install by 2027-01-09 08:30 UTC
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
 Cancel this item: can cancel now: penalty USD 0.00, and USD 12.99 will not be charged (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirming", items: ["itm_JapanEsim10000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Item 3 of 3: itm_JapanEsim20000000000 · confirming · USD 12.99
