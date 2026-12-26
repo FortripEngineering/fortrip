@@ -39,6 +39,7 @@ const GOLDENS = [
   "search-empty",
   "search-text-corrected",
   "search-coupons",
+  "search-points",
   "error-search-too-broad-bali",
   "error-search-too-broad-text-only",
   "error-destination-ambiguous-suzhou",
@@ -50,6 +51,8 @@ const GOLDENS = [
   "offers-named-room-type-empty",
   "offers-named-room-types",
   "offers-coupon",
+  "offers-points",
+  "offers-points-jpy",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -59,6 +62,11 @@ const GOLDENS = [
   "order-made-on-website",
   "order-payment-processing",
   "order-coupon",
+  "order-points",
+  "order-points-earned",
+  "order-points-cancelled",
+  "order-points-cancelled-cny",
+  "order-points-rebooked",
   "order-free-to-cancel",
   "order-expired",
   "order-closed",
@@ -72,10 +80,15 @@ const GOLDENS = [
   "order-mixed-outcome",
   "order-ten-items",
   "esim-search",
+  "esim-search-coupon",
+  "esim-search-points",
   "list-orders",
   "cancel-order",
   "error-payment-total-mismatch",
   "error-offer-unavailable",
+  "error-offer-changed-points",
+  "error-cancellation-changed-points",
+  "error-not-cancellable-points",
   "price-match-checking",
   "price-match-matched",
   "price-match-partial",
@@ -150,10 +163,10 @@ const ID = /^(?:(?:htl|off|ord|itm|clm|pwt|rmt)_[0-9A-Za-z]{20}|plc_\d{1,12})$/;
  * Every id in a value, except a hotel's `address.region`: the region's name
  * is shown on each hotel line, its id only on the hotel's own page.
  */
-/** The ids an order's text leaves out: the item id of an order of one item,
- *  which reads as it did before items had ids, and the offers of an order
- *  that is not awaiting payment. */
-function singleItemIds(value: unknown): Set<string> {
+/** The ids an answer's text leaves out: the item id of an order of one item,
+ *  which reads as it did before items had ids, the offers of an order that is
+ *  not awaiting payment, and the hotel of a changed offer. */
+function idsLeftOut(value: unknown): Set<string> {
   const out = new Set<string>();
   const walk = (v: unknown) => {
     if (Array.isArray(v)) return v.forEach(walk);
@@ -171,6 +184,10 @@ function singleItemIds(value: unknown): Set<string> {
         if (typeof offer === "string") out.add(offer);
       }
     }
+    // The new offer of offer_changed is of the hotel the user chose: its line
+    // names the offer and its room type alone.
+    const { changes, offer } = v as { changes?: unknown; offer?: { hotelId?: unknown } | null };
+    if (changes && typeof offer?.hotelId === "string") out.add(offer.hotelId);
     Object.values(v).forEach(walk);
   };
   walk(value);
@@ -218,10 +235,10 @@ describe("render fixtures", () => {
       it("renders every id verbatim and no undefined, null or [object", () => {
         const text = render(fixture);
         const value = "tool" in fixture ? fixture.data : fixture.envelope;
-        const single = singleItemIds(value);
+        const leftOut = idsLeftOut(value);
         // A page of orders lists each item on one line: only the orders' ids are on it.
         const listed = "tool" in fixture && fixture.tool === "list_orders";
-        const ids = idsIn(value).filter((id) => !single.has(id) && (!listed || id.startsWith("ord_")));
+        const ids = idsIn(value).filter((id) => !leftOut.has(id) && (!listed || id.startsWith("ord_")));
         assert.ok(ids.length > 0);
         for (const id of ids) assert.ok(text.includes(id), `${id} missing`);
         assertClean(text);
@@ -1206,7 +1223,7 @@ describe("offers", () => {
       assert.ok(lines.every((l) => !/Offer/.test(l)), lines.join("\n"));
       assert.equal(
         lines[0],
-        '- Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 total · 2 offers · photos: https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-1.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-2.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-3.webp',
+        '- Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 · 2 offers · photos: https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-1.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-2.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-3.webp',
       );
       // A room type with no name in the catalogue says so; one without photos lists none.
       assert.match(lines[1]!, /^- Room type rmt_BundGardenStudio0000 · room name not listed, .* · 1 offer$/);
@@ -1356,23 +1373,21 @@ describe("offers", () => {
 });
 
 describe("an offer's total with the account's coupon", () => {
-  const LEGEND =
-    "with coupon = what an order of that offer alone comes to with a coupon in the user's account, applied by itself when it is ordered. One coupon goes to one order, paid or not: across several orders, count it once. Show the user both totals.";
+  const LEGEND = "The coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.";
 
-  it("stands after the offer's total, and one line says what it is and that the coupon counts once across orders", () => {
+  it("is the offer's one total, and one line says that several offers together can cost more", () => {
     const fixture = copy(load("offers-coupon")) as ToolFixture;
     const text = render(fixture);
-    // With two totals on a line, the first says which it is.
-    assert.match(text, /^total = the whole stay and every room, the amount charged before a coupon; /m);
+    assert.match(text, /^total = the whole stay and every room, what an order of that offer alone is charged\. /m);
     assert.match(render(load("offers-two-hotels-one-unavailable")), /^total = the whole stay and every room, the amount charged; /m);
-    assert.match(text, /USD 320\.00 total \(average USD 160\.00 per room-night\) · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
-    // What cancelling keeps is of the second.
-    assert.match(text, / · USD 300\.00 with coupon .* · non-refundable: USD 300\.00 from booking · /);
-    assert.match(text, / · USD 345\.00 with coupon .*, then USD 172\.50 from /);
+    assert.match(text, / · USD 300\.00 total after coupon "Welcome coupon" \(-USD 20\.00\), USD 320\.00 before · /);
+    // What cancelling keeps is of that total.
+    assert.match(text, / · USD 300\.00 total after .* · non-refundable: cancelling costs USD 300\.00 from booking · /);
+    assert.match(text, / · USD 345\.00 total after .*, then cancelling costs USD 172\.50 · /);
     const named = copy(fixture) as ToolFixture;
     (named.data as { hotels: { offers: { coupon: { name: string } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = "Welcome gift";
     strictOutput(outputOf("get_hotel_offers")).parse(named.data);
-    assert.match(render(named), / · USD 300\.00 with coupon "Welcome gift" \(USD 20\.00 off\) · /);
+    assert.match(render(named), / · USD 300\.00 total after coupon "Welcome gift" \(-USD 20\.00\), USD 320\.00 before · /);
     assert.equal(text.split(LEGEND).length, 2, text);
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("get_hotel_offers", fixture.data, "cli").includes(LEGEND));
@@ -1385,7 +1400,7 @@ describe("an offer's total with the account's coupon", () => {
     delete offers[1]!.coupon;
     strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
     const some = render(fixture);
-    assert.equal(some.match(/with coupon "/g)?.length, 1);
+    assert.equal(some.match(/ after coupon "/g)?.length, 1);
     assert.ok(some.includes(LEGEND));
     assertClean(some);
     delete offers[2]!.coupon;
@@ -1401,7 +1416,7 @@ describe("an offer's total with the account's coupon", () => {
     const sent = offers[0]!.coupon as Record<string, unknown>;
     delete offers[0]!.coupon;
     const unread = render(fixture);
-    assert.equal(unread.match(/with coupon "/g)?.length, offers.filter((o) => o.coupon).length);
+    assert.equal(unread.match(/ after coupon "/g)?.length, offers.filter((o) => o.coupon).length);
     const { name: _unnamed, ...unnamed } = sent;
     for (const coupon of [{}, unnamed, { ...sent, name: null }, { ...sent, total: "300.00" }, "WELCOME20", [sent]]) {
       offers[0]!.coupon = coupon;
@@ -1596,7 +1611,7 @@ describe("unknowns carry their own negation inline", () => {
     };
     // 99.00 is under 320.00 as a number and not as text.
     const LINE =
-      "Cheaper without the filters: this hotel has offers from USD 99.00 total for this stay — tell the user. That is a price, not an offer: call again without the filters to get its offers.";
+      "Cheaper without the filters: this hotel has offers from USD 99.00 for this stay, before any coupon or points — tell the user. That is a price, not an offer: call again without the filters to get its offers.";
 
     it("lower than every offer shown: one line, after the offers and before what was left out", () => {
       for (const surface of ["mcp", "cli"] as const) {
@@ -1647,7 +1662,7 @@ describe("unknowns carry their own negation inline", () => {
       };
       assert.equal(
         line(USD("54.73"), 4),
-        named + ": no offer matches the filters (4 removed by the filters; without the filters it has offers from USD 54.73 total for this stay — tell the user)",
+        named + ": no offer matches the filters (4 removed by the filters; without the filters it has offers from USD 54.73 for this stay, before any coupon or points — tell the user)",
       );
       assert.equal(line(null, 4), named + ": no offer matches the filters (4 removed by the filters)");
       assert.equal(line(USD("54.73"), 0), named + ": no offer matches the filters");
@@ -1770,7 +1785,7 @@ describe("orders and the consent rule", () => {
   it("asks for the guests, the contact and the requests before the link", () => {
     assert.match(
       ORDER_NEXT_STEP,
-      /^Before you give the user an order's payment link, show them its total and currency \(with the coupon and what it took off, when one is applied\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
+      /^Before you give the user an order's payment link, show them its total and currency \(with any coupon and points, and what each took off\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\. /,
     );
   });
 
@@ -1874,7 +1889,7 @@ describe("orders and the consent rule", () => {
   it("the terms are the stay's: cancellation, confirmation and fees, a confirmation mode not on record written as unknown", () => {
     assert.match(
       render(load("order-confirmed")),
-      /^Terms: partial penalty now: USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: /m,
+      /^Terms: partial penalty now: cancelling costs USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: /m,
     );
     assert.match(
       render(load("order-made-on-website")),
@@ -2063,7 +2078,7 @@ describe("orders and the consent rule", () => {
     const data = fixture.data as Record<string, any>;
     assert.deepEqual(data.cancel, { blockedBy: null, penalty: data.total, refund: { amount: "0.00", currency: "EUR" }, returnsCoupon: null });
     const text = render(fixture);
-    assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then EUR 410\.00 from 2026-11-15 00:00 UTC /m);
+    assert.match(text, /^Terms: free cancellation until 2026-11-15 00:00 UTC, then cancelling costs EUR 410\.00 · /m);
     assert.match(text, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_CanalTwoRooms0000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "410\.00", currency: "EUR" \} \}\)$/m);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`));
     // A rate that keeps the whole total from booking, when the hotel takes its cancellation, reads the
@@ -2073,7 +2088,7 @@ describe("orders and the consent rule", () => {
     strict.items[0].hotel.cancellation = { ...strict.items[0].hotel.cancellation, status: "non_refundable", freeCancellationEndsAt: null, penalties: [{ startsAt: null, amount: strict.total }] };
     strictOutput(outputOf("get_order")).parse(strict);
     const kept = renderToolResult("get_order", strict);
-    assert.match(kept, /^Terms: non-refundable: EUR 410\.00 from booking /m);
+    assert.match(kept, /^Terms: non-refundable: cancelling costs EUR 410\.00 from booking /m);
     assert.match(kept, /^Cancel: can cancel now: penalty EUR 410\.00, refund EUR 0\.00 /m);
   });
 
@@ -2368,7 +2383,7 @@ describe("orders and the consent rule", () => {
     data.payment.tokenRequest.usageLimits.currency = "eur";
     assert.match(renderToolResult("get_order", data), /max_amount 36500 \(the currency's minor unit\), currency eur, expires_at /);
     assert.match(PAY_NEXT_STEP, /^To pay without the link: only if you have a tool that can request a Stripe shared payment token /);
-    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with the coupon and what it took off, when one is applied\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
+    assert.match(PAY_NEXT_STEP, /never ask the user to create, type or paste a token\. Before you call pay_order, show the user the order's total and currency \(with any coupon and points, and what each took off\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./);
     assert.match(PAY_NEXT_STEP, /Pay one way only: either give the payment link or call pay_order\./);
     // The paragraph names what the order's text shows: the line, and Stripe's
     // own names on it, which go into the token request as they are.
@@ -2864,12 +2879,13 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website and one with a coupon; a page of orders shows no link.
+    // An order awaiting payment, one payable by token, one made on the website, one with a coupon and one with points; a page of orders shows no link.
     assert.deepEqual([...new Set(holding)].sort(), [
       "order-awaiting-payment",
       "order-coupon",
       "order-made-on-website",
       "order-payable-by-token",
+      "order-points",
     ]);
   });
 
@@ -3228,12 +3244,27 @@ describe("price match", () => {
     assert.ok(!renderToolResult("get_price_match", matched).includes(ORDER_NEXT_STEP));
   });
 
-  it("Fortrip's own fees at the hotel: on a match, why the new total is below the other site's; on a partial match, only that they are due", () => {
+  it("only the other site's price is called a total: Fortrip's two are before any discounts", () => {
+    for (const name of ["price-match-matched", "price-match-partial", "price-match-declined-not-lower"] as const) {
+      const [head, ...rest] = renderToolResult("get_price_match", data(name)).split("\n");
+      assert.match(head!, / · offer off_\w+, Fortrip's price USD 365\.00 before any discounts$/, name);
+      for (const line of [head!, ...rest]) assert.doesNotMatch(line.replace(/other site's total/gi, ""), /\btotal\b/, name);
+    }
+  });
+
+  it("the new offer's terms are the first offer's, but for the amount of a penalty, which is of what the new one is charged", () => {
+    for (const name of ["price-match-matched", "price-match-partial"] as const) {
+      const terms = "Every other term of the new offer is as in offer off_BundRiverDeluxe00000: the room, meals, cancellation (a penalty is of what the new offer is charged) and fees payable at the property.";
+      assert.ok(renderToolResult("get_price_match", data(name)).split("\n").includes(terms), name);
+    }
+  });
+
+  it("Fortrip's own fees at the hotel: on a match, why the new price is below the other site's; on a partial match, only that they are due", () => {
     const counts = "The comparison counts what is paid at the hotel: ";
     const lines = (d: Record<string, any>) => renderToolResult("get_price_match", d).split("\n");
     const feesLine = (d: Record<string, any>) => lines(d).filter((l) => l.startsWith(counts));
     assert.deepEqual(feesLine(data("price-match-matched")), [
-      `${counts}this offer also has USD 20.00 due at the property, so the new total can be below the other site's total by that amount.`,
+      `${counts}this offer also has USD 20.00 due at the property, so the new price can be below the other site's total by that amount.`,
     ]);
     assert.deepEqual(feesLine(data("price-match-partial")), [`${counts}this offer also has USD 15.00 due at the property.`]);
     // None when null, zero, or on a decline.
@@ -3270,7 +3301,7 @@ describe("price match", () => {
     const declined = data("price-match-declined-unreadable");
     const why = (reason: string) => renderToolResult("get_price_match", { ...declined, reason }).split("\n").find((l) => l.startsWith("Why: "));
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
-    assert.equal(why("code_lower"), "Why: a coupon in the user's account takes at least as much off as a match could; the note gives the total with it and how to use it.");
+    assert.equal(why("code_lower"), "Why: a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.");
     assert.equal(why("not_offered"), "Why: that site does not sell this room for these dates, so there is no price to match.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see this stay's price on that site, so it could not check it.");
     assert.equal(why("site_not_covered"), "Why: Fortrip only matches well-known booking sites and the hotel's own site.");
@@ -3347,10 +3378,10 @@ describe("price watches", () => {
 
   it("says how much lower the price must be, and that the fees paid at the hotel count", () => {
     const started = data("price-watch-started");
-    assert.match(text(started), /When the total is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed as fast or faster, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
+    assert.match(text(started), /When that price is at least 5% lower, with and without the fees paid at the hotel, on terms no worse than these and confirmed as fast or faster, Fortrip emails the user once, at "alex\.chen@example\.com", and the watch ends\./);
     // A share of a percent is a percent too.
     started.watch.dropPercent = 2.5;
-    assert.match(text(started), /When the total is at least 2\.5% lower, /);
+    assert.match(text(started), /When that price is at least 2\.5% lower, /);
     started.emailTo = null;
     assert.match(text(started), /emails the user once, at the email address of their Fortrip account, /);
   });
@@ -3361,6 +3392,21 @@ describe("price watches", () => {
     const lines = text(listed).split("\n");
     assert.match(lines[1]!, /confirmation on request, within 60 min; no fees at the property listed\)/);
     assert.match(lines[2]!, /instant confirmation; fees not in the total: resort fee USD 30\.00, mandatory\)/);
+  });
+
+  it("says when free cancellation ends, and no amount cancelling would cost: its penalties are of the price before a coupon and points", () => {
+    const { watch, ...rest } = data("price-watch-started");
+    const penalties = [{ startsAt: "2026-11-12T10:00:00Z", amount: { amount: "291.63", currency: "USD" } }];
+    const terms = (cancellation: Record<string, unknown>) => {
+      const shown = text({ ...rest, watch: { ...watch, hotel: { ...watch.hotel, cancellation: { ...watch.hotel.cancellation, penalties, ...cancellation } } } });
+      assert.doesNotMatch(shown, /cancelling costs|291\.63/);
+      return /per room; (.*); instant confirmation/.exec(shown)?.[1];
+    };
+    assert.equal(terms({ status: "free", freeCancellationEndsAt: "2026-11-12T10:00:00Z" }), "free cancellation until 2026-11-12 10:00 UTC");
+    assert.equal(terms({ status: "free", freeCancellationEndsAt: null }), "free cancellation until check-in");
+    assert.equal(terms({ status: "partial_penalty", freeCancellationEndsAt: null }), "partial penalty now");
+    assert.equal(terms({ status: "non_refundable", freeCancellationEndsAt: null }), "non-refundable");
+    assert.equal(terms({ status: "unknown", freeCancellationEndsAt: null }), "cancellation terms unknown");
   });
 
   it("a stopped watch says whether it had dropped first", () => {
@@ -3394,12 +3440,12 @@ describe("price watches", () => {
     });
     assert.deepEqual(shown.split("\n"), [
       "Price watches. 1 price watched now, of at most 5 at a time.",
-      '- Watched, watch pwt_Esim0000000000000000: "Japan 5 GB", of type esim · compared with USD 5.00 total, before a coupon, as offered 2026-11-01 09:00 UTC · last looked at 2026-11-02 09:45 UTC',
-      '- Price dropped, watch pwt_Esim0000000000000001: "Japan 5 GB", of type esim · USD 4.00 total, before a coupon, on 2026-11-02 09:45 UTC, on terms no worse than before; it was USD 5.00 total, before a coupon, as offered 2026-11-01 09:00 UTC. The watch has ended, and Fortrip emails the user about the drop.',
+      '- Watched, watch pwt_Esim0000000000000000: "Japan 5 GB", of type esim · compared with USD 5.00 before any coupon or points, as offered 2026-11-01 09:00 UTC · last looked at 2026-11-02 09:45 UTC',
+      '- Price dropped, watch pwt_Esim0000000000000001: "Japan 5 GB", of type esim · USD 4.00 before any coupon or points, on 2026-11-02 09:45 UTC, on terms no worse than before; it was USD 5.00 before any coupon or points, as offered 2026-11-01 09:00 UTC. The watch has ended, and Fortrip emails the user about the drop.',
       "  To book it, get its live offers first, since the price can have changed again.",
     ]);
     const started = text({ ...data("price-watch-started"), watch: other({}) });
-    assert.match(started, /When the total is at least 12\.5% lower on terms no worse than these, /);
+    assert.match(started, /When that price is at least 12\.5% lower on terms no worse than these, /);
     assert.doesNotMatch(started, /hotel/);
     // One that lacks even that is still a line, with nothing made up.
     const bare = text({ ...listed, watches: [{ type: "esim" }, { type: "esim", watchId: "pwt_Esim0000000000000002" }] });
@@ -3449,7 +3495,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     for (const name of OFFER_FIXTURES) assert.doesNotMatch(renderToolResult("get_hotel_offers", data(name)), /expire/i, name);
   });
 
-  it("offer_changed says what the user pays with the coupon apart from the hotel's total", () => {
+  it("offer_changed calls only what the user pays, with the coupon, the total", () => {
     const [fixture] = data("offers-coupon").hotels[0].offers;
     const usd = (amount: string) => ({ amount, currency: "USD" });
     const coupon = (total: string) => ({ ...fixture.coupon, total: usd(total) });
@@ -3471,12 +3517,12 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     };
     const dearer = lines(coupon("290.00"), coupon("300.00"), true);
     assert.deepEqual(dearer.slice(2, 4), [
-      "- total: USD 310.00 → USD 320.00 (worse)",
-      "- with coupon: USD 290.00 → USD 300.00 (worse)",
+      "- price before any coupon or points: USD 310.00 → USD 320.00 (worse)",
+      "- total with the coupon: USD 290.00 → USD 300.00 (worse)",
     ]);
-    assert.match(dearer.join("\n"), /\nNew offer:\nOffer .* · USD 300\.00 with coupon "Welcome coupon" \(USD 20\.00 off\) · /);
-    assert.equal(lines(coupon("290.00"), null, true)[3], "- with coupon: USD 290.00 → no coupon applies (worse)");
-    assert.equal(lines(null, coupon("300.00"), false)[3], "- with coupon: no coupon applies → USD 300.00 (not worse)");
+    assert.match(dearer.join("\n"), /\nNew offer:\nOffer .* · USD 300\.00 total after coupon "Welcome coupon" \(-USD 20\.00\), USD 320\.00 before · /);
+    assert.equal(lines(coupon("290.00"), null, true)[3], "- total with the coupon: USD 290.00 → no coupon applies (worse)");
+    assert.equal(lines(null, coupon("300.00"), false)[3], "- total with the coupon: no coupon applies → USD 300.00 (not worse)");
   });
 
   it("offer_changed shows the new offer and does not call it held", () => {
@@ -3491,7 +3537,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       assert.ok(text.includes(`\nNew offer:\nOffer ${now.offerId} · `), surface);
       assert.doesNotMatch(text, /held|expire/i, surface);
       // Its cancellation times, in the change and in the new offer, are in one clock too.
-      assert.equal(text.split("free cancellation until 2026-11-12 16:00 UTC, then USD 182.50 from 2026-11-12 16:00 UTC").length - 1, 2, surface);
+      assert.equal(text.split("free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 182.50").length - 1, 2, surface);
       assert.doesNotMatch(text, /UTC \(\d{4}-/, surface);
     }
   });
@@ -3596,7 +3642,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   it("a matched price says until when once, on the line that says how to book it, and what ordering it later costs", () => {
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const text = renderToolResult("get_price_match", data(name));
-      assert.match(text, /^New offer: off_\w+ · total USD [\d.]+ · saves USD [\d.]+$/m, name);
+      assert.match(text, /^New offer: off_\w+ · USD [\d.]+ before any discounts, USD [\d.]+ less than the price of offer off_\w+$/m, name);
       assert.equal(text.match(/20\d\d-\d\d-\d\d \d\d:\d\d UTC/g)?.length, 1, name);
       assert.match(text, /\nTo book at this price: [^\n]*, by 20\d\d-\d\d-\d\d \d\d:\d\d UTC; after that, ordering it answers offer_changed with Fortrip's own price, and nothing is ordered\.$/, name);
       assert.doesNotMatch(text, /expire/, name);
@@ -3611,8 +3657,25 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
         assert.doesNotMatch(text, /UTC \(\d{4}-\d{2}-\d{2} \d{2}:\d{2} /, `${name} (${surface})`);
       }
     }
-    assert.match(renderToolResult("get_hotel_offers", data(OFFER_FIXTURES[0])), /free cancellation until 2026-11-12 16:00 UTC, then USD 182\.50 from 2026-11-12 16:00 UTC · /);
+    assert.match(renderToolResult("get_hotel_offers", data(OFFER_FIXTURES[0])), /free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 182\.50 · /);
     assert.match(renderToolResult("get_order", data("order-confirmed")), /USD 366\.00 from 2026-11-18 16:00 UTC · /);
+  });
+
+  it("an amount says that it is what cancelling costs, and from when, unless that is the free time's end just said", () => {
+    const usd = (amount: string) => ({ amount, currency: "USD" });
+    const terms = (penalties: { startsAt: string | null; amount: { amount: string; currency: string } }[], freeCancellationEndsAt: string | null = "2026-11-12T16:00:00Z") => {
+      const fixture = data(OFFER_FIXTURES[0]);
+      const [offer] = fixture.hotels[0].offers;
+      Object.assign(offer.cancellation, { status: "free", freeCancellationEndsAt, penalties });
+      fixture.hotels[0].offers = [offer];
+      return renderToolResult("get_hotel_offers", fixture).split("\n").find((l) => l.startsWith("1. Offer "))!.split(" · ").find((part) => part.startsWith("free cancellation"));
+    };
+    const first = { startsAt: "2026-11-12T16:00:00Z", amount: usd("50.00") };
+    const later = { startsAt: "2026-11-13T16:00:00Z", amount: usd("320.00") };
+    assert.equal(terms([first, later]), "free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 50.00; USD 320.00 from 2026-11-13 16:00 UTC");
+    assert.equal(terms([later]), "free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 320.00 from 2026-11-13 16:00 UTC");
+    assert.equal(terms([]), "free cancellation until 2026-11-12 16:00 UTC");
+    assert.equal(terms([later], null), "free cancellation until check-in, then cancelling costs USD 320.00 from 2026-11-13 16:00 UTC");
   });
 
   it("the legend of an offers answer names one clock", () => {
@@ -3788,11 +3851,11 @@ describe("after the review of 9.0", () => {
   const envelope = (code: string, details: unknown) => ({ error: { code, message: "m", retryable: false, requestId: "req_1", details } });
   const mixed = () => copy((load("order-mixed-outcome") as ToolFixture).data) as Record<string, any>;
 
-  it("says what a partly failed order charged, and that its coupon went back", () => {
+  it("says what a partly failed order charged, and that its coupon is back", () => {
     const lines = render(load("order-mixed-outcome")).split("\n");
     const total = lines.findIndex((l) => l.startsWith("Total: USD 385.98"));
     assert.equal(lines[total + 1], "Charged: USD 25.98, for the items that went through; the rest was never charged, or goes back to the user");
-    assert.match(lines[total + 2]!, /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1; it went back to the user's account, since no item it was on still stands$/);
+    assert.match(lines[total + 2]!, /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1; it is back in the user's account$/);
     // When every item this build knows failed, an item of a type it doesn't know may be what was charged for.
     const o = mixed();
     o.items = [{ ...o.items[0] }, { itemId: "itm_Pass1", type: "pass", status: "confirmed", display: { title: "Tokyo city pass" } }];
@@ -3824,7 +3887,7 @@ describe("after the review of 9.0", () => {
     assert.match(again, /^Item itm_c can't be cancelled now: the supplier takes no cancellation/m);
     assert.match(again, /items: \["itm_b"\], maximumPenalty: \{ amount: "5\.00"/);
     assert.match(again, /^Item itm_b can be cancelled now: penalty USD 5\.00, refund USD 7\.35 /m);
-    assert.match(again, /^The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again\.$/m);
+    assert.match(again, /^The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon or points, and ask again\.$/m);
     // An item blocked by its status says only that it is: what the order's status says of it comes first.
     for (const [status, why] of [
       ["needs_attention", "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference"],
@@ -3992,8 +4055,9 @@ describe("after the review of 9.0", () => {
     o.status = "confirming";
     o.items[2] = { ...o.items[2], status: "confirming", cancel: blocked("order_status") };
     assert.doesNotMatch(renderToolResult("get_order", o), /The items ended differently/);
-    // Nor that the coupon went back: that is at the charge, once every item has its answer.
-    assert.match(renderToolResult("get_order", o), /^Coupon: .*, all on item 1; it goes back to the user's account, since no item it was on still stands$/m);
+    // The coupon is still on its way: the payment waits for every item.
+    o.coupon = { ...o.coupon, returned: "coming" };
+    assert.match(renderToolResult("get_order", o), /^Coupon: .*, all on item 1; it comes back to the user's account$/m);
   });
 
   // The answer doesn't echo the request, so its words hold with days and
@@ -4088,7 +4152,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     // What the error leads with is one of those lines: it is not said again.
     assert.doesNotMatch(lines.join("\n"), /^What blocks it: /m);
     assert.match(lines[3]!, /^Item itm_e can be cancelled now: penalty USD 0\.00, refund USD 12\.35 .*items: \["itm_e"\]/);
-    assert.equal(lines[4], "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again.");
+    assert.equal(lines[4], "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon or points, and ask again.");
     // cancellation_changed for some items groups them the same way.
     const changed = renderError(envelope("cancellation_changed", { ...details, items: details.items.slice(2) }), 409).split("\n");
     assert.equal(changed[2], "Items itm_c and itm_d can't be cancelled now: the service is over (for a hotel, from the day after check-out); for help, the user emails support@fortrip.ai with the order's reference.");
@@ -4502,7 +4566,10 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     // The history couldn't be read: whether the charge had been made isn't known.
     const unread = two(cancelled, { status: "confirmed", cancel: open("200.00") }, { status: "partial", cancel: open("200.00"), history: null });
     unread.payment = { ...unread.payment, status: "paid", charged: usd("200.00") };
-    assert.deepEqual(line(get(unread), "Cancelled"), [`${never}, or was refunded`]);
+    assert.deepEqual(line(get(unread), "Cancelled"), [`${never}, or is refunded`]);
+    // Nor whether a refund under way has arrived.
+    unread.payment.status = "refund_pending";
+    assert.deepEqual(line(get(unread), "Cancelled"), [`${never}, or is refunded`]);
     assert.match(charged("2026-11-01T11:00:00Z"), /\(itm_First\): cancelled: penalty kept USD 0\.00, and USD 250\.00 was never charged$/m);
     // Cancelled after the charge: refunded.
     assert.deepEqual(line(charged("2026-11-01T09:00:00Z"), "Cancelled"), ["Cancelled 2026-11-01 10:00 UTC: penalty kept USD 0.00, refund USD 250.00"]);
@@ -4553,12 +4620,12 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     const error = renderError(envelope("order_not_cancellable", details), 409);
     assert.ok(error.includes(`Item itm_b can't be cancelled now: ${waits}.`), error);
     assert.match(error, /^Item itm_a can be cancelled now: penalty USD 0\.00, and USD 250\.00 will not be charged, or is refunded if it was \(only after/m);
-    // The coupon is free once the hold is settled, not when the item is gone.
+    // The coupon goes back once the hold is settled: no status says that it has.
     const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
     const settled = two(gone, looking, looking);
     assert.match(line(get(settled), "Coupon")[0]!, /; it goes back to the user's account, since no item it was on still stands$/);
     settled.payment = { ...settled.payment, status: "paid", charged: usd("200.00") };
-    assert.match(line(get(settled), "Coupon")[0]!, /; it went back to the user's account, since no item it was on still stands$/);
+    assert.match(line(get(settled), "Coupon")[0]!, /; it goes back to the user's account, since no item it was on still stands$/);
     // Beside a failed item, one that can go is free of charge, not refunded.
     const failed = { status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } };
     const three = two(failed, looking, looking);
@@ -4609,13 +4676,13 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     );
     // Then each item's Cancel line says it.
     assert.equal(coupon(settled({ status: "confirmed" }, stands)), ", all on item 1");
-    // The item it was on is gone: not before the charge, nor before its refund.
-    const back = (verb: string) => `, all on item 1; it ${verb} back to the user's account, since no item it was on still stands`;
-    assert.equal(coupon(two(failed)), back("goes"));
-    assert.equal(coupon(two(gone)), back("goes"));
-    assert.equal(coupon(settled(gone, stands, "refund_pending")), back("goes"));
-    assert.equal(coupon(settled(gone, stands)), back("went"));
-    assert.equal(coupon(settled(failed, stands)), back("went"));
+    // The item it was on is gone: before the charge, before its refund and after, the same.
+    const back = ", all on item 1; it goes back to the user's account, since no item it was on still stands";
+    assert.equal(coupon(two(failed)), back);
+    assert.equal(coupon(two(gone)), back);
+    assert.equal(coupon(settled(gone, stands, "refund_pending")), back);
+    assert.equal(coupon(settled(gone, stands)), back);
+    assert.equal(coupon(settled(failed, stands)), back);
     // Another item failed, or a penalty was kept: it stays used.
     assert.equal(coupon(settled({ status: "confirmed" }, failed)), ", all on item 1");
     assert.equal(coupon(settled({ ...gone, cancelled: { ...gone.cancelled, penalty: usd("100.00") } }, stands)), ", all on item 1");
@@ -4623,7 +4690,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     // Every item failed: as an order of one says it.
     const none = two(failed, failed, { status: "failed", cancel: blocked("order_status") });
     none.payment.status = "released";
-    assert.equal(coupon(none), "; nothing was booked, so the coupon went back to the user's account");
+    assert.equal(coupon(none), "; nothing was booked, so the coupon goes back to the user's account");
     // An item of a type this build doesn't know has its number and its share too.
     const pass = settled({ discount: usd("30.00") }, stands);
     pass.items.push({ itemId: "itm_Pass", type: "pass", status: "confirmed", total: usd("10.00"), discount: usd("20.00") });
@@ -4638,7 +4705,71 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     };
     const base = `Coupon: USD 50.00 off USD 500.00, named "Fifty off"`;
     assert.deepEqual(one({ status: "confirming", cancel: blocked("order_status") }, {}), [base]);
-    assert.deepEqual(one({ status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } }, { status: "failed" }), [`${base}; nothing was booked, so the coupon went back to the user's account`]);
+    assert.deepEqual(one({ status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } }, { status: "failed" }), [`${base}; nothing was booked, so the coupon goes back to the user's account`]);
+    // Cancelled free of charge, as an order of several says it; for a penalty, it stays used.
+    const cancelled = (penalty: string) => one({ status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd(penalty), refund: usd("250.00") } }, { status: "cancelled" });
+    assert.deepEqual(cancelled("0.00"), [`${base}; it goes back to the user's account, since no item it was on still stands`]);
+    assert.deepEqual(cancelled("100.00"), [base]);
+  });
+
+  it("says that the coupon comes back, or is back, as the order's `returned` has it and not as the statuses would", () => {
+    const over = (status: "cancelled" | "failed", penalty = "0.00") => ({
+      status,
+      cancel: blocked("order_status"),
+      ...(status === "failed" ? { failure: { reason: "unknown" } } : { cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd(penalty), refund: usd("250.00") } }),
+    });
+    const stands = { status: "confirmed", cancel: open("200.00") };
+    const orders = {
+      "one item cancelled": [two(over("cancelled"), {}, { status: "cancelled" }), ""],
+      "one item not booked": [two(over("failed"), {}, { status: "failed" }), ""],
+      "the coupon's item of two cancelled": [two(over("cancelled"), stands, { status: "partial" }), ", all on item 1"],
+      "neither of two booked": [two(over("failed"), over("failed"), { status: "failed" }), ", all on item 1"],
+    } as const;
+    for (const [name, [o, where]] of Object.entries(orders)) {
+      if (name.startsWith("one item")) o.items = [o.items[0]];
+      const said = (returned: unknown, surface: "mcp" | "cli" = "mcp") => {
+        const text = renderToolResult("get_order", { ...o, coupon: { ...o.coupon, returned } }, surface);
+        return line(text, "Coupon").map((l) => l.replace(`Coupon: USD 50.00 off USD 500.00, named "Fifty off"`, ""));
+      };
+      for (const surface of ["mcp", "cli"] as const) {
+        for (const returned of ["coming", "back", null]) strictOutput(output).parse({ ...o, coupon: { ...o.coupon, returned } });
+        assert.deepEqual(said("coming", surface), [`${where}; it comes back to the user's account`], name);
+        assert.deepEqual(said("back", surface), [`${where}; it is back in the user's account`], name);
+        // It has expired, say: nothing is promised.
+        assert.deepEqual(said(null, surface), [where], name);
+      }
+      // A page of orders numbers no items.
+      const page = renderToolResult("list_orders", { data: [{ ...o, coupon: { ...o.coupon, returned: "back" } }], nextCursor: null });
+      assert.match(line(page, "Coupon")[0]!, /named "Fifty off"; it is back in the user's account$/, name);
+      // A word of a later server says nothing; what doesn't parse reads as not sent.
+      assert.deepEqual(said("moved"), [where], name);
+      assert.deepEqual(said(5), said(undefined), name);
+      assert.match(said(undefined)[0]!, /goes back to the user's account/, name);
+    }
+    // While the order stands there is nothing to say of it yet: what could bring it back is said as ever.
+    const waits = two();
+    waits.coupon = { ...waits.coupon, returned: null };
+    assert.deepEqual(line(get(waits), "Coupon"), line(get(two()), "Coupon"));
+    assert.match(line(get(waits), "Coupon")[0]!, /it goes back to the user's account if that item fails/);
+  });
+
+  it("an order that was never paid says only that it doesn't use its coupon and its points, whatever `returned` says: the order that replaced it may, or the coupon has expired", () => {
+    for (const status of ["closed", "expired"])
+      for (const count of [1, 2]) {
+        const never = { status, cancel: blocked("order_status") };
+        const o = two(never, never, { status, points: { used: 500, off: usd("5.00") } });
+        o.items = o.items.slice(0, count);
+        o.payment = { status: "unpaid", charged: null, url: null, expiresAt: null, tokenRequest: null };
+        for (const returned of [null, undefined]) {
+          const read = { ...o, coupon: { ...o.coupon, returned } };
+          for (const text of [get(read), renderToolResult("get_order", read, "cli"), renderToolResult("list_orders", { data: [read], nextCursor: null })]) {
+            assert.match(line(text, "Coupon")[0]!, /named "Fifty off"; nothing was booked, so this order doesn't use the coupon$/, `${status}, ${count}`);
+            assert.match(line(text, "Points")[0]!, /; nothing was booked, so this order doesn't use the points$/, `${status}, ${count}`);
+            // On a page the order that replaced it can stand beside it, with both.
+            assert.doesNotMatch(text, /account/, `${status}, ${count}`);
+          }
+        }
+      }
   });
 
   it("order_not_cancellable on a confirming order offers the items that can be cancelled", () => {
@@ -4652,7 +4783,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.",
       "Item itm_b can't be cancelled now: its status does not allow it.",
       `Item itm_a can be cancelled now: penalty USD 0.00, and USD 250.00 will not be charged, or is refunded if it was; the coupon goes back to the user's account (only after the user's yes: call cancel_order { orderId: "ord_1", expectedStatus: "confirming", items: ["itm_a"], maximumPenalty: { amount: "0.00", currency: "USD" } }).`,
-      "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon, and ask again.",
+      "The user agreed to cancel another set: show them this item, the penalty, the refund and any coupon or points, and ask again.",
     ]);
     // Several together: any that brings the coupon back does; two that don't alone may together.
     const together = (...returns: (boolean | null)[]) =>

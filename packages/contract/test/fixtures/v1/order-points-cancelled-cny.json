@@ -1,0 +1,216 @@
+{
+  "tool": "cancel_order",
+  "data": {
+    "orderId": "ord_TokyoBundle000000000",
+    "reference": "FT-7KQ2MX9P",
+    "status": "cancelled",
+    "createdAt": "2026-12-10T09:05:00Z",
+    "updatedAt": "2026-12-17T08:00:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": "+351 912 345 678"
+    },
+    "items": [
+      {
+        "itemId": "itm_TokyoHotel0000000000",
+        "type": "hotel",
+        "offerId": "off_TokyoHotel0000000000",
+        "status": "cancelled",
+        "display": {
+          "title": "Lakeside Garden Resort",
+          "subtitle": "Deluxe King Room · 3 nights",
+          "startsAt": "2026-12-18T15:00",
+          "endsAt": "2026-12-21T11:00",
+          "timeZone": "Asia/Shanghai",
+          "place": "Hangzhou, China"
+        },
+        "total": {
+          "amount": "700.00",
+          "currency": "CNY"
+        },
+        "discount": null,
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null,
+          "returnsPoints": null
+        },
+        "cancelled": {
+          "at": "2026-12-17T08:00:00Z",
+          "penalty": {
+            "amount": "233.33",
+            "currency": "CNY"
+          },
+          "refund": {
+            "amount": "466.67",
+            "currency": "CNY"
+          },
+          "returnedPoints": 6666
+        },
+        "failure": null,
+        "hotel": {
+          "hotelId": "htl_LakesideGarden000000",
+          "name": "Lakeside Garden Resort",
+          "localName": "湖畔花园度假酒店",
+          "checkIn": "2026-12-18",
+          "checkOut": "2026-12-21",
+          "timeZone": "Asia/Shanghai",
+          "rooms": [
+            {
+              "adults": 2,
+              "childrenAges": [
+                5,
+                9
+              ],
+              "guests": [
+                {
+                  "firstName": "Ana",
+                  "lastName": "Costa"
+                },
+                {
+                  "firstName": "Tom",
+                  "lastName": "Costa"
+                }
+              ],
+              "roomType": {
+                "name": {
+                  "text": "Deluxe King Room",
+                  "locale": "en"
+                },
+                "beds": null,
+                "areaSqm": null,
+                "maxOccupancy": null,
+                "window": null
+              },
+              "meals": {
+                "known": true,
+                "included": [],
+                "unspecifiedMainMeals": 0,
+                "allInclusive": false,
+                "guestsCoveredPerRoom": null,
+                "label": null
+              }
+            }
+          ],
+          "specialRequests": "Late arrival, around 23:00. A quiet room if possible.",
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-12-10T09:00:00Z",
+            "freeCancellationEndsAt": "2026-12-16T16:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-12-16T16:00:00Z",
+                "amount": {
+                  "amount": "233.33",
+                  "currency": "CNY"
+                }
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": [
+              {
+                "kind": "resort_fee",
+                "amount": {
+                  "amount": "80.00",
+                  "currency": "CNY"
+                },
+                "mandatory": true
+              }
+            ]
+          },
+          "confirmationNumber": "LGR-449120",
+          "priceMatch": null
+        },
+        "points": {
+          "used": 10000,
+          "off": {
+            "amount": "700.00",
+            "currency": "CNY"
+          }
+        },
+        "earns": null
+      }
+    ],
+    "total": {
+      "amount": "700.00",
+      "currency": "CNY"
+    },
+    "subtotal": {
+      "amount": "1400.00",
+      "currency": "CNY"
+    },
+    "coupon": null,
+    "payment": {
+      "status": "refund_pending",
+      "charged": {
+        "amount": "700.00",
+        "currency": "CNY"
+      },
+      "url": null,
+      "expiresAt": null,
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": "order_status",
+      "penalty": null,
+      "refund": null,
+      "returnsCoupon": null,
+      "returnsPoints": null
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_TokyoBundle000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-12-10T09:05:00Z",
+        "by": "assistant"
+      },
+      {
+        "type": "paid",
+        "at": "2026-12-10T09:20:00Z",
+        "amount": {
+          "amount": "700.00",
+          "currency": "CNY"
+        }
+      },
+      {
+        "type": "confirmed",
+        "at": "2026-12-10T09:20:00Z",
+        "itemId": "itm_TokyoHotel0000000000"
+      },
+      {
+        "type": "cancellation_requested",
+        "at": "2026-12-17T07:59:00Z",
+        "by": "assistant",
+        "itemId": "itm_TokyoHotel0000000000"
+      },
+      {
+        "type": "cancelled",
+        "at": "2026-12-17T08:00:00Z",
+        "itemId": "itm_TokyoHotel0000000000",
+        "penalty": {
+          "amount": "233.33",
+          "currency": "CNY"
+        },
+        "refund": {
+          "amount": "466.67",
+          "currency": "CNY"
+        }
+      }
+    ],
+    "points": {
+      "used": 10000,
+      "off": {
+        "amount": "700.00",
+        "currency": "CNY"
+      }
+    }
+  }
+}

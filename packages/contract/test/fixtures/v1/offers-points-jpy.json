@@ -1,0 +1,131 @@
+{
+  "tool": "get_hotel_offers",
+  "data": {
+    "stay": {
+      "checkIn": "2026-12-18",
+      "checkOut": "2026-12-21",
+      "rooms": [
+        {
+          "adults": 2,
+          "childrenAges": []
+        }
+      ]
+    },
+    "limitPerHotel": null,
+    "hotels": [
+      {
+        "hotelId": "htl_BundRiverside0000000",
+        "name": "The Bund Riverside Hotel",
+        "localName": "外滩江畔酒店",
+        "offers": [
+          {
+            "offerId": "off_BundKingBreakfast000",
+            "hotelId": "htl_BundRiverside0000000",
+            "roomTypeId": "rmt_BundDeluxeKing000000",
+            "roomType": {
+              "name": {
+                "text": "Deluxe King Room",
+                "locale": "en"
+              },
+              "beds": {
+                "text": "1 king bed",
+                "locale": "en"
+              },
+              "areaSqm": {
+                "min": 35,
+                "max": 35
+              },
+              "maxOccupancy": 2,
+              "window": "yes"
+            },
+            "roomCount": 1,
+            "meals": {
+              "known": true,
+              "included": [
+                "breakfast"
+              ],
+              "unspecifiedMainMeals": 0,
+              "allInclusive": false,
+              "guestsCoveredPerRoom": 2,
+              "label": {
+                "text": "Breakfast for 2",
+                "locale": "en"
+              }
+            },
+            "cancellation": {
+              "status": "free",
+              "readAt": "2026-11-01T09:00:00Z",
+              "freeCancellationEndsAt": "2026-12-16T16:00:00Z",
+              "penalties": [
+                {
+                  "startsAt": "2026-12-16T16:00:00Z",
+                  "amount": {
+                    "amount": "8166",
+                    "currency": "JPY"
+                  }
+                }
+              ]
+            },
+            "confirmation": {
+              "mode": "instant",
+              "withinMinutes": null
+            },
+            "payAtProperty": {
+              "disclosure": "complete",
+              "items": []
+            },
+            "total": {
+              "amount": "45000",
+              "currency": "JPY"
+            },
+            "perRoomNight": {
+              "amount": "15000",
+              "currency": "JPY"
+            },
+            "coupon": {
+              "name": "First stay 10%",
+              "discount": {
+                "amount": "4500",
+                "currency": "JPY"
+              },
+              "total": {
+                "amount": "40500",
+                "currency": "JPY"
+              }
+            },
+            "points": {
+              "used": 10000,
+              "off": {
+                "amount": "16000",
+                "currency": "JPY"
+              },
+              "total": {
+                "amount": "24500",
+                "currency": "JPY"
+              }
+            },
+            "earns": {
+              "points": 765,
+              "worth": {
+                "amount": "1224",
+                "currency": "JPY"
+              },
+              "on": "2026-12-22"
+            }
+          }
+        ],
+        "roomTypes": null,
+        "omitted": {
+          "byNationality": 0,
+          "byFilters": 0,
+          "dominated": 0,
+          "unreadable": 0,
+          "byLimit": 0,
+          "byCallLimit": 0,
+          "byRoomTypes": 0
+        }
+      }
+    ],
+    "unavailable": []
+  }
+}

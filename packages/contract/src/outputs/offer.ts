@@ -7,6 +7,7 @@ import { instant } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localizedText, localName, photo, stayEcho } from "./common.ts";
 import { roomType } from "./hotel.ts";
+import { offerEarnsField, offerPointsField } from "./points.ts";
 
 /* `POST /v1/hotels/offers` (spec §9.2, §9.3). */
 
@@ -85,11 +86,19 @@ export const confirmation = openObject({
 /** The coupon an order of one offer alone would take, and the total with it. */
 export const offerCoupon = openObject({
   name: z.string().describe("What the coupon is called, in the language asked for."),
-  discount: money.describe("What the coupon takes off the offer's total."),
-  total: money.describe("The offer's total less discount: what an order of this offer alone is charged with the coupon."),
+  discount: money.describe("What the coupon takes off the offer's total, or off an eSIM offer's price."),
+  total: money.describe("That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."),
 });
 
 export type OfferCoupon = z.infer<typeof offerCoupon>;
+
+/** An offer's own `coupon`, a hotel's or an eSIM's. */
+export const offerCouponField = offerCoupon
+  .nullable()
+  .optional()
+  .describe(
+    "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+  );
 
 export const offer = openObject({
   offerId,
@@ -99,22 +108,19 @@ export const offer = openObject({
   roomCount: z.number().int(),
   meals,
   cancellation: cancellation.describe(
-    "The cancellation terms, read at readAt. The penalties are of the total to pay: coupon.total when the offer has a coupon, total when it has none.",
+    "The cancellation terms, read at readAt. The penalties are of what is charged: points.total when the offer has points, else coupon.total when it has a coupon, else total.",
   ),
   confirmation,
   payAtProperty,
   total: money.describe(
-    "The whole stay for all rooms: what is charged, before a coupon. Fees payable at the property are not in it.",
+    "The price of the whole stay for all rooms before a coupon and points: what is charged when the offer has neither. With points it is points.total, with a coupon alone coupon.total. Fees payable at the property are not in it.",
   ),
   perRoomNight: money.describe(
-    "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total, which is what is charged.",
+    "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total.",
   ),
-  coupon: offerCoupon
-    .nullable()
-    .optional()
-    .describe(
-      "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside get_hotel_offers and offer_changed: that doesn't say there is none.",
-    ),
+  coupon: offerCouponField,
+  points: offerPointsField,
+  earns: offerEarnsField,
 });
 
 export type Offer = z.infer<typeof offer>;
@@ -123,7 +129,7 @@ export const offersRoomType = openObject({
   roomTypeId,
   roomType,
   fromTotal: money.describe(
-    "The lowest total quoted for this room type, for the whole stay. It is a price to compare, not an offer: it may be for an offer not shown.",
+    "The lowest total quoted for this room type, for the whole stay, before a coupon and points. It is a price to compare, not an offer: it may be for an offer not shown.",
   ),
   offerCount: z.number().int(),
   photos: z
@@ -142,7 +148,7 @@ const roomTypes = z
   );
 
 const hotelFromTotal = money.describe(
-  "The lowest total quoted at this hotel for the stay, before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0.",
+  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0.",
 );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
@@ -213,7 +219,7 @@ export const hotelOffersResult = openObject({
         .nullable()
         .optional()
         .describe(
-          "The lowest total quoted at this hotel for the stay, before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+          "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
         ),
       roomTypes,
     }),

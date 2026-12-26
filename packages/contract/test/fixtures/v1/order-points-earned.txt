@@ -1,0 +1,31 @@
+Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · confirmed · created 2026-12-10 09:05 UTC · updated 2026-12-17 07:30 UTC
+Item 1 of 2: itm_TokyoHotel0000000000 · confirmed · USD 648.98
+Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-12-18 → 2026-12-21 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
+Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
+Guests: "Ana Costa", "Tom Costa"
+Special requests: "Late arrival, around 23:00. A quiet room if possible."
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Hotel confirmation number: "LGR-449120"
+Earns: 3,244 points (worth USD 32.44 off your next booking) on 2026-12-22
+Cancel this item: can cancel now: penalty USD 216.33, refund USD 432.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirmed", items: ["itm_TokyoHotel0000000000"], maximumPenalty: { amount: "216.33", currency: "USD" } })
+Item 2 of 2: itm_JapanEsim10000000000 · confirmed · USD 16.02
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · installed · install by 2027-01-09 08:30 UTC
+Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
+Earned: 80 points (worth USD 0.80 today) were added to the user's account
+Cancel this item: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 665.00 · payment paid
+Coupon: USD 90.00 off USD 920.00, named "First stay 10%", all on item 1
+Points: USD 165.00 off after the coupon, with 16,500 points (16,102 on item 1; 398 on item 2)
+Cancel: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands
+Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
+
+What happened, oldest first:
+- 2026-12-10 09:05 UTC: ordered by the assistant
+- 2026-12-10 09:20 UTC: paid USD 665.00
+- 2026-12-10 09:20 UTC: "Lakeside Garden Resort" (itm_TokyoHotel0000000000): confirmed by the supplier
+- 2026-12-10 09:21 UTC: "Japan 10 GB · 7 days" (itm_JapanEsim10000000000): confirmed by the supplier
+
+Each install link installs one eSIM: give each traveller their own.
+
+Before you call cancel_order with maximumPenalty, show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon or points on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes. Then make the call that Cancel line gives, exactly as shown: its maximumPenalty is the penalty on that line, never a figure from anywhere else. Never state a refund the order's text does not show. This is for a paid order, one whose Cancel line shows a penalty.

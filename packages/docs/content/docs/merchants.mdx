@@ -22,6 +22,7 @@ The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>,
 | `request_price_match` | Checks another site | Declined: `unsupported` |
 | `watch_price` | Emails the user once if a price drops | Refused: `unsupported` |
 | Coupons | The account's best coupon, or the coupon redeemed into the account with `couponCode` | None: a `couponCode` sent is refused (`merchant_order`) |
+| [Points](/faq#points) | Come off the price by themselves; each booking earns more | None: no `points` or `earns` on any answer |
 | Order emails | To the order's `contact` | To your account's address, never to your customer |
 
 Everything else is the same: the [error envelope](/errors), [rate limits](/errors#rate-limits) and [retries](/api#retries).
@@ -235,6 +236,7 @@ Once the hotel has cancelled:
 - **Price watches.** `watch_price` answers `refused` with `reason: "unsupported"`.
 - **Price protection.** Merchant orders are never rebooked at a lower price.
 - **Coupons.** `create_order` applies none to a merchant order. A `couponCode` sent is answered as `couponRefused` with `reason: "merchant_order"`, and the order is billed at its full `total`.
+- **Points.** A merchant order uses none and earns none.
 
 ## Checklist [#checklist]
 

@@ -69,10 +69,10 @@ describe("order and payment guide", () => {
     assert.match(text, /While a payment is under way, cancellation returns order_not_cancellable with the blocker payment_in_progress/);
     assert.doesNotMatch(pageHtml("/payments"), /href="\/errors#code-payment_in_progress"/);
     assert.match(pageText("/zh/payments"), /阻塞原因为 payment_in_progress/);
-    assert.match(text, /The order and each item give cancel as \{ blockedBy, penalty, refund, returnsCoupon \}/);
+    assert.match(text, /The order and each item give cancel as \{ blockedBy, penalty, refund, returnsCoupon, returnsPoints \}/);
     assert.match(text, /its payment is only held, a confirmed item whose penalty is 0 can be cancelled: send its ID in items with expectedStatus: "confirming"/);
     assert.match(pageText("/zh/payments"), /已确认且罚金为 0 的项可以取消/);
-    assert.match(text, /A cancelled item's cancelled records \{ at, penalty, refund \}/);
+    assert.match(text, /A cancelled item's cancelled records \{ at, penalty, refund, returnedPoints \}/);
     assert.match(text, /A failed item's failure.reason says why/);
     assert.match(text, /An eSIM can be cancelled for a full refund before installation/);
     assert.match(text, /then charges once for the confirmed items. Failed items cost nothing/);

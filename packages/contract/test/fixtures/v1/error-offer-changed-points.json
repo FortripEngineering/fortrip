@@ -1,0 +1,175 @@
+{
+  "status": 409,
+  "envelope": {
+    "error": {
+      "code": "offer_changed",
+      "message": "The offer's price changed.",
+      "retryable": false,
+      "details": {
+        "offerId": "off_BundKingBefore000000",
+        "changes": [
+          {
+            "field": "total",
+            "previous": {
+              "amount": "850.00",
+              "currency": "USD"
+            },
+            "current": {
+              "amount": "900.00",
+              "currency": "USD"
+            },
+            "worse": true
+          },
+          {
+            "field": "coupon",
+            "previous": {
+              "name": "First stay 10%",
+              "discount": {
+                "amount": "85.00",
+                "currency": "USD"
+              },
+              "total": {
+                "amount": "765.00",
+                "currency": "USD"
+              }
+            },
+            "current": {
+              "name": "First stay 10%",
+              "discount": {
+                "amount": "90.00",
+                "currency": "USD"
+              },
+              "total": {
+                "amount": "810.00",
+                "currency": "USD"
+              }
+            },
+            "worse": true
+          },
+          {
+            "field": "points",
+            "previous": {
+              "used": 16500,
+              "off": {
+                "amount": "165.00",
+                "currency": "USD"
+              },
+              "total": {
+                "amount": "600.00",
+                "currency": "USD"
+              }
+            },
+            "current": {
+              "used": 16500,
+              "off": {
+                "amount": "165.00",
+                "currency": "USD"
+              },
+              "total": {
+                "amount": "645.00",
+                "currency": "USD"
+              }
+            },
+            "worse": true
+          }
+        ],
+        "offer": {
+          "offerId": "off_BundKingBreakfast000",
+          "hotelId": "htl_BundRiverside0000000",
+          "roomTypeId": "rmt_BundDeluxeKing000000",
+          "roomType": {
+            "name": {
+              "text": "Deluxe King Room",
+              "locale": "en"
+            },
+            "beds": {
+              "text": "1 king bed",
+              "locale": "en"
+            },
+            "areaSqm": {
+              "min": 35,
+              "max": 35
+            },
+            "maxOccupancy": 2,
+            "window": "yes"
+          },
+          "roomCount": 1,
+          "meals": {
+            "known": true,
+            "included": [
+              "breakfast"
+            ],
+            "unspecifiedMainMeals": 0,
+            "allInclusive": false,
+            "guestsCoveredPerRoom": 2,
+            "label": {
+              "text": "Breakfast for 2",
+              "locale": "en"
+            }
+          },
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-12-16T16:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-12-16T16:00:00Z",
+                "amount": {
+                  "amount": "215.00",
+                  "currency": "USD"
+                }
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": []
+          },
+          "total": {
+            "amount": "900.00",
+            "currency": "USD"
+          },
+          "perRoomNight": {
+            "amount": "300.00",
+            "currency": "USD"
+          },
+          "coupon": {
+            "name": "First stay 10%",
+            "discount": {
+              "amount": "90.00",
+              "currency": "USD"
+            },
+            "total": {
+              "amount": "810.00",
+              "currency": "USD"
+            }
+          },
+          "points": {
+            "used": 16500,
+            "off": {
+              "amount": "165.00",
+              "currency": "USD"
+            },
+            "total": {
+              "amount": "645.00",
+              "currency": "USD"
+            }
+          },
+          "earns": {
+            "points": 3225,
+            "worth": {
+              "amount": "32.25",
+              "currency": "USD"
+            },
+            "on": "2026-12-22"
+          }
+        }
+      },
+      "requestId": "req_4Kd9sPoints"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "status": 409,
+  "envelope": {
+    "error": {
+      "code": "order_not_cancellable",
+      "message": "An item can't be cancelled.",
+      "retryable": false,
+      "details": {
+        "orderId": "ord_TokyoBundle000000000",
+        "status": "confirmed",
+        "cancel": {
+          "blockedBy": "cancellation_not_allowed",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null,
+          "returnsPoints": null
+        },
+        "items": [
+          {
+            "itemId": "itm_TokyoHotel0000000000",
+            "cancel": {
+              "blockedBy": null,
+              "penalty": {
+                "amount": "216.33",
+                "currency": "USD"
+              },
+              "refund": {
+                "amount": "432.65",
+                "currency": "USD"
+              },
+              "returnsCoupon": null,
+              "returnsPoints": 10734
+            }
+          },
+          {
+            "itemId": "itm_JapanEsim10000000000",
+            "cancel": {
+              "blockedBy": "cancellation_not_allowed",
+              "penalty": null,
+              "refund": null,
+              "returnsCoupon": null,
+              "returnsPoints": null
+            }
+          }
+        ]
+      },
+      "requestId": "req_6Nq8uPoints"
+    }
+  }
+}

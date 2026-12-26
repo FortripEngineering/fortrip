@@ -1181,6 +1181,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Next page: /,
     /^Currency: /,
     /^Coupons in the user's account(?:, not in the prices above)?: /,
+    /^Points in the user's account(?:, not in the prices above)?: /,
     // get_hotel
     /^Hotel: /,
     /^Address: /,
@@ -1198,7 +1199,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     // get_hotel_offers
     /^Live offers · /,
     /^total = the whole stay and every room, /,
-    /^with coupon = what an order of that offer alone comes to /,
+    /^total = what an order of one of that offer alone is charged\. /,
+    /^The (?:coupon comes off by itself, and each total counts it|(?:coupon and the )?points come off by themselves, and each total counts them): several offers or eSIMs, /,
+    /^earns = points the (?:booking|eSIM) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
@@ -1291,11 +1294,13 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Special requests: /,
     /^Terms: /,
     /^Hotel confirmation number: /,
+    /^Earn(?:s|ed): /,
     /^Contact: /,
     /^Total: /,
     /^Charged: /,
     /^Billed: /,
     /^Coupon(?:: | code ")/,
+    /^Points: /,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,
@@ -1327,7 +1332,7 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: (?:penalty .+, (?:refund .+|and .+ will not be charged)(?:; the coupon (?:goes back to the user's account|does not come back))? \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order(?:; the coupon goes back to the user's account)? \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirming|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirming|confirmed|partial)`)\)$/,
+    /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: (?:penalty .+, (?:refund .+|and .+ will not be charged)(?:; the coupon (?:goes back to the user's account|does not come back))?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account(?:; the coupon does not come back)?)? \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order(?:; the coupon goes back to the user's account)?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account)? \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirming|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirming|confirmed|partial)`)\)$/,
     /^Cancel(?: this item)?: read the order again before cancelling; its status does not support this command\.$/,
     /^Cancel(?: this item)?: not available: \S.*$/,
   ];
@@ -1364,7 +1369,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Offer /,
     // offer_changed
     /^Changes:$/,
-    /^- (?:total|meals|cancellation|confirmation|fees not in the total): /,
+    /^- (?:total(?: with the (?:coupon|points))?|price before any coupon or points|with the coupon, before points|meals|cancellation|confirmation|fees not in the total): /,
     /^- Change to /,
     /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
@@ -1373,11 +1378,14 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Order /,
     // cancellation_changed
     /^The Cancel line of order /,
-    /^Cancel: /,
-    /^Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling\.$/,
+    /^Cancel(?: this item| these items)?: /,
+    /^Read the order again before cancelling; its status does not support this command\.$/,
+    /^Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling\.$/,
     CANCEL_RULE,
     // order_not_cancellable
     /^What blocks it: /,
+    /^Items? .+ can(?:'t)? be cancelled now: /,
+    /^The user agreed to cancel another set: show them /,
     // payment_total_mismatch
     /^The total sent is not the order's: /,
     // payment_credential_invalid

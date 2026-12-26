@@ -1,0 +1,162 @@
+{
+  "tool": "search_esims",
+  "data": {
+    "offers": [
+      {
+        "offerId": "off_JapanEsim03GB0000000",
+        "title": "Japan 3 GB · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 3,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "5.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30,
+        "coupon": null,
+        "points": {
+          "used": 299,
+          "off": {
+            "amount": "2.99",
+            "currency": "USD"
+          },
+          "total": {
+            "amount": "3.00",
+            "currency": "USD"
+          }
+        },
+        "earns": {
+          "points": 15,
+          "worth": {
+            "amount": "0.15",
+            "currency": "USD"
+          },
+          "on": null
+        }
+      },
+      {
+        "offerId": "off_JapanEsim10GB0000000",
+        "title": "Japan 10 GB · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 10,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "12.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30,
+        "coupon": {
+          "name": "Travel data gift",
+          "discount": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "total": {
+            "amount": "10.99",
+            "currency": "USD"
+          }
+        },
+        "points": {
+          "used": 549,
+          "off": {
+            "amount": "5.49",
+            "currency": "USD"
+          },
+          "total": {
+            "amount": "5.50",
+            "currency": "USD"
+          }
+        },
+        "earns": {
+          "points": 27,
+          "worth": {
+            "amount": "0.27",
+            "currency": "USD"
+          },
+          "on": null
+        }
+      },
+      {
+        "offerId": "off_JapanEsim20GB0000000",
+        "title": "Japan 20 GB · 15 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 20,
+        "days": 15,
+        "daysFrom": "installation",
+        "networks": null,
+        "price": {
+          "amount": "20.00",
+          "currency": "USD"
+        },
+        "installWithinDays": 30,
+        "coupon": {
+          "name": "Travel data gift",
+          "discount": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "total": {
+            "amount": "18.00",
+            "currency": "USD"
+          }
+        },
+        "points": {
+          "used": 900,
+          "off": {
+            "amount": "9.00",
+            "currency": "USD"
+          },
+          "total": {
+            "amount": "9.00",
+            "currency": "USD"
+          }
+        },
+        "earns": {
+          "points": 45,
+          "worth": {
+            "amount": "0.45",
+            "currency": "USD"
+          },
+          "on": null
+        }
+      }
+    ]
+  }
+}

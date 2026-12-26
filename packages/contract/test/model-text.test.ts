@@ -100,12 +100,16 @@ const PLAIN_ENGLISH = new Set([
   "note", "room", "saved", "seen", "step", "terms", "via",
   // An order's history.
   "by", "history",
+  // Whether an order's coupon came back.
+  "returned",
   // A merchant account's orders and credit.
   "available", "billing",
   // A coupon on an order.
   "coupon", "discount", "subtotal",
   // The coupons of an account.
   "coupons", "off", "percent", "categories",
+  // Points.
+  "points", "balance", "worth", "earns", "on", "used",
   // A corrected search text.
   "city", "given",
   // Orders of several items, and eSIMs.
@@ -319,7 +323,7 @@ describe("the three pinned rules are in the result they govern", () => {
   it("consent before cancelling: the cancel paragraph of the order's text, and not cancel_order's description", () => {
     assert.doesNotMatch(description("cancel_order"), /clear yes|only after the user/);
     assert.ok(description("cancel_order").includes("Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some."));
-    const RULE = "show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
+    const RULE = "show the user what is cancelled (for a hotel: hotel, dates) and the penalty, the refund and any coupon or points on its Cancel line (amount and currency), then end your reply by asking them to confirm the cancellation, and wait for a clear yes.";
     const confirmed = fixture("order-confirmed").data;
     for (const surface of RENDER_SURFACES) {
       assert.ok(cancelNextStep(surface).includes(RULE), surface);
@@ -331,7 +335,7 @@ describe("the three pinned rules are in the result they govern", () => {
 
   it("consent before paying: the pay paragraph of the order's text, and not pay_order's description", () => {
     assert.doesNotMatch(description("pay_order"), /clear yes|only after the user/);
-    const RULE = /Before you (?:call pay_order|run `fortrip orders pay`), show the user the order's total and currency \(with the coupon and what it took off, when one is applied\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./;
+    const RULE = /Before you (?:call pay_order|run `fortrip orders pay`), show the user the order's total and currency \(with any coupon and points, and what each took off\), each item \(for a hotel: hotel, room, dates, and each room's party and guest names\), the contact \(name, email, phone\), any special requests and every term \(meals, cancellation, fees payable at the property\), then end your reply by asking them to confirm, and wait for a clear yes\./;
     const payable = fixture("order-payable-by-token").data;
     for (const surface of RENDER_SURFACES) {
       assert.match(payNextStep(surface), RULE, surface);
@@ -522,14 +526,14 @@ describe("the rules that moved out of descriptions are in the text that governs 
       // The yes the user gave was for the lower penalty: only this line says
       // it no longer counts, so it stands although the rule after it also
       // says to show the figures and to ask.
-      assert.equal(lines[at + 2], "Show the user the penalty, the refund and any coupon on that line, and ask them again before cancelling.");
+      assert.equal(lines[at + 2], "Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.");
       assert.match(lines[at + 2]!, /ask them again/);
       // The cancel rule ends it, as it ends the order's own text.
       assert.equal(lines[at + 3], cancelNextStep(surface));
       assert.equal(lines.length, at + 4 + (surface === "cli" ? 1 : 0));
       assert.match(
         cancelNextStep(surface),
-        /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
+        /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon or points on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./,
       );
       assert.doesNotMatch(lines.join("\n"), /get_order|orders get/);
       // An order blocked meanwhile has no figures to show, and its text points at none: what blocks it, in words.

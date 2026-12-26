@@ -107,6 +107,18 @@ export {
   type Omitted,
 } from "./outputs/offer.ts";
 export {
+  EARNS_STATES,
+  offerPoints,
+  orderPoints,
+  pointsBalance,
+  pointsEarned,
+  type EarnsState,
+  type OfferPoints,
+  type OrderPoints,
+  type PointsBalance,
+  type PointsEarned,
+} from "./outputs/points.ts";
+export {
   ESIM_DAYS_FROM,
   ESIM_STATES,
   esimFields,
@@ -138,6 +150,7 @@ export {
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
   PAYMENT_STATUSES,
   COUPON_REFUSALS,
+  COUPON_RETURNS,
   couponRefused,
   paymentHandler,
   REFUND_STATUSES,
@@ -161,6 +174,7 @@ export {
   type OrderStatus,
   type PaymentHandler,
   type CouponRefusal,
+  type CouponReturned,
   type CouponRefused,
   type PaymentMethodUnavailableReason,
   type PaymentStatus,

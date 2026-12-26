@@ -265,6 +265,119 @@ describe("R4: one lock holder at a time", () => {
     assert.ok(Date.now() - started < 2_000);
   });
 
+  // A process that a busy machine leaves waiting goes on later from where it
+  // was, so its lock is still its own. Windows can't suspend a process.
+  for (const { lock, before } of [
+    { lock: "credentials.json.lock", before: "credentials.json" },
+    { lock: "credentials.json.lock.takeover", before: "credentials.json.lock" },
+  ]) {
+    it(`a suspended process keeps ${lock}, however old, and no save is lost`, {
+      skip: process.platform === "win32",
+    }, async () => {
+      const path = credentialsPath(env);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(`${path}.lock`, ownerOf(await exitedPid()));
+      const holder = spawn(
+        process.execPath,
+        ["--import", "tsx", "--import", "./test/helpers/suspend.ts", "test/helpers/save-sessions.ts", "a", "1"],
+        { env: { ...process.env, ...env, SUSPEND_BEFORE: before }, stdio: ["ignore", "pipe", "inherit"] },
+      );
+      const ended = once(holder, "exit");
+      let resuming: NodeJS.Timeout | undefined;
+      try {
+        const [said] = await Promise.race([once(holder.stdout, "data"), ended]);
+        assert.equal(String(said), "suspended");
+        const longAgo = new Date(Date.now() - 15_000);
+        await utimes(join(dirname(path), lock), longAgo, longAgo);
+        for (let tries = 0; tries < 3; tries++) {
+          assert.equal(await tryLock(`${path}.lock`, 10_000), null, "another process got in");
+        }
+
+        const saved = saveSession("https://b.example", session("b"), env);
+        // More than once: the first can come before the process has stopped.
+        resuming = setInterval(() => holder.kill("SIGCONT"), 20);
+        await Promise.all([saved, ended]);
+        assert.deepEqual(Object.keys((await read()).sessions).sort(), [
+          "https://a-0.example",
+          "https://b.example",
+        ]);
+      } finally {
+        clearInterval(resuming);
+        holder.kill("SIGKILL");
+      }
+    });
+  }
+
+  it("a lock whose process still counts as running is taken over after ten minutes, not before", async () => {
+    // A killed process that nothing reaps, as in some containers, answers
+    // like this one: it runs.
+    const path = join(env.XDG_CONFIG_HOME as string, "test.lock");
+    await writeFile(path, ownerOf(process.pid));
+    const minutesOld = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    await utimes(path, minutesOld(9), minutesOld(9));
+    for (let tries = 0; tries < 3; tries++) assert.equal(await tryLock(path, 10_000), null);
+    assert.equal(await readFile(path, "utf8"), ownerOf(process.pid));
+    await utimes(path, minutesOld(11), minutesOld(11));
+    assert.equal(await tryLock(path, 10_000), null); // removes it
+    assert.ok(await tryLock(path, 10_000));
+  });
+
+  it("a process held up before its name was in its lock file doesn't take the lock another has by then", async () => {
+    const path = join(env.XDG_CONFIG_HOME as string, "test.lock");
+    let reach!: () => void;
+    const created = new Promise<void>((resolve) => {
+      reach = resolve;
+    });
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+    // A creates the file, as writeFile does, and stalls before it writes.
+    mock.method(fsp, "writeFile", async (file: string, content: string) => {
+      const handle = await fsp.open(file, "wx", 0o600);
+      reach();
+      await gate;
+      await handle.writeFile(content);
+      await handle.close();
+    });
+    syncBuiltinESMExports();
+    try {
+      const a = tryLock(path, 10_000);
+      await created;
+      mock.restoreAll();
+      syncBuiltinESMExports();
+      const longAgo = new Date(Date.now() - 15_000);
+      await utimes(path, longAgo, longAgo);
+      assert.equal(await tryLock(path, 10_000), null); // removes it
+      const b = await tryLock(path, 10_000);
+      assert.ok(b);
+      const held = await readFile(path, "utf8");
+      openGate();
+      assert.equal(await a, null);
+      assert.equal(await readFile(path, "utf8"), held);
+      await b();
+      // B gone, the lock is free again.
+      assert.ok(await tryLock(path, 10_000));
+    } finally {
+      openGate();
+      mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it("a lock whose process can't be checked is taken over once older than its limit", async () => {
+    const path = join(env.XDG_CONFIG_HOME as string, "test.lock");
+    for (const owner of [ownerOf(process.pid, "other.example"), ownerOf(process.pid, hostname(), "pid:[1]")]) {
+      await writeFile(path, owner);
+      const longAgo = new Date(Date.now() - 15_000);
+      await utimes(path, longAgo, longAgo);
+      assert.equal(await tryLock(path, 10_000), null); // removes it
+      const release = await tryLock(path, 10_000);
+      assert.ok(release, owner);
+      await release();
+    }
+  });
+
   it("doesn't trust a pid from another host or pid namespace", async () => {
     const path = join(env.XDG_CONFIG_HOME as string, "test.lock");
     const pid = await exitedPid();

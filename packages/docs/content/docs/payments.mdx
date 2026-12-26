@@ -7,7 +7,7 @@ description: Order hotels and eSIMs together, pay once, and cancel an order or s
 
 [Check the same credential](/api#check) first. This flow is for `standard` only. A [merchant API key](/merchants#api-key) reserves credit and submits a booking at creation. Confirm the stay, price and terms before that call. Stop at offers if the tier is unknown.
 
-1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms. [Search eSIMs](/reference/search_esims) returns fixed-data plans for the countries of a trip.
+1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms. Quote what an order of one of that offer alone is charged: `points.total` when it has points, else `coupon.total` when it has a coupon, else `total`. [Search eSIMs](/reference/search_esims) returns fixed-data plans for the countries of a trip. Quote them the same way, with `price` in place of `total`.
 2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order with up to <Fact path="LIMITS.orderItems" /> items. Nothing is charged.
 3. **Confirm with the user** ([what to show](#confirm)), and wait for a yes.
 4. **Pay.** The user pays on the order's payment link, or an agent pays with a token the user approved.
@@ -27,6 +27,7 @@ Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for th
 - `contact` holds a name and email. A phone with its country code is required when the order has a hotel.
 - Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
 - If the code can't be used on this order, Fortrip still creates the order and applies the best eligible coupon in the account, if any. `couponRefused` gives the code as sent and the reason. Tell the user why. The same request sent again answers without `couponRefused`.
+- The user's [points](/faq#points) come off the price by themselves too, after any coupon. There is nothing to send.
 - Never collect card details.
 
 The guests' names, the contact and any special requests go to the hotel to make the booking, and Fortrip emails the booking confirmation to the contact. How Fortrip handles this data is in its [privacy policy](https://fortrip.ai/privacy). The [schemas](/schemas) list every field.
@@ -45,19 +46,27 @@ The `details` of a `409 offer_changed`:
 
 <ErrorExample code="offer_changed" part="details" />
 
-Through HTTP, `error.details.offerId` identifies the original offer that changed. Show each change's `previous` and `current`. `worse: true` marks a change that is worse for the user. `total` is the price before a coupon, and `coupon` gives what the user pays with the coupon each offer would take now. For a hotel, `details.offer` contains the replacement offer. If `offer` is null, search again for a new offer. Confirm the revised terms with the user before ordering.
+Through HTTP, `error.details.offerId` identifies the original offer that changed. Show each change's `previous` and `current`. `worse: true` marks a change that is worse for the user. `total` is the price before a coupon and points, `coupon` gives the total with the coupon each offer would take now, and `points` the total with the coupon and the points. For a hotel, `details.offer` contains the replacement offer. The user pays its `points.total` when it has points, else its `coupon.total` when it has a coupon, else its `total`. If `offer` is null, search again for a new offer. Confirm the revised terms with the user before ordering.
 
 ### The order [#the-order]
 
-The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon. `coupon` is `{ name, discount }`, the applied coupon's name and the amount it takes off, or `null` when none applies. A coupon has no code. Fees paid at the hotel are separate.
+The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon and the points. `coupon` is `{ name, discount, returned }`, the applied coupon's name, the amount it takes off and whether it came back, or `null` when none applies. A coupon has no code. `points` is `{ used, off }`, how many points the order uses and the amount they take off, or `null` when it uses none. Fees paid at the hotel are separate.
 
-Each item has an `itemId`, a status, its share of the total after any coupon, its `discount` (what the coupon takes off it, or `null`) and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
+Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
+
+An item's `earns` is `{ points, worth, on, state }`: the points the booking brings the user, what they are worth and where they are.
+
+- **`ahead`**: the user doesn't have them yet. `worth` is what they take off the user's next booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, and its `on` is `null`.
+- **`due`**: that time has come and they are on their way, not in the account yet. Say that, and give no day.
+- **`given`**: they were added to the account. `worth` is what that many are worth today; the user may have used them since.
+
+`earns` is `null` when the item earns none, as one that failed or was cancelled does. It is left out while the item is being cancelled or a person at Fortrip looks into it.
 
 ## Confirm with the user [#confirm]
 
 Before any payment, show the user:
 
-- the total and its currency, with the coupon and what it takes off when one is applied;
+- the total and its currency, with the coupon and the points, when used, and what each takes off;
 - the items: hotel, room, dates and guests, and each eSIM's coverage, data and validity;
 - the contact (name, email, phone) and any special requests, as the order holds them;
 - every term: meals, cancellation (whether it's free, until when, and the penalties), and fees paid at the property, with what is unknown said as unknown.
@@ -80,7 +89,7 @@ A total other than the order's answers [`payment_total_mismatch`](/errors#code-p
 
 ### On the payment page [#payment-page]
 
-The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, and change or remove the coupon, which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
+The link opens a Fortrip page that recaps the order. The user chooses how to pay there: an agent doesn't open or choose a way to pay, it gives the link. Before paying, the user can also change the currency there, which changes `currency` and `total`, change or remove the coupon, or turn the points off, each of which changes `total`. If the user is paying on the page while an agent pays with a token, only one payment goes through; the other is released or refunded.
 
 ## After payment [#after-payment]
 
@@ -108,14 +117,14 @@ A failed item's `failure.reason` says why. It is `unknown` when the reason is un
 
 [Cancel order](/reference/cancel_order) takes the order ID, `expectedStatus` shown to the user, and `maximumPenalty` they agreed to. For selected items of a paid order, send their IDs in `items` (repeat `--item` on the CLI) and sum their penalties. Leave `items` out to cancel the whole order.
 
-Show the user the penalty, the refund and what happens to the coupon, and wait for their agreement. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
+Show the user the penalty, the refund, the points that come back, the points they lose and what happens to the coupon, and wait for their agreement. They lose what the cancelled items would still have earned: each one's `earns` whose `state` is `ahead` or `due`. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
 
 ### What `cancel` shows [#cancel-state]
 
-The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsCoupon }`. The order’s figures add up all remaining items when all can be cancelled.
+The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsCoupon, returnsPoints }`. The order’s figures add up all remaining items when all can be cancelled.
 
-- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. It is `null` when no discount is involved, or when the user could no longer use the coupon.
-- **`blockedBy` set**: the cancellation is blocked, `penalty`, `refund` and `returnsCoupon` are `null`, and `blockedBy` says why:
+- **`blockedBy: null`**: the order or item can be cancelled now. `penalty` is what a cancellation keeps and `refund` what it returns. Past the free deadline the penalty can be the whole total and the refund 0. While `payment.status` is `authorized`, `refund` is what will not be charged. `returnsCoupon` says whether the coupon comes back to the user's account: it does once no item with a discount stands, each failed or cancelled free of charge. `null` says nothing about the coupon, not that it is lost: no discount is involved, another item with a discount is `needs_attention`, the user could no longer use the coupon, or this couldn't be checked just now. `returnsPoints` is how many points come back: all that were used when the cancellation is free, else the same share of them as `refund` is of what was paid, rounded down. It is `null` when none were used, and left out when the number isn't known, as when a person at Fortrip has to settle it: tell the user that how many come back isn't known now.
+- **`blockedBy` set**: the cancellation is blocked, `penalty`, `refund`, `returnsCoupon` and `returnsPoints` are `null`, and `blockedBy` says why:
 
 <CancelBlockers />
 
@@ -123,13 +132,13 @@ The order and each item give `cancel` as `{ blockedBy, penalty, refund, returnsC
 
 `maximumPenalty` is a ceiling. If the status changes or the penalty rises above it, the answer is [`cancellation_changed`](/errors#code-cancellation_changed) and nothing is cancelled. Show the current terms and ask again. A retry keeps the original status, ceiling and item IDs.
 
-An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund }`, or is `null` when the figures are not on record. The refund goes back to the original payment method.
+An eSIM can be cancelled for a full refund before installation, within its install window. A cancelled item's `cancelled` records `{ at, penalty, refund, returnedPoints }`, or is `null` when the figures are not on record. The order's `coupon.returned` is `coming` or `back` once every item the coupon was on failed or was cancelled free of charge. `null` says nothing about the coupon, not that it is lost: it is also `null` while an item is still being cancelled or is `needs_attention`, and when this couldn't be checked just now. The refund goes back to the original payment method.
 
 While Fortrip looks into one item, the order reads `needs_attention`. Another item whose own `cancel` has no blocker can still be cancelled: send its ID in `items` with `expectedStatus: "needs_attention"`.
 
 ### Cancel an unpaid order [#close]
 
-An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`.
+An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`. An order that was never paid, `closed` or `expired`, gives back its coupon and its points, though its `coupon.returned` is `null`.
 
 While a payment is under way, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
 

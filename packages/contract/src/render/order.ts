@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { offerId } from "../conventions/ids.ts";
 import { money as moneyValue } from "../conventions/money.ts";
 import { instant } from "../conventions/time.ts";
@@ -8,14 +10,18 @@ import {
   type Order,
   type OrderCancel,
   orderCancelled,
+  orderCoupon,
   orderFailure,
   orderHistory,
   paymentTokenRequest,
   tokenUsageLimits,
 } from "../outputs/order.ts";
+import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
+import { dueText, earnedText, earnsText, pointsText } from "./points.ts";
+import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -275,7 +281,26 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
       ),
     );
   }
-  return lines;
+  return [...lines, ...earnsLines(item)];
+}
+
+/** The points an item earns: until they are in, with when they come. An item
+ *  that is over earns none. */
+function earnsLines({ earns, status }: KnownItem): Ours[] {
+  if (!earns) return [];
+  if (earns.state === "given") return [ours`Earned: ${earnedText(earns)} were added to the user's account`];
+  if (OVER.has(status)) return [];
+  if (earns.state === "due") return [ours`Earns: ${dueText(earns)}`];
+  return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
+}
+
+/** How many points these items would still bring: cancelling them loses
+ *  those, and leaves what is in the user's account. */
+function pointsToCome(items: readonly Item[]): number {
+  const toCome = items.flatMap((i) =>
+    isKnown(i) && !OVER.has(i.status) && (i.earns?.state === "ahead" || i.earns?.state === "due") ? i.earns.points : [],
+  );
+  return toCome.reduce((total, points) => total + points, 0);
 }
 
 /** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
@@ -329,6 +354,7 @@ function itemLines(item: Item, offer = false): Ours[] {
     h.confirmationNumber === null
       ? ours`Hotel confirmation number: none yet`
       : ours`Hotel confirmation number: ${theirs(h.confirmationNumber)}`,
+    ...earnsLines(item as HotelItem),
   ];
 }
 
@@ -402,12 +428,13 @@ function endLines(item: KnownItem, o: Order, among?: { sameAs?: number }): Ours[
   if (item.status === "cancelled") {
     const c = item.cancelled;
     const held = c && beforeCharge(o, c.at);
+    const points = c && pointsBack(c.returnedPoints, item.points != null);
     lines.push(
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
         : held === false
-          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${money(c.refund)}`
-          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or was refunded` : ours``}`,
+          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${refundText(c.refund, points)}`
+          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or is refunded` : ours``}${goesBack({ returnsCoupon: null }, points)}`,
     );
   }
   return lines;
@@ -488,7 +515,8 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
   if (cancelsByItem(o) && !OVER.has(item.status) && (!ITEM_WAITS.includes(o.status) || item.cancel.blockedBy === null)) {
     // An item's status, not the order's, is why its own cancel is blocked.
     const why = item.cancel.blockedBy === "order_status" ? item.status : o.status;
-    lines.push(cancelLine(item.cancel, o.orderId, surface, why, { itemId: item.itemId, payment: o.payment.status }));
+    const points = { used: item.points != null, toCome: pointsToCome([item]) };
+    lines.push(cancelLine(item.cancel, o.orderId, surface, why, { itemId: item.itemId, payment: o.payment.status, points }));
   }
   return lines;
 }
@@ -525,44 +553,90 @@ function itemSummary(item: Item): Ours {
   );
 }
 
+/** Whether an order ended unpaid. It uses no coupon and no points any more, and
+ *  that is all it can say of them: the order that replaced it may use them, or
+ *  the coupon has expired since. */
+const neverPaid = (o: Order) => o.status === "closed" || o.status === "expired";
+
 /** What follows an order's coupon on its line: on an order of several, which
  *  items it is on, by number, and what becomes of it when they go. It goes
  *  back to the user's account once no item it is on stands, each failed or
- *  cancelled free of charge, and every item has its answer (the charge). A
- *  page of orders (`list`) numbers no items, so it says only that it goes
- *  back. */
+ *  cancelled free of charge, and every item has its answer (the charge). The
+ *  coupon's `returned` says so, and once it is back that too. An answer without
+ *  it is read off the items, which can't tell that it is back, or that the user
+ *  could no longer use it. One never paid says only that it doesn't use it
+ *  (`neverPaid`). A page of orders (`list`) numbers no items, so it says only
+ *  what becomes of the coupon. */
 function couponFate(o: Order, list: boolean): Ours {
   // Of an item of a type this build doesn't know too: it may have a discount.
   const items = o.items as Partial<KnownItem>[];
-  if (items.every((i) => i.status === "failed")) return ours`; nothing was booked, so the coupon went back to the user's account`;
-  if (items.length === 1) return ours``;
+  const returned = o.coupon?.returned;
+  const told =
+    returned === "coming"
+      ? ours`; it comes back to the user's account`
+      : returned === "back"
+        ? ours`; it is back in the user's account`
+        : ours``;
+  if (neverPaid(o)) return ours`; nothing was booked, so this order doesn't use the coupon`;
+  if (returned === undefined && items.every((i) => i.status === "failed")) return ours`; nothing was booked, so the coupon goes back to the user's account`;
+  const free = (i: Partial<KnownItem>) =>
+    i.status === "failed" || (i.status === "cancelled" && Number(i.cancelled?.penalty?.amount) === 0);
+  const read = returned === undefined ? ours`; it goes back to the user's account, since no item it was on still stands` : ours``;
+  if (items.length === 1) return told || (free(items[0]!) ? read : ours``);
   const on = items.flatMap((item, i) => {
     const discount = moneyValue.safeParse(item.discount);
     return discount.success ? [{ item, n: num(i + 1), discount: money(discount.data) }] : [];
   });
-  if (!on.length) return ours``;
-  const free = (i: Partial<KnownItem>) =>
-    i.status === "failed" || (i.status === "cancelled" && Number(i.cancelled?.penalty?.amount) === 0);
+  if (!on.length) return told;
   const where = list
     ? ours``
     : on.length === 1
       ? ours`, all on item ${on[0]!.n}`
       : ours`, ${joined(on.map((x) => ours`${x.discount} on item ${x.n}`), ", ")}`;
+  if (told) return ours`${where}${told}`;
+  if (on.every((x) => free(x.item))) return ours`${where}${read}`;
   // Before the charge, an item Fortrip looks into has no answer yet either.
   const answered = !items.some(
     (i) => i.status === "confirming" || (i.status === "needs_attention" && o.payment.charged === null),
   );
-  if (on.every((x) => free(x.item))) {
-    // A cancelled item's coupon waits for its refund.
-    const went = answered && !(o.payment.status === "refund_pending" && on.some((x) => x.item.status === "cancelled"));
-    return ours`${where}; it ${went ? ours`went` : ours`goes`} back to the user's account, since no item it was on still stands`;
-  }
   const mayFail = o.status === "awaiting_payment" || !answered;
-  // An item that can be cancelled says whether the coupon comes back; when
-  // it doesn't, the coupon couldn't be used again.
-  const unusable = on.some((x) => x.item.cancel?.blockedBy === null && x.item.cancel.returnsCoupon === null);
-  if (list || !mayFail || unusable || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
+  // An item that can be cancelled says whether the coupon comes back; where it
+  // says nothing of that, nothing is promised.
+  const unsaid = on.some((x) => x.item.cancel?.blockedBy === null && x.item.cancel.returnsCoupon === null);
+  if (list || !mayFail || unsaid || on.some((x) => OVER.has(String(x.item.status)) && !free(x.item))) return where;
   return ours`${where}; it goes back to the user's account if ${on.length === 1 ? ours`that item` : ours`each of them`} fails or is cancelled free of charge`;
+}
+
+/** "Points: USD 165.00 off after the coupon, with 16,500 points": what they
+ *  took off, on an order of several from which items, and that they go back
+ *  when nothing they were on was booked: never that they have, as a status
+ *  says so first. One never paid says only that it doesn't use them
+ *  (`neverPaid`). While the order is unpaid it says that the user can turn
+ *  them off, which no call can. A page of orders (`list`) numbers no items
+ *  and is no place to pay from. */
+function pointsLine(o: Order, points: NonNullable<Order["points"]>, list: boolean): Ours {
+  const off = o.coupon ? ours`off after the coupon` : o.subtotal ? ours`off ${money(o.subtotal)}` : ours`off`;
+  // Of an item of a type this build doesn't know too: it may have used some.
+  const items = o.items as Partial<KnownItem>[];
+  const unbooked = (i: Partial<KnownItem>) => i.status === "failed" || i.status === "closed" || i.status === "expired";
+  const nothingBooked = items.every(unbooked);
+  const on = items.flatMap((item, i) => {
+    const used = orderPoints.safeParse(item.points).data?.used;
+    const back = unbooked(item) && !nothingBooked ? ours`, which ${used === 1 ? ours`goes` : ours`go`} back, as it failed` : ours``;
+    return used ? [{ used: num(used), where: ours`on item ${i + 1}${back}` }] : [];
+  });
+  const where =
+    list || items.length === 1 || on.length === 0
+      ? ours``
+      : on.length === 1
+        ? ours`(all ${on[0]!.where})`
+        : ours`(${joined(on.map((x) => ours`${x.used} ${x.where}`), "; ")})`;
+  const line = joined([ours`Points: ${money(points.off)} ${off}, with ${pointsText(points.used)}`, where], " ");
+  if (neverPaid(o)) return ours`${line}; nothing was booked, so this order doesn't use the points`;
+  if (nothingBooked) return ours`${line}; nothing was booked, so they go back to the user's account`;
+  return o.status === "awaiting_payment" && !list
+    ? ours`${line}. The user can turn them off on the payment page.`
+    : line;
 }
 
 /** "Charged: …": what the user pays, once it differs from the total and
@@ -602,6 +676,7 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
       : ours`Coupon: ${money(discount)} off, named ${theirs(name)}`;
     lines.push(ours`${coupon}${couponFate(o, list)}`);
   }
+  if (o.points) lines.push(pointsLine(o, o.points, list));
   if (o.couponRefused) {
     lines.push(
       ours`Coupon code ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
@@ -644,7 +719,11 @@ function paymentLines(o: Order, surface: RenderSurface, list = false): Ours[] {
         ? surface === "cli"
           ? ours`Cancel: ${alone} can be cancelled now, not all: \`fortrip orders get ${token("id", o.orderId)}\` shows each item's own Cancel line.`
           : ours`Cancel: ${alone} can be cancelled now, not all: get_order shows each item's own Cancel line.`
-        : cancelLine(o.cancel, o.orderId, surface, o.status, { everyItem: cancelsByItem(o), payment: p.status }),
+        : cancelLine(o.cancel, o.orderId, surface, o.status, {
+            everyItem: cancelsByItem(o),
+            payment: p.status,
+            points: { used: o.points != null, toCome: pointsToCome(o.items) },
+          }),
   );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
   return lines;
@@ -683,26 +762,58 @@ type OpenCancel = OrderCancel & {
   refund: NonNullable<OrderCancel["refund"]>;
 };
 
+/** The points a cancellation returns. That none of those used come back is
+ *  said too: the user loses them. */
+const returnedText = (points: number): Ours => (points === 0 ? ours`no points` : pointsText(points));
+
+/** How many points a cancellation returns: null when it has none to return. */
+type PointsBack = number | "unknown" | null;
+
+/** `count` as the answer gives it. One left off where points were used
+ *  (`used`) is not none: how many come back isn't known. */
+const pointsBack = (count: number | null | undefined, used: boolean): PointsBack => (count === undefined && used ? "unknown" : (count ?? null));
+
+const POINTS_UNKNOWN = ours`; how many points come back isn't known now`;
+
+/** "USD 430.00 and 11,000 points": what a refund gives back. */
+function refundText(refund: NonNullable<OrderCancel["refund"]>, points: PointsBack): Ours {
+  if (points === "unknown") return ours`${money(refund)}${POINTS_UNKNOWN}`;
+  return points === null ? money(refund) : ours`${money(refund)} and ${returnedText(points)}`;
+}
+
 /** "penalty USD 120.00, refund USD 246.00; the coupon does not come back":
  *  what cancelling now keeps and returns. Figures are only ever the order's
  *  own. On a payment only held, the amount is not charged rather than
- *  refunded; an error carries no payment, so while an item still waits it
- *  says both. */
-export function cancelFigures(c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon">, status: string, payment?: string): Ours {
-  const refund =
-    payment === "authorized"
-      ? ours`and ${money(c.refund)} will not be charged`
-      : payment === undefined && ITEM_WAITS.includes(status)
-        ? ours`and ${money(c.refund)} will not be charged, or is refunded if it was`
-        : ours`refund ${money(c.refund)}`;
-  return ours`penalty ${money(c.penalty)}, ${refund}${couponAfter(c)}`;
+ *  refunded, and points go back; an error carries no payment, so while an
+ *  item still waits it says both. */
+export function cancelFigures(
+  c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon">,
+  points: PointsBack,
+  status: string,
+  payment?: string,
+): Ours {
+  if (payment === "authorized") return ours`penalty ${money(c.penalty)}, and ${money(c.refund)} will not be charged${goesBack(c, points)}`;
+  if (payment === undefined && ITEM_WAITS.includes(status)) {
+    return ours`penalty ${money(c.penalty)}, and ${money(c.refund)} will not be charged, or is refunded if it was${goesBack(c, points)}`;
+  }
+  return ours`penalty ${money(c.penalty)}, refund ${refundText(c.refund, points)}${couponAfter(c)}`;
 }
 
-/** What a cancel does to the coupon: nothing is said when it is on nothing
- *  the cancel takes. */
+/** What a cancel does to the coupon. Null says nothing of it, and so does the
+ *  text: it is not that the coupon is lost. */
 function couponAfter(c: Pick<OrderCancel, "returnsCoupon">): Ours {
   if (c.returnsCoupon === null) return ours``;
   return c.returnsCoupon ? ours`; the coupon goes back to the user's account` : ours`; the coupon does not come back`;
+}
+
+/** The same with the points, where nothing was charged and so no refund says
+ *  them. */
+function goesBack(c: Pick<OrderCancel, "returnsCoupon">, points: PointsBack): Ours {
+  if (points === null) return couponAfter(c);
+  if (points === "unknown") return ours`${POINTS_UNKNOWN}${couponAfter(c)}`;
+  const returned = returnedText(points);
+  if (c.returnsCoupon && points > 0) return ours`; the coupon and ${returned} go back to the user's account`;
+  return ours`; ${returned} ${points === 1 ? ours`goes` : ours`go`} back to the user's account${couponAfter(c)}`;
 }
 
 /** The statuses a cancel call can expect (`cancelOrderInput`). */
@@ -736,9 +847,10 @@ export function cancelCall(
  * The "Cancel: …" line: whether `cancel_order` can cancel an order now, or,
  * with `itemId`, one item of it ("Cancel this item: …"). `everyItem` says
  * the order's items have lines of their own beside it, and `payment` is the
- * order's payment status, which an error doesn't carry.
- * When it can: the penalty, the refund and the call that passes that
- * penalty, or, of an order not paid (`status` is `awaiting_payment`), that
+ * order's payment status; `points`, whether what it cancels `used` any, and
+ * how many it would still bring (`toCome`). An error carries neither.
+ * When it can: the penalty, the refund, the points it loses the user and the
+ * call that passes that penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
  * Otherwise what blocks it. It is an order's line, and the line
  * `cancellation_changed` shows of the order it is about (`orderId`): the
@@ -751,7 +863,7 @@ export function cancelLine(
   orderId: string,
   surface: RenderSurface,
   status?: string,
-  { itemId, everyItem = false, payment }: { itemId?: string; everyItem?: boolean; payment?: string } = {},
+  { itemId, everyItem = false, payment, points = { used: false, toCome: 0 } }: { itemId?: string; everyItem?: boolean; payment?: string; points?: { used: boolean; toCome: number } } = {},
 ): Ours {
   const name = itemId === undefined ? ours`Cancel` : ours`Cancel this item`;
   // Beside each item's own line, the order's says what it cancels.
@@ -765,11 +877,15 @@ export function cancelLine(
     return ours`${name}: read the order again before cancelling; its status does not support this command.`;
   const open = c as OpenCancel;
   const call = cancelCall(orderId, status, open.penalty, surface, itemId === undefined ? [] : [itemId]);
+  const back = pointsBack(open.returnsPoints, points.used);
+  const loses = points.toCome
+    ? ours`; the user loses the ${pointsText(points.toCome)} this ${itemId === undefined ? ours`order` : ours`item`} would still earn`
+    : ours``;
   // An unpaid order's yes is the one its payment link waits for, so its
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
-    ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order${couponAfter(c)} (only after the user says they no longer want it: ${call})`
-    : ours`${name}: ${now}: ${cancelFigures(open, status, payment)} (only after the user's yes: ${call})`;
+    ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order${goesBack(c, back)} (only after the user says they no longer want it: ${call})`
+    : ours`${name}: ${now}: ${cancelFigures(open, back, status, payment)}${loses} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the
@@ -789,24 +905,34 @@ export function blockerText(c: OrderCancel, status?: string): Ours {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** A cancel without a count of points that does not parse, or that a blocker
+ *  can't come with. */
+export const readableCancel = (cancel: Record<string, unknown>) =>
+  withoutUnread(cancel, { returnsPoints: cancel.blockedBy === null ? pointCount.nullable() : z.null() });
+
 /**
  * An order as it came, each optional part of it that does not parse read as
  * not there, so that one such part does not cost the order its text: what a
  * cancellation kept is then not on record, why the order failed is unknown
  * (a failed order always says) and an item that did not fail has no reason
- * for it, and the order takes no token, which leaves
- * the payment link, and what happened to the order is not shown. Each is
- * what the text says of the part when it is absent, and none is a fact about
+ * for it, the order takes no token, which leaves the payment link, what
+ * happened to the order is not shown, whether its coupon came back is read off
+ * its items, and nothing is said of its points. Each
+ * is what the text says of the part when it is absent, and none is a fact about
  * the stay, the money or what can be done now: an order that does not parse
  * there is still shown as JSON.
  */
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const order = { ...value };
+  const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable() }) };
+  if (isObject(order.coupon)) order.coupon = withoutUnread(order.coupon, { returned: orderCoupon.shape.returned });
+  if (isObject(order.cancel)) order.cancel = readableCancel(order.cancel);
   if (Array.isArray(order.items)) {
     order.items = order.items.map((item) => {
       if (!isObject(item)) return item;
-      const read = { ...item };
+      const read: Record<string, unknown> = { ...withoutUnread(item, { points: orderPoints.nullable(), earns: itemEarns.nullable() }) };
+      if (isObject(read.cancel)) read.cancel = readableCancel(read.cancel);
+      if (isObject(read.cancelled)) read.cancelled = withoutUnread(read.cancelled, { returnedPoints: pointCount.nullable() });
       if (!orderCancelled.nullable().safeParse(read.cancelled).success) read.cancelled = null;
       if (!orderFailure.nullable().safeParse(read.failure).success) {
         read.failure = read.status === "failed" ? { reason: "unknown" } : null;
@@ -821,6 +947,9 @@ export function readableOrder(value: unknown): unknown {
   }
   if (isObject(order.payment) && !paymentTokenRequest.nullable().safeParse(order.payment.tokenRequest).success) {
     order.payment = { ...order.payment, tokenRequest: null };
+  }
+  if (Array.isArray(order.history)) {
+    order.history = order.history.map((e) => (isObject(e) && e.type === "refund" ? withoutUnread(e, { points: pointCount.nullable() }) : e));
   }
   // Whole or not at all: a history short of one event could say a refund
   // or a payment that is on record is not.
@@ -899,14 +1028,11 @@ function eventText(e: HistoryEvent, o: Order): Ours {
     }
     case "refund": {
       const r = e as Extract<HistoryEvent, { type: "refund" }>;
+      const refund = ours`refund of ${refundText(r.amount, r.points ?? null)}`;
       if (r.status === "succeeded") {
-        return r.succeededAt
-          ? ours`refund of ${money(r.amount)}, returned ${when(r.succeededAt)}`
-          : ours`refund of ${money(r.amount)}, returned`;
+        return r.succeededAt ? ours`${refund}, returned ${when(r.succeededAt)}` : ours`${refund}, returned`;
       }
-      return r.status === "pending"
-        ? ours`refund of ${money(r.amount)}, on its way`
-        : ours`refund of ${money(r.amount)}, status ${code(r.status, ours`not recognized`)}`;
+      return r.status === "pending" ? ours`${refund}, on its way` : ours`${refund}, status ${code(r.status, ours`not recognized`)}`;
     }
     case "price_lowered":
       return ours`price lowered: the same stay rebooked for ${money((e as Extract<HistoryEvent, { type: "price_lowered" }>).saved)} less`;

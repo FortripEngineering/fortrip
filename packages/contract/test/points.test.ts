@@ -1,0 +1,649 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import type { z } from "zod";
+
+import { strictOutput } from "../src/conventions/open.ts";
+import {
+  esimOffer,
+  offer,
+  offerChange,
+  offerPoints,
+  order,
+  orderCancel,
+  orderPoints,
+  pointsBalance,
+  pointsEarned,
+  renderError,
+  renderToolResult,
+  searchResult,
+  type ToolName,
+} from "../src/index.ts";
+import { orderCancelled, orderEvent } from "../src/outputs/order.ts";
+import type { RenderSurface } from "../src/tools.ts";
+
+/*
+ * Points: what an answer says the user pays, keeps and gets back with them.
+ * Every wrong word here is a wrong price or a promise Fortrip doesn't keep.
+ */
+
+const DIR = new URL("./fixtures/v1/", import.meta.url);
+
+type Json = Record<string, any>;
+type Fixture = { tool: ToolName; data: Json } | { status: number; envelope: { error: Json } };
+
+const load = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, DIR), "utf8")) as Fixture;
+const data = (name: string) => (load(name) as { data: Json }).data;
+const text = (tool: ToolName, value: unknown, surface: RenderSurface = "mcp") => renderToolResult(tool, value, surface);
+const line = (rendered: string, start: string) => rendered.split("\n").find((l) => l.startsWith(start)) ?? "";
+const usd = (amount: string) => ({ amount, currency: "USD" });
+
+function parsesBoth(schema: z.ZodType, value: unknown) {
+  assert.deepEqual(schema.parse(value), value);
+  assert.deepEqual(strictOutput(schema).parse(value), value);
+}
+
+describe("the shapes of points", () => {
+  it("each parses, and only whole", () => {
+    const shapes: [z.ZodType, Json][] = [
+      [pointsBalance, { balance: 16500, worth: usd("165.00"), lastDay: "2027-12-22" }],
+      [offerPoints, { used: 16500, off: usd("165.00"), total: usd("645.00") }],
+      [pointsEarned, { points: 3225, worth: usd("32.25"), on: "2026-12-22" }],
+      [orderPoints, { used: 16500, off: usd("165.00") }],
+    ];
+    for (const [schema, value] of shapes) {
+      parsesBoth(schema, value);
+      for (const key of Object.keys(value)) {
+        const { [key]: _gone, ...without } = value;
+        assert.equal(schema.safeParse(without).success, false, key);
+        assert.equal(schema.safeParse({ ...value, [key]: typeof value[key] === "number" ? 1.5 : "soon" }).success, false, key);
+        if (typeof value[key] === "number") assert.equal(schema.safeParse({ ...value, [key]: -1 }).success, false, key);
+      }
+    }
+    // No day for an eSIM's: they come once it is installed. No end for a balance that has none.
+    parsesBoth(pointsEarned, { points: 50, worth: usd("0.50"), on: null });
+    parsesBoth(pointsBalance, { balance: 0, worth: usd("0.00"), lastDay: null });
+    // A day, not a moment: the moment they end is on the day after it in UTC.
+    assert.equal(pointsBalance.safeParse({ balance: 1, worth: usd("0.01"), lastDay: "2027-12-23T12:00:00Z" }).success, false);
+  });
+
+  it("an offer, a search and an order read with them, with null for each, and without them", () => {
+    const [hotelOffer] = data("offers-points").hotels[0].offers;
+    const [esim] = data("esim-search-points").offers;
+    const paid = data("order-points-earned");
+    const cancelled = data("order-points-cancelled");
+    const cases: [z.ZodType, Json, string[]][] = [
+      [offer, hotelOffer, ["points", "earns"]],
+      [esimOffer, esim, ["coupon", "points", "earns"]],
+      [searchResult, data("search-points"), ["points"]],
+      [order, paid, ["points"]],
+      [orderCancel, paid.items[0].cancel, ["returnsPoints"]],
+      [orderCancelled, cancelled.items[0].cancelled, ["returnedPoints"]],
+      [orderEvent, data("order-points-rebooked").history.at(-1), ["points"]],
+    ];
+    for (const [schema, value, keys] of cases) {
+      parsesBoth(schema, value);
+      for (const key of keys) {
+        const { [key]: _gone, ...without } = value;
+        parsesBoth(schema, { ...value, [key]: null });
+        parsesBoth(schema, without);
+      }
+    }
+    for (const key of ["points", "earns"]) {
+      const [stay, ...rest] = paid.items;
+      const { [key]: _gone, ...without } = stay;
+      parsesBoth(order, { ...paid, items: [{ ...stay, [key]: null }, ...rest] });
+      parsesBoth(order, { ...paid, items: [without, ...rest] });
+    }
+    // An item's own say where they are: still to come, due by now, or in the account.
+    const [stay, ...rest] = paid.items;
+    const stands = (state: unknown) => ({ ...paid, items: [{ ...stay, earns: { ...stay.earns, state } }, ...rest] });
+    for (const state of ["ahead", "due", "given"]) parsesBoth(order, stands(state));
+    assert.equal(strictOutput(order).safeParse(stands("soon")).success, false);
+    for (const state of [undefined, null, true]) assert.equal(order.safeParse(stands(state)).success, false, String(state));
+  });
+
+  it("each says of itself what a reader could take wrongly", () => {
+    // Three travellers order three eSIMs of one offer: the points come off once.
+    assert.match(offerPoints.shape.total.description!, /^What an order of one of this offer alone is charged: /);
+    assert.match(pointsEarned.shape.worth.description!, /, in the currency of the price beside them\.$/);
+    assert.match(pointsEarned.shape.on.description!, /null for an eSIM, whose points come within a day of installing it, or of the end of its time to install\.$/);
+    for (const schema of [offer, esimOffer]) {
+      const { points } = (schema as unknown as { shape: Record<string, z.ZodType> }).shape;
+      assert.doesNotMatch(points!.description!, /earns/);
+    }
+  });
+
+  it("say when they are left off, which is not that there are none", () => {
+    const { items } = (order as unknown as { shape: { items: { element: { options: { shape: Record<string, z.ZodType> }[] } } } }).shape;
+    for (const { shape } of items.element.options.slice(0, 2)) {
+      assert.match(shape.earns!.description!, /Absent while the item is being cancelled or a person at Fortrip looks into it, /);
+    }
+    for (const field of [orderCancel.shape.returnsPoints, orderCancelled.shape.returnedPoints]) {
+      assert.match(field.description!, /Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read\. /);
+    }
+  });
+
+  it("a blocked cancel brings no points back", () => {
+    const blocked = { blockedBy: "service_ended", penalty: null, refund: null, returnsCoupon: null };
+    parsesBoth(orderCancel, blocked);
+    parsesBoth(orderCancel, { ...blocked, returnsPoints: null });
+    for (const returnsPoints of [0, 11000]) {
+      assert.equal(orderCancel.safeParse({ ...blocked, returnsPoints }).success, false, String(returnsPoints));
+      assert.equal(strictOutput(orderCancel).safeParse({ ...blocked, returnsPoints }).success, false, String(returnsPoints));
+    }
+  });
+
+  it("the fixtures add up: an order's subtotal is its total, its coupon and its points", () => {
+    for (const name of ["order-points", "order-points-earned", "order-points-cancelled", "order-points-cancelled-cny", "order-points-rebooked"]) {
+      const o = data(name);
+      const cents = (m: { amount: string } | null | undefined) => Math.round(Number(m?.amount ?? 0) * 100);
+      assert.equal(cents(o.subtotal), cents(o.total) + cents(o.coupon?.discount) + cents(o.points.off), name);
+      assert.equal(cents(o.points.off), o.items.reduce((n: number, i: Json) => n + cents(i.points.off), 0), name);
+      assert.equal(o.points.used, o.items.reduce((n: number, i: Json) => n + i.points.used, 0), name);
+    }
+  });
+});
+
+describe("an offer with points", () => {
+  // Not "once": a percentage comes off every item of its order, and points left over off a second offer.
+  const APART = "several offers or eSIMs, in one order or more, can cost more than their totals added up.";
+  const COME_OFF = `The coupon and the points come off by themselves, and each total counts them: ${APART}`;
+  const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
+  const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
+  const earnsOn = (day: string) => earnsLegend(`the booking brings the user on ${day}`);
+
+  /** The first amount of money on a line. */
+  const firstAmount = (l: string) => /[A-Z]{3} \d[\d.]*/.exec(l)?.[0];
+
+  it("calls only what is paid the total, first, then says what the coupon and the points each took off and what it was before that", () => {
+    const rendered = text("get_hotel_offers", data("offers-points"));
+    const both = line(rendered, "1. Offer ");
+    assert.equal(firstAmount(both), "USD 645.00");
+    assert.ok(
+      both.includes(
+        ' · USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500 points (-USD 165.00), USD 900.00 before · ',
+      ),
+      both,
+    );
+    // No other price in the answer is called a total, nor stands where it reads as one ("total: USD 900.00").
+    assert.doesNotMatch(rendered, /\d total: /);
+    assert.deepEqual([...rendered.matchAll(/([A-Z]{3} [\d.]+) total\b/g)].map((m) => m[1]), ["USD 645.00", "USD 100.00"]);
+    // Nobody pays what it comes to after the coupon alone, nor the total's average.
+    assert.doesNotMatch(both, /810\.00|300\.00|per room-night/);
+    const alone = line(rendered, "2. Offer ");
+    assert.equal(firstAmount(alone), "USD 100.00");
+    assert.ok(alone.includes(" · USD 100.00 total after 10,000 points (-USD 100.00), USD 200.00 before · "), alone);
+    assert.match(rendered, /^total = the whole stay and every room, what an order of that offer alone is charged\. Fees /m);
+    assert.ok(rendered.includes(`\n${COME_OFF}\nearns = `), rendered);
+    assert.ok(text("get_hotel_offers", data("offers-points"), "cli").includes(COME_OFF));
+    // No coupon on any of them: nothing says there is one.
+    const none = data("offers-points");
+    none.hotels[0].offers = [none.hotels[0].offers[1]];
+    const without = text("get_hotel_offers", none);
+    assert.ok(without.includes(`\nThe points come off by themselves, and each total counts them: ${APART}\nearns = `), without);
+    assert.doesNotMatch(without.replaceAll("before any coupon or points", ""), /coupon/);
+  });
+
+  it("coupons that differ are each named on their own offer", () => {
+    const apart = data("offers-points");
+    const [first, second] = apart.hotels[0].offers;
+    second.coupon = { name: "Spring 5%", discount: usd("10.00"), total: usd("190.00") };
+    second.points = { used: 9500, off: usd("95.00"), total: usd("95.00") };
+    assert.notEqual(first.coupon.name, second.coupon.name);
+    const rendered = text("get_hotel_offers", apart);
+    assert.match(line(rendered, "1. Offer "), / after coupon "First stay 10%" \(-USD 90\.00\) and 16,500 points \(-USD 165\.00\), USD /);
+    assert.match(line(rendered, "2. Offer "), / after coupon "Spring 5%" \(-USD 10\.00\) and 9,500 points \(-USD 95\.00\), USD /);
+  });
+
+  it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
+    const odd = data("offers-points");
+    const [, second] = odd.hotels[0].offers;
+    assert.equal(second.coupon, null);
+    second.points = { used: 9500, off: usd("95.00"), total: usd("95.00") };
+    assert.match(line(text("get_hotel_offers", odd), "2. Offer "), / · USD 95\.00 total after 9,500 points \(-USD 95\.00\), USD 200\.00 before · /);
+    for (const amounts of [
+      { off: { amount: "95.00", currency: "EUR" }, total: usd("105.00") },
+      { off: usd("95.00"), total: { amount: "105.00", currency: "EUR" } },
+    ]) {
+      second.points = { used: 9500, ...amounts };
+      assert.match(line(text("get_hotel_offers", odd), "2. Offer "), / · USD 200\.00 total \(average /);
+    }
+    const esims = data("esim-search-points");
+    esims.offers[2].points.off.currency = "EUR";
+    const twenty = line(text("search_esims", esims), "- Offer off_JapanEsim20GB");
+    assert.match(twenty, / · USD 18\.00 total after coupon "Travel data gift" \(-USD 2\.00\), USD 20\.00 before · install /);
+  });
+
+  it("ends with what it earns, and the day before which the user doesn't have it", () => {
+    const rendered = text("get_hotel_offers", data("offers-points"));
+    assert.ok(
+      line(rendered, "1. Offer ").endsWith(" · earns 3,225 points (USD 32.25)"),
+      rendered,
+    );
+    assert.equal(rendered.split(earnsOn("2026-12-22")).length, 2);
+    // The day is said once because it is every offer's. When it isn't, each says its own.
+    const apart = data("offers-points");
+    apart.hotels[0].offers[1].earns.on = "2026-12-23";
+    const each = text("get_hotel_offers", apart);
+    assert.doesNotMatch(each, /^earns = /m);
+    assert.match(line(each, "1. Offer "), / · earns 3,225 points \(worth USD 32\.25 off your next booking\) on 2026-12-22$/);
+    assert.match(line(each, "2. Offer "), / · earns 500 points \(worth USD 5\.00 off your next booking\) on 2026-12-23$/);
+    // Whoever has no points to use still earns some: nothing else on the line moves.
+    const plain = data("offers-coupon");
+    const before = text("get_hotel_offers", plain);
+    plain.hotels[0].offers[0].earns = { points: 1500, worth: usd("15.00"), on: "2026-11-17" };
+    const first = line(before, "1. Offer ");
+    assert.equal(
+      text("get_hotel_offers", plain),
+      before.replace(first, `${first} · earns 1,500 points (USD 15.00)`).replace("\n\nHotel: ", `\n${earnsOn("2026-11-17")}\n\nHotel: `),
+    );
+  });
+
+  it("beside an offer with a coupon alone and one with neither, each one's total is what it charges", () => {
+    const mixed = data("offers-points");
+    const [first, second] = mixed.hotels[0].offers;
+    delete first.points;
+    mixed.hotels[0].offers.push({ ...second, offerId: "off_BundNeither000000000", points: null });
+    const rendered = text("get_hotel_offers", mixed);
+    assert.match(line(rendered, "1. Offer "), / · USD 810\.00 total after coupon "First stay 10%" \(-USD 90\.00\), USD 900\.00 before · /);
+    assert.match(line(rendered, "2. Offer "), / · USD 100\.00 total after 10,000 points \(-USD 100\.00\), USD 200\.00 before · /);
+    assert.match(line(rendered, "3. Offer "), / · USD 200\.00 total \(average USD 66\.67 per room-night\) · /);
+    assert.match(rendered, /^total = the whole stay and every room, what an order of that offer alone is charged; the average per room-night is that total /m);
+    assert.ok(rendered.includes(`\n${COME_OFF}\n`), rendered);
+  });
+
+  it("an eSIM's reads the same way, its coupon named as a hotel's is", () => {
+    const result = data("esim-search-points");
+    const rendered = text("search_esims", result);
+    const both = line(rendered, "- Offer off_JapanEsim20GB");
+    assert.equal(firstAmount(both), "USD 9.00");
+    assert.ok(
+      both.endsWith(
+        ' · USD 9.00 total after coupon "Travel data gift" (-USD 2.00) and 900 points (-USD 9.00), USD 20.00 before · install within 30 days of ordering · earns 45 points (USD 0.45)',
+      ),
+      both,
+    );
+    assert.match(line(rendered, "- Offer off_JapanEsim03GB"), / · USD 3\.00 total after 299 points \(-USD 2\.99\), USD 5\.99 before · /);
+    for (const legend of [`${ESIM_TOTAL} ${COME_OFF}`, earnsLegend("the eSIM brings the user within a day of installing it")]) {
+      assert.equal(rendered.split(`\n${legend}\n`).length, 2, rendered);
+    }
+    // One that can't be read is still not hidden: the amounts show it.
+    result.offers[2].coupon.name = 7;
+    assert.match(text("search_esims", result), / · USD 9\.00 total after a coupon and 900 points \(-USD 9\.00\), USD 20\.00 before · /);
+    // None of them takes one: nothing says there is.
+    for (const o of result.offers) Object.assign(o, { coupon: null, points: { used: 100, off: usd("1.00"), total: usd((Number(o.price.amount) - 1).toFixed(2)) } });
+    const none = text("search_esims", result);
+    assert.ok(none.includes(`\n${ESIM_TOTAL} The points come off by themselves, and each total counts them: ${APART}\n`), none);
+    assert.doesNotMatch(none, /coupon/);
+  });
+
+  it("an eSIM's coupon is said without points too, and what an order then comes to", () => {
+    const rendered = text("search_esims", data("esim-search-coupon"));
+    assert.equal(rendered.split(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: ${APART}\n`).length, 2, rendered);
+    assert.match(line(rendered, "- Offer off_JapanEsim20GB"), / · USD 18\.00 total after coupon "Travel data gift" \(-USD 2\.00\), USD 20\.00 before · install /);
+    assert.match(line(rendered, "- Offer off_JapanEsim03GB"), / · USD 5\.99 · install /);
+    assert.doesNotMatch(rendered, /points/);
+    // As an answer that says nothing of coupons, where no offer takes one.
+    const plain = data("esim-search");
+    const before = text("search_esims", plain);
+    for (const o of plain.offers) o.coupon = null;
+    assert.equal(text("search_esims", plain), before);
+  });
+
+  it("says every amount in the currency of the prices beside it", () => {
+    const yen = text("get_hotel_offers", data("offers-points-jpy"));
+    const first = line(yen, "1. Offer ");
+    assert.equal(firstAmount(first), "JPY 24500");
+    assert.ok(
+      first.includes(
+        ' · JPY 24500 total after coupon "First stay 10%" (-JPY 4500) and 10,000 points (-JPY 16000), JPY 45000 before · ',
+      ),
+      first,
+    );
+    assert.ok(first.endsWith(" · earns 765 points (JPY 1224)"), first);
+    for (const rendered of [yen, text("cancel_order", data("order-points-cancelled-cny"))]) assert.doesNotMatch(rendered, /USD|\$/);
+  });
+
+  it("offer_changed says what is paid before and now, and shows the new offer by what is paid", () => {
+    const [fresh] = data("offers-points").hotels[0].offers;
+    const changes = [
+      { field: "total", previous: usd("850.00"), current: usd("900.00"), worse: true },
+      { field: "coupon", previous: { name: "First stay 10%", discount: usd("85.00"), total: usd("765.00") }, current: fresh.coupon, worse: true },
+      { field: "points", previous: { used: 16500, off: usd("165.00"), total: usd("600.00") }, current: fresh.points, worse: true },
+    ];
+    for (const c of changes) parsesBoth(offerChange, c);
+    const changed = (some: unknown[]) =>
+      renderError({ error: { code: "offer_changed", message: "changed", retryable: false, requestId: "req_1", details: { offerId: fresh.offerId, changes: some, offer: fresh } } }, 409);
+    const rendered = changed(changes);
+    assert.match(rendered, /^- price before any coupon or points: USD 850\.00 → USD 900\.00 \(worse\)$/m);
+    // Beside points, the total with the coupon is not what is paid.
+    assert.match(rendered, /^- with the coupon, before points: USD 765\.00 → USD 810\.00 \(worse\)$/m);
+    assert.match(rendered, /^- total with the points: USD 600\.00 → USD 645\.00 \(worse\)$/m);
+    assert.match(
+      rendered,
+      /^New offer:\nOffer .* · USD 645\.00 total after coupon "First stay 10%" \(-USD 90\.00\) and .*, USD 900\.00 before · .* · earns 3,225 points \(worth USD 32\.25 off your next booking\) on 2026-12-22$/m,
+    );
+    assert.match(changed([{ ...changes[2], current: null }]), /^- total with the points: USD 600\.00 → no points apply \(worse\)$/m);
+  });
+});
+
+describe("a search with points", () => {
+  const LINE =
+    "Points in the user's account, not in the prices above: 16,500 points, worth USD 165.00, until 2027-12-22. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them. Tell the user once.";
+
+  it("says what the user has after the coupons, and nothing for none", () => {
+    const search = data("search-points");
+    const rendered = text("search_hotels", search);
+    // The two lines are told together, once: only the last says so.
+    assert.match(rendered, /\n\nCoupons in the user's account, .* Live offers give each total with it\.\nPoints in the user's account, .* Tell the user once\.(?:\n|$)/);
+    assert.equal(rendered.split("Tell the user once.").length, 2);
+    assert.equal(line(rendered, "Points "), LINE);
+    assert.equal(line(text("search_hotels", search, "cli"), "Points "), LINE);
+    const { coupons: _none, ...alone } = search;
+    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints in the user's account, /);
+    search.points.lastDay = null;
+    assert.match(text("search_hotels", search), /: 16,500 points, worth USD 165\.00\. Ordering /);
+    for (const h of search.data) h.indicativePrice = null;
+    assert.match(text("search_hotels", search), /^Points in the user's account: 16,500 points, /m);
+    search.points = { balance: 0, worth: usd("0.00"), lastDay: null };
+    assert.doesNotMatch(text("search_hotels", search), /points/i);
+  });
+
+  it("says their worth in the search's currency", () => {
+    const search = data("search-points");
+    search.points = { balance: 16500, worth: { amount: "26400", currency: "JPY" }, lastDay: null };
+    assert.match(text("search_hotels", search), /: 16,500 points, worth JPY 26400\. /);
+    search.points.worth = { amount: "1155.00", currency: "CNY" };
+    assert.match(text("search_hotels", search), /: 16,500 points, worth CNY 1155\.00\. /);
+  });
+});
+
+describe("an order with points", () => {
+  it("says what they took off after the coupon, on which item, and that the user can turn them off", () => {
+    const rendered = text("create_order", data("order-points"));
+    assert.match(rendered, /^Total: USD 665\.00 · payment unpaid\nCoupon: USD 90\.00 off USD 920\.00, named "First stay 10%", all on item 1; .*\nPoints: USD 165\.00 off after the coupon, with 16,500 points \(16,102 on item 1; 398 on item 2\)\. The user can turn them off on the payment page\.$/m);
+    // Without a coupon, they come off the subtotal.
+    const alone = data("order-points");
+    alone.coupon = null;
+    alone.items[0].discount = null;
+    alone.subtotal = usd("830.00");
+    alone.items[1].points = null;
+    assert.match(text("create_order", alone), /^Points: USD 165\.00 off USD 830\.00, with 16,500 points \(all on item 1\)\. The user can turn /m);
+    delete alone.subtotal;
+    assert.match(text("create_order", alone), /^Points: USD 165\.00 off, with 16,500 points /m);
+    // A page of orders numbers no items, and is not where the user pays.
+    assert.match(
+      text("list_orders", { data: [data("order-points")], nextCursor: null }),
+      /^Points: USD 165\.00 off after the coupon, with 16,500 points$/m,
+    );
+  });
+
+  it("each item says what it earns and when, until it has", () => {
+    const unpaid = text("create_order", data("order-points"));
+    assert.match(unpaid, /^Earns: 3,244 points \(worth USD 32\.44 off your next booking\) on 2026-12-22$/m);
+    assert.match(unpaid, /^Earns: 80 points \(worth USD 0\.80 off your next booking\) within a day of installing the eSIM$/m);
+    // The day has come and they aren't there yet: no day is given as if it were ahead.
+    const due = data("order-points-earned");
+    due.items[0].earns.state = "due";
+    assert.match(
+      text("get_order", due),
+      /^Earns: 3,244 points \(worth USD 32\.44 off your next booking\), on their way, not in the user's account yet$/m,
+    );
+    // A state this build doesn't know promises nothing.
+    due.items[0].earns.state = "held";
+    assert.match(text("get_order", due), /^Earns: 3,244 points, state not recognized$/m);
+    // They may be used already: it says what was added, not what the user has.
+    const earned = text("get_order", data("order-points-earned"));
+    assert.match(earned, /^Earns: 3,244 points /m);
+    assert.match(earned, /^Earned: 80 points \(worth USD 0\.80 today\) were added to the user's account$/m);
+    // What is over earns nothing, whatever the answer still says of it.
+    const cancelled = data("order-points-cancelled");
+    cancelled.items[0].earns = { points: 3225, worth: usd("32.25"), on: "2026-12-22", state: "ahead" };
+    assert.doesNotMatch(text("cancel_order", cancelled), /^Earn/m);
+  });
+
+  it("a cancel says the money and the points it returns, and one that returned them says so", () => {
+    const earned = data("order-points-earned");
+    const cancelOf = () => line(text("get_order", earned), "Cancel this item: ");
+    assert.match(cancelOf(), /: can cancel now: penalty USD 216\.33, refund USD 432\.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn \(only after the user's yes: /);
+    // The whole total kept: the user is told their points stay kept too.
+    Object.assign(earned.items[0].cancel, { penalty: usd("648.98"), refund: usd("0.00"), returnsPoints: 0 });
+    assert.match(cancelOf(), /, refund USD 0\.00 and no points; /);
+    const cancelled = text("cancel_order", data("order-points-cancelled"));
+    assert.match(cancelled, /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00 and 11,000 points$/m);
+    assert.match(
+      text("cancel_order", data("order-points-cancelled-cny")),
+      /^Cancelled 2026-12-17 08:00 UTC: penalty kept CNY 233\.33, refund CNY 466\.67 and 6,666 points$/m,
+    );
+  });
+
+  it("a cancel says the points it costs the user: those still to come, not those they have", () => {
+    const o = data("order-points-earned");
+    const whole = { blockedBy: null, penalty: usd("216.33"), refund: usd("448.67"), returnsCoupon: false, returnsPoints: 11132 };
+    const cancelOf = (start = "Cancel: ", tool: ToolName = "get_order") =>
+      line(text(tool, tool === "list_orders" ? { data: [o], nextCursor: null } : o), start);
+    // Beside points that came back to the account and stay there.
+    o.cancel = whole;
+    o.items[1].cancel = { ...whole, penalty: usd("0.00"), refund: usd("16.02"), returnsCoupon: null, returnsPoints: 398 };
+    const loses = (points: string, what = "order") => `; the user loses the ${points} this ${what} would still earn (only after the user's yes: `;
+    assert.ok(cancelOf().includes(`refund USD 448.67 and 11,132 points; the coupon does not come back${loses("3,244 points")}`), cancelOf());
+    const items = text("get_order", o).split("\n").filter((l) => l.startsWith("Cancel this item: "));
+    assert.ok(items[0]!.includes(loses("3,244 points", "item")), items[0]);
+    assert.match(items[1]!, /, refund USD 16\.02 and 398 points \(only /);
+    // Due by now, and more than one of them.
+    o.items[0].earns.state = "due";
+    o.items[1].earns.state = "ahead";
+    for (const said of [cancelOf(), cancelOf("Cancel: ", "list_orders")]) assert.ok(said.includes(loses("3,324 points")), said);
+    // An item that is over has none to lose.
+    Object.assign(o, { status: "partial" });
+    Object.assign(o.items[1], { status: "cancelled", cancel: { ...whole, blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null, returnsPoints: null } });
+    assert.ok(cancelOf().includes(loses("3,244 points")), cancelOf());
+    // Not said by the answer, not said here.
+    for (const earns of [null, undefined]) {
+      o.items[0].earns = earns;
+      assert.match(cancelOf(), /; the coupon does not come back \(only /);
+    }
+    // Nothing is paid yet: an order that is closed has nothing to lose.
+    assert.doesNotMatch(line(text("create_order", data("order-points")), "Cancel: "), /user loses/);
+  });
+
+  it("points used, and no word of how many come back: the cancel says that it isn't known", () => {
+    const UNKNOWN = "how many points come back isn't known now";
+    const o = data("order-points-earned");
+    const whole = { blockedBy: null, penalty: usd("216.33"), refund: usd("448.67"), returnsCoupon: false };
+    delete o.items[0].cancel.returnsPoints;
+    o.cancel = whole;
+    o.items[1].earns = null;
+    o.items[0].earns = null;
+    const cancelOf = (start: string) => line(text("get_order", o), start);
+    assert.ok(cancelOf("Cancel this item: ").includes(`refund USD 432.65; ${UNKNOWN}; the coupon does not come back (only `), cancelOf("Cancel this item: "));
+    assert.ok(cancelOf("Cancel: ").includes(`refund USD 448.67; ${UNKNOWN}; the coupon does not come back (only `), cancelOf("Cancel: "));
+    // One that can't be read is as one that isn't there.
+    o.items[0].cancel.returnsPoints = "10734";
+    assert.ok(cancelOf("Cancel this item: ").includes(UNKNOWN));
+    // An item that used none has none to ask about.
+    o.items[0].points = null;
+    assert.doesNotMatch(cancelOf("Cancel this item: "), /points/);
+    // The payment is only held.
+    const held = data("order-points-earned");
+    Object.assign(held, { status: "confirming", history: null });
+    Object.assign(held.payment, { status: "authorized", charged: null });
+    held.items[0].cancel = { blockedBy: null, penalty: usd("0.00"), refund: usd("648.98"), returnsCoupon: true };
+    held.items[0].earns = null;
+    assert.ok(
+      line(text("get_order", held), "Cancel this item: ").includes(` will not be charged; ${UNKNOWN}; the coupon goes back to the user's account (only `),
+    );
+    // Cancelled, and still to be settled.
+    const cancelled = data("order-points-cancelled");
+    delete cancelled.items[0].cancelled.returnedPoints;
+    assert.match(text("get_order", cancelled), /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00; how many points come back isn't known now$/m);
+  });
+
+  it("a refund that brought points back says how many, so that it adds up to the drop above it", () => {
+    const rebooked = data("order-points-rebooked");
+    const refund = rebooked.history.at(-1);
+    assert.equal(refund.type, "refund");
+    const last = () => text("get_order", rebooked).split("\n\n").find((block) => block.startsWith("What happened"))!.split("\n").slice(-2);
+    assert.deepEqual(last(), [
+      "- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less",
+      "- 2026-10-24 08:01 UTC: refund of USD 45.00 and 4,500 points, returned 2026-10-26 02:15 UTC",
+    ]);
+    Object.assign(refund, { status: "pending", succeededAt: null });
+    assert.equal(last()[1], "- 2026-10-24 08:01 UTC: refund of USD 45.00 and 4,500 points, on its way");
+    // None said, or none that can be read: as before points, and the rest of the history stays.
+    for (const points of [null, undefined, -1, 1.5, "4500", {}]) {
+      refund.points = points;
+      assert.equal(last()[1], "- 2026-10-24 08:01 UTC: refund of USD 45.00, on its way", String(points));
+    }
+  });
+
+  it("a payment only held is not refunded, and its points go back all the same", () => {
+    const held = data("order-points-earned");
+    Object.assign(held, { status: "confirming", history: null });
+    Object.assign(held.payment, { status: "authorized", charged: null });
+    Object.assign(held.items[1], { status: "confirming", earns: null });
+    const cancel = held.items[0].cancel;
+    Object.assign(cancel, { penalty: usd("0.00"), refund: usd("648.98"), returnsPoints: 16102, returnsCoupon: true });
+    const cancelOf = () => line(text("get_order", held), "Cancel this item: ");
+    assert.match(cancelOf(), /: penalty USD 0\.00, and USD 648\.98 will not be charged; the coupon and 16,102 points go back to the user's account; the user loses the 3,244 points this item would still earn \(only /);
+    held.items[0].earns = null;
+    cancel.returnsCoupon = null;
+    cancel.returnsPoints = 1;
+    assert.match(cancelOf(), / will not be charged; 1 point goes back to the user's account \(only /);
+    cancel.returnsCoupon = false;
+    cancel.returnsPoints = 5000;
+    assert.match(cancelOf(), / will not be charged; 5,000 points go back to the user's account; the coupon does not come back \(only /);
+    Object.assign(held.items[0], {
+      status: "cancelled",
+      cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null, returnsPoints: null },
+      cancelled: { at: "2026-12-10T10:00:00Z", penalty: usd("0.00"), refund: usd("648.98"), returnedPoints: 16102 },
+    });
+    assert.match(text("get_order", held), /^Cancelled .*: penalty kept USD 0\.00, and USD 648\.98 was never charged; 16,102 points go back to the user's account$/m);
+    held.items[0].cancelled.returnedPoints = 1;
+    assert.match(text("get_order", held), /^Cancelled .* was never charged; 1 point goes back to the user's account$/m);
+  });
+
+  it("closing an unpaid order puts them back; one closed says that it doesn't use them, and one whose booking failed that they go back, which holds before they have", () => {
+    const unpaid = data("order-points");
+    assert.match(line(text("create_order", unpaid), "Cancel: "), /: nothing was paid, so cancelling costs nothing and closes the order; the coupon and 16,500 points go back to the user's account \(only after /);
+    for (const status of ["closed", "expired"]) {
+      const over = data("order-points");
+      Object.assign(over, { status, cancel: over.items[0].cancel });
+      Object.assign(over.payment, { url: null, expiresAt: null });
+      for (const i of over.items) i.status = status;
+      const rendered = text("get_order", over);
+      assert.match(rendered, /^Points: USD 165\.00 off after the coupon, with 16,500 points \(16,102 on item 1; 398 on item 2\); nothing was booked, so this order doesn't use the points$/m);
+      assert.doesNotMatch(rendered, /^Earns/m);
+    }
+    // Paid, and no item of it went through: its points do go back.
+    const failed = data("order-points-earned");
+    failed.status = "failed";
+    for (const i of failed.items) Object.assign(i, { status: "failed", failure: { reason: "offer_unavailable" }, earns: null, cancel: { ...i.cancel, blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null, returnsPoints: null } });
+    assert.match(text("get_order", failed), /^Points: .*; nothing was booked, so they go back to the user's account$/m);
+    // One item failed: its own go back, and the other's are used.
+    const partial = data("order-points-earned");
+    partial.status = "partial";
+    Object.assign(partial.items[1], { status: "failed", failure: { reason: "offer_unavailable" }, earns: null, cancel: { ...partial.items[1].cancel, blockedBy: "order_status" } });
+    assert.match(text("get_order", partial), /^Points: .* \(16,102 on item 1; 398 on item 2, which go back, as it failed\)$/m);
+    partial.items[1].points.used = 1;
+    assert.match(text("get_order", partial), /; 1 on item 2, which goes back, as it failed\)$/m);
+  });
+
+  it("items cancelled together add up their points", () => {
+    const cancel = (penalty: string, refund: string, returnsPoints: number | null) => ({ blockedBy: null, penalty: usd(penalty), refund: usd(refund), returnsCoupon: null, returnsPoints });
+    const items = (...cancels: unknown[]) => cancels.map((c, i) => ({ itemId: data("order-points").items[i].itemId, cancel: c }));
+    const changed = (list: unknown[]) =>
+      renderError({ error: { code: "cancellation_changed", message: "changed", retryable: false, requestId: "req_1", details: { orderId: "ord_TokyoBundle000000000", status: "confirmed", cancel: cancel("216.33", "448.67", 11132), items: list } } }, 409);
+    assert.match(changed(items(cancel("216.33", "432.65", 10734), cancel("0.00", "16.02", 398))), /^Cancel these items: can cancel now: penalty USD 216\.33, refund USD 448\.67 and 11,132 points \(only after /m);
+    assert.match(changed(items(cancel("216.33", "432.65", 10734), cancel("0.00", "16.02", null))), /, refund USD 448\.67 and 10,734 points \(only /);
+    assert.match(changed(items(cancel("216.33", "432.65", null), cancel("0.00", "16.02", null))), /, refund USD 448\.67 \(only /);
+    // One whose points aren't known is not left out of the sum in silence.
+    const { returnsPoints: _gone, ...unknown } = cancel("0.00", "16.02", null);
+    for (const known of [10734, 0, null]) {
+      assert.match(changed(items(cancel("216.33", "432.65", known), unknown)), /, refund USD 448\.67; how many points come back isn't known now \(only /, String(known));
+    }
+    assert.match(changed([]), /^Cancel: can cancel now: penalty USD 216\.33, refund USD 448\.67 and 11,132 points \(only /m);
+  });
+});
+
+/*
+ * Every place an answer can say something of points, found by what stands
+ * around it, with `put` in place of what it says.
+ */
+function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPoints" | "returnedPoints") => unknown): unknown {
+  // A change of the points is a place of its own: without points there is none.
+  const isChange = (v: unknown) => typeof v === "object" && v !== null && (v as Json).field === "points";
+  if (Array.isArray(value)) {
+    return value.flatMap((v) => (!isChange(v) ? [atEveryPlace(v, put)] : put("points") === undefined ? [] : [{ ...v, previous: put("points"), current: put("points") }]));
+  }
+  if (typeof value !== "object" || value === null) return value;
+  const v = value as Json;
+  const out: Json = Object.fromEntries(Object.entries(v).map(([k, inner]) => [k, atEveryPlace(inner, put)]));
+  const has = (...keys: string[]) => keys.every((k) => k in v);
+  if (has("offerId", "perRoomNight") || has("offerId", "installWithinDays") || has("itemId", "display")) {
+    out.points = put("points");
+    out.earns = put("earns");
+  }
+  if (has("orderId", "items", "payment") || has("coverage", "pricing")) out.points = put("points");
+  if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
+  if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
+  if (v.type === "refund") out.points = put("points");
+  return out;
+}
+
+describe("without points, nothing changes", () => {
+  /** The fixtures from before points: what each reads is its `.txt`, which
+   *  `render.test.ts` holds. */
+  const before = readdirSync(DIR)
+    .filter((f) => f.endsWith(".json") && !/-points(?:-|\.)/.test(f))
+    .map((f) => f.replace(/\.json$/, ""));
+  const render = (f: Fixture, surface: RenderSurface) => ("tool" in f ? renderToolResult(f.tool, f.data, surface) : renderError(f.envelope, f.status, surface));
+  const SURFACES = ["mcp", "cli"] as const;
+
+  it("null everywhere reads as an answer from before points, byte for byte", () => {
+    let places = 0;
+    for (const name of before) {
+      const fixture = load(name);
+      const nulls = atEveryPlace(fixture, () => (places++, null)) as Fixture;
+      assert.equal(`${render(nulls, "mcp")}\n`, readFileSync(new URL(`${name}.txt`, DIR), "utf8"), name);
+      for (const surface of SURFACES) assert.equal(render(nulls, surface), render(fixture, surface), `${name} ${surface}`);
+    }
+    assert.ok(places > 100, `${places} places`);
+  });
+
+  it("points that don't parse cost no offer, eSIM, search, order or error its text", () => {
+    const names = [...before, ...readdirSync(DIR).filter((f) => /-points(?:-|\.).*json$|-points\.json$/.test(f)).map((f) => f.replace(/\.json$/, ""))];
+    for (const name of names) {
+      const fixture = load(name);
+      const without = atEveryPlace(fixture, () => undefined) as Fixture;
+      for (const bad of [{}, "16500", -1, 1.5, [], { used: "16500", off: usd("165.00"), total: usd("645.00") }, { points: 50, worth: "0.50", on: null, state: "ahead" }]) {
+        const broken = atEveryPlace(fixture, () => bad) as Fixture;
+        for (const surface of SURFACES) assert.equal(render(broken, surface), render(without, surface), `${name} ${surface} ${JSON.stringify(bad)}`);
+      }
+    }
+  });
+
+  it("a blocked cancel that still counts points reads as one that doesn't", () => {
+    const o = data("order-points-earned");
+    const rendered = text("get_order", o);
+    o.cancel.returnsPoints = 5;
+    o.items[1].cancel.returnsPoints = 0;
+    assert.equal(text("get_order", o), rendered);
+    const refused = load("error-not-cancellable-points") as { status: number; envelope: { error: Json } };
+    const before = render(refused, "mcp");
+    refused.envelope.error.details.cancel.returnsPoints = 0;
+    refused.envelope.error.details.items[1].cancel.returnsPoints = 5;
+    assert.equal(render(refused, "mcp"), before);
+  });
+
+  it("an offer whose only change is one that can't be read is still shown, and the user still asked", () => {
+    const changed = load("error-offer-changed-points") as { status: number; envelope: { error: Json } };
+    const { details } = changed.envelope.error;
+    details.changes = [{ field: "points", previous: { used: "16500" }, current: null, worse: true }];
+    const rendered = render(changed, "mcp");
+    assert.match(rendered, /^Offer off_BundKingBefore000000 changed:\nNew offer:\nOffer off_BundKingBreakfast000 .* · USD 645\.00 total after /m);
+    assert.match(rendered, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
+    assert.doesNotMatch(rendered, /Details: |16500/);
+  });
+});

@@ -1,0 +1,111 @@
+import type { Money } from "../conventions/money.ts";
+import type { OfferCoupon } from "../outputs/offer.ts";
+import type { OfferPoints, PointsEarned } from "../outputs/points.ts";
+import { money, plural, sum } from "./format.ts";
+import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
+
+/*
+ * What a coupon and points do to a price, in words. An offer has one total,
+ * first on its line: what an order of it alone is charged. The price they
+ * come off, which nobody pays, is never called one. Points a booking earns
+ * come with when they arrive, since until then the user has none of them.
+ *
+ * A list of offers says on a line above them what is the same for each: that
+ * the coupon and the points come off every total, and the day the points they
+ * earn arrive.
+ */
+
+/** "16,500 points" */
+export const pointsText = (n: number): Ours => plural(n, "point");
+
+/** Said of a price that is only compared, and so not called a total: what an
+ *  order pays can be lower. */
+export const BEFORE_DISCOUNTS = ours`before any coupon or points`;
+
+/** An offer with a coupon, points or both, and the price they come off. Its
+ *  coupon is absent when it can't be read, null when it takes none. */
+export type Discounted = { before: Money; points?: OfferPoints | null; coupon?: OfferCoupon | null };
+
+/** The offer when anything comes off its price, null when nothing does. */
+export function discounted(before: Money, { points, coupon }: Omit<Discounted, "before">): Discounted | null {
+  return points || coupon ? { before, points, coupon } : null;
+}
+
+/** Whether a coupon comes off. One that can't be read does when the points
+ *  alone don't make up the difference. */
+function hasCoupon({ before, points, coupon }: Discounted): boolean {
+  if (coupon !== undefined || !points) return Boolean(coupon);
+  return Number(sum([points.total, points.off])?.amount) !== Number(before.amount);
+}
+
+/** What a result says once of what comes off its totals: each offer is priced
+ *  as if it were the only one ordered. How much comes off several together,
+ *  no offer says: a fixed amount comes off one of them, a percentage off each,
+ *  points off a second one only as far as they reach. */
+export function comeOffText(offers: Discounted[]): Ours | null {
+  if (offers.length === 0) return null;
+  const both = offers.some(hasCoupon) ? ours`The coupon and the points` : ours`The points`;
+  const what = offers.some((o) => o.points)
+    ? ours`${both} come off by themselves, and each total counts them`
+    : ours`The coupon comes off by itself, and each total counts it`;
+  return ours`${what}: several offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+}
+
+/** "coupon "First stay 10%"" */
+export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)}`;
+
+/** How a long list of offers names its coupons once: by a number, which a
+ *  line above them gives each name. */
+export function couponsOf(offers: { coupon?: OfferCoupon | null }[]): { legend: Ours[]; text: typeof couponText } {
+  const names = [...new Set(offers.flatMap((o) => o.coupon?.name ?? []))];
+  const text = ({ name }: { name: string }) => ours`coupon #${names.indexOf(name) + 1}`;
+  return { legend: names.map((name) => ours`${text({ name })} = ${theirs(name)}.`), text };
+}
+
+/** "USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500
+ *  points (-USD 165.00), USD 900.00 before". The price before comes last:
+ *  next to the word total it was read as the total. `named` is how the
+ *  coupon is named. */
+export function totalText(offer: Discounted, named = couponText): Ours {
+  const { before, points, coupon } = offer;
+  const off = joined(
+    [
+      coupon ? ours`${named(coupon)} (-${money(coupon.discount)})` : hasCoupon(offer) && ours`a coupon`,
+      points && ours`${pointsText(points.used)} (-${money(points.off)})`,
+    ],
+    " and ",
+  );
+  return ours`${money((points ?? coupon)!.total)} total after ${off}, ${money(before)} before`;
+}
+
+/** Points a booking has brought the user, who may have used them since:
+ *  "3,225 points (worth USD 32.25 today)", what that many are worth. */
+export const earnedText = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} today)`;
+
+/** Points the user doesn't have yet, as an assistant tells them. */
+const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off your next booking)`;
+
+/** "3,225 points (worth USD 32.25 off your next booking) on 2026-12-22": what
+ *  a booking earns, and when the user has it. */
+export const earnsText = (e: PointsEarned): Ours =>
+  ours`${worthNext(e)} ${e.on === null ? ours`within a day of installing the eSIM` : ours`on ${token("date", e.on)}`}`;
+
+/** The same once that time has come and they aren't there: it says no day, as
+ *  if it were ahead. */
+export const dueText = (e: PointsEarned): Ours => ours`${worthNext(e)}, on their way, not in the user's account yet`;
+
+/** How a list of offers says what each one earns. The offers of one stay, and
+ *  eSIM offers, all earn at the same time: a line above them says it once.
+ *  Offers that differ each say it. */
+export function earningsOf(offers: { earns?: PointsEarned | null }[]): { legend: Ours[]; text: typeof earnsText } {
+  const [first, ...rest] = offers.flatMap((o) => o.earns ?? []);
+  if (!first || rest.some((e) => e.on !== first.on)) return { legend: [], text: earnsText };
+  const brings =
+    first.on === null
+      ? ours`the eSIM brings the user within a day of installing it`
+      : ours`the booking brings the user on ${token("date", first.on)}`;
+  return {
+    legend: [ours`earns = points ${brings}, and what they take off the user's next booking; no price here counts them.`],
+    text: (e) => ours`${pointsText(e.points)} (${money(e.worth)})`,
+  };
+}

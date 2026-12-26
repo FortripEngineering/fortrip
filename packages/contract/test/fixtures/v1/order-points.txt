@@ -1,0 +1,21 @@
+Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · awaiting payment · created 2026-12-10 09:05 UTC · updated 2026-12-10 09:05 UTC
+Item 1 of 2: itm_TokyoHotel0000000000 · awaiting payment · USD 648.98 · offer off_TokyoHotel0000000000
+Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGarden000000 · 2026-12-18 → 2026-12-21 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
+Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
+Guests: "Ana Costa", "Tom Costa"
+Special requests: "Late arrival, around 23:00. A quiet room if possible."
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Hotel confirmation number: none yet
+Earns: 3,244 points (worth USD 32.44 off your next booking) on 2026-12-22
+Item 2 of 2: itm_JapanEsim10000000000 · awaiting payment · USD 16.02 · offer off_JapanEsim10000000000
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan"
+Earns: 80 points (worth USD 0.80 off your next booking) within a day of installing the eSIM
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 665.00 · payment unpaid
+Coupon: USD 90.00 off USD 920.00, named "First stay 10%", all on item 1; it goes back to the user's account if that item fails or is cancelled free of charge
+Points: USD 165.00 off after the coupon, with 16,500 points (16,102 on item 1; 398 on item 2). The user can turn them off on the payment page.
+Payment link (expires 2026-12-10 12:50 UTC): https://fortrip.ai/pay/ord_TokyoBundle000000000?s=Lk9a1B2c3D4
+Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order; the coupon and 16,500 points go back to the user's account (only after the user says they no longer want it: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })
+Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
+
+Before you give the user an order's payment link, show them its total and currency (with any coupon and points, and what each took off), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.

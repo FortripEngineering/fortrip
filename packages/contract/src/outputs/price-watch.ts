@@ -38,7 +38,7 @@ export const sharedPriceWatch = openObject({
     "watching: Fortrip looks at the price once a day. dropped: the price dropped and the watch ended; Fortrip emails the user about it. ended: it ended without a drop (the user stopped it or booked, or the time to book has passed).",
   ),
   seenTotal: money.describe(
-    "The total of the offer it watches, before a coupon: what a lower price is compared with. Fees paid at a hotel are not in it.",
+    "The total of the offer it watches, before a coupon and points: what a lower price is compared with. Fees paid at a hotel are not in it.",
   ),
   dropPercent: z
     .number()
@@ -50,7 +50,7 @@ export const sharedPriceWatch = openObject({
   droppedTotal: money
     .nullable()
     .describe(
-      "When dropped: the lower total, before a coupon and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise.",
+      "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise.",
     ),
 });
 
@@ -71,7 +71,7 @@ const hotelPriceWatch = openObject({
     roomType,
     meals: meals.describe("What the offer it watches includes to eat. A lower price counts only with meals no worse."),
     cancellation: cancellation.describe(
-      "The cancellation terms of the offer it watches, read when that offer was made. A lower price counts only on terms no worse.",
+      "The cancellation terms of the offer it watches, read when that offer was made. The penalties are of seenTotal, so before a coupon and points. A lower price counts only on terms no worse.",
     ),
     confirmation: confirmation.describe(
       "How the hotel confirms a booking of the offer it watches. A lower price counts only when it is confirmed as fast or faster.",
