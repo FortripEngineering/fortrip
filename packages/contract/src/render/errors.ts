@@ -218,9 +218,9 @@ function togetherText(
   const partly = counts.includes(undefined) && counts.some((p) => p !== undefined);
   const back = partly ? "unknown" : points.length ? points.reduce((total, p) => total + p, 0) : null;
   const returnsCoupon = coupon.includes(true) ? true : coupon.length === 1 ? false : null;
-  // Free of charge for the item it is on, whatever the others keep.
-  const free = open.some((i) => i.cancel.returnsCoupon === false && Number(i.cancel.penalty!.amount) === 0);
-  const together = cancelFigures({ penalty, refund, returnsCoupon, staysOn: free ? ours`the order` : null }, back, d.status);
+  // An item that isn't here may still use the coupon, and bring it back.
+  const notLost = ours`cancelling ${open.length === 1 ? ours`this` : ours`these`} alone doesn't bring the coupon back`;
+  const together = cancelFigures({ penalty, refund, returnsCoupon, notLost }, back, d.status);
   return coupon.length > 1 && !returnsCoupon
     ? ours`${together}; the coupon may not come back (only after the user's yes: ${call})`
     : ours`${together} (only after the user's yes: ${call})`;
