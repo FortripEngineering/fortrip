@@ -15,6 +15,7 @@ import {
   listOrdersInput,
   offersPerHotel,
   payOrderInput,
+  manageEsimInput,
   searchEsimsInput,
   searchHotelsInput,
   stay,
@@ -941,6 +942,19 @@ describe("createOrderInput", () => {
     // The one code a model is likely to guess wrong.
     const uk = searchEsimsInput.safeParse({ countries: ["FR", "UK"] }).error?.issues ?? [];
     assert.deepEqual(uk.map((issue) => [issue.path.join("."), issue.message]), [["countries.1", "the United Kingdom is GB"]]);
+  });
+
+  it("searches by the trip's countries or by the eSIM to add to, never both", () => {
+    assertAccepted(searchEsimsInput, { addTo: "itm_JapanEsim10000000000", days: 3 });
+    assertRefusedAt(searchEsimsInput, { addTo: "ord_JapanTrip00000000000" }, "addTo");
+    assertRefusedAt(searchEsimsInput, { addTo: "itm_JapanEsim10000000000", countries: ["JP"] }, "countries");
+    assertRefusedAt(searchEsimsInput, { days: 3 }, "countries");
+  });
+
+  it("manages an eSIM by its item: pause or resume", () => {
+    for (const action of ["pause", "resume"]) assertAccepted(manageEsimInput, { itemId: "itm_JapanEsim10000000000", action });
+    assertRefusedAt(manageEsimInput, { itemId: "itm_JapanEsim10000000000", action: "revoke" }, "action");
+    assertRefusedAt(manageEsimInput, { itemId: "ord_JapanTrip00000000000", action: "pause" }, "itemId");
   });
 
   it("searches eSIMs in every currency", () => {

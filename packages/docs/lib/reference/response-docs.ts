@@ -94,6 +94,14 @@ export const RESPONSE_DOCS: ResponseDoc[] = [
     schema: order,
   }),
   doc({
+    id: "order-esim-managed",
+    title: "Order (eSIM)",
+    tools: ["manage_esim"],
+    cliSlugs: ["esims-manage"],
+    schema: order,
+    sameAs: "order",
+  }),
+  doc({
     id: "order-cancelled",
     title: "Order (cancel)",
     tools: ["cancel_order"],

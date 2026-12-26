@@ -13,6 +13,7 @@ import priceMatchNotOffered from "./fixtures/price-match-declined-not-offered.js
 import priceMatchPartial from "./fixtures/price-match-partial.json" with { type: "json" };
 import priceMatchUnreadable from "./fixtures/price-match-declined-unreadable.json" with { type: "json" };
 import priceWatchStarted from "./fixtures/price-watch-started.json" with { type: "json" };
+import esimPaused from "./fixtures/order-esim-paused.json" with { type: "json" };
 import esimSearch from "./fixtures/esim-search.json" with { type: "json" };
 import search from "./fixtures/search-hotels.json" with { type: "json" };
 
@@ -30,6 +31,7 @@ export const EXAMPLE_IDS = {
   offerId: offers.hotels[0]!.offers[0]!.offerId,
   esimOfferId: esimSearch.offers[0]!.offerId,
   orderId: order.orderId,
+  esimItemId: esimPaused.items[0]!.itemId,
   priceMatchId: priceMatchChecking.priceMatchId,
 } as const;
 
@@ -37,6 +39,7 @@ export const EXAMPLE_IDS = {
 export const RESPONSES = {
   search_hotels: search,
   search_esims: esimSearch,
+  manage_esim: esimPaused,
   get_hotel: hotel,
   get_hotel_offers: offers,
   request_price_match: priceMatchChecking,

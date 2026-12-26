@@ -66,7 +66,8 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and its new offer once matched |
-| `esims search` | Find travel eSIMs for the countries of a trip, one per data size |
+| `esims search` | Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, one per data size |
+| `esims manage <itemId>` | Pause the data of an eSIM on a phone, or start it again |
 | `prices watch` | Email the user once if the price of an offer drops; list or stop the watches |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
@@ -134,8 +135,8 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 ## MCP server
 
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
-`search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `request_price_match`,
-`get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
+`search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `manage_esim`,
+`request_price_match`, `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
 `cancel_order`, the same for every account: one that can't be used now says so
 in its answer. The user pays on the page an order's payment link opens. Through
 the CLI's bridge, below, there is also `pay_order`, which pays an order with a

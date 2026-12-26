@@ -92,6 +92,7 @@ const DETAILS: Partial<Record<ErrorCode, unknown>> = {
     items: [],
   },
   order_not_payable: { orderId: ORDER, status: "confirmed" },
+  esim_not_active: { itemId: "itm_JapanEsim10000000000", state: "ready" },
   payment_in_progress: { orderId: ORDER },
   payment_total_mismatch: { orderId: ORDER, total: { amount: "365.00", currency: "USD" } },
   payment_credential_invalid: { orderId: ORDER, reason: "currency" },

@@ -256,6 +256,7 @@ const TOOL_NAMES = [
   "get_hotel",
   "get_hotel_offers",
   "search_esims",
+  "manage_esim",
   "request_price_match",
   "get_price_match",
   "watch_price",
@@ -303,7 +304,7 @@ describe("TOOLS", () => {
     assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
   });
 
-  it("lists the twelve tools in call order", () => {
+  it("lists the thirteen tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),
       [...TOOL_NAMES],
@@ -319,6 +320,7 @@ describe("TOOLS", () => {
         get_hotel: "Hotel details",
         get_hotel_offers: "Live offers",
         search_esims: "Search eSIMs",
+        manage_esim: "Manage eSIM",
         request_price_match: "Request price match",
         get_price_match: "Get price match",
         watch_price: "Watch a price",
@@ -444,11 +446,12 @@ describe("TOOLS", () => {
   // Claude's connector review asks destructiveHint: true "for tools that
   // modify or delete data": every tool that writes an order is destructive,
   // so the client confirms each call that creates, pays for or cancels one.
+  // manage_esim is too: a pause cuts off a phone that may be in use.
   // request_price_match and watch_price write too, a check of a price and a
   // watch on one, and destroy nothing.
-  it("states its title and all four hints on every tool; the order writes, request_price_match and watch_price write, and every order write is destructive", () => {
-    const orderWrites = ["create_order", "cancel_order", "pay_order"];
-    const writes = [...orderWrites, "request_price_match", "watch_price"];
+  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match and watch_price write, and every order write and manage_esim is destructive", () => {
+    const destructive = ["manage_esim", "create_order", "cancel_order", "pay_order"];
+    const writes = [...destructive, "request_price_match", "watch_price"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
@@ -459,7 +462,7 @@ describe("TOOLS", () => {
       // the tool's own.
       assert.equal(spec.annotations.title, spec.title, spec.name);
       assert.equal(spec.annotations.readOnlyHint, !writes.includes(spec.name), spec.name);
-      assert.equal(spec.annotations.destructiveHint, orderWrites.includes(spec.name), spec.name);
+      assert.equal(spec.annotations.destructiveHint, destructive.includes(spec.name), spec.name);
       // The same call again answers the same order: none repeats its effect.
       // But request_price_match: a repeat can start another check.
       assert.equal(spec.annotations.idempotentHint, spec.name !== "request_price_match", spec.name);
@@ -473,6 +476,7 @@ describe("TOOLS", () => {
         get_hotel: true,
         get_hotel_offers: true,
         search_esims: true,
+        manage_esim: true,
         request_price_match: true,
         get_price_match: false,
         watch_price: false,
@@ -886,7 +890,7 @@ describe("a flag a command needs says so, in its spec and in its help", () => {
       "orders cancel": { "expected-status": "always", "max-penalty": "always" },
       "orders pay": { token: "always", total: "always" },
       "hotels price-match": { site: "always" },
-      "esims search": { country: "always" },
+      "esims manage": { action: "always" },
     });
     for (const spec of COMMANDS) {
       for (const flag of spec.flags) {
@@ -949,7 +953,7 @@ describe("COMMAND_GROUPS", () => {
 });
 
 describe("COMMANDS", () => {
-  it("lists the sixteen commands, as typed, each with the tool it mirrors", () => {
+  it("lists the seventeen commands, as typed, each with the tool it mirrors", () => {
     const tools: Record<string, ToolName | null> = {
       "hotels search": "search_hotels",
       "hotels get": "get_hotel",
@@ -957,6 +961,7 @@ describe("COMMANDS", () => {
       "hotels price-match": "request_price_match",
       "hotels price-match-status": "get_price_match",
       "esims search": "search_esims",
+      "esims manage": "manage_esim",
       "prices watch": "watch_price",
       "orders create": "create_order",
       "orders get": "get_order",
@@ -1087,6 +1092,7 @@ describe("COMMANDS", () => {
       "hotels price-match": ["<offerId> offerId"],
       "hotels price-match-status": ["<priceMatchId> priceMatchId"],
       "esims search": [],
+      "esims manage": ["<itemId> itemId"],
       "prices watch": [],
       "orders create": [],
       "orders get": ["<orderId> orderId"],
@@ -1290,6 +1296,8 @@ describe("COMMANDS", () => {
       "hotels price-match --locale",
       "esims search --locale",
       "esims search --currency",
+      "esims manage --action",
+      "esims manage --locale",
       "prices watch --locale",
       "orders get --locale",
       "orders list --locale",
@@ -1398,6 +1406,7 @@ describe("CLI-only options", () => {
       "hotels price-match": [],
       "hotels price-match-status": [],
       "esims search": [],
+      "esims manage": [],
       "prices watch": [],
       "orders create": ["body"],
       "orders get": [],
@@ -1497,12 +1506,12 @@ describe("the tools of a client not offered payment by token", () => {
 });
 
 describe("the tools while eSIMs are not sold", () => {
-  it("leave out search_esims, and none of them names an eSIM", () => {
+  it("leave out search_esims and manage_esim, and none of them names an eSIM", () => {
     for (const tokenPay of [true, false]) {
       const tools = index.toolsFor({ tokenPay, esim: false });
       assert.deepEqual(
         tools.map((tool) => tool.name),
-        index.toolsFor({ tokenPay }).map((tool) => tool.name).filter((name) => name !== "search_esims"),
+        index.toolsFor({ tokenPay }).map((tool) => tool.name).filter((name) => name !== "search_esims" && name !== "manage_esim"),
       );
       for (const tool of tools) {
         const everything = JSON.stringify([tool.title, tool.description, z.toJSONSchema(tool.input, { io: "input" })]);
@@ -1586,6 +1595,12 @@ describe("orders of several items, and eSIMs", () => {
     assert.equal(spec.annotations.readOnlyHint, true);
     assert.match(spec.description, /^Use this when the user /);
     assert.ok(spec.description.length <= 1024);
+  });
+
+  it("lists manage_esim, which says what a pause does not stop", () => {
+    const spec = TOOLS.find((t) => t.name === "manage_esim");
+    assert.match(spec?.description ?? "", /^Use this when the user wants to stop the data of an eSIM/);
+    assert.match(spec?.description ?? "", /the eSIM's days go on counting/);
   });
 
   it("describes create_order for every category, several offers at once", () => {

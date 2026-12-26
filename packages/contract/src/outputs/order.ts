@@ -117,8 +117,10 @@ export type CouponRefused = z.infer<typeof couponRefused>;
  *  `failed`, `confirming`, `cancelling`, `cancelled`, `needs_attention`, or
  *  `partial` with no item still standing; an unpaid order's items):
  *  the status is beside its `cancel`, and `order_not_cancellable` carries
- *  it. The others are of a sound booking. `service_ended`: the service is
- *  over. `cancellation_not_allowed`: the supplier takes no cancellation at
+ *  it. The others are of a sound booking. `service_started`: the service
+ *  has begun and takes no cancellation from then on, as an eSIM that has
+ *  been on a phone. `service_ended`: the service is over.
+ *  `cancellation_not_allowed`: the supplier takes no cancellation at
  *  all, even one that keeps the whole total. A non-refundable rate may read
  *  this, or no blocker and the whole total as the penalty: `cancel` says
  *  which. `cancellation_refused`: the supplier refused a cancellation, the
@@ -128,6 +130,7 @@ export type CouponRefused = z.infer<typeof couponRefused>;
 export const CANCEL_BLOCKERS = [
   "payment_in_progress",
   "order_status",
+  "service_started",
   "service_ended",
   "cancellation_not_allowed",
   "cancellation_refused",
@@ -230,7 +233,7 @@ export const orderCancel = openObject({
   blockedBy: openEnum(CANCEL_BLOCKERS)
     .nullable()
     .describe(
-      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
+      "Why it can't be cancelled now; null when it can, and then penalty and refund are set. payment_in_progress: a payment is under way, or a held payment is not charged yet while an item waits for its supplier, which can take up to a day. order_status: the status is why. service_started: the service has begun and takes no cancellation from then on, as an eSIM that has been on a phone. service_ended: the service is over. cancellation_not_allowed: the supplier takes no cancellation at all, even one that keeps the whole total; a non-refundable rate may read this, or no blocker and the whole total as the penalty. cancellation_refused: the supplier refused a cancellation and the booking stands. terms_unknown: the cancellation terms are not on record. support_only: the booking stands and cancel_order can't cancel it; Fortrip's support can.",
     ),
   penalty: money
     .nullable()

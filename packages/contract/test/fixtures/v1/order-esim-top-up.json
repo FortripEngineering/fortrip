@@ -1,0 +1,97 @@
+{
+  "tool": "get_order",
+  "data": {
+    "orderId": "ord_JapanMore00000000000",
+    "reference": "FT-7KQ2MX9Q",
+    "status": "confirmed",
+    "createdAt": "2026-10-20T03:12:00Z",
+    "updatedAt": "2026-10-20T03:40:00Z",
+    "contact": {
+      "name": "Ana Costa",
+      "email": "ana.costa@example.com",
+      "phone": "+351 912 345 678"
+    },
+    "items": [
+      {
+        "itemId": "itm_JapanMore0000000000",
+        "type": "esim",
+        "offerId": "off_JapanMore3GB000000000",
+        "status": "confirmed",
+        "display": {
+          "title": "Japan 3 GB · 7 days",
+          "subtitle": "7 more days",
+          "startsAt": null,
+          "endsAt": null,
+          "timeZone": null,
+          "place": "Japan"
+        },
+        "total": {
+          "amount": "5.49",
+          "currency": "USD"
+        },
+        "discount": null,
+        "cancel": {
+          "blockedBy": "cancellation_not_allowed",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null
+        },
+        "cancelled": null,
+        "failure": null,
+        "esim": {
+          "state": "added",
+          "addsTo": "itm_JapanEsim10000000000",
+          "installUrl": null,
+          "installBy": null,
+          "usage": null
+        }
+      }
+    ],
+    "total": {
+      "amount": "5.49",
+      "currency": "USD"
+    },
+    "subtotal": {
+      "amount": "5.49",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "payment": {
+      "status": "paid",
+      "charged": {
+        "amount": "5.49",
+        "currency": "USD"
+      },
+      "url": null,
+      "expiresAt": null,
+      "tokenRequest": null
+    },
+    "cancel": {
+      "blockedBy": "cancellation_not_allowed",
+      "penalty": null,
+      "refund": null,
+      "returnsCoupon": null
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_JapanMore00000000000",
+    "history": [
+      {
+        "type": "ordered",
+        "at": "2026-10-20T03:12:00Z",
+        "by": "assistant"
+      },
+      {
+        "type": "paid",
+        "at": "2026-10-20T03:20:00Z",
+        "amount": {
+          "amount": "5.49",
+          "currency": "USD"
+        }
+      },
+      {
+        "type": "confirmed",
+        "at": "2026-10-20T03:21:00Z",
+        "itemId": "itm_JapanMore0000000000"
+      }
+    ]
+  }
+}

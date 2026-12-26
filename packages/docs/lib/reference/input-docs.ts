@@ -18,6 +18,7 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType> = {
   get_price_match: inputOf("get_price_match"),
   watch_price: inputOf("watch_price"),
   search_esims: inputOf("search_esims"),
+  manage_esim: inputOf("manage_esim"),
   create_order: inputOf("create_order"),
   get_order: inputOf("get_order"),
   list_orders: inputOf("list_orders"),

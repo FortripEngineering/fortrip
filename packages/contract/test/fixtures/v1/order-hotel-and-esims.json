@@ -162,6 +162,7 @@
         "failure": null,
         "esim": {
           "state": "ready",
+          "addsTo": null,
           "installUrl": "https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81",
           "installBy": "2027-01-09T08:30:00Z",
           "usage": null
@@ -195,6 +196,7 @@
         "failure": null,
         "esim": {
           "state": "preparing",
+          "addsTo": null,
           "installUrl": null,
           "installBy": null,
           "usage": null

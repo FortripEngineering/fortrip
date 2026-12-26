@@ -37,6 +37,7 @@ const TOOL_ENDPOINTS: Record<ToolName, Docs> = {
   get_hotel: { title: "Hotel details", group: "hotels", cliSlug: "hotels-get", input: "query", auth: true },
   get_hotel_offers: { title: "Live offers", group: "hotels", cliSlug: "hotels-offers", input: "body", auth: true },
   search_esims: { title: "Search eSIMs", group: "esims", cliSlug: "esims-search", input: "body", auth: true },
+  manage_esim: { title: "Manage eSIM", group: "esims", cliSlug: "esims-manage", input: "body", auth: true },
   create_order: { title: "Create order", group: "orders", cliSlug: "orders-create", input: "body", auth: true },
   get_order: { title: "Get order", group: "orders", cliSlug: "orders-get", input: "query", auth: true },
   list_orders: { title: "List orders", group: "orders", cliSlug: "orders-list", input: "query", auth: true },

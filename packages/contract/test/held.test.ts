@@ -67,7 +67,7 @@ describe("what an unpaid order holds", () => {
   }
 
   it("an eSIM search that found none says it too", () => {
-    assert.match(text("search_esims", { offers: [], held: [KYOTO] }), /\nUnpaid order FT-BTK8UDA9 holds /);
+    assert.match(text("search_esims", { addsTo: null, offers: [], held: [KYOTO] }), /\nUnpaid order FT-BTK8UDA9 holds /);
   });
 });
 

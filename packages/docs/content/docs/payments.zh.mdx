@@ -133,7 +133,7 @@ Link token 只能支付 USD 订单，用其他币种的银行卡可能会产生�
 
 `maximumPenalty` 是罚金上限。如果订单状态变化或罚金超过上限，会返回 [`cancellation_changed`](/errors#code-cancellation_changed)，不会取消任何项。向用户展示当前条款并重新确认。重试时保留原来的状态、罚金上限和项 ID。
 
-在安装期限内，eSIM 安装前取消可全额退款。已取消项的 `cancelled` 记录 `{ at, penalty, refund, returnedPoints }`；金额没有记录时为 `null`。享受优惠的各项都已失败或免费取消后，订单的 `coupon.returned` 为 `coming`（会退回）或 `back`（已退回）。`null` 只表示没有说明优惠券的去向，不代表券已失去：某一项还在取消中或为 `needs_attention`，或这次没能查到时，也是 `null`。退款原路退回。
+在安装期限内，eSIM 安装前取消可全额退款。给 eSIM 加的流量立即到账，不能取消。已取消项的 `cancelled` 记录 `{ at, penalty, refund, returnedPoints }`；金额没有记录时为 `null`。享受优惠的各项都已失败或免费取消后，订单的 `coupon.returned` 为 `coming`（会退回）或 `back`（已退回）。`null` 只表示没有说明优惠券的去向，不代表券已失去：某一项还在取消中或为 `needs_attention`，或这次没能查到时，也是 `null`。退款原路退回。
 
 Fortrip 正在人工核实某一项时，订单为 `needs_attention`。其他项自己的 `cancel` 没有阻塞原因时仍可取消：在 `items` 中发送它的 ID，`expectedStatus` 设为 `"needs_attention"`。
 

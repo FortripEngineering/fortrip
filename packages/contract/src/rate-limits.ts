@@ -13,6 +13,7 @@ export const RATE_LIMITS: Record<
 > = {
   hotels_search: { limit: 10, windowSeconds: 60 },
   esims_search: { limit: 10, windowSeconds: 60 },
+  esims_manage: { limit: 10, windowSeconds: 60 },
   hotels_offers: { limit: 20, windowSeconds: 60 },
   hotels_read: { limit: 30, windowSeconds: 60 },
   orders_create: { limit: 20, windowSeconds: 60 },

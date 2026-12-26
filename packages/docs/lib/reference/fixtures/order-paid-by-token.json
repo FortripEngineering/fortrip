@@ -150,6 +150,7 @@
       "failure": null,
       "esim": {
         "state": "preparing",
+        "addsTo": null,
         "installUrl": null,
         "installBy": null,
         "usage": null

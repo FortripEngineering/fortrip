@@ -1,0 +1,8 @@
+eSIM offers: one per data size, the cheapest of each, smallest first; the day passes last.
+- Offer off_JapanEsim03GB0000000 · "Japan 3 GB · 7 days" · 3 GB · 7 days from the first connection · Japan · "Docomo" 5G, "SoftBank" 4G · USD 5.99 · install within 30 days of ordering
+- Offer off_JapanEsim10GB0000000 · "Japan 10 GB · 7 days" · 10 GB · 7 days from the first connection · Japan · "Docomo" 5G, "SoftBank" 4G · USD 12.99 · install within 30 days of ordering
+- Offer off_JapanDay1GB0000000000 · "Japan 1 GB a day · 7 days" · 1 GB a day, then 512 kbps until the next day · 7 days from the first connection · Japan · "Docomo" 5G, "SoftBank" 4G · USD 7.99 · install within 30 days of ordering
+- Offer off_JapanDay3GB0000000000 · "Japan 3 GB a day · 7 days" · 3 GB a day, then no data until the next day · 7 days from the first connection · Japan · "Docomo" 5G, "SoftBank" 4G · USD 13.99 · install within 30 days of ordering
+
+Before ordering, check the user's phone supports eSIM and isn't locked to a carrier.
+One eSIM per phone: for several travellers, order the offer with quantity.

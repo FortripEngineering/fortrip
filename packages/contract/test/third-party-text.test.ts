@@ -1159,6 +1159,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^eSIM offers: /,
     /^- Offer /,
     /^No eSIM offers were found /,
+    /^Offers that add data and days to eSIM /,
+    /^Nothing can be added to eSIM /,
+    /^Before the user pays, tell them that a top-up goes on the eSIM at once /,
     /^Before ordering, check the user's phone supports eSIM/,
     /^One eSIM per phone: /,
     // search_hotels
@@ -1287,7 +1290,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Item of type /,
     /^Item: /,
     /^Item \d+ of \d+(?:: | · |$)/,
-    /^eSIM: /,
+    /^eSIM(?: top-up)?: /,
     /^Install link: /,
     /^Usage: /,
     /^ {2}- (?:"|Item of type )/,
@@ -1330,6 +1333,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     CANCEL_RULE,
     /^This order replaces /,
     /^Each install link installs one eSIM: give each traveller their own\.$/,
+    /^For more data on the eSIM that used its up: /,
     /^The items ended differently: /,
     /^Before paying, the user can add a travel eSIM for /,
   ];
@@ -1383,6 +1387,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^New offer:$/,
     /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/,
     /^On their yes, send (create_order|`fortrip orders create`) again with every item, the new offer in this one's place\.$/,
+    // esim_not_active
+    /^eSIM (?:itm_|")/,
     // offer_already_ordered, order_not_payable, payment_in_progress
     /^Order /,
     // cancellation_changed
@@ -1489,6 +1495,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     get_hotel: (data) => renderHotel(data as Hotel),
     get_hotel_offers: (data, surface) => renderOffers(data as HotelOffersResult, surface),
     search_esims: (data, surface) => renderEsimSearch(data as EsimSearchResult, surface),
+    manage_esim: order,
     create_order: order,
     get_order: order,
     cancel_order: order,
@@ -1499,7 +1506,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
   };
 
-  const ORDER_TOOLS = new Set<ToolName>(["create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
+  const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
   const PRICE_MATCH_TOOLS = new Set<ToolName>(["request_price_match", "get_price_match"]);
   /** Whether the result shows a hotel: the paragraph ends only such a result. */
   const showsHotel = (tool: ToolName, data: any): boolean =>
@@ -1617,6 +1624,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirmed", cancel: { blockedBy: "service_ended", penalty: null, refund: null, returnsCoupon: null }, items: [] }, "blocked"),
     sample("order_not_cancellable", { orderId: ORDER_ID, status: "confirming", cancel: { blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null }, items: [] }, "blocked by its status"),
     sample("order_not_payable", { orderId: ORDER_ID, status: "confirmed" }),
+    sample("esim_not_active", { itemId: "itm_JapanEsim10000000000", state: "ready" }),
     sample("payment_in_progress", { orderId: ORDER_ID }),
     sample("payment_credential_invalid", { orderId: ORDER_ID, reason: "expired" }),
     sample("payment_declined", { orderId: ORDER_ID, declineCode: "insufficient_funds" }),

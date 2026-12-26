@@ -33,7 +33,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   unauthenticated:
     "No API key or access token, or one Fortrip doesn't accept. For a key, check it wasn't revoked and that the account's API keys are on; for a token, sign in again.",
   not_found:
-    "No such hotel, offer, order, price match or price watch, or the order, price match or price watch belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
+    "No such hotel, offer, order, eSIM, price match or price watch, or the order, eSIM, price match or price watch belongs to another account. Sent as 404 when the path names what is missing, and as 422 when the request body does.",
   offer_changed:
     "The price or a term changed for `offerId`, and nothing was ordered. Show the user `changes`. If `offer` gives a new hotel offer, use it after the user agrees; otherwise search again ([how](/payments#offer-changed)). A price-match request answers it too, with the same details, when the offer's price changed since it was made: no check was started, so show the user `changes` and ask for the price match on `offer`.",
   offer_already_ordered:
@@ -41,9 +41,11 @@ const MEANINGS: Record<ErrorCode, string> = {
   cancellation_changed:
     "The order status changed since consent or the penalty now exceeds `maximumPenalty`. `status` gives the current order status. Nothing was cancelled. `cancel` is the cancel asked for as it is now, the listed items' together or the order's, with the new `penalty`, `refund`, `returnsCoupon` and `returnsPoints`: show the status, the penalty, the refund, the points that come back and what happens to the coupon, and ask again before sending the new status and penalty. No second read is needed. If something came to block the cancellation meanwhile, `cancel.blockedBy` says what, its other fields are `null`, and there is nothing to send. When the request listed `items`, `items` gives each of them with its `cancel` now: ask again with their penalties added up, and send the same `items`.",
   order_not_cancellable:
-    "The cancel asked for can't be made now, and nothing changed. `cancel` is that cancel as it is now, the listed items' together or the order's ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks it. `status` is the order's status. A cancel blocked by `order_status` is blocked by a status: the order's, or its items' own when the order is `partial` or the cancel lists items. The order shows each item's status. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `service_ended`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support. `items` gives the items the request listed, or without `items` each remaining item, with its cancellation terms. If some can be cancelled, ask the user again, then send their ids in `items` with the sum of their penalties.",
+    "The cancel asked for can't be made now, and nothing changed. `cancel` is that cancel as it is now, the listed items' together or the order's ([what it shows](/payments#cancel-state)): its `blockedBy` says what blocks it. `status` is the order's status. A cancel blocked by `order_status` is blocked by a status: the order's, or its items' own when the order is `partial` or the cancel lists items. The order shows each item's status. Waiting helps while the status is `confirming` or `cancelling`, or the blocker is `payment_in_progress`. `service_started`, `service_ended`, `cancellation_not_allowed`, `cancellation_refused`, `terms_unknown` and `support_only` won't change: the user emails support. `items` gives the items the request listed, or without `items` each remaining item, with its cancellation terms. If some can be cancelled, ask the user again, then send their ids in `items` with the sum of their penalties.",
   order_not_payable:
     "`pay_order` on an order that isn't awaiting payment, or on a merchant order, which is billed to its credit line instead. `status` is the order's, never `awaiting_payment` on a guest's order. This call charged nothing.",
+  esim_not_active:
+    "What was asked can't be done with the eSIM (`itemId`) as it stands, and nothing changed. `state` says where it stands: `ready` has to be installed first, `paused` has to be resumed before anything is added to it, `used_up` has no data left to pause, and an `expired` or `cancelled` one needs a new eSIM.",
   payment_in_progress:
     "Another payment of the order is under way. Read the order after `retryAfterSeconds`.",
   payment_total_mismatch:
@@ -91,6 +93,7 @@ const MEANINGS_ZH: Record<ErrorCode, string> = {
   cancellation_changed: "状态变了或罚金超过已同意的上限，本次未取消。按 `cancel` 重新展示状态、罚金和退款，取得同意后再发起。若有 `blockedBy`，请先处理限制。",
   order_not_cancellable: "当前无法取消。查看 `cancel.blockedBy`。确认、取消或支付处理中可稍后查单。其他情况见[取消条件](/payments#cancel-state)。",
   order_not_payable: "订单已不在待支付状态，或为商户授信订单。本次未扣款。",
+  esim_not_active: "这个 eSIM（`itemId`）现在做不了这件事，没有任何改动。`state` 说明它的状态：`ready` 要先安装；`paused` 要先恢复才能加流量；`used_up` 没有流量可以暂停；`expired` 或 `cancelled` 需要买新的。",
   payment_in_progress: "支付处理中。等待 `retryAfterSeconds` 指定的秒数后重新查单，期间不要再付款或提供旧链接。",
   payment_total_mismatch: "金额不符，本次未扣款。用 `details.total` 重新取得确认，再用该金额和原令牌付款。",
   payment_credential_invalid: "令牌的币种或金额限制不匹配，或已用于其他支付。检查订单的 `payment.tokenRequest.usageLimits`，重新申请令牌。",

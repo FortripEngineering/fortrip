@@ -1,0 +1,4 @@
+Offers that add data and days to eSIM itm_JapanEsim10000000000 ("Japan 10 GB · 7 days"): one per data size, the cheapest of each, smallest first.
+- Offer off_JapanMore3GB000000000 · "Japan 3 GB · 7 days" · 3 GB · 7 more days · Japan · "Docomo" 5G, "SoftBank" 4G · USD 5.49
+
+Before the user pays, tell them that a top-up goes on the eSIM at once and can't be cancelled or refunded.

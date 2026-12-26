@@ -4,11 +4,13 @@ import {
   cancelOrderInput,
   payOrderInput,
   createOrderInput,
+  ESIM_ACTIONS,
   getHotelInput,
   getOrderInput,
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageEsimInput,
   requestPriceMatchInput,
   searchEsimsInput,
   searchHotelsInput,
@@ -110,6 +112,7 @@ export interface CommandSpec {
     | "offers"
     | "price-match"
     | "price-match-status"
+    | "manage"
     | "watch"
     | "create"
     | "list"
@@ -489,12 +492,22 @@ const esimsSearchFlags = flagsOf(searchEsimsInput, [
     type: "string",
     multiple: true,
     placeholder: "<code>",
-    required: "always",
-    description: "A country of the trip, as an ISO 3166-1 alpha-2 code such as JP; repeat for each.",
+    description: "A country of the trip, as an ISO 3166-1 alpha-2 code such as JP; repeat for each. Required unless --add-to is given.",
+  },
+  {
+    flag: "add-to",
+    field: "addTo",
+    type: "string",
+    placeholder: "<itm_>",
   },
   { flag: "days", field: "days", type: "number", placeholder: COUNT },
   localeFlag,
   currencyFlag,
+]);
+
+const esimsManageFlags = flagsOf(manageEsimInput, [
+  { flag: "action", field: "action", type: "string", placeholder: ESIM_ACTIONS.join("|"), required: "always" },
+  localeFlag,
 ]);
 
 const orderFlags = flagsOf(getOrderInput, [localeFlag]);
@@ -613,9 +626,17 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "esims",
     name: "search",
-    summary: "Find travel eSIMs for the countries of a trip, one per data size",
+    summary: "Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, one per data size",
     tool: "search_esims",
     flags: esimsSearchFlags,
+  },
+  {
+    group: "esims",
+    name: "manage",
+    summary: "Pause the data of an eSIM on a phone, or start it again",
+    tool: "manage_esim",
+    flags: esimsManageFlags,
+    positionals: [positional(manageEsimInput, "itemId")],
   },
   {
     group: "prices",

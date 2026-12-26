@@ -1,0 +1,128 @@
+{
+  "tool": "search_esims",
+  "data": {
+    "addsTo": null,
+    "offers": [
+      {
+        "offerId": "off_JapanEsim03GB0000000",
+        "title": "Japan 3 GB · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 3,
+        "dataPer": "plan",
+        "slowsToKbps": null,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "5.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30
+      },
+      {
+        "offerId": "off_JapanEsim10GB0000000",
+        "title": "Japan 10 GB · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 10,
+        "dataPer": "plan",
+        "slowsToKbps": null,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "12.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30
+      },
+      {
+        "offerId": "off_JapanDay1GB0000000000",
+        "title": "Japan 1 GB a day · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 1,
+        "dataPer": "day",
+        "slowsToKbps": 512,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "7.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30
+      },
+      {
+        "offerId": "off_JapanDay3GB0000000000",
+        "title": "Japan 3 GB a day · 7 days",
+        "countries": [
+          {
+            "code": "JP",
+            "name": "Japan"
+          }
+        ],
+        "dataGb": 3,
+        "dataPer": "day",
+        "slowsToKbps": null,
+        "days": 7,
+        "daysFrom": "first_connection",
+        "networks": [
+          {
+            "operator": "Docomo",
+            "generation": "5G"
+          },
+          {
+            "operator": "SoftBank",
+            "generation": "4G"
+          }
+        ],
+        "price": {
+          "amount": "13.99",
+          "currency": "USD"
+        },
+        "installWithinDays": 30
+      }
+    ]
+  }
+}

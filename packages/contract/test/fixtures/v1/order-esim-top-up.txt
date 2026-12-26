@@ -1,0 +1,11 @@
+Order ord_JapanMore00000000000 · reference FT-7KQ2MX9Q · confirmed · created 2026-10-20 03:12 UTC · updated 2026-10-20 03:40 UTC
+eSIM top-up: "Japan 3 GB · 7 days" · "7 more days" · "Japan" · for eSIM itm_JapanEsim10000000000 · added
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 5.49 · payment paid
+Cancel: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands
+Manage: https://fortrip.ai/orders/ord_JapanMore00000000000
+
+What happened, oldest first:
+- 2026-10-20 03:12 UTC: ordered by the assistant
+- 2026-10-20 03:20 UTC: paid USD 5.49
+- 2026-10-20 03:21 UTC: confirmed by the supplier

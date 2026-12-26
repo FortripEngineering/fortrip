@@ -687,7 +687,10 @@ export type CancelOrderInput = z.input<typeof cancelOrderInput>;
 
 const esimCountriesError = `countries must list 1 to ${LIMITS.esimCountries} ISO 3166-1 alpha-2 codes`;
 
-/** `POST /v1/esims/search` and the MCP `search_esims` arguments. */
+const addToError = "addTo must be the itemId of an eSIM the user has, such as itm_…, from get_order or list_orders";
+
+/** `POST /v1/esims/search` and the MCP `search_esims` arguments: the trip's
+ *  countries, or the eSIM to add to. */
 export const searchEsimsInput = strictInput({
   countries: z
     .array(
@@ -705,17 +708,46 @@ export const searchEsimsInput = strictInput({
         if (code === "UK") ctx.addIssue({ code: "custom", path: [i], message: "the United Kingdom is GB" });
       });
     })
-    .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR)."),
-  days: wholeNumber("days", 1, LIMITS.esimDays).optional().describe("The trip's length in days."),
+    .optional()
+    .describe("The countries of the trip, as ISO 3166-1 alpha-2 codes (JP, KR). Leave out with addTo."),
+  addTo: z
+    .string({ error: addToError })
+    .regex(/^itm_[0-9A-Za-z]+$/, { error: addToError })
+    .optional()
+    .describe("To add data or days to an eSIM the user already has on a phone: its itemId."),
+  days: wholeNumber("days", 1, LIMITS.esimDays)
+    .optional()
+    .describe("The trip's length in days, or how many more days the user needs. Day passes are offered only when it is given."),
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
     .optional()
     .describe(
       `The currency of the prices you last showed the user, or the one they ask for. All of an order's offers are in one currency.`,
     ),
+}).superRefine((input, ctx) => {
+  if (input.countries && input.addTo)
+    ctx.addIssue({ code: "custom", path: ["countries"], message: "Leave out countries with addTo: the eSIM keeps the countries it has." });
+  if (!input.countries && !input.addTo) ctx.addIssue({ code: "custom", path: ["countries"], message: esimCountriesError });
 });
 
 export type SearchEsimsInput = z.input<typeof searchEsimsInput>;
+
+const manageEsimIdError = "itemId must be the itm_ id of an eSIM the user has, from get_order or list_orders";
+
+/** What `manage_esim` does to an eSIM. Each can be undone by another. */
+export const ESIM_ACTIONS = ["pause", "resume"] as const;
+
+/** `POST /v1/esims/{itemId}/manage` and the MCP `manage_esim` arguments. */
+export const manageEsimInput = strictInput({
+  itemId: z
+    .string({ error: manageEsimIdError })
+    .regex(/^itm_[0-9A-Za-z]+$/, { error: manageEsimIdError })
+    .describe("The eSIM's itemId."),
+  action: oneOf("action", ESIM_ACTIONS).describe("pause stops its data; resume starts it again."),
+  locale: locale.optional(),
+});
+
+export type ManageEsimInput = z.input<typeof manageEsimInput>;
 
 /** The longest shared payment token taken. Its format is Stripe's, so it is
  *  not pinned here: the service and Stripe judge the token. */

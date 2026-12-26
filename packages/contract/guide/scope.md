@@ -26,7 +26,8 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `{{tool:hotels get}}` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `{{tool:hotels offers}}` | Live offers (room type, meals, total and currency, cancellation terms) for up to {{limit:offersHotels}} hotels |
 {{#if esim}}
-| `{{tool:esims search}}` | Travel eSIM offers for the countries of a trip, one per data size |
+| `{{tool:esims search}}` | Travel eSIM offers for the countries of a trip, or to add to an eSIM the user has (`{{arg:addTo}}`), one per data size |
+| `{{tool:esims manage}}` | The order of an eSIM whose data the user paused or started again |
 {{/if}}
 | `{{tool:prices watch}}` | Price watches: one email when an offer's price drops (`{{arg:offerId}}`), the list of them, or one stopped (`{{arg:stop}}`) |
 | `{{tool:hotels price-match}}` | A price check for one competing site, when available |

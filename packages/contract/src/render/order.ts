@@ -115,6 +115,7 @@ const SUPPORT = `for help, the user emails ${SUPPORT_EMAIL} with the order's ref
  *  (`STATUS_BLOCKER_WORDS`). */
 const CANCEL_BLOCKER_WORDS: Record<string, string> = {
   payment_in_progress: "a payment is under way; read the order again shortly",
+  service_started: "it has begun, and takes no cancellation from then on (for an eSIM, once it has been on a phone)",
   service_ended: `the service is over (for a hotel, from the day after check-out); ${SUPPORT}`,
   cancellation_not_allowed:
     "the supplier takes no cancellation, even one that keeps the whole total; the booking stands",
@@ -196,14 +197,16 @@ const FAILED_CREDIT_WORDS: Record<string, string> = {
 };
 
 /** Where an eSIM stands, in words. */
-const ESIM_STATE_WORDS: Record<string, string> = {
+export const ESIM_STATE_WORDS: Record<string, string> = {
   preparing: "being prepared",
   ready: "not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave",
   installed: "installed",
   in_use: "in use",
+  paused: "paused by the user, with no data; its days go on counting",
   used_up: "its data is used up",
   expired: "expired",
   cancelled: "cancelled",
+  added: "added",
 };
 
 /** The statuses of an item that no longer stands: nothing of it can be
@@ -264,7 +267,7 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
   const lines = [
     joined(
       [
-        ours`eSIM: ${displayLine(item)}`,
+        e.addsTo ? ours`eSIM top-up: ${displayLine(item)} · for eSIM ${token("id", e.addsTo)}` : ours`eSIM: ${displayLine(item)}`,
         offer && offerOf(item),
         stands && label(ESIM_STATE_WORDS, e.state, ours`state not recognized`),
         stands && e.installBy && ours`install by ${when(e.installBy)}`,
@@ -277,7 +280,7 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
     lines.push(
       joined(
         [
-          ours`Usage: ${num(e.usage.dataLeftGb)} GB left`,
+          e.usage.dataLeftGb === null ? ours`Usage: a day pass, whose data starts again each day` : ours`Usage: ${num(e.usage.dataLeftGb)} GB left`,
           e.usage.expiresAt && ours`expires ${when(e.usage.expiresAt)}`,
           ours`measured ${when(e.usage.measuredAt)}`,
         ],
@@ -1195,6 +1198,11 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   const known = o.items.filter(isKnown);
   if (known.some((i) => i.type === "esim" && (i as EsimItem).esim.installUrl !== null && !OVER.has(i.status))) {
     rules.push(ours`Each install link installs one eSIM: give each traveller their own.`);
+  }
+  const usedUp = known.find((i) => i.type === "esim" && (i as EsimItem).esim.state === "used_up" && !OVER.has(i.status));
+  if (usedUp) {
+    const search = surface === "cli" ? ours`\`fortrip esims search --add-to ${token("id", usedUp.itemId)}\`` : ours`search_esims { addTo: ${theirs(usedUp.itemId)} }`;
+    rules.push(ours`For more data on the eSIM that used its up: ${search}.`);
   }
   const failed = known.filter((i) => i.status === "failed");
   const kept = known.filter(
