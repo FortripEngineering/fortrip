@@ -91,6 +91,7 @@ describe("llms.txt", () => {
     for (const lang of i18n.languages) {
       for (const route of routes) {
         assert.equal(unescape(pageHtml(localize(lang, route))).includes(`>${says(lang)}<`), rc, `${lang} ${route}`);
+        assert.equal(pageMarkdown(localize(lang, route)).includes(`\n\n${says(lang)}\n\n`), rc, `${lang} ${route}: Markdown`);
       }
     }
   });

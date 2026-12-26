@@ -11,6 +11,32 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 授权后用 `tools/list` 查看当前账户的可用工具。调用 `search_hotels` [验证连接](/quickstart#ask)，只查酒店，不下单。
 
+## 可选登录 [#optional-sign-in]
+
+默认情况下，用户要先登录 Fortrip 才能开始调用，不带令牌的请求返回 `401`。我们可以为你的平台开通可选登录：用户先搜索酒店、查看实时价格，到预订时再登录。需要开通，请发邮件到 info@fortrip.ai。
+
+开通后，不带 `Authorization` 请求头也可以：
+
+- 连接服务器，列出工具；
+- 调用 `search_hotels`、`get_hotel` 和 `get_hotel_offers`。
+
+其他工具都需要用户的账号。`tools/list` 里每个工具的 `securitySchemes` 会写明：同时有 `noauth` 和 `oauth2` 的，不登录也能用；只有 `oauth2` 的，必须登录。
+
+你的客户端要做的：
+
+1. 不带令牌连接。如果返回 `401`，说明没有开通可选登录，现在就开始登录。
+2. 某次调用返回 `401` 时开始登录。登录地址在 `WWW-Authenticate` 响应头里；如果是工具调用，响应体的 `_meta["mcp/www_authenticate"]` 里也有。
+3. 登录后重新发出同一次调用，此后每个请求都带上令牌。登录前拿到的 `offerId` 仍然有效。
+
+登录前有这些不同：
+
+- `search_hotels` 可能没有用户所选日期的价格，并会说明；实时价格用 `get_hotel_offers` 查。
+- 价格不含用户的优惠券。
+- 调用次数有限制。超过后，调用同样返回 `401`，要求登录。
+- 批量请求返回 `401`，请逐个发送。
+
+令牌错误或过期时，返回 `401` 和 `error="invalid_token"`，上面这几个工具也一样。请刷新令牌，或重新登录。
+
 ## 工具 [#tools]
 
 <ToolList lang="zh" />
@@ -85,5 +111,5 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 - 登录遵循 MCP 授权规范：带 PKCE 的 OAuth 2.1。授权服务器的元数据在 <Fact path="OAUTH_METADATA_URL" />。
 - 支持动态客户端注册，你的客户端可以自行注册。
-- 每个终端用户用自己的 Fortrip 账号登录。他们的订单和支付链接归属于该账号。
-- 把 Fortrip 提供给你的用户，可以从他们的预订里获得分成，见 [Fortrip Developer Program](/developer-program)。
+- 每个终端用户用自己的 Fortrip 账号登录：在第一次调用之前，或开通[可选登录](#optional-sign-in)后在预订时。他们的订单和支付链接归属于该账号。
+- 把 Fortrip 提供给你的用户，可以从他们的预订里获得分成，见 [Fortrip 开发者计划](/developer-program)。

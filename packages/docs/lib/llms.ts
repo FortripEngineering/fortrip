@@ -47,15 +47,18 @@ function offSite(markdown: string, url: string, lang: Lang): string {
     .join("");
 }
 
-/** A page as Markdown: its title, its description, then its body with every
- *  component as text (`lib/remark-components.ts`). */
+/** A page as Markdown: its title, its description, whether its version is
+ *  released, then its body with every component as text
+ *  (`lib/remark-components.ts`). */
 export async function pageMarkdown(page: Page): Promise<string> {
+  const lang = isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage;
   let body: string;
   if (page.type === "docs") body = await page.data.getText("processed");
   else if (page.type === "reference") body = page.data.markdown();
-  else body = operationMarkdown(page.slugs.at(-1) ?? "", isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage);
+  else body = operationMarkdown(page.slugs.at(-1) ?? "", lang);
   const description = page.data.description ? [`> ${page.data.description}`] : [];
-  return `${offSite([`# ${page.data.title}`, ...description, body.trim()].join("\n\n"), page.url, isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage)}\n`;
+  const unreleased = UNRELEASED ? [UI[lang].unreleased.replace("{version}", UNRELEASED)] : [];
+  return `${offSite([`# ${page.data.title}`, ...description, ...unreleased, body.trim()].join("\n\n"), page.url, lang)}\n`;
 }
 
 /** Pages of lookup data, by URL, with their data's Markdown: an agent gets
