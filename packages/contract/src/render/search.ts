@@ -2,11 +2,12 @@ import { z } from "zod";
 
 import { LIMITS } from "../limits.ts";
 import { accountCoupon } from "../outputs/coupon.ts";
+import { heldField } from "../outputs/held.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
-import { pointsText } from "./points.ts";
+import { heldLines, pointsText } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -393,7 +394,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable() });
+  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable(), held: heldField });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
@@ -470,6 +471,7 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
   const discounts = [
     ...(r.coupons?.length ? [couponsLine(r.coupons, priced)] : []),
     ...(r.points?.balance ? [pointsLine(r.points, priced)] : []),
+    ...heldLines(r.held),
   ];
   if (discounts.length > 0) lines.push(ours``, ...discounts.slice(0, -1), ours`${discounts.at(-1)!} Tell the user once.`);
   return lines.join("\n");

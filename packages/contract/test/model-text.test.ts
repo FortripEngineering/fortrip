@@ -117,6 +117,8 @@ const PLAIN_ENGLISH = new Set([
   "networks", "operator", "generation", "price", "charged",
   // Price watches.
   "outcome", "watch", "watches",
+  // What an unpaid order holds, and an order that came to more than offered.
+  "held", "offered",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

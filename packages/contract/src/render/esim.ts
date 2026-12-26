@@ -1,8 +1,10 @@
 import type { EsimOffer, EsimSearchResult } from "../outputs/esim.ts";
+import { heldField } from "../outputs/held.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, num, plural } from "./format.ts";
 import { readableOffer } from "./offers.ts";
-import { comeOffText, discounted, earningsOf, type earnsText, totalText } from "./points.ts";
+import { comeOffText, discounted, earningsOf, type earnsText, heldLines, totalText } from "./points.ts";
+import { withoutUnread } from "./readable.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -56,20 +58,26 @@ export function esimSearchRules(surface: RenderSurface): string {
 /** eSIM offers as they came, without the optional parts that do not parse. */
 export function readableEsimSearch(value: unknown): unknown {
   if (typeof value !== "object" || value === null || !Array.isArray((value as { offers?: unknown }).offers)) return value;
-  return { ...value, offers: (value as { offers: unknown[] }).offers.map(readableOffer) };
+  const search = value as { offers: unknown[] };
+  return { ...withoutUnread(search, { held: heldField }), offers: search.offers.map(readableOffer) };
 }
 
 /** The answer doesn't echo the request: what it says of a search that found
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
+  const held = heldLines(result.held);
   if (result.offers.length === 0)
-    return ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`;
+    return [
+      ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`,
+      ...held,
+    ].join("\n");
   const earnings = earningsOf(result.offers);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
     [
       ours`eSIM offers: one per data size, the cheapest of each, smallest first.`,
       ...(comeOff ? [ours`total = what an order of one of that offer alone is charged. ${comeOff}`] : []),
+      ...held,
       ...earnings.legend,
       ...result.offers.map((o) => offerLine(o, earnings.text)),
     ].join("\n"),

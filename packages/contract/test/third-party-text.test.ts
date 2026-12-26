@@ -1182,6 +1182,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Currency: /,
     /^Coupons in the user's account(?:, not in the prices above)?: /,
     /^Points in the user's account(?:, not in the prices above)?: /,
+    // searches and offers: what an unpaid order holds
+    /^Unpaid order /,
+    /^The user's coupons or points couldn't be read just now: /,
     // get_hotel
     /^Hotel: /,
     /^Address: /,
@@ -1302,6 +1305,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Points: /,
+    /^That is [A-Z]{3} [\d.,]+ more than offered \(/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,

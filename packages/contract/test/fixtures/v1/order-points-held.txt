@@ -1,0 +1,17 @@
+Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · awaiting payment · created 2026-12-10 09:05 UTC · updated 2026-12-10 09:05 UTC
+Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · offer off_TokyoHotel0000000000 · htl_LakesideGarden000000 · 2026-12-18 → 2026-12-21 (3 nights) · 1 room: 2 adults and 2 children (ages 5, 9) · time zone Asia/Shanghai
+Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
+Guests: "Ana Costa", "Tom Costa"
+Special requests: "Late arrival, around 23:00. A quiet room if possible."
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 284.75 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Hotel confirmation number: none yet
+Earns: 4,271 points (worth USD 42.71 off the user's next booking) on 2026-12-22
+Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
+Total: USD 854.25 · payment unpaid
+That is USD 209.25 more than offered (USD 645.00). Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled. Tell the user.
+Points: USD 45.75 off USD 900.00, with 4,575 points. The user can turn them off on the payment page.
+Payment link (expires 2026-12-10 12:50 UTC): https://fortrip.ai/pay/ord_TokyoBundle000000000?s=Lk9a1B2c3D4
+Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order; 4,575 points go back to the user's account (only after the user says they no longer want it: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } })
+Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
+
+Before you give the user an order's payment link, show them its total and currency (with any coupon and points, and what each took off), each item (for a hotel: hotel, room, dates, and each room's party and guest names), the contact (name, email, phone), any special requests and every term (meals, cancellation, fees payable at the property), then end your reply by asking them to confirm, and wait for a clear yes. Only after they say yes, give them the payment link exactly as shown.

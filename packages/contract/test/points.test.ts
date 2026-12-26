@@ -570,7 +570,7 @@ describe("an order with points", () => {
  * Every place an answer can say something of points, found by what stands
  * around it, with `put` in place of what it says.
  */
-function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPoints" | "returnedPoints") => unknown): unknown {
+function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPoints" | "returnedPoints" | "held" | "moreThanOffered") => unknown): unknown {
   // A change of the points is a place of its own: without points there is none.
   const isChange = (v: unknown) => typeof v === "object" && v !== null && (v as Json).field === "points";
   if (Array.isArray(value)) {
@@ -585,6 +585,8 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
     out.earns = put("earns");
   }
   if (has("orderId", "items", "payment") || has("coverage", "pricing")) out.points = put("points");
+  if (has("orderId", "items", "payment")) out.moreThanOffered = put("moreThanOffered");
+  if (has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points");
@@ -600,11 +602,11 @@ describe("without points, nothing changes", () => {
   const render = (f: Fixture, surface: RenderSurface) => ("tool" in f ? renderToolResult(f.tool, f.data, surface) : renderError(f.envelope, f.status, surface));
   const SURFACES = ["mcp", "cli"] as const;
 
-  it("null everywhere reads as an answer from before points, byte for byte", () => {
+  it("null everywhere, and nothing held, reads as an answer from before points, byte for byte", () => {
     let places = 0;
     for (const name of before) {
       const fixture = load(name);
-      const nulls = atEveryPlace(fixture, () => (places++, null)) as Fixture;
+      const nulls = atEveryPlace(fixture, (key) => (places++, key === "held" ? [] : null)) as Fixture;
       assert.equal(`${render(nulls, "mcp")}\n`, readFileSync(new URL(`${name}.txt`, DIR), "utf8"), name);
       for (const surface of SURFACES) assert.equal(render(nulls, surface), render(fixture, surface), `${name} ${surface}`);
     }

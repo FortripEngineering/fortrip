@@ -4,6 +4,7 @@ import { offerId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
+import { heldField } from "./held.ts";
 import { offerCouponField } from "./offer.ts";
 import { offerEarnsField, offerPointsField } from "./points.ts";
 
@@ -71,6 +72,7 @@ export type EsimOffer = z.infer<typeof esimOffer>;
 /** `POST /v1/esims/search`: one offer per data size, smallest first. */
 export const esimSearchResult = openObject({
   offers: z.array(esimOffer),
+  held: heldField,
 });
 
 export type EsimSearchResult = z.infer<typeof esimSearchResult>;

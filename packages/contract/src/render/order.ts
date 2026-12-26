@@ -7,6 +7,7 @@ import { type CancelOrderInput, cancelOrderInput } from "../inputs.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
 import {
   ITEM_STATUSES,
+  moreThanOffered,
   type Order,
   type OrderCancel,
   orderCancelled,
@@ -20,7 +21,7 @@ import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
-import { dueText, earnedText, earnsText, pointsText } from "./points.ts";
+import { dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -675,6 +676,10 @@ function noLinkLine(o: Order): Ours | null {
 function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   const p = o.payment;
   const lines = [totalLine(o)];
+  if (o.moreThanOffered) {
+    const { by, offered, held } = o.moreThanOffered;
+    lines.push(joined([ours`That is ${money(by)} more than offered (${money(offered)}).`, heldText(held ?? []), ours`Tell the user.`], " "));
+  }
   const charged = chargedLine(o);
   if (charged) lines.push(charged);
   if (o.coupon) {
@@ -914,7 +919,7 @@ export const readableCancel = (cancel: Record<string, unknown>) =>
  */
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable() }) };
+  const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable(), moreThanOffered: moreThanOffered.optional() }) };
   if (isObject(order.coupon)) order.coupon = withoutUnread(order.coupon, { returned: orderCoupon.shape.returned });
   if (isObject(order.cancel)) order.cancel = readableCancel(order.cancel);
   if (Array.isArray(order.items)) {

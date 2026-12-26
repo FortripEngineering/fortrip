@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { itemId, offerId, orderId, placeId } from "../conventions/ids.ts";
+import { itemId, offerId, orderId, orderReference, placeId } from "../conventions/ids.ts";
 import {
   openEnum,
   openObject,
@@ -17,7 +17,6 @@ import {
   ORDER_STATUSES,
   offerChange,
   orderCancel,
-  orderReference,
   PAYMENT_METHOD_UNAVAILABLE_REASONS,
 } from "./order.ts";
 import { center, place, placeRef } from "./place.ts";

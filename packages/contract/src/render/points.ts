@@ -1,7 +1,8 @@
 import type { Money } from "../conventions/money.ts";
+import type { HeldByOrder } from "../outputs/held.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
 import type { OfferPoints, PointsEarned } from "../outputs/points.ts";
-import { money, plural, sum } from "./format.ts";
+import { money, plural, sum, when } from "./format.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -49,6 +50,25 @@ export function comeOffText(offers: Discounted[]): Ours | null {
   if (!offers.some((o) => o.points)) return ours`The coupon comes off by itself, and each total counts it: several ${together}`;
   const [both, them] = offers.some(hasCoupon) ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   return ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page. Several ${together}`;
+}
+
+/** "Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925
+ *  points until 2026-12-10 11:20 UTC, or until it is cancelled.": one
+ *  sentence for each order. */
+export const heldText = (held: readonly HeldByOrder[]): Ours =>
+  joined(
+    held.map((h) => {
+      const what = joined([h.coupon !== null && ours`the coupon ${theirs(h.coupon)}`, h.points > 0 && pointsText(h.points)], " and ");
+      return ours`Unpaid order ${token("id", h.reference)} holds ${what} until ${when(h.until)}, or until it is cancelled.`;
+    }),
+    " ",
+  );
+
+/** The line of an answer whose prices are without what other orders hold. A
+ *  user with nothing held reads nothing of it. */
+export function heldLines(held: readonly HeldByOrder[] | null | undefined): Ours[] {
+  if (held === null) return [ours`The user's coupons or points couldn't be read just now: that doesn't say there are none.`];
+  return held?.length ? [ours`${heldText(held)} No price here counts them.`] : [];
 }
 
 /** "coupon "First stay 10%"" */

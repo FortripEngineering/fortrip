@@ -4831,6 +4831,60 @@
           ],
           "additionalProperties": {}
         }
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: coupons and points anywhere else in this answer are without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -7172,6 +7226,60 @@
           ],
           "additionalProperties": {}
         }
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: coupons and points anywhere else in this answer are without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -9416,6 +9524,110 @@
         "required": [
           "code",
           "reason"
+        ],
+        "additionalProperties": {}
+      },
+      "moreThanOffered": {
+        "description": "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {},
+            "description": "How much more."
+          },
+          "offered": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": {},
+            "description": "What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "string",
+                      "pattern": "^ord_[0-9A-Za-z]+$"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                    },
+                    "until": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                      "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                    },
+                    "coupon": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The name of the coupon it holds; null for none."
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many points it holds; 0 for none."
+                    }
+                  },
+                  "required": [
+                    "orderId",
+                    "reference",
+                    "until",
+                    "coupon",
+                    "points"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."
+          }
+        },
+        "required": [
+          "by",
+          "offered",
+          "held"
         ],
         "additionalProperties": {}
       },
@@ -12569,6 +12781,110 @@
               "required": [
                 "code",
                 "reason"
+              ],
+              "additionalProperties": {}
+            },
+            "moreThanOffered": {
+              "description": "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "How much more."
+                },
+                "offered": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."
+                },
+                "held": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string",
+                            "pattern": "^ord_[0-9A-Za-z]+$"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                          },
+                          "until": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                            "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                          },
+                          "coupon": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The name of the coupon it holds; null for none."
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many points it holds; 0 for none."
+                          }
+                        },
+                        "required": [
+                          "orderId",
+                          "reference",
+                          "until",
+                          "coupon",
+                          "points"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."
+                }
+              },
+              "required": [
+                "by",
+                "offered",
+                "held"
               ],
               "additionalProperties": {}
             },
@@ -16610,6 +16926,60 @@
               "lastDay"
             ],
             "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: coupons and points anywhere else in this answer are without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
           },
           {
             "type": "null"

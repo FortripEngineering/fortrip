@@ -1,10 +1,11 @@
 import type { RoomType } from "../outputs/hotel.ts";
+import { heldField } from "../outputs/held.ts";
 import { type HotelOffersResult, type Offer, type OffersRoomType, offerCoupon } from "../outputs/offer.ts";
 import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
-import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, totalText } from "./points.ts";
+import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, heldLines, totalText } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -475,7 +476,7 @@ export function readableOffers(value: unknown): unknown {
     if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
     return { ...hotel, offers: hotel.offers.map(readableOffer) };
   });
-  return { ...value, hotels };
+  return { ...withoutUnread(value, { held: heldField }), hotels };
 }
 
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): string {
@@ -497,6 +498,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
   ];
   if (comeOff) lines.push(comeOff);
+  lines.push(...heldLines(r.held));
   lines.push(...above.legend);
   if (form.earns) lines.push(...earnings.legend);
   else if (offers.some((o) => o.earns)) lines.push(ours`Left out to fit: the points each booking earns.`);

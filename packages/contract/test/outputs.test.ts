@@ -1008,6 +1008,8 @@ const PUBLIC_KEYS = new Set([
   "categories", "returnsCoupon", "returned",
   // Points, in 9.0: an account's, and what they take off, earn and return.
   "points", "balance", "worth", "lastDay", "earns", "on", "returnsPoints", "returnedPoints",
+  // What an unpaid order holds, and an order that came to more than offered.
+  "held", "moreThanOffered", "offered",
   // Price watches in 9.0.
   "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
 ]);

@@ -6,6 +6,7 @@ import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localizedText, localName, photo, stayEcho } from "./common.ts";
+import { heldField } from "./held.ts";
 import { roomType } from "./hotel.ts";
 import { offerEarnsField, offerPointsField } from "./points.ts";
 
@@ -224,6 +225,7 @@ export const hotelOffersResult = openObject({
       roomTypes,
     }),
   ),
+  held: heldField,
 });
 
 export type HotelOffersResult = z.infer<typeof hotelOffersResult>;

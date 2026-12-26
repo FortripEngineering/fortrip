@@ -53,6 +53,7 @@ const GOLDENS = [
   "offers-coupon",
   "offers-points",
   "offers-points-jpy",
+  "offers-points-held",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -63,6 +64,7 @@ const GOLDENS = [
   "order-payment-processing",
   "order-coupon",
   "order-points",
+  "order-points-held",
   "order-points-earned",
   "order-points-cancelled",
   "order-points-cancelled-cny",
@@ -2869,13 +2871,14 @@ describe("the order of the rules that end an order's text", () => {
         );
       }
     }
-    // An order awaiting payment, one payable by token, one made on the website, one with a coupon and one with points; a page of orders shows no link.
+    // An order awaiting payment, one payable by token, one made on the website, one with a coupon and two with points; a page of orders shows no link.
     assert.deepEqual([...new Set(holding)].sort(), [
       "order-awaiting-payment",
       "order-coupon",
       "order-made-on-website",
       "order-payable-by-token",
       "order-points",
+      "order-points-held",
     ]);
   });
 

@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-import { hotelId, itemId, offerId, orderId, priceMatchId } from "../conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, orderReference, priceMatchId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
 import { instant, localDate, localDateOrDateTime } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localName, stayEcho } from "./common.ts";
 import { esimFields } from "./esim.ts";
+import { heldByOrder } from "./held.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, offerCoupon, payAtProperty } from "./offer.ts";
 import { itemEarns, offerPoints, orderPoints, pointCount } from "./points.ts";
@@ -267,14 +268,6 @@ export const orderCancel = openObject({
 
 export type OrderCancel = z.infer<typeof orderCancel>;
 
-/** The order's Fortrip reference, for support. Opaque: its format may
- *  change, and orders keep the reference they were made with. */
-export const orderReference = z
-  .string()
-  .describe(
-    "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it.",
-  );
-
 /** A room of the order: its party, the guests named for it, and the room
  *  type and meals booked for it. */
 const orderRoom = stayEcho.shape.rooms.element.extend({
@@ -301,6 +294,13 @@ export const orderCancelled = openObject({
     .nullable()
     .optional()
     .describe("How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0."),
+});
+
+/** Why an order came to more than its offers said. */
+export const moreThanOffered = openObject({
+  by: money.describe("How much more."),
+  offered: money.describe("What the order would have come to with the coupon and the points its offers counted: for one offer, that offer's total."),
+  held: z.array(heldByOrder).nullable().describe("The orders that hold them now, and until when; empty when none does any more, null when that couldn't be read."),
 });
 
 /** Why a failed item booked nothing. */
@@ -548,6 +548,11 @@ export const order = openObject({
     .optional()
     .describe(
       "Only in create_order's answer that made the order, when its couponCode wasn't applied: the code and why. The same request sent again answers without it. The order was made without that coupon, with the best coupon in the user's account when one applies (coupon). Tell the user.",
+    ),
+  moreThanOffered: moreThanOffered
+    .optional()
+    .describe(
+      "Only in create_order's answer that made the order, when total is more than its offers said because another order took the coupon or points they counted. Tell the user.",
     ),
   billing: openEnum(ORDER_BILLINGS)
     .optional()
