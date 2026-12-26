@@ -1032,7 +1032,8 @@ describe("every command an order's text gives parses as typed", () => {
     let pays = 0;
     for (const [file, fixture] of fixtures) {
       if (!["create_order", "get_order", "list_orders", "cancel_order", "pay_order"].includes(fixture.tool)) continue;
-      const orders = (fixture.tool === "list_orders" ? fixture.data.data : [fixture.data]) as Record<string, any>[];
+      // A page of orders gives none: `orders get` shows an order in full.
+      const orders = (fixture.tool === "list_orders" ? [] : [fixture.data]) as Record<string, any>[];
       const lines = renderToolResult(fixture.tool as RenderedTool, fixture.data, "cli")
         .split("\n")
         .filter((line) => line.startsWith("Cancel: ") || line.startsWith("Pay without the link: "));
