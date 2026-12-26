@@ -94,7 +94,7 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
       ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`,
       ...held,
     ].join("\n");
-  const earnings = earningsOf(result.offers);
+  const earnings = earningsOf(result.offers, addsTo !== null);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
     [

@@ -135,9 +135,10 @@ export function earnedText(e: PointsEarned): Ours {
 const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off the user's next booking)`;
 
 /** "3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22": what
- *  a booking earns, and when the user has it. */
-export const earnsText = (e: PointsEarned): Ours =>
-  ours`${worthNext(e)} ${e.on === null ? ours`within a day of installing the eSIM` : ours`on ${token("date", e.on)}`}`;
+ *  a booking earns, and when the user has it. `topUp`: it adds to an eSIM,
+ *  which is installed already. */
+export const earnsText = (e: PointsEarned, topUp = false): Ours =>
+  ours`${worthNext(e)} ${e.on === null ? (topUp ? ours`within a day` : ours`within a day of installing the eSIM`) : ours`on ${token("date", e.on)}`}`;
 
 /** The same once that time has come and they aren't there: it says no day, as
  *  if it were ahead. */
@@ -145,13 +146,15 @@ export const dueText = (e: PointsEarned): Ours => ours`${worthNext(e)}, on their
 
 /** How a list of offers says what each one earns. The offers of one stay, and
  *  eSIM offers, all earn at the same time: a line above them says it once.
- *  Offers that differ each say it. */
-export function earningsOf(offers: { earns?: PointsEarned | null }[]): { legend: Ours[]; text: typeof earnsText } {
+ *  Offers that differ each say it. `topUp`: they add to an eSIM. */
+export function earningsOf(offers: { earns?: PointsEarned | null }[], topUp = false): { legend: Ours[]; text: typeof earnsText } {
   const [first, ...rest] = offers.flatMap((o) => o.earns ?? []);
-  if (!first || rest.some((e) => e.on !== first.on)) return { legend: [], text: earnsText };
+  if (!first || rest.some((e) => e.on !== first.on)) return { legend: [], text: (e) => earnsText(e, topUp) };
   const brings =
     first.on === null
-      ? ours`the eSIM brings the user within a day of installing it`
+      ? topUp
+        ? ours`the top-up brings the user within a day`
+        : ours`the eSIM brings the user within a day of installing it`
       : ours`the booking brings the user on ${token("date", first.on)}`;
   return {
     legend: [ours`earns = points ${brings}, and what they take off the user's next booking; no price here counts them.`],

@@ -279,6 +279,10 @@ describe("an offer with points", () => {
     for (const legend of [`${ESIM_TOTAL} ${COME_OFF}`, earnsLegend("the eSIM brings the user within a day of installing it")]) {
       assert.equal(rendered.split(`\n${legend}\n`).length, 2, rendered);
     }
+    // What adds to an eSIM goes on one that is installed already.
+    const topUps = text("search_esims", { ...result, addsTo: { itemId: "itm_JapanEsim10000000000", title: "Japan 10 GB · 7 days" } });
+    assert.equal(topUps.split(`\n${earnsLegend("the top-up brings the user within a day")}\n`).length, 2, topUps);
+    assert.doesNotMatch(topUps, /installing/);
     // One that can't be read is still not hidden: the amounts show it.
     result.offers[2].coupon.name = 7;
     assert.match(text("search_esims", result), / · USD 9\.00 total after a coupon and 900 points \(-USD 9\.00\), USD 20\.00 before · /);
@@ -391,6 +395,10 @@ describe("an order with points", () => {
     const unpaid = text("create_order", data("order-points"));
     assert.match(unpaid, /^Earns: 3,244 points \(worth USD 32\.44 off the user's next booking\) on 2026-12-22$/m);
     assert.match(unpaid, /^Earns: 80 points \(worth USD 0\.80 off the user's next booking\) within a day of installing the eSIM$/m);
+    // A top-up goes on an eSIM that is installed already.
+    const topUp = data("order-points");
+    topUp.items[1].esim.addsTo = "itm_JapanEsim20000000000";
+    assert.match(text("create_order", topUp), /^Earns: 80 points \(worth USD 0\.80 off the user's next booking\) within a day$/m);
     // The day has come and they aren't there yet: no day is given as if it were ahead.
     const due = data("order-points-earned");
     due.items[0].earns.state = "due";
