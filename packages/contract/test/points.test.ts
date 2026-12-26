@@ -414,7 +414,7 @@ describe("an order with points", () => {
     Object.assign(earned.items[0].cancel, { penalty: usd("648.98"), refund: usd("0.00"), returnsPoints: 0 });
     assert.match(cancelOf(), /, refund USD 0\.00 and no points; /);
     const cancelled = text("cancel_order", data("order-points-cancelled"));
-    assert.match(cancelled, /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00 and 11,000 points$/m);
+    assert.match(cancelled, /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00 and 11,000 points; the coupon is used$/m);
     assert.match(
       text("cancel_order", data("order-points-cancelled-cny")),
       /^Cancelled 2026-12-17 08:00 UTC: penalty kept CNY 233\.33, refund CNY 466\.67 and 6,666 points$/m,
@@ -479,7 +479,7 @@ describe("an order with points", () => {
     // Cancelled, and still to be settled.
     const cancelled = data("order-points-cancelled");
     delete cancelled.items[0].cancelled.returnedPoints;
-    assert.match(text("get_order", cancelled), /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00; how many points come back isn't known now$/m);
+    assert.match(text("get_order", cancelled), /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00; how many points come back isn't known now; the coupon is used$/m);
   });
 
   /** The last lines of what happened to `o`. */
@@ -543,6 +543,52 @@ describe("an order with points", () => {
     assert.match(text("get_order", held), /^Cancelled .*: penalty kept USD 0\.00, and USD 648\.98 was never charged; 16,102 points go back to the user's account$/m);
     held.items[0].cancelled.returnedPoints = 1;
     assert.match(text("get_order", held), /^Cancelled .* was never charged; 1 point goes back to the user's account$/m);
+  });
+
+  it("an order that ended unpaid says once what the user can use again, and only what the answer says is back", () => {
+    for (const status of ["closed", "expired"]) {
+      const over = data("order-points");
+      Object.assign(over, { status, cancel: over.items[0].cancel });
+      Object.assign(over.payment, { url: null, expiresAt: null });
+      for (const i of over.items) i.status = status;
+      const said = (coupon: unknown, points: unknown) => {
+        const o = { ...over, coupon: { ...over.coupon, returned: coupon }, points: { ...over.points, returned: points } };
+        if (points !== 5) parsesBoth(order, o);
+        const lines = text("get_order", o).split("\n");
+        const from = lines.findIndex((l) => l.startsWith("Coupon: "));
+        return lines.slice(from, lines.findIndex((l) => l.startsWith("Cancel: "))).map((l) => l.replace(/^(?:Coupon: .* named "First stay 10%"|Points: .* on item 2\))/, "…"));
+      };
+      assert.deepEqual(said("back", "back"), ["…", "…", "The coupon and the points can be used again."]);
+      assert.deepEqual(said("back", null), ["…", "…; nothing was booked, so this order doesn't use the points", "The coupon can be used again."]);
+      assert.deepEqual(said(null, "back"), ["…; nothing was booked, so this order doesn't use the coupon", "…", "The points can be used again."]);
+      // Replaced by an order that uses them, say: nothing is promised.
+      for (const unsaid of [null, undefined, 5]) assert.deepEqual(said(null, unsaid), ["…; nothing was booked, so this order doesn't use the coupon", "…; nothing was booked, so this order doesn't use the points"]);
+    }
+    // Any other order says it as before, whatever this says.
+    const paid = data("order-points-earned");
+    const before = text("get_order", paid);
+    paid.points.returned = "back";
+    assert.equal(text("get_order", paid), before);
+  });
+
+  it("a cancellation that kept a penalty says what is used, and nothing of it when it was free", () => {
+    const o = data("order-points-cancelled");
+    const [item] = o.items;
+    const cancelledLine = () => line(text("get_order", o), "Cancelled ").replace(/^Cancelled .*?: /, "");
+    assert.ok(item.discount && item.points.used === 16500);
+    assert.equal(cancelledLine(), "penalty kept USD 215.00, refund USD 430.00 and 11,000 points; the coupon is used");
+    Object.assign(item.cancelled, { penalty: usd("645.00"), refund: usd("0.00"), returnedPoints: 0 });
+    assert.equal(cancelledLine(), "penalty kept USD 645.00, refund USD 0.00; the coupon and 16,500 points are used");
+    item.discount = null;
+    assert.equal(cancelledLine(), "penalty kept USD 645.00, refund USD 0.00; 16,500 points are used");
+    item.points.used = 1;
+    assert.equal(cancelledLine(), "penalty kept USD 645.00, refund USD 0.00; 1 point is used");
+    Object.assign(item, { points: null });
+    item.cancelled.returnedPoints = null;
+    assert.equal(cancelledLine(), "penalty kept USD 645.00, refund USD 0.00");
+    const free = data("order-points-cancelled");
+    Object.assign(free.items[0].cancelled, { penalty: usd("0.00"), refund: usd("645.00"), returnedPoints: 16500 });
+    assert.match(line(text("get_order", free), "Cancelled "), /: penalty kept USD 0\.00, refund USD 645\.00 and 16,500 points$/);
   });
 
   it("closing an unpaid order puts them back; one closed says that it doesn't use them, and one whose booking failed that they go back, which holds before they have", () => {

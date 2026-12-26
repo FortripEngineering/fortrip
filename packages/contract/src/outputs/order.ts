@@ -95,7 +95,7 @@ export const orderCoupon = openObject({
     .nullable()
     .optional()
     .describe(
-      "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. It is null too on an order that was never paid (closed or expired), which no longer holds the coupon. Absent from a server before 9.0.",
+      "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
     ),
 });
 
@@ -571,6 +571,14 @@ export const order = openObject({
       "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
     ),
   points: orderPoints
+    .extend({
+      returned: openEnum(COUPON_RETURNS)
+        .nullable()
+        .optional()
+        .describe(
+          "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+        ),
+    })
     .nullable()
     .optional()
     .describe(

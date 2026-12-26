@@ -439,11 +439,21 @@ function endLines(item: KnownItem, o: Order, among?: { sameAs?: number }): Ours[
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
         : held === false
-          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${refundText(c.refund, points)}`
+          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${refundText(c.refund, points || null)}${usedUp(item, c)}`
           : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or is refunded` : ours``}${goesBack({ returnsCoupon: null }, points)}`,
     );
   }
   return lines;
+}
+
+/** "; the coupon and 16,500 points are used": what a cancellation that kept a
+ *  penalty gives none of back. A coupon never comes back from one. */
+function usedUp(item: KnownItem, { penalty, returnedPoints }: NonNullable<KnownItem["cancelled"]>): Ours {
+  if (Number(penalty.amount) === 0) return ours``;
+  const count = returnedPoints === 0 && item.points ? item.points.used : 0;
+  const what = joined([item.discount && ours`the coupon`, count > 0 && pointsText(count)], " and ");
+  if (!what) return ours``;
+  return ours`; ${what} ${(item.discount && count > 0) || count > 1 ? ours`are` : ours`is`} used`;
 }
 
 /** Whether an item was cancelled, at `at`, while the payment was only held:
@@ -561,9 +571,17 @@ function itemSummary(item: Item): Ours {
 }
 
 /** Whether an order ended unpaid. It uses no coupon and no points any more, and
- *  that is all it can say of them: the order that replaced it may use them, or
- *  the coupon has expired since. */
+ *  that is all its status can say of them: the order that replaced it may use
+ *  them, or the coupon has expired since. */
 const neverPaid = (o: Order) => o.status === "closed" || o.status === "expired";
+
+/** What the user can use again of an order that ended unpaid, as the answer
+ *  says it (`returned`), in one line for both. */
+function usableAgain(o: Order): Ours | null {
+  if (!neverPaid(o)) return null;
+  const back = [o.coupon?.returned === "back" && ours`coupon`, o.points?.returned === "back" && ours`points`].filter((w): w is Ours => w !== false);
+  return back.length ? ours`The ${joined(back.map((w, i) => (i ? ours`the ${w}` : w)), " and ")} can be used again.` : null;
+}
 
 /** What follows an order's coupon on its line: on an order of several, which
  *  items it is on, by number, and what becomes of it when they go. It goes
@@ -571,8 +589,9 @@ const neverPaid = (o: Order) => o.status === "closed" || o.status === "expired";
  *  cancelled free of charge, and every item has its answer (the charge). The
  *  coupon's `returned` says so, and once it is back that too. An answer without
  *  it is read off the items, which can't tell that it is back, or that the user
- *  could no longer use it. One never paid says only that it doesn't use it
- *  (`neverPaid`). */
+ *  could no longer use it. One never paid says only that it doesn't use it,
+ *  or, once it can be used again, that in one line with the points
+ *  (`usableAgain`). */
 function couponFate(o: Order): Ours {
   // Of an item of a type this build doesn't know too: it may have a discount.
   const items = o.items as Partial<KnownItem>[];
@@ -583,7 +602,7 @@ function couponFate(o: Order): Ours {
       : returned === "back"
         ? ours`; it is back in the user's account`
         : ours``;
-  if (neverPaid(o)) return ours`; nothing was booked, so this order doesn't use the coupon`;
+  if (neverPaid(o)) return returned === "back" ? ours`` : ours`; nothing was booked, so this order doesn't use the coupon`;
   if (returned === undefined && items.every((i) => i.status === "failed")) return ours`; nothing was booked, so the coupon goes back to the user's account`;
   const free = (i: Partial<KnownItem>) =>
     i.status === "failed" || (i.status === "cancelled" && Number(i.cancelled?.penalty?.amount) === 0);
@@ -615,8 +634,7 @@ function couponFate(o: Order): Ours {
 /** "Points: USD 165.00 off after the coupon, with 16,500 points": what they
  *  took off, on an order of several from which items, and that they go back
  *  when nothing they were on was booked: never that they have, as a status
- *  says so first. One never paid says only that it doesn't use them
- *  (`neverPaid`). While the order is unpaid it says that the user can turn
+ *  says so first. One never paid says what it says of the coupon. While the order is unpaid it says that the user can turn
  *  them off, which no call can. */
 function pointsLine(o: Order, points: NonNullable<Order["points"]>): Ours {
   const off = o.coupon ? ours`off after the coupon` : o.subtotal ? ours`off ${money(o.subtotal)}` : ours`off`;
@@ -636,7 +654,7 @@ function pointsLine(o: Order, points: NonNullable<Order["points"]>): Ours {
         ? ours`(all ${on[0]!.where})`
         : ours`(${joined(on.map((x) => ours`${x.used} ${x.where}`), "; ")})`;
   const line = joined([ours`Points: ${money(points.off)} ${off}, with ${pointsText(points.used)}`, where], " ");
-  if (neverPaid(o)) return ours`${line}; nothing was booked, so this order doesn't use the points`;
+  if (neverPaid(o)) return o.points?.returned === "back" ? line : ours`${line}; nothing was booked, so this order doesn't use the points`;
   if (nothingBooked) return ours`${line}; nothing was booked, so they go back to the user's account`;
   return o.status === "awaiting_payment"
     ? ours`${line}. The user can turn them off on the payment page.`
@@ -693,6 +711,8 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     lines.push(ours`${coupon}${couponFate(o)}`);
   }
   if (o.points) lines.push(pointsLine(o, o.points));
+  const again = usableAgain(o);
+  if (again) lines.push(again);
   if (o.couponRefused) {
     lines.push(
       ours`Coupon code ${theirs(o.couponRefused.code)} not applied: ${label(REFUSED_COUPON_WORDS, o.couponRefused.reason, ours`the reason is not recognized`)}. Tell the user.`,
@@ -929,7 +949,9 @@ function readableTerms(terms: unknown): unknown {
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
   const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable(), moreThanOffered: moreThanOffered.optional() }) };
-  if (isObject(order.coupon)) order.coupon = withoutUnread(order.coupon, { returned: orderCoupon.shape.returned });
+  for (const part of ["coupon", "points"]) {
+    if (isObject(order[part])) order[part] = withoutUnread(order[part], { returned: orderCoupon.shape.returned });
+  }
   if (isObject(order.cancel)) order.cancel = readableCancel(order.cancel);
   if (Array.isArray(order.items)) {
     order.items = order.items.map((item) => {

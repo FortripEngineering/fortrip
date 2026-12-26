@@ -139,7 +139,7 @@ While Fortrip looks into one item, the order reads `needs_attention`. Another it
 
 ### Cancel an unpaid order [#close]
 
-An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`. An order that was never paid, `closed` or `expired`, gives back its coupon and its points, though its `coupon.returned` is `null`.
+An unpaid order needs no cancelling: left alone, it expires at `payment.expiresAt` with nothing charged. To end it sooner, send `maximumPenalty` set to its `cancel.penalty`, which is 0 in the order's currency (`fortrip orders cancel <orderId> --max-penalty 0 --expected-status awaiting_payment`). The order is then `closed`. An order that was never paid, `closed` or `expired`, gives back its coupon and its points: its `coupon.returned` and `points.returned` are `back` once the user can use them again, and `null` when an order that replaced it holds them.
 
 While a payment is under way, cancellation returns [`order_not_cancellable`](/errors#code-order_not_cancellable) with the blocker `payment_in_progress`; [its row](#cancel-state) says when to read the order again.
 
