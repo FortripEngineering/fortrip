@@ -1,18 +1,18 @@
 /**
  * Refuses to deploy docs.fortrip.ai unless the tree being deployed describes
- * the contract that is live. Production docs follow the live server, so the
- * deployed commit must have:
+ * a published contract. The deployed commit must have:
  *
- * - a stable contract version (`X.Y.Z`): a release candidate describes an API
- *   that isn't live yet;
+ * - a contract version that is a release (`X.Y.Z`) or a release candidate
+ *   (`X.Y.Z-rc.N`), whose docs say on every page that X.Y.Z isn't released
+ *   yet (`UNRELEASED` in packages/docs/lib/site.ts);
  * - `packages/contract/src` exactly as at that version's `v<version>` tag: a
- *   contract that moved on after the release (new exports, changed values)
- *   isn't the one the server runs. The checkout needs the tags;
- * - no changelog entry still "Not released yet.": the docs would announce a
- *   release that hasn't happened.
+ *   contract that moved on after it (new exports, changed values) isn't the
+ *   one on npm. The checkout needs the tags;
+ * - no changelog entry still "Not released yet.", but for the X.Y.Z of a
+ *   release candidate: the docs would announce a release that hasn't happened.
  *
  * A docs-only fix is tagged from a branch cut from `stable`, the live docs'
- * commit, which meets all three and keeps earlier docs fixes.
+ * commit, which keeps earlier docs fixes.
  *
  * Run directly, it checks this repository and exits 1 on refusal.
  */
@@ -33,12 +33,22 @@ export interface DeployState {
   srcUnchangedSince: (tag: string) => boolean | null;
 }
 
+/** The versions of the changelog's entries still "Not released yet.". */
+function unreleasedEntries(mdx: string): string[] {
+  const found: string[] = [];
+  let entry = "";
+  for (const line of mdx.split("\n")) {
+    if (line.startsWith("## ")) entry = line.slice(3).split(" ")[0] ?? "";
+    if (line.trim() === "Not released yet.") found.push(entry);
+  }
+  return found;
+}
+
 export function deployGuard(state: DeployState): { ok: true } | { ok: false; message: string } {
   const reasons: string[] = [];
-  if (!/^\d+\.\d+\.\d+$/.test(state.version)) {
-    reasons.push(
-      `The contract is at "${state.version}", which isn't a stable X.Y.Z. Production docs follow the live server, so deploy from a commit whose contract is stable (for a fix while main carries an rc, a branch cut from stable).`,
-    );
+  const [, release, rc] = /^(\d+\.\d+\.\d+)(-rc\.\d+)?$/.exec(state.version) ?? [];
+  if (!release) {
+    reasons.push(`The contract is at "${state.version}", which is neither X.Y.Z nor X.Y.Z-rc.N.`);
   } else {
     const tag = `v${state.version}`;
     const unchanged = state.srcUnchangedSince(tag);
@@ -46,12 +56,13 @@ export function deployGuard(state: DeployState): { ok: true } | { ok: false; mes
       reasons.push(`There is no tag ${tag} in this checkout to compare ${SRC} with. Fetch the tags (checkout with fetch-depth: 0).`);
     } else if (!unchanged) {
       reasons.push(
-        `${SRC} changed since ${tag}, so this tree's contract isn't the released one. Deploy from a branch cut from stable, the live docs' commit.`,
+        `${SRC} changed since ${tag}, so this tree's contract isn't the published one. Deploy from a branch cut from stable, the live docs' commit.`,
       );
     }
   }
-  if (state.changelog.split("\n").some((line) => line.trim() === "Not released yet.")) {
-    reasons.push(`${CHANGELOG} has an entry marked "Not released yet.", so this tree describes an unreleased contract.`);
+  const unreleased = unreleasedEntries(state.changelog).filter((version) => !rc || version !== release);
+  if (unreleased.length > 0) {
+    reasons.push(`${CHANGELOG} marks ${unreleased.join(", ")} "Not released yet.", so this tree describes an unreleased contract.`);
   }
   return reasons.length === 0 ? { ok: true } : { ok: false, message: reasons.join("\n") };
 }

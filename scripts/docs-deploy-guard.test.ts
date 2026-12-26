@@ -24,12 +24,39 @@ describe("the docs deploy guard", () => {
     assert.deepEqual(seen, ["v4.3.0"]);
   });
 
-  for (const version of ["4.3.0-rc.1", "4.3.0-beta", "4.3.0+x", ""]) {
+  it("lets a release candidate through when its src matches its own tag, with its version's entry not released yet", () => {
+    const seen: string[] = [];
+    const result = deployGuard({
+      version: "4.3.0-rc.1",
+      changelog: UNDATED,
+      srcUnchangedSince: (tag) => (seen.push(tag), true),
+    });
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(seen, ["v4.3.0-rc.1"]);
+  });
+
+  it("refuses a release candidate whose src changed since its tag, or that has no tag", () => {
+    for (const [srcUnchangedSince, reason] of [
+      [() => false, /changed since v4\.3\.0-rc\.1/],
+      [() => null, /no tag v4\.3\.0-rc\.1/],
+    ] as const) {
+      const result = deployGuard({ version: "4.3.0-rc.1", changelog: UNDATED, srcUnchangedSince });
+      assert.match(!result.ok ? result.message : "", reason);
+    }
+  });
+
+  it("refuses a release candidate beside another version not released yet", () => {
+    const changelog = `## 4.4.0\n\nNot released yet.\n\n${UNDATED}`;
+    const result = deployGuard({ version: "4.3.0-rc.1", changelog, srcUnchangedSince: unchanged });
+    assert.match(!result.ok ? result.message : "", /marks 4\.4\.0 "Not released yet\."/);
+  });
+
+  for (const version of ["4.3.0-beta", "4.3.0-rc", "4.3.0+x", ""]) {
     it(`refuses ${JSON.stringify(version)}, naming it`, () => {
       const result = deployGuard({ version, changelog: DATED, srcUnchangedSince: unchanged });
       assert.equal(result.ok, false);
       assert.ok(!result.ok && result.message.includes(`"${version}"`));
-      assert.match(!result.ok ? result.message : "", /stable|X\.Y\.Z/);
+      assert.match(!result.ok ? result.message : "", /X\.Y\.Z/);
     });
   }
 

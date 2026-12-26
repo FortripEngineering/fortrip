@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 
 import {
   destination,
+  CONTRACT_VERSION,
   CURRENCIES,
   DOCS_ORIGIN,
   FILTERABLE_AMENITIES,
@@ -24,6 +25,7 @@ import {
 } from "@fortrip/agent-contract";
 
 import { fact } from "../components/fact.tsx";
+import { i18n, type Lang, localize, UI } from "../lib/i18n.ts";
 import { OPERATIONS } from "../lib/openapi/build.ts";
 import { MODEL_READS } from "../lib/markdown/pages.ts";
 import { CLIENT_IDS, CLIENT_SETUP, MCP_REGISTRY } from "../lib/prose/clients.ts";
@@ -80,6 +82,17 @@ describe("llms.txt", () => {
     includesAll(text, [...routes.map((route) => `(${markdownUrl(route)})`), `(${DOCS_ORIGIN}/openapi.json)`], "llms.txt");
     // Nothing relative is left.
     assert.doesNotMatch(text, /\]\(\//);
+  });
+
+  it("says, as every page does, that a release candidate's version isn't released yet, and nothing once it is", () => {
+    const says = (lang: Lang) => UI[lang].unreleased.replace("{version}", CONTRACT_VERSION.replace(/-rc\.\d+$/, ""));
+    const rc = /-rc\.\d+$/.test(CONTRACT_VERSION);
+    assert.equal(text.includes(says("en")), rc);
+    for (const lang of i18n.languages) {
+      for (const route of routes) {
+        assert.equal(unescape(pageHtml(localize(lang, route))).includes(`>${says(lang)}<`), rc, `${lang} ${route}`);
+      }
+    }
   });
 
   it("groups the pages like the sidebar", () => {

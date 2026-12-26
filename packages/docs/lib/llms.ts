@@ -2,13 +2,13 @@ import { CONTRACT_VERSION, DOCS_ORIGIN } from "@fortrip/agent-contract";
 import type { InferPageType } from "fumadocs-core/source";
 import { llms } from "fumadocs-core/source/llms";
 
-import { i18n, isLang, type Lang, localizeHref } from "./i18n.ts";
+import { i18n, isLang, type Lang, localizeHref, UI } from "./i18n.ts";
 import { BLOCKS } from "./markdown/components.ts";
 import { operationMarkdown } from "./markdown/pages.ts";
 import { toMarkdown } from "./markdown/stringify.ts";
 import { buildOpenApi } from "./openapi/build.ts";
 import { POSTMAN_PATH } from "./openapi/postman.ts";
-import { SITE } from "./site.ts";
+import { SITE, UNRELEASED } from "./site.ts";
 import { source } from "./source.ts";
 
 type Page = InferPageType<typeof source>;
@@ -119,7 +119,7 @@ export function llmsIndex(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `Contract ${CONTRACT_VERSION}. Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
+    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
     "",
     ...groups,
     "",

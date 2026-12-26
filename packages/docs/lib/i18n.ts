@@ -72,6 +72,7 @@ export const UI = {
     bookingConditions: "Booking conditions",
     support: "Support",
     untranslated: "",
+    unreleased: "{version} isn't released yet. Some of it isn't live.",
   },
   zh: {
     languageName: "简体中文",
@@ -109,6 +110,7 @@ export const UI = {
     bookingConditions: "预订条款",
     support: "支持",
     untranslated: "本页暂无中文版本，以下为英文原文。",
+    unreleased: "{version} 还没有正式发布，部分功能尚未上线。",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
