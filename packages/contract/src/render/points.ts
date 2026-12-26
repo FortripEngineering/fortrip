@@ -41,14 +41,14 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
 /** What a result says once of what comes off its totals: each offer is priced
  *  as if it were the only one ordered. How much comes off several together,
  *  no offer says: a fixed amount comes off one of them, a percentage off each,
- *  points off a second one only as far as they reach. */
+ *  points off a second one only as far as they reach. Points are the user's
+ *  to keep, so it says where to turn them off. */
 export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
-  const both = offers.some(hasCoupon) ? ours`The coupon and the points` : ours`The points`;
-  const what = offers.some((o) => o.points)
-    ? ours`${both} come off by themselves, and each total counts them`
-    : ours`The coupon comes off by itself, and each total counts it`;
-  return ours`${what}: several offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  const together = ours`offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  if (!offers.some((o) => o.points)) return ours`The coupon comes off by itself, and each total counts it: several ${together}`;
+  const [both, them] = offers.some(hasCoupon) ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
+  return ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page. Several ${together}`;
 }
 
 /** "coupon "First stay 10%"" */
