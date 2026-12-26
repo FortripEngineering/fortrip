@@ -4,6 +4,6 @@ Offer off_BundKingBefore000000 changed:
 - with the coupon, before points: USD 765.00 → USD 810.00 (worse)
 - total with the points: USD 600.00 → USD 645.00 (worse)
 New offer:
-Offer off_BundKingBreakfast000 · 1 room: "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · room type rmt_BundDeluxeKing000000 · USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500 points (-USD 165.00), USD 900.00 before · breakfast for 2 guests per room (labelled "Breakfast for 2") · free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 215.00 · instant confirmation · no fees at the property listed · earns 3,225 points (worth USD 32.25 off your next booking) on 2026-12-22
+Offer off_BundKingBreakfast000 · 1 room: "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · room type rmt_BundDeluxeKing000000 · USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500 points (-USD 165.00), USD 900.00 before · breakfast for 2 guests per room (labelled "Breakfast for 2") · free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 215.00 · instant confirmation · no fees at the property listed · earns 3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22
 Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.
 On their yes, send create_order again with every item, the new offer in this one's place.

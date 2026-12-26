@@ -227,8 +227,8 @@ describe("an offer with points", () => {
     apart.hotels[0].offers[1].earns.on = "2026-12-23";
     const each = text("get_hotel_offers", apart);
     assert.doesNotMatch(each, /^earns = /m);
-    assert.match(line(each, "1. Offer "), / · earns 3,225 points \(worth USD 32\.25 off your next booking\) on 2026-12-22$/);
-    assert.match(line(each, "2. Offer "), / · earns 500 points \(worth USD 5\.00 off your next booking\) on 2026-12-23$/);
+    assert.match(line(each, "1. Offer "), / · earns 3,225 points \(worth USD 32\.25 off the user's next booking\) on 2026-12-22$/);
+    assert.match(line(each, "2. Offer "), / · earns 500 points \(worth USD 5\.00 off the user's next booking\) on 2026-12-23$/);
     // Whoever has no points to use still earns some: nothing else on the line moves.
     const plain = data("offers-coupon");
     const before = text("get_hotel_offers", plain);
@@ -322,7 +322,7 @@ describe("an offer with points", () => {
     assert.match(rendered, /^- total with the points: USD 600\.00 → USD 645\.00 \(worse\)$/m);
     assert.match(
       rendered,
-      /^New offer:\nOffer .* · USD 645\.00 total after coupon "First stay 10%" \(-USD 90\.00\) and .*, USD 900\.00 before · .* · earns 3,225 points \(worth USD 32\.25 off your next booking\) on 2026-12-22$/m,
+      /^New offer:\nOffer .* · USD 645\.00 total after coupon "First stay 10%" \(-USD 90\.00\) and .*, USD 900\.00 before · .* · earns 3,225 points \(worth USD 32\.25 off the user's next booking\) on 2026-12-22$/m,
     );
     assert.match(changed([{ ...changes[2], current: null }]), /^- total with the points: USD 600\.00 → no points apply \(worse\)$/m);
   });
@@ -378,14 +378,14 @@ describe("an order with points", () => {
 
   it("each item says what it earns and when, until it has", () => {
     const unpaid = text("create_order", data("order-points"));
-    assert.match(unpaid, /^Earns: 3,244 points \(worth USD 32\.44 off your next booking\) on 2026-12-22$/m);
-    assert.match(unpaid, /^Earns: 80 points \(worth USD 0\.80 off your next booking\) within a day of installing the eSIM$/m);
+    assert.match(unpaid, /^Earns: 3,244 points \(worth USD 32\.44 off the user's next booking\) on 2026-12-22$/m);
+    assert.match(unpaid, /^Earns: 80 points \(worth USD 0\.80 off the user's next booking\) within a day of installing the eSIM$/m);
     // The day has come and they aren't there yet: no day is given as if it were ahead.
     const due = data("order-points-earned");
     due.items[0].earns.state = "due";
     assert.match(
       text("get_order", due),
-      /^Earns: 3,244 points \(worth USD 32\.44 off your next booking\), on their way, not in the user's account yet$/m,
+      /^Earns: 3,244 points \(worth USD 32\.44 off the user's next booking\), on their way, not in the user's account yet$/m,
     );
     // A state this build doesn't know promises nothing.
     due.items[0].earns.state = "held";

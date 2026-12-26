@@ -86,9 +86,9 @@ export function earnedText(e: PointsEarned): Ours {
 }
 
 /** Points the user doesn't have yet, as an assistant tells them. */
-const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off your next booking)`;
+const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off the user's next booking)`;
 
-/** "3,225 points (worth USD 32.25 off your next booking) on 2026-12-22": what
+/** "3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22": what
  *  a booking earns, and when the user has it. */
 export const earnsText = (e: PointsEarned): Ours =>
   ours`${worthNext(e)} ${e.on === null ? ours`within a day of installing the eSIM` : ours`on ${token("date", e.on)}`}`;
