@@ -13,7 +13,7 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 ## 工具 [#tools]
 
-<ToolList />
+<ToolList lang="zh" />
 
 每个工具接受的输入与其 [HTTP 端点](/api#endpoints)相同。
 
@@ -23,7 +23,7 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 ### 注解 [#annotations]
 
-<ToolAnnotations />
+<ToolAnnotations lang="zh" />
 
 `create_order`、`cancel_order` 和 `pay_order` 被标记为破坏性操作：会确认破坏性调用的客户端，在每次调用前都会询问用户。每个工具的注解中还带有它的标题，即 `annotations.title`。
 
@@ -43,7 +43,7 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 结果的文本以针对其内容的规则结尾：
 
-<ResultRules />
+<ResultRules lang="zh" />
 
 每个包含支付链接的回答都带有同意规则。只有付款规则（仅 `fortrip mcp` 会添加）可以排在它后面：
 
@@ -59,7 +59,7 @@ description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并�
 
 `_meta` 供你的代码使用。大多数客户端不会把它展示给模型。
 
-<MetaKeys />
+<MetaKeys lang="zh" />
 
 ### 错误 [#errors]
 

@@ -27,6 +27,8 @@ import {
 } from "@fortrip/agent-contract";
 import type { PhrasingContent } from "mdast";
 
+import type { Lang } from "../i18n.ts";
+
 import sample from "../../examples/bodies/search.json" with { type: "json" };
 import { fact } from "../../components/fact.tsx";
 import { CLIENT_IDS, CLIENT_SETUP, CLIENT_SETUP_ZH, MCP_REGISTRY } from "../prose/clients.ts";
@@ -47,6 +49,7 @@ import { ERROR_ROWS } from "../reference/error-docs.ts";
 import { EXIT_ROWS } from "../reference/exit-codes.ts";
 import { limitRows, OPERATION_NAMES, rateLimitRows } from "../reference/limits.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
+import { translate } from "../reference/translate.ts";
 import { regionGroups } from "../reference/regions.ts";
 import { abridgedAnswer, ERRORS, type OperationId, RESPONSES } from "../reference/responses.ts";
 import {
@@ -74,23 +77,43 @@ import {
   table,
   text,
 } from "./mdast.ts";
-import { fields } from "./widgets.ts";
+import { fields, langOf } from "./widgets.ts";
 
 type Props = Record<string, string>;
 
+const COUNTRY_ZH = new Intl.DisplayNames(["zh-Hans"], { type: "region" });
+
 /** A table of an enum's values in the contract's order, each with what it means. */
-function statusTable<S extends string>(statuses: readonly S[], docs: Record<S, string>, head = "Status"): Block[] {
-  return [table([head, "Meaning"], statuses.map((s) => ({ cells: [[code(s)], inline(docs[s])] })))];
+function statusTable<S extends string>(statuses: readonly S[], docs: Record<S, string>, lang: string | undefined, head?: string): Block[] {
+  const [status, meaning] = lang === "zh" ? ["状态", "含义"] : ["Status", "Meaning"];
+  return [table([head ?? status, meaning], statuses.map((s) => ({ cells: [[code(s)], inline(translate(langOf(lang), docs[s]))] })))];
 }
+
+/** A limit's value in Chinese: "1–30, default 15", "up to 45", "128 characters". */
+const valueZh = (value: string) =>
+  value
+    .replace(/, default /, "，默认 ")
+    .replace(/, up to /, "，最多 ")
+    .replace(/^up to /, "最多 ")
+    .replace(/ characters$/, " 个字符")
+    .replace(/ minutes$/, " 分钟")
+    .replace(/ m(?=，|$)/g, " 米");
 
 
 /** A response's section body: its fields; for an answer that is another
  *  object, a line pointing there; for a list, its own fields, `data` linking
  *  to the object it lists. */
-function responseBody(doc: ResponseDoc): Block[] {
+function responseBody(doc: ResponseDoc, lang: Lang): Block[] {
+  const zh = lang === "zh";
   if (doc.sameAs) {
     const same = responseDoc(doc.sameAs);
-    return [paragraph([text("The answer is the "), link(`#${same.id}`, text(same.title)), text(".")])];
+    return [
+      paragraph([
+        text(zh ? "返回的是" : "The answer is the "),
+        link(`#${same.id}`, text(translate(lang, same.title))),
+        text(zh ? "对象。" : "."),
+      ]),
+    ];
   }
   if (doc.listOf) {
     const item = responseDoc(doc.listOf);
@@ -100,13 +123,13 @@ function responseBody(doc: ResponseDoc): Block[] {
           .filter((row) => row.depth === 0)
           .map((row) =>
             row.path === "data"
-              ? [code(row.path), text(" ("), link(`#${item.id}`, text(item.title)), text("[]): newest first.")]
-              : [code(row.path), text(" ("), code(row.type), text(")"), ...(row.description ? [text(": "), ...inline(row.description)] : [])],
+              ? [code(row.path), text(" ("), link(`#${item.id}`, text(translate(lang, item.title))), text(zh ? "[])：最新的在前。" : "[]): newest first.")]
+              : [code(row.path), text(" ("), code(row.type), text(")"), ...(row.description ? [text(": "), ...inline(translate(lang, row.description))] : [])],
           ),
       ),
     ];
   }
-  return [fields(`response:${doc.id}`)];
+  return [fields(`response:${doc.id}`, lang)];
 }
 
 /** Components that stand on their own line, by name. */
@@ -276,30 +299,31 @@ echo "$hotel"`)];
   PreReleasePolicy: () => [paragraph(inline(PRE_RELEASE_POLICY))],
 
   /** The order's `status`, each with what it means, in the contract's order. */
-  OrderStatuses: () => statusTable(ORDER_STATUSES, ORDER_STATUS_DOCS),
+  OrderStatuses: ({ lang }) => statusTable(ORDER_STATUSES, ORDER_STATUS_DOCS, lang),
 
   /** The order's `payment.status`, each with what it means. */
-  PaymentStatuses: () => statusTable(PAYMENT_STATUSES, PAYMENT_STATUS_DOCS),
+  PaymentStatuses: ({ lang }) => statusTable(PAYMENT_STATUSES, PAYMENT_STATUS_DOCS, lang),
 
   /** The values of an order's `cancel.blockedBy`, each with what it means. */
-  CancelBlockers: () => statusTable(CANCEL_BLOCKERS, CANCEL_BLOCKER_DOCS, "blockedBy"),
+  CancelBlockers: ({ lang }) => statusTable(CANCEL_BLOCKERS, CANCEL_BLOCKER_DOCS, lang, "blockedBy"),
 
   /** The values of a failed item's `failure.reason`, each with what it means. */
-  FailureReasons: () => statusTable(FAILURE_REASONS, FAILURE_REASON_DOCS, "reason"),
+  FailureReasons: ({ lang }) => statusTable(FAILURE_REASONS, FAILURE_REASON_DOCS, lang, "reason"),
 
   /** The tools, each linking to its section of its operation's page. */
-  ToolList: () => [
+  ToolList: ({ lang }) => [
     table(
-      ["Tool", "Title", "Access"],
+      lang === "zh" ? ["工具", "名称", "权限"] : ["Tool", "Title", "Access"],
       MCP_TOOLS.map((tool) => ({
-        cells: [[link(tool.href, code(tool.name))], [text(tool.title)], [text(tool.access)]],
+        cells: [[link(tool.href, code(tool.name))], [text(translate(langOf(lang), tool.title))], [text(translate(langOf(lang), tool.access))]],
       })),
     ),
   ],
 
   /** The rules that end a result's text after its data, each with the tools
    *  that carry it and when, from `MCP_TEXT_RULES`. */
-  ResultRules: () => {
+  ResultRules: ({ lang }) => {
+    const t = (words: string) => translate(langOf(lang), words);
     const rules = Object.keys(RULE_DOCS) as Array<keyof typeof RULE_DOCS>;
     return [
       list(
@@ -307,8 +331,12 @@ echo "$hotel"`)];
           const { name, when, says } = RULE_DOCS[rule];
           const tools = TOOLS.filter((tool) => MCP_TEXT_RULES[tool.name].includes(rule)).map((tool) => tool.name);
           return [
-            ...codeList(tools),
-            ...inline(` end with ${name}, when ${when}: ${says}.`),
+            ...(lang === "zh" ? joined(tools.map((tool) => [code(tool)]), "、") : codeList(tools)),
+            ...inline(
+              lang === "zh"
+                ? `：${t(when)}，末尾附上${t(name).replace(/^(?=\w)/, " ")}，${t(says)}。`
+                : ` end with ${name}, when ${when}: ${says}.`,
+            ),
           ];
         }),
       ),
@@ -316,9 +344,11 @@ echo "$hotel"`)];
   },
 
   /** The tools with their annotations, as an MCP client is told them. */
-  ToolAnnotations: () => [
+  ToolAnnotations: ({ lang }) => [
     table(
-      ["Tool", "Reads only", "Destructive", "Idempotent", "Open world"],
+      lang === "zh"
+        ? ["工具", "只读", "破坏性", "幂等", "开放世界"]
+        : ["Tool", "Reads only", "Destructive", "Idempotent", "Open world"],
       TOOLS.map((tool) => ({
         cells: [
           [code(tool.name)],
@@ -327,66 +357,70 @@ echo "$hotel"`)];
             tool.annotations.destructiveHint,
             tool.annotations.idempotentHint,
             tool.annotations.openWorldHint,
-          ].map((hint) => [text(hint ? "Yes" : "No")]),
+          ].map((hint) => [text(lang === "zh" ? (hint ? "是" : "否") : (hint ? "Yes" : "No"))]),
         ],
       })),
     ),
   ],
 
   /** The commands, each linking to where it is documented. */
-  CommandList: () => [
+  CommandList: ({ lang }) => [
     table(
-      ["Command", "Description"],
+      lang === "zh" ? ["命令", "说明"] : ["Command", "Description"],
       CLI_COMMANDS.map((command) => ({
-        cells: [[link(command.href, code(command.invocation))], [text(command.title)]],
+        cells: [[link(command.href, code(command.invocation))], [text(translate(langOf(lang), command.title))]],
       })),
     ),
   ],
 
   /** The options of the CLI itself. */
-  GlobalFlags: () => [
+  GlobalFlags: ({ lang }) => [
     table(
-      ["Flag", "Description"],
+      lang === "zh" ? ["参数", "说明"] : ["Flag", "Description"],
       GLOBAL_FLAGS.map((option) => ({
-        cells: [[code(`${option.short ? `-${option.short}, ` : ""}--${option.flag}`)], [text(option.description)]],
+        cells: [[code(`${option.short ? `-${option.short}, ` : ""}--${option.flag}`)], [text(translate(langOf(lang), option.description))]],
       })),
     ),
   ],
 
   /** The environment variables a reader sets, from the CLI's own list. */
-  EnvironmentTable: () => [
+  EnvironmentTable: ({ lang }) => [
     table(
-      ["Variable", "Meaning"],
-      ENVIRONMENT_ROWS.map((row) => ({ cells: [[code(row.name)], inline(row.meaning)] })),
+      lang === "zh" ? ["变量", "含义"] : ["Variable", "Meaning"],
+      ENVIRONMENT_ROWS.map((row) => ({ cells: [[code(row.name)], inline(translate(langOf(lang), row.meaning))] })),
     ),
   ],
 
   RawBodyExample: () => [codeBlock("sh", `fortrip hotels search --body '${JSON.stringify(RAW_BODY_EXAMPLE)}'`)],
 
   /** The v1 endpoints, with the input, the answer and the matching tool and command. */
-  EndpointTable: () => [
+  EndpointTable: ({ lang }) => [
     table(
-      ["Endpoint", "Input", "Answer", "MCP / CLI"],
+      lang === "zh" ? ["端点", "输入", "响应", "MCP / CLI"] : ["Endpoint", "Input", "Answer", "MCP / CLI"],
       ENDPOINTS.map((endpoint) => {
         const tool = MCP_TOOLS.find((t) => t.name === endpoint.tool);
         const command = CLI_COMMANDS.find((c) => c.slug === endpoint.cliSlug);
         const response = responseDocForCommand(endpoint.cliSlug);
         const input: PhrasingContent[] =
           endpoint.input === "none"
-            ? [text("None")]
+            ? [text(lang === "zh" ? "无" : "None")]
             : endpoint.tool
               ? [
                   link(
                     `${referenceHref(endpoint.tool)}#${inputAnchor(HTTP_ROUTES[endpoint.tool])}`,
-                    text(endpoint.input === "body" ? "JSON body" : "Path and query"),
+                    text(
+                      lang === "zh"
+                        ? (endpoint.input === "body" ? "JSON 请求体" : "路径和查询参数")
+                        : (endpoint.input === "body" ? "JSON body" : "Path and query"),
+                    ),
                   ),
                 ]
               : [];
         return {
           cells: [
-            [code(`${endpoint.method} ${endpoint.path}`), lineBreak(), text(endpoint.title)],
+            [code(`${endpoint.method} ${endpoint.path}`), lineBreak(), text(translate(langOf(lang), endpoint.title))],
             input,
-            [response ? link(schemaHref(response), text(schemaTitle(response))) : text("OAuth sign-in settings")],
+            [response ? link(schemaHref(response), text(translate(langOf(lang), schemaTitle(response)))) : text(translate(langOf(lang), "OAuth sign-in settings"))],
             [
               ...(tool ? [link(tool.href, code(tool.name)), lineBreak()] : []),
               ...(command ? [link(command.href, code(command.invocation))] : []),
@@ -398,7 +432,7 @@ echo "$hotel"`)];
   ],
 
   /** Every response object, a section each. */
-  SchemaTables: () =>
+  SchemaTables: ({ lang }) =>
     RESPONSE_DOCS.flatMap((doc) => {
       const tools = MCP_TOOLS.filter((tool) => doc.tools.includes(tool.name));
       const commands = CLI_COMMANDS.filter((c) => doc.cliSlugs.includes(c.slug));
@@ -408,9 +442,9 @@ echo "$hotel"`)];
         ...commands.map((command) => [link(command.href, code(command.invocation))]),
       ];
       return [
-        heading(2, [text(doc.title)], doc.id),
+        heading(2, [text(translate(langOf(lang), doc.title))], doc.id),
         paragraph(joined(where, " · ")),
-        ...responseBody(doc),
+        ...responseBody(doc, langOf(lang)),
       ];
     }),
 
@@ -425,7 +459,10 @@ echo "$hotel"`)];
           [text(lang === "zh" ? (row.retryable ? "是" : "否") : (row.retryable ? "Yes" : "No"))],
           [
             ...inline(lang === "zh" ? row.meaningZh : row.meaning),
-            ...(row.details ? [lineBreak(), code("details"), text(":"), ...row.details.flatMap((line) => [lineBreak(), ...inline(line)])] : []),
+            ...(row.details ? [lineBreak(), code("details"), text(":"), ...row.details.flatMap((line) => [
+                  lineBreak(),
+                  ...inline(lang === "zh" ? line.replace(" (optional)", "（可选）").replace(/ or `null`$/, " 或 `null`") : line),
+                ])] : []),
           ],
         ],
       })),
@@ -433,11 +470,11 @@ echo "$hotel"`)];
   ],
 
   /** The `_meta` keys of an MCP result, from the contract's `META_KEYS`. */
-  MetaKeys: () => [
+  MetaKeys: ({ lang }) => [
     table(
-      ["Key", "On", "Value"],
+      lang === "zh" ? ["键", "出现在", "值"] : ["Key", "On", "Value"],
       (Object.keys(META_KEYS) as (keyof typeof META_KEYS)[]).map((name) => ({
-        cells: [[code(META_KEYS[name])], inline(META_KEY_DOCS[name].on), inline(META_KEY_DOCS[name].value)],
+        cells: [[code(META_KEYS[name])], inline(translate(langOf(lang), META_KEY_DOCS[name].on)), inline(translate(langOf(lang), META_KEY_DOCS[name].value))],
       })),
     ),
   ],
@@ -450,17 +487,17 @@ echo "$hotel"`)];
     ),
   ],
 
-  RateLimitsTable: () => [
+  RateLimitsTable: ({ lang }) => [
     table(
-      ["Rate limit", "Calls", "Per minute"],
+      lang === "zh" ? ["速率限制", "调用", "每分钟"] : ["Rate limit", "Calls", "Per minute"],
       rateLimitRows().map((row) => ({
         cells: [
           [code(row.scope)],
           [
             text(
               row.operations
-                .map((name) => OPERATION_NAMES[name])
-                .join(", ")
+                .map((name) => translate(langOf(lang), OPERATION_NAMES[name]))
+                .join(lang === "zh" ? "、" : ", ")
                 .replace(/^./, (c) => c.toUpperCase()),
             ),
           ],
@@ -470,28 +507,39 @@ echo "$hotel"`)];
     ),
   ],
 
-  LimitsTable: () => [
+  LimitsTable: ({ lang }) => [
     table(
-      ["Limit", "Value", "Applies to"],
-      limitRows(LIMITS).map(([name, value, description]) => ({ cells: [[text(name)], inline(value), inline(description)] })),
+      lang === "zh" ? ["限制", "取值", "适用于"] : ["Limit", "Value", "Applies to"],
+      limitRows(LIMITS).map(([name, value, description]) => ({
+        cells: [
+          [text(translate(langOf(lang), name))],
+          inline(lang === "zh" ? valueZh(value) : value),
+          inline(translate(langOf(lang), description)),
+        ],
+      })),
     ),
   ],
 
   /** The enabled regions by country, with their count. */
-  RegionList: () => {
+  RegionList: ({ lang }) => {
+    const zh = lang === "zh";
     const groups = regionGroups();
     const total = groups.reduce((sum, group) => sum + group.regions.length, 0);
     return [
       paragraph([
-        text(`${total} regions in ${groups.length} ${groups.length === 1 ? "country" : "countries"}. Search one by name with its `),
+        text(
+          zh
+            ? `共 ${groups.length} 个国家的 ${total} 个地区。搜索时用名称加上它的 `
+            : `${total} regions in ${groups.length} ${groups.length === 1 ? "country" : "countries"}. Search one by name with its `,
+        ),
         code("countryCode"),
-        text(", or as "),
+        text(zh ? "，或者用 " : ", or as "),
         code('{ kind: "place", placeId }'),
-        text("."),
+        text(zh ? "。" : "."),
       ]),
       ...groups.flatMap((group) => [
-        heading(3, [text(`${group.country} `), code(group.countryCode)]),
-        table(["Region", "placeId"], group.regions.map((region) => ({ cells: [[text(region.name)], [code(region.placeId)]] }))),
+        heading(3, [text(`${zh ? COUNTRY_ZH.of(group.countryCode) : group.country} `), code(group.countryCode)]),
+        table([zh ? "地区" : "Region", "placeId"], group.regions.map((region) => ({ cells: [[text(region.name)], [code(region.placeId)]] }))),
       ]),
     ];
   },
@@ -499,18 +547,18 @@ echo "$hotel"`)];
   /** The destination kinds of a search, each with what it is for, from the
    *  contract's input schema, and an example; the fields are on the
    *  operation's reference page. */
-  DestinationKinds: () => [
+  DestinationKinds: ({ lang }) => [
     table(
-      ["Kind", "Use it for", "Example"],
+      lang === "zh" ? ["类型", "用途", "示例"] : ["Kind", "Use it for", "Example"],
       destination.options.map((option) => {
         const kind = option.shape.kind.value;
-        return { cells: [[code(kind)], inline(option.shape.kind.description ?? ""), [code(DESTINATION_EXAMPLES[kind])]] };
+        return { cells: [[code(kind)], inline(translate(langOf(lang), option.shape.kind.description ?? "")), [code(DESTINATION_EXAMPLES[kind])]] };
       }),
     ),
     paragraph([
-      text("Every field: "),
-      link(`${referenceHref("search_hotels")}#${inputAnchor(HTTP_ROUTES.search_hotels)}`, code("search_hotels"), text(" input")),
-      text("."),
+      text(lang === "zh" ? "所有字段见 " : "Every field: "),
+      link(`${referenceHref("search_hotels")}#${inputAnchor(HTTP_ROUTES.search_hotels)}`, code("search_hotels"), text(lang === "zh" ? " 的输入" : " input")),
+      text(lang === "zh" ? "。" : "."),
     ]),
   ],
 

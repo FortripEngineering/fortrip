@@ -381,14 +381,14 @@ describe("Markdown pages", () => {
       const tool = MCP_TOOLS.find((t) => t.name === op.endpoint.tool);
       if (tool) {
         // The description the model reads, verbatim, quoted under its label; it opens with the summary.
-        assert.ok(markdown.includes(`**${MODEL_READS}**`), `${op.id}: no label`);
+        assert.ok(markdown.includes(`**${MODEL_READS.en}**`), `${op.id}: no label`);
         assert.ok(markdown.replace(/^> ?/gm, "").includes(tool.summary), `${op.id}: no full description`);
         // Outside the quoted description, the summary is in the header only.
         const unquoted = markdown.split("\n").filter((line, i) => i === 2 || !line.startsWith(">")).join("\n");
         assert.equal(unquoted.split(op.summary).length, 2, `${op.id}: description repeated`);
       } else {
         assert.equal(markdown.split(op.summary).length, 2, `${op.id}: description repeated`);
-        assert.ok(!markdown.includes(MODEL_READS), op.id);
+        assert.ok(!markdown.includes(MODEL_READS.en), op.id);
         assert.doesNotMatch(markdown, /\/mcp\//, op.id);
       }
       assert.doesNotMatch(markdown, /\. the JSON body/, op.id);
@@ -402,11 +402,8 @@ describe("sitemap and robots", () => {
   it("the sitemap lists every page, on the docs origin", () => {
     const xml = routeBody("/sitemap.xml");
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    // Every English page, and each page that has a translation under it.
-    const translated = readdirSync(docs, { recursive: true, encoding: "utf8" })
-      .filter((f) => /\.zh\.mdx$/.test(f))
-      .map(mdxRoute);
-    assert.ok(translated.length > 0);
+    // Every English page, and its Chinese page unless it is the changelog, which is in English alone.
+    const translated = routes.filter((route) => route !== "/changelog").map((route) => localize("zh", route));
     assert.deepEqual(new Set(locs), new Set([...routes, ...translated].map(absolute)));
     includesAll(
       xml,

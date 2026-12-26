@@ -3,7 +3,8 @@ import { defineI18n } from "fumadocs-core/i18n";
 /**
  * The docs' languages. English is the default and keeps its URLs
  * (`/quickstart`); Chinese is under `/zh` (`/zh/quickstart`). A page with no
- * `.zh.mdx` translation is the English page under its Chinese URL.
+ * `.zh.mdx` translation is the English page under its Chinese URL; the
+ * generated pages have both.
  */
 export const i18n = defineI18n({
   defaultLanguage: "en",
@@ -178,4 +179,52 @@ export const FUMADOCS_ZH = {
   "Toggle Theme(theme switcher)(aria-label)": "切换主题",
   "Type(type table)": "类型",
   "View as Markdown(page actions)": "查看 Markdown",
+  // The API reference (fumadocs-openapi); its playground and OAuth dialog are off.
+  "Authorization(operation page)": "认证",
+  "Callbacks(operation page)": "回调",
+  "Close(operation page)": "关闭",
+  "Code language(operation page)": "代码语言",
+  "Cookie Parameters(operation page)": "Cookie 参数",
+  "Default(operation page)": "默认",
+  "Deprecated(operation page)": "已弃用",
+  "Empty(operation page)": "空",
+  "Example Request(operation page)": "请求示例",
+  "Example Requests(operation page)": "请求示例",
+  "Example Response(operation page)": "响应示例",
+  "Example request(operation page)": "请求示例",
+  "Example {key}(operation page)": "示例 {key}",
+  "Example(operation page)": "示例",
+  "Header Parameters(operation page)": "请求头参数",
+  "Media type(operation page)": "媒体类型",
+  "Path Parameters(operation page)": "路径参数",
+  "Query Parameters(operation page)": "查询参数",
+  "Request Body(operation page)": "请求体",
+  "Response Body(operation page)": "响应体",
+  "Response status(operation page)": "响应状态码",
+  "Schema(operation page)": "结构",
+  "Security scheme(operation page)": "认证方式",
+  "Authorization(security scheme)": "Authorization",
+  "Basic <token>(security scheme)": "Basic <token>",
+  "Bearer <token>(security scheme)": "Bearer <token>",
+  "Client certificate(security scheme)": "客户端证书",
+  "Deprecated(security scheme)": "已弃用",
+  "OpenID Connect(security scheme)": "OpenID Connect",
+  "Scope(security scheme)": "权限范围",
+  "Copied Link(schema UI)(aria-label)": "已复制链接",
+  "Copy Link(schema UI)(aria-label)": "复制链接",
+  "Default(schema UI)": "默认",
+  "Deprecated(schema UI)": "已弃用",
+  "Example(schema UI)": "示例",
+  "Filter Properties(schema UI)": "筛选属性",
+  "Format(schema UI)": "格式",
+  "Items(schema UI)": "条数",
+  "Length(schema UI)": "长度",
+  "Match(schema UI)": "匹配",
+  "Multiple Of(schema UI)": "倍数",
+  "No property matching(schema UI)": "没有匹配的属性",
+  "Properties(schema UI)": "属性",
+  "Range(schema UI)": "范围",
+  "Schema variant(schema UI)": "结构变体",
+  "Show Path(schema UI)(aria-label)": "显示路径",
+  "Value in(schema UI)": "取值",
 };

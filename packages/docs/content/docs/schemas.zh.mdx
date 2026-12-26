@@ -8,7 +8,7 @@ MCP 结果本身没有 JSON：它的文本是根据这些对象写成的（见[�
 ## 如何阅读表格 [#reading]
 
 - 除非标为可选，否则每个字段都会出现；`| null` 表示该字段可能为 `null`。对于目录数据，`null` 表示未知，绝不表示没有。在其他地方它有各自的含义：`payment.url` 在当前没有可付款的链接时为 `null`，`payment.tokenRequest` 在无法用令牌支付该订单时为 `null`。
-- `[]` 表示列表中的元素，“when `kind`” 或 “when `type`” 表示联合类型的一个分支，该分支的字段列在它下面。
+- `[]` 表示列表中的元素，“当 `kind`”或“当 `type`” 表示联合类型的一个分支，该分支的字段列在它下面。
 - 所有响应共用的字段规则（ID、[金额](/api#money)、日期、名称）见[约定](/api#conventions)，其中也说明了如何宽容地读取响应。
 
-<SchemaTables />
+<SchemaTables lang="zh" />

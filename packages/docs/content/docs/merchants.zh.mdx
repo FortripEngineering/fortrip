@@ -129,7 +129,7 @@ curl -X POST "$FORTRIP_API/orders" \
 
 - `billing: "merchant"` 表示这张订单计入你的额度。不要把它当成待付款订单展示：你的客户欠的是你，不是 Fortrip。
 - 即时确认的酒店可能直接返回 `confirmed`，`payment.status` 为 `paid`。需要酒店确认的返回 `confirming`：请[跟踪订单](#follow)。当场拒绝的返回 `failed`，没有出账。
-- **重试。** 超时或收到 `503 service_unavailable` 后，用相同的内容再发一次：如果订单已经创建，返回的就是这张订单，并标明是重放（见 [Headers](/api#headers)），不会重复占用额度。和所有账户一样，已付款或正在付款的订单里的报价不能再下单（`409 offer_already_ordered`）。
+- **重试。** 超时或收到 `503 service_unavailable` 后，用相同的内容再发一次：如果订单已经创建，返回的就是这张订单，并标明是重放（见 [请求头与响应头](/api#headers)），不会重复占用额度。和所有账户一样，已付款或正在付款的订单里的报价不能再下单（`409 offer_already_ordered`）。
 - 报价有变（`409 offer_changed`）、售罄或无法预订时**不会创建订单**。这些错误和普通账户相同，不占用额度。
 
 ### 额度不足时 [#credit-unavailable]

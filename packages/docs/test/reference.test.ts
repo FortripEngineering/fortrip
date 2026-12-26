@@ -87,7 +87,7 @@ describe("reference pages", () => {
   });
 
   it("gives every command page a search entry", () => {
-    const routes = REFERENCE_PAGES.map((page) => `/${page.path.replace(/\.mdx$/, "")}`).sort();
+    const routes = REFERENCE_PAGES.filter((page) => page.locale === "en").map((page) => `/${page.path.replace(/\.mdx$/, "")}`).sort();
     assert.deepEqual(routes, ownPages.map(({ route }) => route).sort());
     for (const page of REFERENCE_PAGES) {
       const { contents } = page.data.structuredData;

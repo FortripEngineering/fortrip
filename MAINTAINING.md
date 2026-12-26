@@ -231,7 +231,11 @@ is the file next to it with `.zh` before the extension (`payments.zh.mdx`,
 and they lead to the Chinese pages. A page with no translation is served in
 English under `/zh`, with a note saying so, and the English page is its
 canonical. When you change an English page that has a translation, change the
-translation too. The site's own words (menus, footer) are in `UI` in
+translation too. The pages and tables built from the contract take their
+Chinese from [`lib/reference/zh.json`](packages/docs/lib/reference/zh.json),
+by the English sentence: add the new sentence there when the contract or the
+docs' data changes one, or the docs tests fail on the page left in English.
+The site's own words (menus, footer) are in `UI` in
 `lib/i18n.ts`.
 
 Production docs follow the live server, not `main`. A docs deploy is a

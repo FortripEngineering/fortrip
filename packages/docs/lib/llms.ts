@@ -53,7 +53,7 @@ export async function pageMarkdown(page: Page): Promise<string> {
   let body: string;
   if (page.type === "docs") body = await page.data.getText("processed");
   else if (page.type === "reference") body = page.data.markdown();
-  else body = operationMarkdown(page.slugs.at(-1) ?? "");
+  else body = operationMarkdown(page.slugs.at(-1) ?? "", isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage);
   const description = page.data.description ? [`> ${page.data.description}`] : [];
   return `${offSite([`# ${page.data.title}`, ...description, body.trim()].join("\n\n"), page.url, isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage)}\n`;
 }
