@@ -372,11 +372,8 @@ describe("an order with points", () => {
     assert.match(text("create_order", alone), /^Points: USD 165\.00 off USD 830\.00, with 16,500 points \(all on item 1\)\. The user can turn /m);
     delete alone.subtotal;
     assert.match(text("create_order", alone), /^Points: USD 165\.00 off, with 16,500 points /m);
-    // A page of orders numbers no items, and is not where the user pays.
-    assert.match(
-      text("list_orders", { data: [data("order-points")], nextCursor: null }),
-      /^Points: USD 165\.00 off after the coupon, with 16,500 points$/m,
-    );
+    // A page of orders says how each stands: what came off is in the order's own text.
+    assert.doesNotMatch(text("list_orders", { data: [data("order-points")], nextCursor: null }), /points/i);
   });
 
   it("each item says what it earns and when, until it has", () => {
@@ -421,8 +418,7 @@ describe("an order with points", () => {
   it("a cancel says the points it costs the user: those still to come, not those they have", () => {
     const o = data("order-points-earned");
     const whole = { blockedBy: null, penalty: usd("216.33"), refund: usd("448.67"), returnsCoupon: false, returnsPoints: 11132 };
-    const cancelOf = (start = "Cancel: ", tool: ToolName = "get_order") =>
-      line(text(tool, tool === "list_orders" ? { data: [o], nextCursor: null } : o), start);
+    const cancelOf = () => line(text("get_order", o), "Cancel: ");
     // Beside points that came back to the account and stay there.
     o.cancel = whole;
     o.items[1].cancel = { ...whole, penalty: usd("0.00"), refund: usd("16.02"), returnsCoupon: null, returnsPoints: 398 };
@@ -434,7 +430,7 @@ describe("an order with points", () => {
     // Due by now, and more than one of them.
     o.items[0].earns.state = "due";
     o.items[1].earns.state = "ahead";
-    for (const said of [cancelOf(), cancelOf("Cancel: ", "list_orders")]) assert.ok(said.includes(loses("3,324 points")), said);
+    assert.ok(cancelOf().includes(loses("3,324 points")), cancelOf());
     // An item that is over has none to lose.
     Object.assign(o, { status: "partial" });
     Object.assign(o.items[1], { status: "cancelled", cancel: { ...whole, blockedBy: "order_status", penalty: null, refund: null, returnsCoupon: null, returnsPoints: null } });

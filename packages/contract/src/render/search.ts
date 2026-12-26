@@ -5,7 +5,7 @@ import { accountCoupon } from "../outputs/coupon.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
-import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
 import { pointsText } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
@@ -244,8 +244,7 @@ function couponWords(c: Coupon): Ours {
       // The ceiling is on what the coupon takes off, not on what it needs.
       most ? ours`${terms} (${money(most)} off at most)` : terms,
       ours`named ${theirs(c.name)}`,
-      // The day alone: with a time in UTC, the user is told the time in UTC.
-      c.expiresAt ? ours`until ${token("date", c.expiresAt.slice(0, 10))}` : "",
+      c.expiresAt ? ours`until ${day(c.expiresAt)}` : "",
     ],
     ", ",
   );

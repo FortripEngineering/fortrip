@@ -369,33 +369,35 @@ function contactLine(c: Order["contact"]): Ours {
   );
 }
 
-/** What an order still with its suppliers waits for and what to tell the
- *  user meanwhile, and what became of an order of one item that is over:
- *  why a failed one booked nothing (a failed item always says), and what a
- *  cancelled one kept and returned. An order of several items says these of
- *  each item, under it; when every item failed, it says here what became of
- *  the money. */
+/** What an order still with its suppliers waits for, and what to tell the
+ *  user meanwhile. */
+function waitsLine(o: Order): Ours[] {
+  if (o.status !== "confirming") return [];
+  // An order of one hotel reads as it did before orders held several items;
+  // an order with no hotel says nothing of one.
+  const oneHotel = o.items.length === 1 && o.items[0]!.type === "hotel";
+  const noHotel = !o.items.some((i) => i.type === "hotel");
+  return [
+    noHotel
+      ? o.items.length === 1
+        ? ours`Next: the item is confirmed by its supplier; a held payment is charged once it has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : ours`Next: each item is confirmed by its supplier; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
+      : oneHotel
+      ? o.billing === "merchant"
+        ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
+      : o.billing === "merchant"
+        ? ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account. Tell the user this, and read the order again when they next ask, not in a loop.`
+        : ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`,
+  ];
+}
+
+/** What became of an order of one item that is over: why a failed one booked
+ *  nothing (a failed item always says), and what a cancelled one kept and
+ *  returned. An order of several items says these of each item, under it;
+ *  when every item failed, it says here what became of the money. */
 function outcomeLines(o: Order): Ours[] {
   const lines: Ours[] = [];
-  if (o.status === "confirming") {
-    // An order of one hotel reads as it did before orders held several items;
-    // an order with no hotel says nothing of one.
-    const oneHotel = o.items.length === 1 && o.items[0]!.type === "hotel";
-    const noHotel = !o.items.some((i) => i.type === "hotel");
-    lines.push(
-      noHotel
-        ? o.items.length === 1
-          ? ours`Next: the item is confirmed by its supplier; a held payment is charged once it has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
-          : ours`Next: each item is confirmed by its supplier; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`
-        : oneHotel
-        ? o.billing === "merchant"
-          ? ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. The total is reserved on the credit line and billed only once the hotel confirms, and Fortrip emails the account when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
-          : ours`Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one. A held payment is charged only once the hotel confirms, and Fortrip emails the contact when the hotel confirms or can't. Tell the user this, and read the order again when they next ask, not in a loop.`
-        : o.billing === "merchant"
-          ? ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; the total is reserved on the credit line and billed once every item has its answer, and Fortrip emails the account. Tell the user this, and read the order again when they next ask, not in a loop.`
-          : ours`Next: each item is confirmed by its supplier, a hotel within the confirmation time on its Terms line when it gives one; a held payment is charged once every item has its answer, and Fortrip emails the contact. Tell the user this, and read the order again when they next ask, not in a loop.`,
-    );
-  }
   const single = o.items.length === 1 && isKnown(o.items[0]!) ? (o.items[0] as KnownItem) : null;
   if (single) lines.push(...endLines(single, o));
   if ((single?.failure || (!single && o.status === "failed"))) {
@@ -812,8 +814,8 @@ const CANCEL_STATUSES: readonly string[] = cancelOrderInput.shape.expectedStatus
 export const isCancelStatus = (status: string): status is CancelStatus => CANCEL_STATUSES.includes(status);
 
 /** The call that cancels an order for `penalty`, as `surface` makes it,
- *  whole: the order's own id and penalty are in it, so on a page of orders
- *  it can be made for no other. With `items`, it cancels those items only. */
+ *  whole: the order's own id and penalty are in it, so it can be made for no
+ *  other. With `items`, it cancels those items only. */
 export function cancelCall(
   orderId: string,
   status: CancelStatus,
@@ -1060,6 +1062,7 @@ const orderLine = (o: Order): Ours =>
 export function orderLines(o: Order, surface: RenderSurface = "mcp"): Ours[] {
   return [
     orderLine(o),
+    ...waitsLine(o),
     ...outcomeLines(o),
     ...(o.items.length === 1
       ? itemLines(o.items[0]!, o.status === "awaiting_payment")
