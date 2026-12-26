@@ -372,7 +372,7 @@ describe("the helpers", () => {
       "errors.ts": 3,
       // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
       // a country's English name from its code.
-      "format.ts": 7,
+      "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
       // What an omitted count is of.
