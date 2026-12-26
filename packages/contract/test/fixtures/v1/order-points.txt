@@ -4,7 +4,7 @@ Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGard
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
-Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 and 5,368 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: none yet
 Earns: 3,244 points (worth USD 32.44 off the user's next booking) on 2026-12-22
 Item 2 of 2: itm_JapanEsim10000000000 · awaiting payment · USD 16.02 · offer off_JapanEsim10000000000

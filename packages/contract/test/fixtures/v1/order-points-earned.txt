@@ -4,7 +4,7 @@ Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · htl_LakesideGard
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
-Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 and 5,368 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
 Earns: 3,244 points (worth USD 32.44 off the user's next booking) on 2026-12-22
 Cancel this item: can cancel now: penalty USD 216.33, refund USD 432.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirmed", items: ["itm_TokyoHotel0000000000"], maximumPenalty: { amount: "216.33", currency: "USD" } })

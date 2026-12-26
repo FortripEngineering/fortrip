@@ -549,6 +549,23 @@ describe("an order with points", () => {
     assert.match(text("get_order", partial), /; 1 on item 2, which goes back, as it failed\)$/m);
   });
 
+  it("the terms say what a late cancellation costs in points too, on an order; a list of offers keeps to the money", () => {
+    const o = data("order-points");
+    const terms = () => line(text("create_order", o), "Terms: ");
+    assert.match(terms(), /^Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216\.33 and 5,368 points · instant /);
+    const { cancellation } = o.items[0].hotel;
+    cancellation.penalties.push({ startsAt: "2026-12-18T07:00:00Z", amount: usd("648.98"), points: 16102 });
+    assert.match(terms(), /, then cancelling costs USD 216\.33 and 5,368 points; USD 648\.98 and 16,102 points from 2026-12-18 07:00 UTC · /);
+    // None kept, none said and none that can be read are the money alone.
+    const [{ points: _gone, ...penalty }] = cancellation.penalties;
+    for (const points of [0, null, undefined, -1, "5368"]) {
+      cancellation.penalties = [points === undefined ? penalty : { ...penalty, points }];
+      if (typeof points !== "string" && points !== -1) parsesBoth(order, o);
+      assert.match(terms(), /, then cancelling costs USD 216\.33 · instant /, String(points));
+    }
+    assert.doesNotMatch(text("get_hotel_offers", data("offers-points")), /cancelling costs [^·]*points/);
+  });
+
   it("items cancelled together add up their points", () => {
     const cancel = (penalty: string, refund: string, returnsPoints: number | null) => ({ blockedBy: null, penalty: usd(penalty), refund: usd(refund), returnsCoupon: null, returnsPoints });
     const items = (...cancels: unknown[]) => cancels.map((c, i) => ({ itemId: data("order-points").items[i].itemId, cancel: c }));

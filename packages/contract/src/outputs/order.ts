@@ -296,6 +296,17 @@ export const orderCancelled = openObject({
     .describe("How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0."),
 });
 
+/** An item's terms: its offer's, and what each penalty keeps of its points. */
+const itemCancellation = cancellation.extend({
+  penalties: z
+    .array(
+      cancellation.shape.penalties.element.extend({
+        points: pointCount.nullable().optional().describe("How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0."),
+      }),
+    )
+    .describe(cancellation.shape.penalties.description!),
+});
+
 /** Why an order came to more than its offers said. */
 export const moreThanOffered = openObject({
   by: money.describe("How much more."),
@@ -396,7 +407,7 @@ const hotelItem = openObject({
       .string()
       .nullable()
       .describe("The requests for the hotel, as given when ordering; null when none were given. Not guaranteed."),
-    cancellation: cancellation.describe(
+    cancellation: itemCancellation.describe(
       "The cancellation terms the item was ordered on, read at readAt; cancel says what can be done now.",
     ),
     confirmation: confirmation.describe(

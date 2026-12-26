@@ -3,7 +3,7 @@ Hotel: "Lakeside Garden Resort" ("湖畔花园度假酒店") · offer off_TokyoH
 Room: "Deluxe King Room", beds not listed, size not stated, max occupancy not listed, window not listed · room only
 Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
-Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 284.75 · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
+Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 284.75 and 1,525 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: none yet
 Earns: 4,271 points (worth USD 42.71 off the user's next booking) on 2026-12-22
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"

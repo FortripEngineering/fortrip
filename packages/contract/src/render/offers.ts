@@ -5,7 +5,7 @@ import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
-import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, heldLines, totalText } from "./points.ts";
+import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, heldLines, pointsText, totalText } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -19,6 +19,8 @@ export const BUDGET_CHARS = 48_000;
 
 type Meals = Offer["meals"];
 type Cancellation = Offer["cancellation"];
+/** An offer's penalties are of money alone; an order's say the points too. */
+type Penalty = Cancellation["penalties"][number] & { points?: number | null };
 type PayAtProperty = Offer["payAtProperty"];
 type Confirmation = Offer["confirmation"];
 
@@ -67,16 +69,17 @@ export function cancellationHead(c: Cancellation): Ours {
 }
 
 /** "free cancellation until 2026-11-12 16:00 UTC, then cancelling costs
- *  USD 182.50": an amount says that it is what cancelling costs, or it is
- *  read as the price. */
-export function cancellationText(c: Cancellation): Ours {
+ *  USD 182.50", or "USD 182.50 and 4,500 points": an amount says that it is
+ *  what cancelling costs, or it is read as the price. */
+export function cancellationText(c: Omit<Cancellation, "penalties"> & { penalties: Penalty[] }): Ours {
   const head = cancellationHead(c);
   if (c.status === "unknown" || c.penalties.length === 0) return head;
   const amounts = joined(
-    c.penalties.map(({ amount, startsAt }) =>
+    c.penalties.map(({ amount, points, startsAt }) => {
+      const cost = points ? ours`${money(amount)} and ${pointsText(points)}` : money(amount);
       // The free time's end, just said, is where the first one starts.
-      startsAt !== null && startsAt === c.freeCancellationEndsAt ? money(amount) : ours`${money(amount)} from ${startsAt === null ? "booking" : when(startsAt)}`,
-    ),
+      return startsAt !== null && startsAt === c.freeCancellationEndsAt ? cost : ours`${cost} from ${startsAt === null ? "booking" : when(startsAt)}`;
+    }),
     "; ",
   );
   return ours`${head}${c.status === "free" ? ", then" : ":"} cancelling costs ${amounts}`;

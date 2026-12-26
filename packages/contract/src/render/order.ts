@@ -905,6 +905,12 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 export const readableCancel = (cancel: Record<string, unknown>) =>
   withoutUnread(cancel, { returnsPoints: cancel.blockedBy === null ? pointCount.nullable() : z.null() });
 
+/** Terms without a penalty's count of points that does not parse. */
+function readableTerms(terms: unknown): unknown {
+  if (!isObject(terms) || !Array.isArray(terms.penalties)) return terms;
+  return { ...terms, penalties: terms.penalties.map((p) => (isObject(p) ? withoutUnread(p, { points: pointCount.nullable() }) : p)) };
+}
+
 /**
  * An order as it came, each optional part of it that does not parse read as
  * not there, so that one such part does not cost the order its text: what a
@@ -927,6 +933,7 @@ export function readableOrder(value: unknown): unknown {
       if (!isObject(item)) return item;
       const read: Record<string, unknown> = { ...withoutUnread(item, { points: orderPoints.nullable(), earns: itemEarns.nullable() }) };
       if (isObject(read.cancel)) read.cancel = readableCancel(read.cancel);
+      if (isObject(read.hotel)) read.hotel = { ...read.hotel, cancellation: readableTerms(read.hotel.cancellation) };
       if (isObject(read.cancelled)) read.cancelled = withoutUnread(read.cancelled, { returnedPoints: pointCount.nullable() });
       if (!orderCancelled.nullable().safeParse(read.cancelled).success) read.cancelled = null;
       if (!orderFailure.nullable().safeParse(read.failure).success) {
