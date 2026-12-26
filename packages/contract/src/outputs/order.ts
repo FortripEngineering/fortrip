@@ -365,7 +365,7 @@ const itemShape = {
   earns: itemEarns
     .nullable()
     .optional()
-    .describe("The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is."),
+    .describe("The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is."),
   cancel: orderCancel.describe(
     "Whether cancel_order can cancel this item alone now (listed in items), and for which penalty and refund. An unpaid order is closed whole: its items read order_status.",
   ),

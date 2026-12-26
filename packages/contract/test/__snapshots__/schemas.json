@@ -2074,7 +2074,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                                    "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                                   }
                                 },
                                 "required": [
@@ -4938,7 +4938,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                      "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                     }
                   },
                   "required": [
@@ -6573,7 +6573,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                            "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                           }
                         },
                         "required": [
@@ -7886,7 +7886,7 @@
                   ]
                 },
                 "earns": {
-                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                   "anyOf": [
                     {
                       "type": "object",
@@ -7925,7 +7925,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                         },
                         "state": {
                           "anyOf": [
@@ -9091,7 +9091,7 @@
                   ]
                 },
                 "earns": {
-                  "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                  "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                   "anyOf": [
                     {
                       "type": "object",
@@ -9130,7 +9130,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                          "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                         },
                         "state": {
                           "anyOf": [
@@ -11319,7 +11319,7 @@
                         ]
                       },
                       "earns": {
-                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                         "anyOf": [
                           {
                             "type": "object",
@@ -11358,7 +11358,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                               },
                               "state": {
                                 "anyOf": [
@@ -12524,7 +12524,7 @@
                         ]
                       },
                       "earns": {
-                        "description": "The points this item earns, as its offer said when it was ordered; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
+                        "description": "The points this item earns, less any lost to a refund; null when it earns none, as one that failed or was cancelled does. Cancelling loses those not given yet. Absent while the item is being cancelled or a person at Fortrip looks into it, since what it will earn isn't settled, and as points is.",
                         "anyOf": [
                           {
                             "type": "object",
@@ -12563,7 +12563,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."
+                                "description": "The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."
                               },
                               "state": {
                                 "anyOf": [
