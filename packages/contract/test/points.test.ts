@@ -338,22 +338,22 @@ describe("an offer with points", () => {
 
 describe("a search with points", () => {
   const LINE =
-    "Points in the user's account, not in the prices above: 16,500 points, worth USD 165.00, until 2027-12-22. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them. Tell the user once.";
+    "Points the user can use now, not in the prices above: 16,500, worth USD 165.00, until 2027-12-22. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them. Tell the user once.";
 
   it("says what the user has after the coupons, and nothing for none", () => {
     const search = data("search-points");
     const rendered = text("search_hotels", search);
     // The two lines are told together, once: only the last says so.
-    assert.match(rendered, /\n\nCoupons in the user's account, .* Live offers give each total with it\.\nPoints in the user's account, .* Tell the user once\.(?:\n|$)/);
+    assert.match(rendered, /\n\nCoupons in the user's account, .* Live offers give each total with it\.\nPoints the user can use now, .* Tell the user once\.(?:\n|$)/);
     assert.equal(rendered.split("Tell the user once.").length, 2);
     assert.equal(line(rendered, "Points "), LINE);
     assert.equal(line(text("search_hotels", search, "cli"), "Points "), LINE);
     const { coupons: _none, ...alone } = search;
-    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints in the user's account, /);
+    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, /);
     search.points.lastDay = null;
-    assert.match(text("search_hotels", search), /: 16,500 points, worth USD 165\.00\. Ordering /);
+    assert.match(text("search_hotels", search), /: 16,500, worth USD 165\.00\. Ordering /);
     for (const h of search.data) h.indicativePrice = null;
-    assert.match(text("search_hotels", search), /^Points in the user's account: 16,500 points, /m);
+    assert.match(text("search_hotels", search), /^Points the user can use now: 16,500, /m);
     search.points = { balance: 0, worth: usd("0.00"), lastDay: null };
     assert.doesNotMatch(text("search_hotels", search), /points/i);
   });
@@ -361,9 +361,9 @@ describe("a search with points", () => {
   it("says their worth in the search's currency", () => {
     const search = data("search-points");
     search.points = { balance: 16500, worth: { amount: "26400", currency: "JPY" }, lastDay: null };
-    assert.match(text("search_hotels", search), /: 16,500 points, worth JPY 26400\. /);
+    assert.match(text("search_hotels", search), /: 16,500, worth JPY 26400\. /);
     search.points.worth = { amount: "1155.00", currency: "CNY" };
-    assert.match(text("search_hotels", search), /: 16,500 points, worth CNY 1155\.00\. /);
+    assert.match(text("search_hotels", search), /: 16,500, worth CNY 1155\.00\. /);
   });
 });
 
@@ -688,22 +688,22 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
 
 describe("the user's points after a page of their orders", () => {
   const page = () => data("list-orders-points");
-  const HAS = "Points in the user's account: 4,575 points, worth USD 45.75, until 2027-12-26";
+  const HAS = "Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26";
   const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
   const end = (value: Json) => text("list_orders", value).split("\n\n").at(-1)!;
 
   it("are one line: what there is, what is to come and what an unpaid order holds", () => {
-    assert.equal(end(page()), `${HAS}; 3,244 points to come from their bookings. ${HOLDS}`);
-    assert.equal(end({ ...page(), held: [] }), `${HAS}; 3,244 points to come from their bookings.`);
+    assert.equal(end(page()), `${HAS}; 3,244 more to come from their bookings. ${HOLDS}`);
+    assert.equal(end({ ...page(), held: [] }), `${HAS}; 3,244 more to come from their bookings.`);
     assert.equal(end({ ...page(), held: [], points: { ...page().points, coming: 0 } }), `${HAS}.`);
     const none = { balance: 0, worth: usd("0.00"), lastDay: null };
-    assert.equal(end({ ...page(), held: [], points: { ...none, coming: 1 } }), "Points in the user's account: none to use now; 1 point to come from their bookings.");
+    assert.equal(end({ ...page(), held: [], points: { ...none, coming: 1 } }), "Points the user can use now: none; 1 to come from their bookings.");
     assert.equal(end({ ...page(), points: { ...none, coming: 0 } }), HOLDS);
     // The user has none in any way: the page ends as before, orders or not.
     const { points: _points, held: _held, ...before } = page();
     for (const data of [before.data, []]) {
       const plain = text("list_orders", { ...before, data });
-      assert.doesNotMatch(plain, /Points in|Unpaid order/);
+      assert.doesNotMatch(plain, /Points the user|Unpaid order/);
       assert.equal(text("list_orders", { ...before, data, held: [], points: { ...none, coming: 0 } }), plain);
       assert.ok(text("list_orders", { ...page(), data }).startsWith(`${plain}\n\n${HAS}`));
     }
@@ -711,7 +711,7 @@ describe("the user's points after a page of their orders", () => {
 
   it("couldn't be read is said, not left out", () => {
     const { points: _points, ...unread } = page();
-    assert.equal(end({ ...unread, held: null }), "The user's coupons or points couldn't be read just now: that doesn't say there are none.");
+    assert.equal(end({ ...unread, held: null }), "Not all of the user's coupons and points could be read just now: there may be more.");
   });
 });
 

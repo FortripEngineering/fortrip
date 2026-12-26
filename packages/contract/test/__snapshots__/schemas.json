@@ -4833,7 +4833,7 @@
         }
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -7228,7 +7228,7 @@
         }
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -14277,7 +14277,7 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "What they take off a price today."
+                "description": "What they take off a price today, in the currency of a search that names none."
               },
               "lastDay": {
                 "anyOf": [
@@ -14311,7 +14311,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -17511,7 +17511,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. An answer in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",

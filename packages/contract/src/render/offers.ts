@@ -5,7 +5,7 @@ import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
 import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
-import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, heldLines, pointsText, totalText } from "./points.ts";
+import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, pointsText, totalText, uncountedLines } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -500,7 +500,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
   ];
   if (comeOff) lines.push(comeOff);
-  lines.push(...heldLines(r.held));
+  lines.push(...uncountedLines(r.held));
   lines.push(...above.legend);
   if (form.earns) lines.push(...earnings.legend);
   else if (offers.some((o) => o.earns)) lines.push(ours`Left out to fit: the points each booking earns.`);

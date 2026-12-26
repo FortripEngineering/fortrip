@@ -1181,10 +1181,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Next page: /,
     /^Currency: /,
     /^Coupons in the user's account(?:, not in the prices above)?: /,
-    /^Points in the user's account(?:, not in the prices above)?: /,
+    /^Points the user can use now(?:, not in the prices above)?: /,
     // searches and offers: what an unpaid order holds
     /^Unpaid order /,
-    /^The user's coupons or points couldn't be read just now: /,
+    /^Not all of the user's coupons and points could be read just now: /,
     // get_hotel
     /^Hotel: /,
     /^Address: /,
@@ -1321,9 +1321,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Last page\.$/,
     /^Next page: /,
     /^(?:get_order|`fortrip orders get <ord_…>`) shows an order in full: /,
-    /^Points in the user's account: /,
+    /^Points the user can use now: /,
     /^Unpaid order /,
-    /^The user's coupons or points couldn't be read just now: /,
+    /^Not all of the user's coupons and points could be read just now: /,
     // The rules after the data
     /^Before you give the user an order's payment link, show them /,
     /^To pay without the link: only if you have a tool /,

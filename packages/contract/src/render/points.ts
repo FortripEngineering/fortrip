@@ -2,7 +2,7 @@ import type { Money } from "../conventions/money.ts";
 import type { HeldByOrder } from "../outputs/held.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
 import type { OfferPoints, PointsAndComing, PointsBalance, PointsEarned } from "../outputs/points.ts";
-import { money, plural, sum, when } from "./format.ts";
+import { money, num, plural, sum, when } from "./format.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -64,32 +64,33 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
     " ",
   );
 
-const UNREAD = ours`The user's coupons or points couldn't be read just now: that doesn't say there are none.`;
+const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
 
 type Held = readonly HeldByOrder[] | null | undefined;
 
-/** The line of an answer whose prices are without what other orders hold. A
- *  user with nothing held reads nothing of it. */
-export function heldLines(held: Held): Ours[] {
-  if (held === null) return [UNREAD];
-  return held?.length ? [ours`${heldText(held)} No price here counts them.`] : [];
-}
+/** The lines on what other orders hold. A user with nothing held reads
+ *  nothing of it. */
+export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : held?.length ? [heldText(held)] : []);
 
-/** "16,500 points, worth USD 165.00, until 2027-12-22": what the account has. */
+/** The same under offers, which count what the user can use: not this. */
+export const uncountedLines = (held: Held): Ours[] => (held?.length ? [ours`${heldText(held)} No price here counts them.`] : heldLines(held));
+
+/** What the line on the user's own points begins with. */
+export const POINTS_NOW = ours`Points the user can use now`;
+
+/** "16,500, worth USD 165.00, until 2027-12-22": how many those are. */
 export const balanceText = (p: PointsBalance): Ours =>
-  joined([pointsText(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
+  joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
 
 /** What the user has, has to come and has held, in the one line after a page
  *  of their orders; none when all of it is nothing. */
 export function accountLines(points: PointsAndComing | null | undefined, held: Held): Ours[] {
   const parts = [
     points &&
-      (points.balance > 0 || points.coming > 0) &&
-      ours`Points in the user's account: ${joined(
-        [points.balance > 0 ? balanceText(points) : ours`none to use now`, points.coming > 0 && ours`${pointsText(points.coming)} to come from their bookings`],
-        "; ",
-      )}.`,
-    held === null ? UNREAD : heldText(held ?? []),
+      (points.balance > 0
+        ? ours`${POINTS_NOW}: ${joined([balanceText(points), points.coming > 0 && ours`${num(points.coming)} more to come from their bookings`], "; ")}.`
+        : points.coming > 0 && ours`${POINTS_NOW}: none; ${num(points.coming)} to come from their bookings.`),
+    ...heldLines(held),
   ].filter((part): part is Ours => Boolean(part));
   return parts.length ? [joined(parts, " ")] : [];
 }

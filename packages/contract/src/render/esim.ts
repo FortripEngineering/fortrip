@@ -3,7 +3,7 @@ import { heldField } from "../outputs/held.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, num, plural } from "./format.ts";
 import { readableOffer } from "./offers.ts";
-import { comeOffText, discounted, earningsOf, type earnsText, heldLines, totalText } from "./points.ts";
+import { comeOffText, discounted, earningsOf, type earnsText, totalText, uncountedLines } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -65,7 +65,7 @@ export function readableEsimSearch(value: unknown): unknown {
 /** The answer doesn't echo the request: what it says of a search that found
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
-  const held = heldLines(result.held);
+  const held = uncountedLines(result.held);
   if (result.offers.length === 0)
     return [
       ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`,
