@@ -79,7 +79,9 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  *   `get_hotel` and `get_hotel_offers`, when the result shows at least one
  *   hotel (`showsHotel`): a search that matched none, and an offers answer
  *   with no hotel, have nothing to present. The CLI's text carries none:
- *   there the rule is the skill's, as before.
+ *   there the rule is the skill's, as before;
+ * - on every answer of `search_hotels` and `get_hotel_offers`, to pass on what
+ *   the user says when no other call would (`noteHint`).
  *
  * `options.tokenPay: false`, for a client not offered payment by token: no
  * order has a "Pay without the link" line, and no result ends with the pay
@@ -89,6 +91,9 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  * its own cards: the card lays a hotel out, so the hint says nothing of that,
  * and pressing an order's Pay button is the yes, so the consent rule is left
  * out. The cancel rule and the pay rule stay: no button stands for either.
+ *
+ * `options.keepsNotes: false`, for a caller whose notes Fortrip doesn't keep (one
+ * signed out, or an API key): no result ends with the reminder to pass one on.
  *
  * `options.timeZone`, the user's, when the caller knows it (an IANA name): every
  * time is written in it, and names it. Without one, or with a name that is no
@@ -101,12 +106,12 @@ export function renderToolResult(
   options: RenderOptions = {},
 ): string {
   let hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
-  if (tool === "search_hotels" || tool === "get_hotel_offers") hint += `\n\n${noteHint(surface)}`;
+  if (options.keepsNotes !== false && (tool === "search_hotels" || tool === "get_hotel_offers")) hint += `\n\n${noteHint(surface)}`;
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
   return inTimeZone(options.timeZone, () => resultText(tool, read, surface, hint.length, !options.onCard)) + hint;
 }
 
-export type RenderOptions = { tokenPay?: boolean; onCard?: boolean; timeZone?: string | null };
+export type RenderOptions = { tokenPay?: boolean; onCard?: boolean; keepsNotes?: boolean; timeZone?: string | null };
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
  *  not offered payment by token is shown. Anything else is left as it came. */

@@ -638,5 +638,29 @@ describe("the largest page of search results", () => {
       most.text.length < BUDGET_CHARS,
       `${LIMITS.pageSizeMax} of ${most.hotelId} (${most.name}): ${most.text.length} characters`,
     );
+
+    // Beside it, more than the service sends of what other assistants did:
+    // twelve calls of fifteen hotels each, and 3,000 characters of notes.
+    const at = "2026-12-26T10:00:00Z";
+    const places = [{ placeId: "plc_1", name: "Kyoto" }];
+    const call = {
+      at, assistant: "Claude", action: "get_hotel_offers" as const, places, text: null,
+      hotels: Array.from({ length: 15 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
+      stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
+      from: usd(900), order: null,
+    };
+    const { result } = fixtures.find(({ name }) => name === most.name)!;
+    const page: SearchResult = {
+      ...result,
+      data: Array.from({ length: LIMITS.pageSizeMax }, () => result.data.find((hotel) => hotel.hotelId === most.hotelId)!),
+      history: {
+        calls: Array.from({ length: 12 }, () => call),
+        notes: Array.from({ length: 3 }, () => ({ at, assistant: "Claude", places, text: '"'.repeat(1000) })),
+      },
+    };
+    strictOutput(searchResult).parse(page);
+    const text = renderToolResult("search_hotels", page);
+    assert.ok(text.length > most.text.length + 12 * 15 * 63 + 3000);
+    assert.ok(text.length < BUDGET_CHARS, `with what other assistants did: ${text.length} characters`);
   });
 });

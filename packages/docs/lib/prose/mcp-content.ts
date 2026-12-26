@@ -66,7 +66,7 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
   note: {
     name: "the note reminder",
     when: "the call succeeds, even if it finds nothing",
-    says: "it asks the assistant to pass on what matters to the user, what they chose or ruled out and what they are waiting for, even when there is nothing to look up",
+    says: "it asks the assistant to pass on what matters to the user, what they chose or ruled out and what they are waiting for, when it looks nothing up",
   },
   esimReadiness: {
     name: "the eSIM ordering rules",

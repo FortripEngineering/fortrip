@@ -5086,24 +5086,12 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
-                          },
-                          "localName": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
                           "placeId",
-                          "name",
-                          "localName"
+                          "name"
                         ],
                         "additionalProperties": {}
                       }
@@ -5130,7 +5118,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -5273,24 +5261,12 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
-                          },
-                          "localName": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
                           "placeId",
-                          "name",
-                          "localName"
+                          "name"
                         ],
                         "additionalProperties": {}
                       }
@@ -18142,24 +18118,12 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
-                          },
-                          "localName": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
                           "placeId",
-                          "name",
-                          "localName"
+                          "name"
                         ],
                         "additionalProperties": {}
                       }
@@ -18186,7 +18150,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -18329,24 +18293,12 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name in the language asked for (locale), or in another language when Fortrip has none in it."
-                          },
-                          "localName": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
+                            "description": "The name as it was kept with the call, whatever the language of this one."
                           }
                         },
                         "required": [
                           "placeId",
-                          "name",
-                          "localName"
+                          "name"
                         ],
                         "additionalProperties": {}
                       }

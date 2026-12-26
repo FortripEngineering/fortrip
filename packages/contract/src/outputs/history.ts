@@ -1,23 +1,24 @@
 import { z } from "zod";
 
-import { hotelId, orderId, orderReference } from "../conventions/ids.ts";
+import { hotelId, orderId, orderReference, placeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant, localDate } from "../conventions/time.ts";
-import { displayName } from "./common.ts";
-import { placeRef } from "./place.ts";
 
 export const HISTORY_ACTIONS = ["search_hotels", "get_hotel", "get_hotel_offers", "search_esims", "watch_price", "create_order"] as const;
 
 const assistant = z.string().nullable().describe("The assistant's name, or null when Fortrip can't name it.");
 
+const keptName = z.string().describe("The name as it was kept with the call, whatever the language of this one.");
+const places = z.array(openObject({ placeId, name: keptName }));
+
 export const historyCall = openObject({
   at: instant,
   assistant,
   action: openEnum(HISTORY_ACTIONS),
-  places: z.array(placeRef),
+  places,
   text: z.string().nullable().describe("The words searched for, if any."),
-  hotels: z.array(openObject({ hotelId, name: displayName })),
+  hotels: z.array(openObject({ hotelId, name: keptName })),
   stay: openObject({
     checkIn: localDate,
     checkOut: localDate,
@@ -31,7 +32,7 @@ export const historyCall = openObject({
 export const historyNote = openObject({
   at: instant,
   assistant,
-  places: z.array(placeRef),
+  places,
   text: z.string().describe("What the assistant understood, in its own words."),
 });
 
