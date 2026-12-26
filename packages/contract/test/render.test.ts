@@ -4610,16 +4610,20 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.match(line(get(whole), "Cancel: ")[0]!, /, refund USD 200\.00; the coupon does not come back \(only after /);
   });
 
-  it("an error about some items knows no other: it says that cancelling these alone doesn't bring the coupon back", () => {
+  it("an error about some items knows no other: one free of charge says that it alone doesn't bring the coupon back", () => {
     const error = (cancel: unknown) =>
       renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel, items: [{ itemId: "itm_a", cancel }] }), 409);
     assert.match(error(open("200.00", false)), /, refund USD 200\.00; cancelling this alone doesn't bring the coupon back \(only after /);
-    // Nor whether another item keeps the coupon that a penalty has used.
-    assert.match(error(open("150.00", false, "50.00")), /, refund USD 150\.00; cancelling this alone doesn't bring the coupon back \(only after /);
+    // With a penalty the coupon is used: cancelling the rest too doesn't bring it back.
+    assert.match(error(open("150.00", false, "50.00")), /, refund USD 150\.00; the coupon does not come back \(only after /);
     // Together with an item that has a penalty and no coupon, the coupon's own is still free.
     const both = [open("200.00", false), open("150.00", null, "50.00")].map((cancel, i) => ({ itemId: `itm_${i}`, cancel }));
     const together = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel: open("350.00", false, "50.00"), items: both }), 409);
     assert.match(together, /: penalty USD 50\.00, refund USD 350\.00; cancelling these alone doesn't bring the coupon back \(only after /);
+    // Nor does it when the penalty is the coupon's own item's, and the other is free.
+    const used = [open("150.00", false, "50.00"), open("200.00", null)].map((cancel, i) => ({ itemId: `itm_${i}`, cancel }));
+    const penalized = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "confirmed", cancel: open("350.00", false, "50.00"), items: used }), 409);
+    assert.match(penalized, /: penalty USD 50\.00, refund USD 350\.00; the coupon does not come back \(only after /);
     // The whole order leaves the coupon on nothing: a penalty kept before has used it.
     const whole = renderError(envelope("cancellation_changed", { orderId: "ord_1", status: "partial", cancel: open("200.00", false), items: [] }), 409);
     assert.match(whole, /, refund USD 200\.00; the coupon does not come back \(only after /);
