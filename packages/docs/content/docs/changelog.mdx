@@ -146,7 +146,7 @@ What changed, and what to do:
 - **Points exports.** `pointsBalance`, `offerPoints`, `pointsEarned` and `orderPoints` are the schemas of the points fields, each with its type (`PointsBalance` and so on). `EARNS_STATES` and `EarnsState` list the values of an item's `earns.state`.
 - **Item exports.** `HotelItem` and `EsimItem` are the types of an order's items. `orderItemDisplay` and `OrderItemDisplay` describe an item's `display`. `itemId` is the schema of an item's ID, and `orderIdOrItemOrReference` of what `get_order` takes.
 - **eSIM exports.** `EsimOffer`, `EsimSearchResult`, `EsimState` and `SearchEsimsInput` are the types of the eSIM schemas. `NETWORK_GENERATIONS` lists what a network's `generation` can be.
-- **`renderToolResult` takes `timeZone`.** With an IANA zone in its options (`RenderOptions`), the times in the text are in that zone; without one, or with a name that isn't a zone, in UTC.
+- **`renderToolResult` and `renderError` take `timeZone`.** With an IANA zone in its options (`RenderOptions`), the times in the text are in that zone; without one, or with a name that isn't a zone, in UTC.
 - **`renderGuide` takes `esim`.** With `esim: false` in its options (`GuideOptions`), the guide keeps its hotel-only lines.
 
 ## 8.3.0
