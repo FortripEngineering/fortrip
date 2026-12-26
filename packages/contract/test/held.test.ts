@@ -48,7 +48,8 @@ describe("what an unpaid order holds", () => {
     const without = (replaced: string) =>
       tool === "search_hotels"
         ? " Tell the user once."
-        : ` No price here counts them, and none can be given with them: until they are free again, an order of any offer here alone goes without them, and doesn't replace ${replaced}.`;
+        : // A coupon for hotels never comes off an eSIM: nothing there says that it will.
+          ` No price here counts them, and none can be given with them: ${tool === "search_esims" ? "" : "until they are free again, "}an order of any offer here alone goes without them, and doesn't replace ${replaced}.`;
     const UNCOUNTED = without("that one");
 
     it(`${tool}: none, held and couldn't be read are three answers`, () => {
