@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import { COMMANDS, commandInvocation } from "../commands.ts";
-import { openObject, parseOpen } from "../conventions/open.ts";
+import { parseOpen } from "../conventions/open.ts";
 import type { EsimSearchResult } from "../outputs/esim.ts";
 import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
-import { type Order, order as orderSchema } from "../outputs/order.ts";
+import { type Order, order as orderSchema, orderList } from "../outputs/order.ts";
 import { readablePriceMatch } from "../outputs/price-match.ts";
 import type { PriceWatches } from "../outputs/price-watch.ts";
 import type { SearchResult } from "../outputs/search.ts";
@@ -22,7 +22,7 @@ import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
 import { inTimeZone, raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
-import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { hasOpenCancel, historyLines, orderRules, readableOrder, readableOrderList, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { renderPriceMatch } from "./price-match.ts";
 import { renderPriceWatches } from "./price-watch.ts";
 import { readableSearch, renderSearch } from "./search.ts";
@@ -122,7 +122,7 @@ function withoutTokenRequest(value: unknown): unknown {
 }
 
 /** A page of orders, whatever its orders are: each is read on its own. */
-const orderPage = openObject({ data: z.array(z.unknown()), nextCursor: z.string().nullable() });
+const orderPage = orderList.extend({ data: z.array(z.unknown()) });
 
 /** `after` is the length of what the caller adds after this text, for the
  *  budget; `asksYes`, whether a payment link brings the consent rule. */
@@ -190,6 +190,7 @@ const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   search_esims: readableEsimSearch,
   create_order: readableOrder,
   get_order: readableOrder,
+  list_orders: readableOrderList,
   cancel_order: readableOrder,
   pay_order: readableOrder,
 };

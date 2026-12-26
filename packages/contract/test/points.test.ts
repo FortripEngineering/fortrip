@@ -11,6 +11,7 @@ import {
   offerPoints,
   order,
   orderCancel,
+  orderList,
   orderPoints,
   pointsBalance,
   pointsEarned,
@@ -76,6 +77,7 @@ describe("the shapes of points", () => {
       [offer, hotelOffer, ["points", "earns"]],
       [esimOffer, esim, ["coupon", "points", "earns"]],
       [searchResult, data("search-points"), ["points"]],
+      [orderList, data("list-orders-points"), ["points", "held"]],
       [order, paid, ["points"]],
       [orderCancel, paid.items[0].cancel, ["returnsPoints"]],
       [orderCancelled, cancelled.items[0].cancelled, ["returnedPoints"]],
@@ -623,12 +625,43 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   }
   if (has("orderId", "items", "payment") || has("coverage", "pricing")) out.points = put("points");
   if (has("orderId", "items", "payment")) out.moreThanOffered = put("moreThanOffered");
-  if (has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
+  const isOrders = has("data", "nextCursor") && !has("coverage");
+  if (isOrders) out.points = put("points");
+  if (isOrders || has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points");
   return out;
 }
+
+describe("the user's points after a page of their orders", () => {
+  const page = () => data("list-orders-points");
+  const HAS = "Points in the user's account: 4,575 points, worth USD 45.75, until 2027-12-26";
+  const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
+  const end = (value: Json) => text("list_orders", value).split("\n\n").at(-1)!;
+
+  it("are one line: what there is, what is to come and what an unpaid order holds", () => {
+    assert.equal(end(page()), `${HAS}; 3,244 points to come from their bookings. ${HOLDS}`);
+    assert.equal(end({ ...page(), held: [] }), `${HAS}; 3,244 points to come from their bookings.`);
+    assert.equal(end({ ...page(), held: [], points: { ...page().points, coming: 0 } }), `${HAS}.`);
+    const none = { balance: 0, worth: usd("0.00"), lastDay: null };
+    assert.equal(end({ ...page(), held: [], points: { ...none, coming: 1 } }), "Points in the user's account: none to use now; 1 point to come from their bookings.");
+    assert.equal(end({ ...page(), points: { ...none, coming: 0 } }), HOLDS);
+    // The user has none in any way: the page ends as before, orders or not.
+    const { points: _points, held: _held, ...before } = page();
+    for (const data of [before.data, []]) {
+      const plain = text("list_orders", { ...before, data });
+      assert.doesNotMatch(plain, /Points in|Unpaid order/);
+      assert.equal(text("list_orders", { ...before, data, held: [], points: { ...none, coming: 0 } }), plain);
+      assert.ok(text("list_orders", { ...page(), data }).startsWith(`${plain}\n\n${HAS}`));
+    }
+  });
+
+  it("couldn't be read is said, not left out", () => {
+    const { points: _points, ...unread } = page();
+    assert.equal(end({ ...unread, held: null }), "The user's coupons or points couldn't be read just now: that doesn't say there are none.");
+  });
+});
 
 describe("without points, nothing changes", () => {
   /** The fixtures from before points: what each reads is its `.txt`, which

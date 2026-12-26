@@ -1,7 +1,7 @@
 import type { Money } from "../conventions/money.ts";
 import type { HeldByOrder } from "../outputs/held.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
-import type { OfferPoints, PointsEarned } from "../outputs/points.ts";
+import type { OfferPoints, PointsAndComing, PointsBalance, PointsEarned } from "../outputs/points.ts";
 import { money, plural, sum, when } from "./format.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -64,11 +64,34 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
     " ",
   );
 
+const UNREAD = ours`The user's coupons or points couldn't be read just now: that doesn't say there are none.`;
+
+type Held = readonly HeldByOrder[] | null | undefined;
+
 /** The line of an answer whose prices are without what other orders hold. A
  *  user with nothing held reads nothing of it. */
-export function heldLines(held: readonly HeldByOrder[] | null | undefined): Ours[] {
-  if (held === null) return [ours`The user's coupons or points couldn't be read just now: that doesn't say there are none.`];
+export function heldLines(held: Held): Ours[] {
+  if (held === null) return [UNREAD];
   return held?.length ? [ours`${heldText(held)} No price here counts them.`] : [];
+}
+
+/** "16,500 points, worth USD 165.00, until 2027-12-22": what the account has. */
+export const balanceText = (p: PointsBalance): Ours =>
+  joined([pointsText(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
+
+/** What the user has, has to come and has held, in the one line after a page
+ *  of their orders; none when all of it is nothing. */
+export function accountLines(points: PointsAndComing | null | undefined, held: Held): Ours[] {
+  const parts = [
+    points &&
+      (points.balance > 0 || points.coming > 0) &&
+      ours`Points in the user's account: ${joined(
+        [points.balance > 0 ? balanceText(points) : ours`none to use now`, points.coming > 0 && ours`${pointsText(points.coming)} to come from their bookings`],
+        "; ",
+      )}.`,
+    held === null ? UNREAD : heldText(held ?? []),
+  ].filter((part): part is Ours => Boolean(part));
+  return parts.length ? [joined(parts, " ")] : [];
 }
 
 /** "coupon "First stay 10%"" */

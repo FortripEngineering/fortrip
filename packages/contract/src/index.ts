@@ -110,11 +110,13 @@ export {
   EARNS_STATES,
   offerPoints,
   orderPoints,
+  pointsAndComing,
   pointsBalance,
   pointsEarned,
   type EarnsState,
   type OfferPoints,
   type OrderPoints,
+  type PointsAndComing,
   type PointsBalance,
   type PointsEarned,
 } from "./outputs/points.ts";

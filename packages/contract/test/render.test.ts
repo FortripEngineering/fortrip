@@ -85,6 +85,7 @@ const GOLDENS = [
   "esim-search-coupon",
   "esim-search-points",
   "list-orders",
+  "list-orders-points",
   "cancel-order",
   "error-payment-total-mismatch",
   "error-offer-unavailable",

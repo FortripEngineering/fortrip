@@ -24,6 +24,14 @@ export const pointsBalance = openObject({
 
 export type PointsBalance = z.infer<typeof pointsBalance>;
 
+/** The same after a list of the user's orders, with what those still bring. */
+export const pointsAndComing = pointsBalance.extend({
+  worth: money.describe("What they take off a price today."),
+  coming: pointCount.describe("How many the user's bookings are still to bring. They are not the user's yet."),
+});
+
+export type PointsAndComing = z.infer<typeof pointsAndComing>;
+
 /** The points an order of one offer alone would use, and what is then paid. */
 export const offerPoints = openObject({
   used: pointCount.describe("How many points the order uses."),

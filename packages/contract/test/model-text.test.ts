@@ -109,7 +109,7 @@ const PLAIN_ENGLISH = new Set([
   // The coupons of an account.
   "coupons", "off", "percent", "categories",
   // Points.
-  "points", "balance", "worth", "earns", "on", "used",
+  "points", "balance", "worth", "coming", "earns", "on", "used",
   // A corrected search text.
   "city", "given",
   // Orders of several items, and eSIMs.

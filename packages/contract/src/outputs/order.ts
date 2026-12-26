@@ -7,10 +7,10 @@ import { instant, localDate, localDateOrDateTime } from "../conventions/time.ts"
 import { LIMITS } from "../limits.ts";
 import { displayName, localName, stayEcho } from "./common.ts";
 import { esimFields } from "./esim.ts";
-import { heldByOrder } from "./held.ts";
+import { heldByOrder, heldField } from "./held.ts";
 import { roomType } from "./hotel.ts";
 import { cancellation, confirmation, meals, offerCoupon, payAtProperty } from "./offer.ts";
-import { itemEarns, offerPoints, orderPoints, pointCount } from "./points.ts";
+import { itemEarns, offerPoints, orderPoints, pointCount, pointsAndComing } from "./points.ts";
 
 /* Orders (spec §10.2, §10.3). */
 
@@ -669,6 +669,13 @@ export const orderList = openObject({
     .string()
     .nullable()
     .describe("Pass it back as cursor for the next page; null on the last page."),
+  points: pointsAndComing
+    .nullable()
+    .optional()
+    .describe(
+      "On the first page: the points in the user's account and those to come. null when there are neither. Absent on a later page, when they couldn't be read this time, for a merchant account and from a server before 9.0.",
+    ),
+  held: heldField,
 });
 
 export type OrderList = z.infer<typeof orderList>;

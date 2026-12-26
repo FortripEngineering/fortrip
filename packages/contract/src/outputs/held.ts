@@ -24,5 +24,5 @@ export const heldField = z
   .nullable()
   .optional()
   .describe(
-    "The user's unpaid orders that hold a coupon or points, which no other order can use until then: coupons and points anywhere else in this answer are without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+    "The user's unpaid orders that hold a coupon or points, which no other order can use until then: an offer, or what the account has, is given here without them. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
   );

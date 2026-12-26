@@ -7,7 +7,7 @@ import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
-import { heldLines, pointsText } from "./points.ts";
+import { balanceText, heldLines } from "./points.ts";
 import { withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -264,12 +264,8 @@ function couponsLine(coupons: readonly Coupon[], priced: boolean): Ours {
 /** The account's points (`points`), as `couponsLine` says its coupons. Ordering
  *  uses them on a part of a price only: how much, live offers say. */
 function pointsLine(p: PointsBalance, priced: boolean): Ours {
-  const has = joined(
-    [pointsText(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`],
-    ", ",
-  );
   const head = priced ? ours`Points in the user's account, not in the prices above` : ours`Points in the user's account`;
-  return ours`${head}: ${has}. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them.`;
+  return ours`${head}: ${balanceText(p)}. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them.`;
 }
 
 /** The place a search is in, in words; a search with none still reads. */

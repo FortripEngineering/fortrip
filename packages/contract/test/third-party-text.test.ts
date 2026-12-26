@@ -1305,7 +1305,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Points: /,
-    /^That is [A-Z]{3} [\d.,]+ more than offered \(/,
+    /^That is .+ more than offered \(/,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,
@@ -1321,6 +1321,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Last page\.$/,
     /^Next page: /,
     /^(?:get_order|`fortrip orders get <ord_…>`) shows an order in full: /,
+    /^Points in the user's account: /,
+    /^Unpaid order /,
+    /^The user's coupons or points couldn't be read just now: /,
     // The rules after the data
     /^Before you give the user an order's payment link, show them /,
     /^To pay without the link: only if you have a tool /,
