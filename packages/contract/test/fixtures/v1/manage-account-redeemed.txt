@@ -4,7 +4,7 @@ Coupons the user can use now:
 - 15% off an order's hotels (USD 80.00 off at most), on a first order only, named "Spring 15%", until 2027-03-31
 - USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named "Welcome coupon", until 2027-01-31
 Points the user can use now: none.
-An order takes the one coupon that takes the most off by itself: no code is needed.
+By itself, an order takes the one coupon that takes the most off: no code is needed.
 
 Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX
 A friend new to Fortrip who signs up with it gets a coupon: 10% off an order's hotels (USD 100.00 off at most), on a first order only.

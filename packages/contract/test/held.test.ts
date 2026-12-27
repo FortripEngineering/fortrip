@@ -45,11 +45,11 @@ describe("what an unpaid order holds", () => {
 
   for (const [tool, schema, answer] of SEARCHES) {
     // A search's prices are without every coupon and all points: only offers would count these.
-    const without = (replaced: string) =>
+    const without = (replaced: string, [them, are] = ["them", "they are"]) =>
       tool === "search_hotels"
         ? " Mention these to the user once, not at every search."
         : // A coupon for hotels never comes off an eSIM: nothing there says that it will.
-          ` No price here has them off${tool === "search_esims" ? ". Ordering only these eSIMs" : ", and until they are free again an order of these offers can't use them. Ordering only these offers"} leaves ${replaced}.`;
+          ` No price here has ${them} off${tool === "search_esims" ? ". Ordering only these eSIMs" : `, and until ${are} free again an order of these offers can't use ${them}. Ordering only these offers`} leaves ${replaced}.`;
     const UNCOUNTED = without("that order as it is");
 
     it(`${tool}: none, held and couldn't be read are three answers`, () => {
@@ -58,7 +58,8 @@ describe("what an unpaid order holds", () => {
       for (const held of [[], [KYOTO], null]) parsesBoth(schema, { ...answer(), held });
       assert.equal(said([]), before);
       assert.equal(said([KYOTO]).split(`\n${HOLDS}${UNCOUNTED}`).length, 2, said([KYOTO]));
-      assert.equal(said(null).split(`\n${UNREAD}`).length, 2, said(null));
+      // With none known of, there is nothing to mention to the user.
+      assert.equal(said(null).split(`\n${UNREAD}\n`).length, 2, said(null));
       assert.doesNotMatch(before, /Unpaid order|could be read/);
       // One that can't be read costs the answer nothing.
       for (const bad of [{}, [{ ...KYOTO, until: "soon" }], [{ ...KYOTO, coupon: null, points: 0 }], "FT-BTK8UDA9"]) assert.equal(said(bad), before);
@@ -71,6 +72,18 @@ describe("what an unpaid order holds", () => {
         const rendered = renderToolResult(tool, value, surface);
         assert.equal(rendered.split(`\n${HOLDS_PAYING}${UNCOUNTED}`).length, 2, rendered);
       }
+    });
+
+    it(`${tool}: one coupon or one point is "it"`, () => {
+      const says = (h: Json, what: string, [them, are]: [string, string]) => {
+        const rendered = text(tool, { ...answer(), held: [{ ...KYOTO, ...h }] });
+        const line = `\nUnpaid order FT-BTK8UDA9 holds ${what} until 2026-12-10 11:20 UTC, or until it is cancelled.${without("that order as it is", [them, are])}\n`;
+        assert.ok(rendered.includes(line), rendered);
+      };
+      says({ points: 0 }, 'the coupon "First stay 10%"', ["it", "it is"]);
+      says({ coupon: null, points: 1 }, "1 point", ["it", "it is"]);
+      says({ coupon: null }, "11,925 points", ["them", "they are"]);
+      says({ points: 1 }, 'the coupon "First stay 10%" and 1 point', ["them", "they are"]);
     });
 
     it(`${tool}: each of several orders says its own`, () => {
@@ -90,7 +103,7 @@ describe("what an unpaid order holds", () => {
 });
 
 describe("an order that came to more than its offer", () => {
-  const MORE = "That is USD 209.25 more than the USD 645.00 its offers showed with the coupon and points.";
+  const MORE = "That is USD 209.25 more than the USD 645.00 this order would have come to with the coupon and points its offers showed.";
 
   it("says by how much, and which order holds what, under its total", () => {
     const o = data("order-points-held");
@@ -107,7 +120,19 @@ describe("an order that came to more than its offer", () => {
     // What took it is not held any more: it says no more than it knows.
     for (const held of [[], null]) assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }).includes(`\n${MORE} Tell the user.\n`), String(held));
     const { moreThanOffered: _gone, ...without } = o;
-    assert.doesNotMatch(text("create_order", without), /more than with/);
+    assert.doesNotMatch(text("create_order", without), /more than the/);
     for (const bad of [null, {}, { by: usd("209.25") }]) assert.equal(text("create_order", { ...o, moreThanOffered: bad }), text("create_order", without));
+  });
+
+  // Each offer was shown with the coupon and all points to itself: no offer showed what the order of two would have come to.
+  it("of several offers, never says that an offer showed what the whole order would have come to", () => {
+    const o = data("order-points");
+    assert.equal(o.items.length, 2);
+    o.moreThanOffered = { by: usd("209.25"), offered: usd("455.75"), held: [] };
+    parsesBoth(order, o);
+    assert.match(
+      text("create_order", o),
+      /^That is USD 209\.25 more than the USD 455\.75 this order would have come to with the coupon and points its offers showed\. Tell the user\.$/m,
+    );
   });
 });

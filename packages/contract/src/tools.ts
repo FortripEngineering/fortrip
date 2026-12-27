@@ -197,7 +197,7 @@ export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
  */
 export function presentationHint(tool: HotelTool, { onCard = false, priced = true }: { onCard?: boolean; priced?: boolean } = {}): string {
   const words =
-    'A hotel\'s own text is in double quotes, written as a JSON string (inside it, \\" is a "): give a name to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.';
   const layout = {
     search_hotels:
       "show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation.",
@@ -206,11 +206,7 @@ export function presentationHint(tool: HotelTool, { onCard = false, priced = tru
     get_hotel_offers:
       "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
   }[tool];
-  const price = {
-    search_hotels: priced && "Call each price an estimate per room-night.",
-    get_hotel: false,
-    get_hotel_offers: "An offer's total is the whole stay for all rooms, in its currency.",
-  }[tool];
+  const price = tool === "search_hotels" && priced && 'Call each "estimate from" price an estimate per room-night.';
   // A search near a point shows that point's coordinates.
   const choices =
     tool === "search_hotels" &&
@@ -392,7 +388,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. The call can take about two minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,

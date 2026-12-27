@@ -178,7 +178,7 @@ function breakfastUnknown(m: Meals): boolean {
 }
 
 /** What those lines mean, said once above a long list. */
-const UNKNOWN_LEGEND = ours`Unknown under a hotel = some of its offers don't state that term: don't say of all its offers that none includes breakfast, that all are room only, that none is free to cancel or that all are refundable.`;
+const UNKNOWN_LEGEND = ours`Unknown under a hotel = some of its offers don't state that term: don't say of all its offers that they include breakfast, that none does, that all are room only, that none is free to cancel or that all are refundable.`;
 
 /** `explained`: a line above the hotels says what these mean. */
 function unknownTermLines(offers: readonly Offer[], explained: boolean): Ours[] {
@@ -194,7 +194,7 @@ function unknownTermLines(offers: readonly Offer[], explained: boolean): Ours[] 
     meals !== null &&
       say(
         ours`Unknown: the meals of ${num(meals)} of these ${plural(n, "offer")}`,
-        ours`none includes breakfast or that all are room only`,
+        ours`they include breakfast, that none does or that all are room only`,
       ),
     cancellation !== null &&
       say(

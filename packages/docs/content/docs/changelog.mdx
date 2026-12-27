@@ -48,7 +48,7 @@ What changed, and what to do:
 - **Install and track an eSIM from its item.** The item shows its state, install link and usage when available; in text, an item that is unpaid, failed or cancelled shows no state, and one not installed yet says so and what to do, on a page of orders too. An eSIM can be cancelled for a full refund before installation, until its `installBy`, a UTC instant. Once it has been on a phone, `cancel.blockedBy` is `service_started`.
 - **Day passes.** When a search gives `days`, some offers have `dataPer: "day"`: `dataGb` is what each day has at full speed, and `slowsToKbps` the speed after that, until the next day. `dataPer: "plan"` is data for all the days. A day pass's `usage.dataLeftGb` is `null`.
 - **Add data and days to an eSIM the user has.** Search with `addTo`, the eSIM's `itemId`, instead of `countries`, and order an offer like any other. The new item's `esim.addsTo` names the eSIM, and its `state` is `added` once the data is there. It has nothing to install and can't be cancelled.
-- **Pause an eSIM, and start it again.** `POST /v1/esims/{itemId}/manage` and `manage_esim` take `action`, `pause` or `resume`, for an eSIM that is on a phone; its days go on counting. One that can't be paused, resumed or added to as it stands answers `esim_not_active`.
+- **Pause an eSIM, and start it again.** `POST /v1/esims/{itemId}/manage` and `manage_esim` take `action`, `pause` or `resume`, for an eSIM that is on a phone; its days keep running. One that can't be paused, resumed or added to as it stands answers `esim_not_active`.
 
 ### Currencies
 

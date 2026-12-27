@@ -93,6 +93,10 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
 /** Said when any of it couldn't be read: not that there is none. */
 export const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
 
+/** Whether they hold one thing in all, a coupon or a point: "it", not "them". */
+export const holdsOne = (held: readonly HeldByOrder[]): boolean =>
+  held.length === 1 && held[0]!.points + (held[0]!.coupon === null ? 0 : 1) === 1;
+
 type Held = readonly HeldByOrder[] | null | undefined;
 
 /** The lines on what other orders hold. A user with nothing held reads
@@ -104,21 +108,14 @@ export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : hel
  *  then has what it held. Under eSIMs it doesn't say "until they are free
  *  again": a coupon for hotels never comes off one, and only its name is
  *  known here. */
-export const uncountedLines = (held: Held, esims = false): Ours[] =>
-  held?.length
-    ? [
-        joined(
-          [
-            heldText(held),
-            esims
-              ? ours`No price here has them off. Ordering only these eSIMs leaves`
-              : ours`No price here has them off, and until they are free again an order of these offers can't use them. Ordering only these offers leaves`,
-            held.length === 1 ? ours`that order as it is.` : ours`those orders as they are.`,
-          ],
-          " ",
-        ),
-      ]
-    : heldLines(held);
+export const uncountedLines = (held: Held, esims = false): Ours[] => {
+  if (!held?.length) return heldLines(held);
+  const [them, are] = holdsOne(held) ? [ours`it`, ours`it is`] : [ours`them`, ours`they are`];
+  const here = esims
+    ? ours`No price here has ${them} off. Ordering only these eSIMs leaves`
+    : ours`No price here has ${them} off, and until ${are} free again an order of these offers can't use ${them}. Ordering only these offers leaves`;
+  return [ours`${heldText(held)} ${here} ${held.length === 1 ? ours`that order as it is` : ours`those orders as they are`}.`];
+};
 
 /** What the line on the user's own points begins with. */
 export const POINTS_NOW = ours`Points the user can use now`;
@@ -127,18 +124,18 @@ export const POINTS_NOW = ours`Points the user can use now`;
 export const balanceText = (p: PointsBalance): Ours =>
   joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
 
-/** "An order takes the one coupon that takes the most off, then points for at
- *  most half of the rest, by itself": what an order does with the coupons and
- *  the points an account has. Null when it has neither. */
+/** "By itself, an order takes the one coupon that takes the most off, then
+ *  points for at most half of the rest": what an order does with the coupons
+ *  and the points an account has. Null when it has neither. */
 export function takesText(coupon: boolean, points: boolean): Ours | null {
   const takes = joined(
     [
       coupon && ours`the one coupon that takes the most off`,
-      points && (coupon ? ours`then points for at most half of the rest,` : ours`points for at most half of its price`),
+      points && (coupon ? ours`then points for at most half of the rest` : ours`points for at most half of its price`),
     ],
     ", ",
   );
-  return takes ? ours`An order takes ${takes} by itself` : null;
+  return takes ? ours`By itself, an order takes ${takes}` : null;
 }
 
 /** "coupon "First stay 10%"" */
@@ -178,9 +175,9 @@ export function earnedText(e: PointsEarned): Ours {
 }
 
 /** Points the user doesn't have yet, as an assistant tells them. */
-const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off the user's next booking)`;
+const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off a later booking)`;
 
-/** "3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22": what
+/** "3,225 points (worth USD 32.25 off a later booking) on 2026-12-22": what
  *  a booking earns, and when the user has it. `topUp`: it adds to an eSIM,
  *  which is installed already. */
 export const earnsText = (e: PointsEarned, topUp = false): Ours =>

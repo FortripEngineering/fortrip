@@ -82,7 +82,7 @@ const DOCS: Record<
   manage_esim: {
     group: "eSIMs",
     access: "Pauses or resumes an eSIM",
-    human: "Stops the data of an eSIM that is on a phone, or starts it again. Its days go on counting while it is paused.",
+    human: "Stops the data of an eSIM that is on a phone, or starts it again. Its days keep running while it is paused.",
   },
   create_order: {
     group: "Orders",

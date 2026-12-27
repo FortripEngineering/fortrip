@@ -2063,7 +2063,7 @@
                                       "currency"
                                     ],
                                     "additionalProperties": {},
-                                    "description": "What they take off the user's next booking, in the currency of the price beside them."
+                                    "description": "What they take off a later booking, in the currency of the price beside them."
                                   },
                                   "on": {
                                     "anyOf": [
@@ -4928,7 +4928,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "What they take off the user's next booking, in the currency of the price beside them."
+                      "description": "What they take off a later booking, in the currency of the price beside them."
                     },
                     "on": {
                       "anyOf": [
@@ -6829,7 +6829,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "What they take off the user's next booking, in the currency of the price beside them."
+                            "description": "What they take off a later booking, in the currency of the price beside them."
                           },
                           "on": {
                             "anyOf": [
@@ -9255,7 +9255,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                          "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -10460,7 +10460,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                          "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -10750,7 +10750,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
                     },
                     "addsTo": {
                       "anyOf": [
@@ -12768,7 +12768,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                                "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -13973,7 +13973,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                                "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -14263,7 +14263,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
                           },
                           "addsTo": {
                             "anyOf": [
@@ -19064,7 +19064,7 @@
         ]
       },
       "points": {
-        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for part of its price, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
         "anyOf": [
           {
             "type": "object",

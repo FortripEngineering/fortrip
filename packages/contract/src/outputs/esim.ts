@@ -32,7 +32,7 @@ export type EsimState = (typeof ESIM_STATES)[number];
 /** An order item's own eSIM fields. */
 export const esimFields = openObject({
   state: openEnum(ESIM_STATES).describe(
-    "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands.",
+    "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands.",
   ),
   addsTo: itemId
     .nullable()

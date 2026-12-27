@@ -47,7 +47,7 @@ Search by country code. The result covers every country given and lasts at least
 
 ## Pause an eSIM [#manage-esim]
 
-This stops the data of an eSIM that is on a phone, such as a lost one. Send `resume` to start it again. Its days go on counting.
+This stops the data of an eSIM that is on a phone, such as a lost one. Send `resume` to start it again. Its days keep running.
 
 <Example name="manage-esim" />
 
@@ -131,7 +131,7 @@ The answer, abridged:
 
 <ResponseExample name="watch-price" />
 
-A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
+A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch compares with, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
 
 ## Coupons and points [#manage-account]
 

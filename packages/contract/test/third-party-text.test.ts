@@ -1159,7 +1159,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   const ORDER_NOT_IN_SHAPE = /^This order is not in the expected shape; as JSON: \{/m;
 
   /** The localities block, in a search and in `search_too_broad`. */
-  const LOCALITIES = [/^(?:Localities: pass one back as .+, never the name\. )?The number is its matching hotels; /, /^- Locality: /, /^Unassigned: /, /^More: /];
+  const LOCALITIES = [/^(?:Localities: pass one back as .+, never the name\. The|Each locality's) number is its matching hotels; /, /^- Locality: /, /^Unassigned: /, /^More: /];
 
   /** How a line of a search, a hotel or offers begins: words Fortrip wrote. */
   const OWN = [
@@ -1195,7 +1195,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Currency: /,
     /^Coupons in the user's account(?:, not taken off the prices above)?: /,
     /^Points the user can use now(?:, not taken off the prices above)?: /,
-    /^An order takes (?:the one coupon that takes the most off|points for at most half)[ ,].*by itself; live offers show each total with (?:them|it) off\.(?: Mention these to the user once, not at every search\.)?$/,
+    /^By itself, an order takes (?:the one coupon that takes the most off|points for at most half).*; live offers show each total with (?:them|it) off\.(?: Mention these to the user once, not at every search\.)?$/,
     // searches and offers: what an unpaid order holds
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
@@ -1263,7 +1263,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Coupons the user can use now:(?: none\.)?$/,
     /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's /,
     /^Points the user can use now: /,
-    /^An order takes (?:the one coupon|points for at most half) .* by itself: no code is needed\.$/,
+    /^By itself, an order takes (?:the one coupon|points for at most half) .*: no code is needed\.$/,
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
     /^Invite link, for the user to send to friends: /,
@@ -1344,7 +1344,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Points: /,
-    /^That is .+ more than the .+ its offers showed with the coupon and points\./,
+    /^That is .+ more than the .+ this order would have come to with the coupon and points its offers showed\./,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,

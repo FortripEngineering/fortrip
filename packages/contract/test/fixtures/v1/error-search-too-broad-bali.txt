@@ -1,7 +1,7 @@
 Error search_too_broad (HTTP 422): too many hotels match to sort or filter them by price.
 9,850 hotels match.
 Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with destination { kind: "locality", placeId: "<id>" } and the same text, filters, stay and sort.
-The number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.
+Each locality's number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.
 - Locality: "Denpasar" plc_9400001 3,911 (incl. "Kuta" plc_9400011, 1,205 hotels overall; "Seminyak" plc_9400012, 802 hotels overall; "Sanur" plc_9400013, 410 hotels overall)
 - Locality: "Ubud" plc_9400002 1,762 (incl. "Tegallalang" plc_9400021, 88 hotels overall; "Mas" plc_9400022, 41 hotels overall)
 - Locality: "Jimbaran" plc_9400003 728 (incl. "Kedonganan" plc_9400031, 30 hotels overall)

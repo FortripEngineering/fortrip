@@ -99,7 +99,7 @@ function pricingWords(r: SearchResult): Ours {
   const { mode, covers, status } = r.pricing;
   if (mode === "none") return ours`no prices`;
   if (mode === "indicative" && status === "unavailable") {
-    return ours`indicative prices unavailable this time`;
+    return ours`price estimates unavailable this time`;
   }
   if (mode === "indicative") {
     return ours`prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked`;
@@ -117,7 +117,6 @@ function countsLine(r: SearchResult): Ours {
   const parts = [ours`${num(c.matched)} matched`];
   if (c.priced !== null) parts.push(ours`${num(c.priced)} checked for a price`);
   if (c.withPrice !== null) parts.push(ours`${num(c.withPrice)} have one`);
-  else if (r.pricing.mode === "indicative") parts.push(ours`how many have one: unknown`);
   if (c.excludedNoPrice !== null) {
     parts.push(ours`${num(c.excludedNoPrice)} left out for having no price`);
   }
@@ -147,8 +146,8 @@ export function localitiesLines(
 ): Ours[] {
   const back =
     surface === "cli" ? "--locality <placeId>" : 'destination { kind: "locality", placeId }';
-  const numbers = ours`The number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.`;
-  const lines = [told ? numbers : ours`Localities: pass one back as ${back}, never the name. ${numbers}`];
+  const numbers = ours`number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.`;
+  const lines = [told ? ours`Each locality's ${numbers}` : ours`Localities: pass one back as ${back}, never the name. The ${numbers}`];
   for (const item of loc.items) {
     let line = ours`- Locality: ${theirs(item.place.name)} ${token("id", item.place.placeId)} ${num(item.count)}`;
     if (item.localityTotal !== item.count) line = ours`${line} here, ${num(item.localityTotal)} as a locality`;
@@ -178,7 +177,7 @@ export function localitiesLines(
 function priceWords(h: HotelSummary, status: string | null): Ours {
   const p = h.indicativePrice;
   if (p === null) {
-    return status === "ok" ? ours`no indicative price` : ours`price unavailable this time`;
+    return status === "ok" ? ours`no price estimate` : ours`price unavailable this time`;
   }
   return ours`estimate from ${money(p.fromPerRoomNight)}/room-night (${money(p.fromPerRoomStay)} per room for the stay)`;
 }
@@ -225,9 +224,9 @@ function couponsLine(coupons: readonly Coupon[], priced: boolean): Ours {
 const pointsLine = (p: PointsBalance, priced: boolean): Ours =>
   ours`${priced ? ours`${POINTS_NOW}${NOT_IN_PRICES}` : POINTS_NOW}: ${balanceText(p)}.`;
 
-/** What a price order or a price limit leaves out when only the nearest
- *  matches were priced. */
-const NEAREST_ONLY = ours`"cheapest first" and a price limit cover those alone, and a cheaper hotel may be farther out.`;
+/** What the order and a price limit leave out when only the nearest matches
+ *  were priced. */
+const NEAREST_ONLY = ours`this search's order and any price limit cover those alone, and a cheaper hotel may be farther out.`;
 
 /** The place a search is in, in words; a search with none still reads. */
 function placeOf(r: SearchResult): { name: Ours; kind: Ours; countryCode: Ours } {
@@ -261,7 +260,8 @@ function nextSteps(r: SearchResult): Ours {
  * places):
  * its `message` is written for HTTP readers (it names JSON paths). Without
  * details the code's plain sentence stands. null for a code this build does
- * not know, whose message is then shown.
+ * not know, whose message is then shown, and for `few_hotels_in_scope`, which
+ * the counts always say.
  */
 function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ours | null {
   const c = r.coverage;
@@ -281,13 +281,11 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
       return ours`${searched} ${check}`;
     }
     case "prices_unavailable":
-      return ours`indicative prices are unavailable right now, so no hotel shows one. Try again shortly, or get offers for the hotels.`;
+      return ours`price estimates are unavailable right now, so no hotel shows one. Try again shortly, or get offers for the hotels.`;
     case "pool_limited":
       return ours`only the nearest matches were checked for a price: ${NEAREST_ONLY}`;
     case "amenities_listed_only":
-      return c.excludedNoFacilityData === null
-        ? ours`amenity filters match hotels that list the amenity; not listed is not absent.`
-        : ours`amenity filters match hotels that list the amenity; not listed is not absent. ${plural(c.excludedNoFacilityData, "hotel")} here list no facilities at all and were left out.`;
+      return ours`amenity filters match hotels that list the amenity; not listed is not absent.`;
     case "place_resolved_dominant":
       return d
         ? ours`the name also belongs to ${plural(d.otherMatches, "other place")} in ${p.countryCode}; this is the most populous, ${p.name} ${token("id", d.place.placeId)}.`
@@ -311,18 +309,10 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
       const wider = surface === "cli" ? "--radius-meters" : "radiusMeters";
       return c.withinMaxRadius === null
         ? ours`more hotels match farther from the center: a larger ${wider} finds them.`
-        : ours`${plural(c.withinMaxRadius, "hotel")} match within ${LIMITS.radiusMetersMax / 1000} km of the center (${num(c.matched)} in this circle): a larger ${wider} finds more.`;
+        : ours`a larger ${wider} finds more.`;
     }
-    case "more_elsewhere": {
-      if (c.textAnywhere === null) return ours`more hotels match the text elsewhere in ${p.countryCode}.`;
-      if (c.textAnywhere === 1) return ours`1 hotel in ${p.countryCode} matches the text, and it isn't here.`;
-      const here = c.matched === 0 ? ours`none` : num(c.matched);
-      return ours`${num(c.textAnywhere)} hotels in ${p.countryCode} match the text, ${here} of them here.`;
-    }
-    case "few_hotels_in_scope":
-      return c.matched === 0
-        ? ours`no hotel matches here.`
-        : ours`only ${plural(c.matched, "hotel")} here.`;
+    case "more_elsewhere":
+      return ours`more hotels match the text elsewhere in ${p.countryCode}.`;
     case "party_split_required":
       return ours`the rooms are for different parties, so the search used only the dates. Offers take one party per call: get offers for each party separately.`;
     case "no_results":
@@ -405,10 +395,13 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
   }
 
   // Said once: that nothing was found by its note, which says what to try, and
-  // that only the nearest matches were priced by the line above.
+  // by the lines above how many hotels are here, how many match the text
+  // anywhere and that only the nearest matches were priced.
   const nothing = r.notes.some((n) => n.code === "no_results");
   const said = (n: SearchNote) =>
-    (n.code === "pool_limited" && pool !== null) || (n.code === "few_hotels_in_scope" && nothing && r.coverage.matched === 0);
+    n.code === "few_hotels_in_scope" ||
+    (n.code === "more_elsewhere" && r.coverage.textAnywhere !== null) ||
+    (n.code === "pool_limited" && pool !== null);
   const notes = r.notes.filter((n) => !said(n));
   if (r.data.length > 0) lines.push(ours``, ...r.data.map((h, i) => hotelLine(h, i, r)));
   else if (!nothing) lines.push(ours``, ours`No hotels on this page.`);
@@ -442,7 +435,8 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
     ...(takes ? [ours`${takes}; live offers show each total with ${points ? ours`them` : ours`it`} off.`] : []),
     ...heldLines(r.held),
   ];
-  if (discounts.length > 0) lines.push(ours``, ...discounts.slice(0, -1), ours`${discounts.at(-1)!} Mention these to the user once, not at every search.`);
+  if (takes || r.held?.length) discounts.push(ours`${discounts.pop()!} Mention these to the user once, not at every search.`);
+  if (discounts.length > 0) lines.push(ours``, ...discounts);
   const history = sharedHistoryLines(r.history, surface);
   if (history.length) lines.push(ours``, ...history);
   return lines.join("\n");

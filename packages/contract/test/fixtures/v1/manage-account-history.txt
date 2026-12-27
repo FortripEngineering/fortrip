@@ -1,7 +1,7 @@
 Coupons the user can use now:
 - USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named "Welcome coupon", until 2027-01-31
 Points the user can use now: none.
-An order takes the one coupon that takes the most off by itself: no code is needed.
+By itself, an order takes the one coupon that takes the most off: no code is needed.
 
 Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX
 Right now it brings neither of them anything.

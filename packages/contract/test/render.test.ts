@@ -313,7 +313,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nAn order takes the one coupon that takes the most off by itself; live offers show each total with it off\. Mention these to the user once, not at every search\.\n/,
+      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off; live offers show each total with it off\. Mention these to the user once, not at every search\.\n/,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -383,9 +383,14 @@ describe("search results", () => {
     }
   });
 
-  /** The note whose fact another line of that search says: how far the nearest
-   *  matches reach, and that nothing was found. */
-  const SAID_ELSEWHERE: Partial<Record<Golden, string>> = { "search-pool-limited": "pool_limited", "search-empty": "few_hotels_in_scope" };
+  /** The notes whose fact the counts of that search say, or the line under
+   *  them: how many hotels are here, how many match the text anywhere, and how
+   *  far the nearest matches reach. */
+  const SAID_ELSEWHERE: Partial<Record<Golden, string[]>> = {
+    "search-pool-limited": ["pool_limited", "few_hotels_in_scope"],
+    "search-empty": ["more_elsewhere", "few_hotels_in_scope"],
+    "search-shanghai-area": ["few_hotels_in_scope"],
+  };
 
   // A note's message is written for HTTP readers and names JSON
   // paths, so a note is worded from its code and the search it is on.
@@ -399,7 +404,7 @@ describe("search results", () => {
       if (notes.length === 0) assert.doesNotMatch(text, /^Notes:$/m, name);
       for (const note of notes) {
         assert.ok(!text.includes(note.message), `${name}: ${note.code}`);
-        assert.equal(new RegExp(`^- Note ${note.code}: \\S`, "m").test(text), note.code !== SAID_ELSEWHERE[name], `${name}: ${note.code}`);
+        assert.equal(new RegExp(`^- Note ${note.code}: \\S`, "m").test(text), !SAID_ELSEWHERE[name]?.includes(note.code), `${name}: ${note.code}`);
         worded += 1;
       }
     }
@@ -416,7 +421,7 @@ describe("search results", () => {
         const text = renderToolResult("search_hotels", fixture.data, surface);
         assert.ok(!text.includes(MESSAGE), `${name} ${surface}`);
         const notes = text.split("\n").filter((line) => line.startsWith("- Note "));
-        const codes = SEARCH_NOTE_CODES.filter((code) => code !== SAID_ELSEWHERE[name]);
+        const codes = SEARCH_NOTE_CODES.filter((code) => !SAID_ELSEWHERE[name]!.includes(code));
         assert.equal(notes.length, codes.length);
         notes.forEach((line, i) => {
           assert.match(line, new RegExp(`^- Note ${codes[i]}: \\S.+\\.$`), line);
@@ -428,7 +433,8 @@ describe("search results", () => {
         assert.ok(!renderToolResult("search_hotels", fixture.data, surface).includes(MESSAGE));
       }
     }
-    assert.ok(worded.size >= SEARCH_NOTE_CODES.length);
+    // Every code but the one the counts always say.
+    assert.ok(worded.size >= SEARCH_NOTE_CODES.length - 1);
   });
 
   it("a note names the next call as the surface makes it", () => {
@@ -440,7 +446,9 @@ describe("search results", () => {
     (fixture.data.coverage as Record<string, unknown>).withinMaxRadius = 9000;
     const mcp = renderToolResult("search_hotels", fixture.data);
     assert.ok(mcp.includes('- Note locality_available: "Shanghai" is also a locality: search { kind: "locality", placeId: "plc_9100002" } for exactly its hotels instead of this circle.'), mcp);
-    assert.ok(mcp.includes("- Note more_outside_radius: 9,000 hotels match within 80 km of the center (8,412 in this circle): a larger radiusMeters finds more."), mcp);
+    assert.ok(mcp.includes("- Note more_outside_radius: a larger radiusMeters finds more."), mcp);
+    // How many there are is in the counts.
+    assert.match(mcp, /^Counts: 8,412 matched, .*, 9,000 match within 80 km\.$/m);
     const cli = renderToolResult("search_hotels", fixture.data, "cli");
     assert.ok(cli.includes("search --locality plc_9100002 for exactly its hotels"), cli);
     assert.ok(cli.includes("a larger --radius-meters finds more."), cli);
@@ -511,35 +519,37 @@ describe("search results", () => {
     assert.equal(note({ given: "Ritz Carltn", city: null }, null), plain);
   });
 
-  // The Counts line has the rest: how many match farther out or elsewhere.
-  it("few_hotels_in_scope says how many hotels match here, unless no_results says there are none", () => {
-    const notes = (matched: number, surface: "mcp" | "cli", ...more: string[]) => {
-      const fixture = copy(load("search-pool-limited")) as ToolFixture;
-      fixture.data.notes = ["few_hotels_in_scope", ...more].map((code) => ({ code, message: "m" }));
-      (fixture.data.coverage as Record<string, unknown>).matched = matched;
-      return renderToolResult("search_hotels", fixture.data, surface).split("\n").filter((l) => l.startsWith("- Note few_hotels_in_scope"));
-    };
-    for (const surface of ["mcp", "cli"] as const) {
-      assert.deepEqual(notes(2, surface), ["- Note few_hotels_in_scope: only 2 hotels here."]);
-      assert.deepEqual(notes(1, surface), ["- Note few_hotels_in_scope: only 1 hotel here."]);
-      assert.deepEqual(notes(0, surface), ["- Note few_hotels_in_scope: no hotel matches here."]);
-      assert.deepEqual(notes(0, surface, "no_results"), []);
-      // Two match and the price limit left both out: that is not said elsewhere.
-      assert.deepEqual(notes(2, surface, "no_results"), ["- Note few_hotels_in_scope: only 2 hotels here."]);
-    }
-  });
-
-  it("more_elsewhere says how many match the text, and how many of them are here", () => {
-    const note = (textAnywhere: number | null, matched: number) => {
+  it("a note says only what the counts don't, and isn't there when they say it all", () => {
+    const said = (coverage: Record<string, number | null>, ...codes: string[]) => {
       const fixture = copy(load("search-empty")) as ToolFixture;
-      Object.assign(fixture.data.coverage as object, { textAnywhere, matched });
+      Object.assign(fixture.data.coverage as object, coverage);
+      fixture.data.notes = codes.map((code) => ({ code, message: "m" }));
       strictOutput(outputOf("search_hotels")).parse(fixture.data);
-      return render(fixture).split("\n").find((l) => l.startsWith("- Note more_elsewhere: "));
+      const lines = render(fixture).split("\n");
+      return [lines.find((l) => l.startsWith("Counts: ")), ...lines.filter((l) => l === "Notes:" || l.startsWith("- Note "))];
     };
-    assert.equal(note(2, 0), "- Note more_elsewhere: 2 hotels in JP match the text, none of them here.");
-    assert.equal(note(3, 1), "- Note more_elsewhere: 3 hotels in JP match the text, 1 of them here.");
-    assert.equal(note(1, 0), "- Note more_elsewhere: 1 hotel in JP matches the text, and it isn't here.");
-    assert.equal(note(null, 0), "- Note more_elsewhere: more hotels match the text elsewhere in JP.");
+    // How many hotels are here, and how many match the text anywhere: all of both notes.
+    for (const matched of [0, 1, 2]) {
+      assert.deepEqual(said({ matched, textAnywhere: 3 }, "few_hotels_in_scope", "more_elsewhere"), [
+        `Counts: ${matched} matched, 0 checked for a price, 0 have one, 0 match within 80 km, 3 match the text anywhere in JP.`,
+      ]);
+    }
+    assert.deepEqual(said({ textAnywhere: null }, "more_elsewhere"), [
+      "Counts: 0 matched, 0 checked for a price, 0 have one, 0 match within 80 km.",
+      "Notes:",
+      "- Note more_elsewhere: more hotels match the text elsewhere in JP.",
+    ]);
+    // What to do about it, and what a filter means, the counts don't say.
+    assert.deepEqual(said({ withinMaxRadius: 9 }, "more_outside_radius").slice(1), ["Notes:", "- Note more_outside_radius: a larger radiusMeters finds more."]);
+    assert.deepEqual(said({ withinMaxRadius: null }, "more_outside_radius").slice(1), [
+      "Notes:",
+      "- Note more_outside_radius: more hotels match farther from the center: a larger radiusMeters finds them.",
+    ]);
+    for (const excludedNoFacilityData of [null, 12]) {
+      const [counts, ...notes] = said({ excludedNoFacilityData }, "amenities_listed_only");
+      assert.equal(counts!.includes(", 12 left out for listing no facilities, "), excludedNoFacilityData !== null);
+      assert.deepEqual(notes, ["Notes:", "- Note amenities_listed_only: amenity filters match hotels that list the amenity; not listed is not absent."]);
+    }
   });
 
   // A note's details are an extra: when they do not parse, the note is worded from its code
@@ -599,7 +609,7 @@ describe("search results", () => {
 
   it("says once that only the nearest matches were priced, and how far they reach", () => {
     const fixture = copy(load("search-pool-limited")) as ToolFixture;
-    const covers = '"cheapest first" and a price limit cover those alone, and a cheaper hotel may be farther out.';
+    const covers = "this search's order and any price limit cover those alone, and a cheaper hotel may be farther out.";
     const text = render(fixture);
     assert.ok(text.includes(`\nOnly the nearest 3,000 matches, those within 9.0 km of "Shanghai", were checked for a price: ${covers}\n`), text);
     assert.doesNotMatch(text, /pool_limited/);
@@ -695,7 +705,7 @@ describe("search results", () => {
     assert.match(line, /stars not listed/);
     assert.match(line, /address not listed/);
     assert.match(line, /distance unknown/);
-    assert.match(line, /no indicative price/);
+    assert.match(line, /no price estimate/);
   });
 
   it("says a next page also takes limit and note", () => {
@@ -710,7 +720,7 @@ describe("search results", () => {
     const fixture = copy(load("search-empty")) as ToolFixture;
     const text = render(fixture);
     assert.match(text, /text "Ritz Carlton"/);
-    assert.match(text, /^Counts: .*\n\nNotes:\n- Note more_elsewhere: .*\n- Note no_results: no hotels to show\. Next: /m);
+    assert.match(text, /^Counts: .*\n\nNotes:\n- Note no_results: no hotels to show\. Next: /m);
     assert.doesNotMatch(text, /No hotels on this page|few_hotels_in_scope/);
     // An empty page without that note still says so.
     fixture.data.notes = [];
@@ -787,16 +797,21 @@ describe("search results", () => {
     const fixture = copy(load("search-shanghai-area")) as ToolFixture;
     const data = fixture.data as Record<string, any>;
     data.pricing.status = "unavailable";
+    data.coverage.priced = null;
     data.coverage.withPrice = null;
+    data.notes = [{ code: "prices_unavailable", message: "m" }];
     for (const h of data.data) h.indicativePrice = null;
+    strictOutput(outputOf("search_hotels")).parse(data);
     const text = render(fixture);
-    assert.match(text, /indicative prices unavailable/);
-    assert.match(text, /^Counts: 31,205 matched, 4 checked for a price, how many have one: unknown/m);
+    assert.match(text.split("\n")[1]!, / · price estimates unavailable this time · /);
+    // None was checked: the counts say nothing of prices.
+    assert.match(text, /^Counts: 31,205 matched\.$/m);
+    assert.match(text, /^- Note prices_unavailable: price estimates are unavailable right now, so no hotel shows one\. Try again shortly, or get offers for the hotels\.$/m);
     const lines = text.split("\n").filter((l) => /^\d+\. /.test(l));
     assert.equal(lines.length, 4);
     for (const line of lines) {
       assert.match(line, /price unavailable this time/);
-      assert.doesNotMatch(line, /no indicative price/);
+      assert.doesNotMatch(line, /no price estimate/);
     }
     assertClean(text);
   });
@@ -813,7 +828,7 @@ describe("errors that lead to a next call", () => {
       "the same text, filters, stay and sort",
       "show the user these localities and ask which they prefer, unless their request already names one of them",
       '\nMore: 31 more localities: search one by name with destination { kind: "place_name" }.\n',
-      '\nThe number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.\n- Locality: ',
+      '\nEach locality\'s number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.\n- Locality: ',
     ]) {
       assert.ok(text.includes(part), `${part}\n---\n${text}`);
     }
@@ -1571,7 +1586,7 @@ describe("unknowns carry their own negation inline", () => {
 
   it("says which terms some of a hotel's offers leave unknown, so nothing is said of them all", () => {
     const MEALS =
-      "Unknown: the meals of 1 of these 3 offers, so don't say of all of them that none includes breakfast or that all are room only.";
+      "Unknown: the meals of 1 of these 3 offers, so don't say of all of them that they include breakfast, that none does or that all are room only.";
     const CANCELLATION =
       "Unknown: the cancellation terms of 1 of these 3 offers, so don't say of all of them that none is free to cancel or that all are refundable.";
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
@@ -3859,7 +3874,7 @@ describe("orders of several items, and eSIMs", () => {
   it("an eSIM that has been on a phone says why it can't be cancelled, and a used-up one how to add data", () => {
     const text = render(load("manage-esim"));
     assert.match(text, /it has begun, and takes no cancellation from then on \(for an eSIM, once it has been on a phone\)/);
-    assert.match(text, /paused by the user, with no data; its days go on counting/);
+    assert.match(text, /paused by the user, with no data; its days keep running/);
     const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
     data.items[0].esim.state = "used_up";
     assert.match(renderToolResult("get_order", data), /For more data on the eSIM that used its up: search_esims \{ addTo: "itm_JapanEsim10000000000" \}\./);

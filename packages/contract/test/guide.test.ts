@@ -106,8 +106,9 @@ describe("renderGuide", () => {
   it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
-    assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each price an estimate per room-night\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
-    assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* An offer's total is the whole stay for all rooms, in its currency\. /);
+    assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate per room-night\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
+    // What a total is stands above the offers, and is said once.
+    assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. A hotel's name is /);
   });
 
   for (const { surface, topic, label } of RENDERINGS) {
@@ -171,7 +172,7 @@ describe("the settled rules (design §3.4)", () => {
   const SETTLED: Record<string, RegExp> = {
     "order duration": /(?:create_order|orders create)` can take about two minutes/,
     // A token payment answers once the hotel has, as long as an order can take.
-    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
+    "payment duration": /(?:The call|It) can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     "guest name": new RegExp(`1–${LIMITS.guestName} characters`),
     "search too broad": /`search_too_broad`/,
     "offer changed": /`offer_changed`/,
@@ -252,7 +253,7 @@ describe("the settled rules (design §3.4)", () => {
     );
     assert.match(
       tools,
-      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
+      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. The call can take about two minutes\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     );
   });
 

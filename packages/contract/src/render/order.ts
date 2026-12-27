@@ -24,7 +24,7 @@ import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, sum, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
-import { dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
+import { dueText, earnedText, earnsText, heldText, holdsOne, pointsText } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -202,7 +202,7 @@ export const ESIM_STATE_WORDS: Record<string, string> = {
   ready: "not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave",
   installed: "installed",
   in_use: "in use",
-  paused: "paused by the user, with no data; its days go on counting",
+  paused: "paused by the user, with no data; its days keep running",
   used_up: "its data is used up",
   expired: "expired",
   cancelled: "cancelled",
@@ -703,13 +703,11 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   if (o.moreThanOffered) {
     const { by, offered } = o.moreThanOffered;
     const held = o.moreThanOffered.held ?? [];
-    // One coupon, or one point.
-    const it = held.length === 1 && held[0]!.points + (held[0]!.coupon === null ? 0 : 1) === 1;
     lines.push(
       joined(
         [
-          ours`That is ${money(by)} more than the ${money(offered)} its offers showed with the coupon and points.`,
-          held.length > 0 && ours`${heldText(held)} Even then this total stays until the user adds ${it ? ours`it` : ours`them`} on this order's payment page.`,
+          ours`That is ${money(by)} more than the ${money(offered)} this order would have come to with the coupon and points its offers showed.`,
+          held.length > 0 && ours`${heldText(held)} Even then this total stays until the user adds ${holdsOne(held) ? ours`it` : ours`them`} on this order's payment page.`,
           ours`Tell the user.`,
         ],
         " ",

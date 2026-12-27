@@ -256,7 +256,7 @@ describe("the largest offers result", () => {
     const names = NAMES.slice(0, 2);
     const COUPONS = `\ncoupon #1 = "${names[0]}".\ncoupon #2 = "${names[1]}".\n`;
     const UNKNOWN =
-      "\nUnknown under a hotel = some of its offers don't state that term: don't say of all its offers that none includes breakfast, that all are room only, that none is free to cancel or that all are refundable.\n";
+      "\nUnknown under a hotel = some of its offers don't state that term: don't say of all its offers that they include breakfast, that none does, that all are room only, that none is free to cancel or that all are refundable.\n";
     const EARNS = "\nLeft out to fit: the points each booking earns.\n";
     const every = { names, points: true, earns: true };
 

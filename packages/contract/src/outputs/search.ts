@@ -247,7 +247,7 @@ export const searchResult = openObject({
     .nullable()
     .optional()
     .describe(
-      "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for part of its price, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+      "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
     ),
   held: heldField,
   history: historyField,
