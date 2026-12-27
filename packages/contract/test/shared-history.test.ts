@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
-import { esimSearchResult, ORDER_NEXT_STEP, PRESENTATION_HINT, renderToolResult, searchResult } from "../src/index.ts";
+import { esimSearchResult, historyCall, ORDER_NEXT_STEP, PRESENTATION_HINT, renderToolResult, searchResult } from "../src/index.ts";
 import { noteHint, sharedHistoryLines } from "../src/render/history.ts";
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data;
@@ -78,6 +78,10 @@ it("a caller whose notes aren't kept is not asked for one", () => {
 });
 
 describe("what the user's assistants did and noted", () => {
+  it("says that the price it gives is the one before discounts", () => {
+    assert.match(historyCall.shape.from.description!, /, before any coupon and points\./);
+  });
+
   it("prints the two paragraphs in full, or nothing when there is no history", () => {
     assert.deepEqual(sharedHistoryLines(history, "mcp"), example);
     for (const empty of [undefined, null, { calls: [], notes: [] }]) assert.deepEqual(sharedHistoryLines(empty, "mcp"), []);

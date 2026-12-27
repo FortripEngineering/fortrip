@@ -22,6 +22,7 @@ import {
   type ToolName,
 } from "../src/index.ts";
 import { orderCancelled, orderEvent } from "../src/outputs/order.ts";
+import { itemEarns } from "../src/outputs/points.ts";
 import { priceWatch } from "../src/outputs/price-watch.ts";
 import { type RenderSurface, toolsFor } from "../src/tools.ts";
 
@@ -115,6 +116,8 @@ describe("the shapes of points", () => {
     assert.match(offerPoints.shape.total.description!, /^What an order of one of this offer alone is charged: /);
     assert.match(pointsEarned.shape.worth.description!, /, in the currency of the price beside them\.$/);
     assert.match(pointsEarned.shape.on.description!, /null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day\.$/);
+    // Data added to an eSIM is installed by nobody and has no installBy.
+    assert.match(itemEarns.shape.state.description!, /for data added to an eSIM once that item is confirmed\)/);
     for (const schema of [offer, esimOffer]) {
       const { points } = (schema as unknown as { shape: Record<string, z.ZodType> }).shape;
       assert.doesNotMatch(points!.description!, /earns/);

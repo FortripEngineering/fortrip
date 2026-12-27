@@ -79,7 +79,7 @@ export const itemEarns = pointsEarned.extend({
     "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says.",
   ),
   state: openEnum(EARNS_STATES).describe(
-    "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",
+    "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",
   ),
 });
 
