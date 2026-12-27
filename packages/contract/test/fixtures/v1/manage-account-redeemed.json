@@ -1,8 +1,48 @@
 {
-  "tool": "my_account",
+  "tool": "manage_account",
   "data": {
-    "redeemed": null,
+    "redeemed": {
+      "code": "SPRING15",
+      "outcome": "redeemed",
+      "reason": null,
+      "coupons": [
+        {
+          "name": "Spring 15%",
+          "categories": [
+            "hotel"
+          ],
+          "off": {
+            "kind": "percent",
+            "percent": 15,
+            "max": {
+              "amount": "80.00",
+              "currency": "USD"
+            }
+          },
+          "minSpend": null,
+          "expiresAt": "2027-03-31T15:59:59Z",
+          "firstOrderOnly": true
+        }
+      ]
+    },
     "coupons": [
+      {
+        "name": "Spring 15%",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 15,
+          "max": {
+            "amount": "80.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "expiresAt": "2027-03-31T15:59:59Z",
+        "firstOrderOnly": true
+      },
       {
         "name": "Welcome coupon",
         "categories": [
@@ -21,44 +61,10 @@
         },
         "expiresAt": "2027-01-31T15:59:59Z",
         "firstOrderOnly": false
-      },
-      {
-        "name": "Member discount",
-        "categories": [
-          "hotel",
-          "esim"
-        ],
-        "off": {
-          "kind": "percent",
-          "percent": 10,
-          "max": {
-            "amount": "50.00",
-            "currency": "USD"
-          }
-        },
-        "minSpend": null,
-        "expiresAt": null,
-        "firstOrderOnly": false
       }
     ],
-    "points": {
-      "balance": 4575,
-      "worth": {
-        "amount": "45.75",
-        "currency": "USD"
-      },
-      "lastDay": "2027-12-26",
-      "coming": 3244
-    },
-    "held": [
-      {
-        "orderId": "ord_KyotoHeld0000000000",
-        "reference": "FT-BTK8UDA9",
-        "until": "2026-12-10T11:20:00Z",
-        "coupon": "First stay 10%",
-        "points": 11925
-      }
-    ],
+    "points": null,
+    "held": [],
     "invite": {
       "link": "https://www.fortrip.ai/redeem/FRIEND7KQ2MX",
       "friendGets": {

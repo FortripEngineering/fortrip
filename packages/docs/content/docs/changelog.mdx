@@ -116,9 +116,9 @@ What changed, and what to do:
 
 ### Account
 
-- **The user's coupons, points and invite link in one answer.** `my_account` (`POST /v1/account`, `fortrip account`) has `coupons`, every coupon the user can use now, each with its terms; `points`, `{ balance, worth, lastDay, coming }`, where `coming` is how many the user's bookings are still to bring; `held`, the unpaid orders that hold a coupon or points; and `invite`, the user's own link with what it gives a friend who signs up with it (`friendGets`) and what the user gets for it (`userGets`). Every one of them is `null` when it couldn't be read. Its calls share one rate limit, `account`.
+- **The user's coupons, points and invite link in one answer.** `manage_account` (`POST /v1/account`, `fortrip account`) has `coupons`, every coupon the user can use now, each with its terms; `points`, `{ balance, worth, lastDay, coming }`, where `coming` is how many the user's bookings are still to bring; `held`, the unpaid orders that hold a coupon or points; and `invite`, the user's own link with what it gives a friend who signs up with it (`friendGets`) and what the user gets for it (`userGets`). Every one of them is `null` when it couldn't be read. Its calls share one rate limit, `account`.
 - **A code can be redeemed at any time.** Send it as `redeem`. `redeemed.outcome` is `redeemed`, `already_redeemed` or `refused`, with a `reason` when it is refused, and `redeemed.coupons` is what the user has from it. `couponCode` on `create_order` still redeems a code with an order.
-- **A coupon for a first order says so.** `firstOrderOnly`, on the coupons of `my_account` and of a hotel search, is `true` when only an account's first paid order can use it. The text says "on a first order only". It is absent from a server before 9.0.
+- **A coupon for a first order says so.** `firstOrderOnly`, on the coupons of `manage_account` and of a hotel search, is `true` when only an account's first paid order can use it. The text says "on a first order only". It is absent from a server before 9.0.
 
 ### Payments
 
@@ -152,7 +152,7 @@ What changed, and what to do:
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES`, `ESIM_DAYS_FROM` and `ESIM_DATA_PER` describe activation state, when validity starts and what an offer's data is for. `manageEsimInput` and `ESIM_ACTIONS` define a change to an eSIM.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search` and `esims_manage`.
 - **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
-- **Account schemas.** `myAccountInput` and `myAccount` define the request and result of `my_account`; `REDEEM_OUTCOMES` and `REDEEM_REFUSALS` list what can come of a code. Each has its type (`MyAccount`, `RedeemOutcome` and so on).
+- **Account schemas.** `manageAccountInput` and `accountSummary` define the request and result of `manage_account`; `REDEEM_OUTCOMES` and `REDEEM_REFUSALS` list what can come of a code. Each has its type (`AccountSummary`, `RedeemOutcome` and so on).
 - **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD`, `CAD`, `CHF`, `SGD`, `HKD`, `TWD`, `JPY`, `KRW`, `INR`, `AED` and `SAR`.
 - **Wider types.** `Currency`, `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.

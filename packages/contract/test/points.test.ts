@@ -857,7 +857,7 @@ describe("what the tools say of points before a call", () => {
 
   it("ordering uses them by itself, as it does the coupon; their account is where to ask how many there are", () => {
     assert.match(description("create_order"), /\. The best coupon and the points in the user's account come off by themselves; a coupon code they give goes in couponCode\./);
-    assert.match(description("my_account"), /^Use this when the user asks what coupons or points they have, /);
+    assert.match(description("manage_account"), /^Use this when the user asks what coupons or points they have, /);
     assert.doesNotMatch(description("list_orders"), /point|coupon/);
   });
 });
