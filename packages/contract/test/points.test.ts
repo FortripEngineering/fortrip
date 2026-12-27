@@ -85,7 +85,7 @@ describe("the shapes of points", () => {
       [order, paid, ["points"]],
       [orderCancel, paid.items[0].cancel, ["returnsPoints"]],
       [orderCancelled, cancelled.items[0].cancelled, ["returnedPoints"]],
-      [orderEvent, data("order-points-rebooked").history.at(-1), ["returned"]],
+      [orderEvent, data("order-points-rebooked").history.at(-1), ["returned", "was"]],
       [orderEvent, { type: "refund", at: "2026-10-24T08:01:00Z", amount: usd("45.00"), status: "pending", succeededAt: null, points: 4500 }, ["points"]],
     ];
     for (const [schema, value, keys] of cases) {
@@ -569,6 +569,7 @@ describe("an order with points", () => {
     const rebooked = data("order-points-rebooked");
     const drop = rebooked.history.at(-1);
     parsesBoth(orderEvent, drop);
+    delete drop.was;
     assert.equal(Number(drop.saved.amount), Number(drop.returned.amount.amount) + Number(drop.returned.points.off.amount));
     const LOWERED = "- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less";
     assert.deepEqual(happened(rebooked, 1), [`${LOWERED}: USD 60.00, returned 2026-10-26 02:15 UTC; 3,000 points (USD 30.00), back in the user's account`]);
@@ -582,6 +583,40 @@ describe("an order with points", () => {
     for (const returned of [null, undefined, {}, "soon", { ...drop.returned, points: 3000 }]) {
       drop.returned = returned;
       assert.deepEqual(happened(rebooked, 1), [LOWERED], JSON.stringify(returned));
+    }
+  });
+
+  it("a price drop ends with the price it came off and the points used then", () => {
+    const rebooked = data("order-points-rebooked");
+    const drop = rebooked.history.at(-1);
+    const { saved, returned, was } = drop;
+    const said = () => happened(rebooked, 1)[0];
+    const LOWERED = "- 2026-10-24 08:00 UTC: price lowered: the same stay rebooked for USD 90.00 less";
+    const BACK = ": USD 60.00, returned 2026-10-26 02:15 UTC; 3,000 points (USD 30.00), back in the user's account";
+    // The price before the points, as on the order's Points line: less what the drop saved, it is the one there.
+    assert.equal(said(), `${LOWERED}${BACK}. It was USD 900.00, with 30,000 points used`);
+    assert.equal(Number(was.total.amount) + Number(was.points.off.amount) - Number(saved.amount), 810);
+    assert.match(text("get_order", rebooked), /^Points: USD 270\.00 off USD 810\.00, with 27,000 points$/m);
+    // The words a model was tested with, on the order it read.
+    drop.was = { total: usd("163.43"), points: { used: 5000, off: usd("50.00") } };
+    assert.equal(said(), `${LOWERED}${BACK}. It was USD 213.43, with 5,000 points used`);
+    drop.was = { total: usd("213.43"), points: null };
+    parsesBoth(orderEvent, drop);
+    assert.equal(said(), `${LOWERED}${BACK}. It was USD 213.43`);
+    drop.returned = null;
+    assert.equal(said(), `${LOWERED}. It was USD 213.43`);
+    // Each of two drops has its own.
+    drop.returned = returned;
+    drop.was = was;
+    const second = { ...drop, at: "2026-10-28T08:00:00Z", was: { total: usd("540.00"), points: { used: 27000, off: usd("270.00") } } };
+    rebooked.history.push(second);
+    assert.deepEqual(happened(rebooked, 2).map((l) => l.split(". It was ")[1]), ["USD 900.00, with 30,000 points used", "USD 810.00, with 27,000 points used"]);
+    rebooked.history.pop();
+    // Not known, or not readable: the rest of the line stays.
+    const eur = { amount: "300.00", currency: "EUR" };
+    for (const bad of [null, undefined, {}, "soon", { total: usd("600.00") }, { ...was, points: 30000 }, { ...was, points: { used: 30000, off: eur } }]) {
+      drop.was = bad;
+      assert.equal(said(), `${LOWERED}${BACK}`, JSON.stringify(bad));
     }
   });
 

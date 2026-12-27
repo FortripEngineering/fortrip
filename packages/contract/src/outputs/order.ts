@@ -496,6 +496,12 @@ export const priceDropReturned = openObject({
     .describe("The points that came back; null when the stay used none."),
 });
 
+/** What an item came to before a price drop. */
+export const priceDropWas = openObject({
+  total: money.describe("The item's total then, after its discount and its points. With points.off, it is the price that saved came off."),
+  points: orderPoints.nullable().describe("The points it used then; null for none."),
+});
+
 /** One thing that happened to an order. Money is in the total's currency. */
 export const orderEvent = openUnion("type", [
   event("ordered", { by: actor }),
@@ -526,6 +532,10 @@ export const orderEvent = openUnion("type", [
       .nullable()
       .optional()
       .describe("How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one."),
+    was: priceDropWas
+      .nullable()
+      .optional()
+      .describe("What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server."),
   }),
   event("needs_attention", {}),
   event("note", { text: z.string().describe("A note to the user from Fortrip's support, as written.") }),

@@ -18,11 +18,12 @@ import {
   type OrderList,
   paymentTokenRequest,
   priceDropReturned,
+  priceDropWas,
   tokenUsageLimits,
 } from "../outputs/order.ts";
 import { itemEarns, orderPoints, pointCount, pointsAndComing } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
-import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
+import { countryName, label, money, named, num, party, plural, raw, stayLine, sum, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
 import { accountLines, dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
@@ -1007,7 +1008,7 @@ export function readableOrder(value: unknown): unknown {
     order.history = order.history.map((e) => {
       if (!isObject(e)) return e;
       if (e.type === "refund") return withoutUnread(e, { points: pointCount.nullable() });
-      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable() }) : e;
+      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable(), was: priceDropWas.nullable() }) : e;
     });
   }
   // Whole or not at all: a history short of one event could say a refund
@@ -1105,11 +1106,17 @@ function eventText(e: HistoryEvent, o: Order): Ours {
       return ours`refund of ${moneyBackText(r, r.points ? pointsText(r.points) : null)}`;
     }
     case "price_lowered": {
-      const { saved, returned } = e as Extract<HistoryEvent, { type: "price_lowered" }>;
-      const lowered = ours`price lowered: the same stay rebooked for ${money(saved)} less`;
-      if (!returned) return lowered;
-      const { points } = returned;
-      return ours`${lowered}: ${moneyBackText(returned, points && ours`${pointsText(points.back)} (${money(points.off)})`)}`;
+      const { saved, returned, was } = e as Extract<HistoryEvent, { type: "price_lowered" }>;
+      let line = ours`price lowered: the same stay rebooked for ${money(saved)} less`;
+      if (returned) {
+        const { points } = returned;
+        line = ours`${line}: ${moneyBackText(returned, points && ours`${pointsText(points.back)} (${money(points.off)})`)}`;
+      }
+      // The price before the points, since `saved` counts what they took off too.
+      const before = was && sum(was.points ? [was.total, was.points.off] : [was.total]);
+      if (!before) return line;
+      line = ours`${line}. It was ${money(before)}`;
+      return was.points ? ours`${line}, with ${pointsText(was.points.used)} used` : line;
     }
     case "needs_attention":
       return ours`a person at Fortrip is looking into the order`;

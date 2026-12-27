@@ -240,6 +240,19 @@
               "currency": "USD"
             }
           }
+        },
+        "was": {
+          "total": {
+            "amount": "600.00",
+            "currency": "USD"
+          },
+          "points": {
+            "used": 30000,
+            "off": {
+              "amount": "300.00",
+              "currency": "USD"
+            }
+          }
         }
       }
     ]

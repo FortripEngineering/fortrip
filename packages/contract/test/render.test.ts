@@ -2937,8 +2937,10 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         withRule++;
         const call = surface === "mcp" ? /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirming|confirmed|partial)", (?:items: \["itm_[0-9A-Za-z]{20}"\], )?maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} (?:--item itm_[0-9A-Za-z]{20} )?--max-penalty [\d.]+ --expected-status (?:confirming|confirmed|partial)`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
-        // Every amount in the text is one the data holds.
+        // Every amount in the text is one the data holds, but the price a drop came off: that is what
+        // the item came to, with what its points took off.
         const held = new Set(stringsAt(fixture.data, "amount"));
+        for (const { was } of (fixture.data as any).history ?? []) if (was) held.add((Number(was.total.amount) + Number(was.points?.off.amount ?? 0)).toFixed(2));
         for (const [, amount] of result.matchAll(/\b(?:USD|EUR|CNY) (\d+\.\d{2})\b/g)) assert.ok(held.has(amount!), `${name} (${surface}): ${amount}`);
         for (const [, amount] of result.matchAll(/(?:amount: "|--max-penalty )(\d+\.\d{2})/g)) assert.ok(held.has(amount!), `${name} (${surface}): ${amount}`);
       }
