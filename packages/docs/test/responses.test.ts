@@ -7,6 +7,7 @@ import { ERROR_CODES, type ErrorCode, errorEnvelope, LIMITS, meResult, order, or
 import { OPERATIONS } from "../lib/openapi/build.ts";
 import {
   abridge,
+  abridgedAnswer,
   CANCEL_ORDER_RESPONSES,
   CREATE_ORDER_RESPONSES,
   ERRORS,
@@ -63,16 +64,36 @@ describe("example responses", () => {
       assert.ok(result.success, `${name}: ${JSON.stringify(result.error?.issues)}`);
       assert.equal(answer.offerId, EXAMPLE_IDS.offerId, name);
       assert.equal(answer.priceMatchId, EXAMPLE_IDS.priceMatchId, name);
-      assert.deepEqual(answer.ourTotal, RESPONSES.get_hotel_offers.hotels[0]?.offers[0]?.total, name);
+      assert.equal(answer.given !== null, answer.status === "matched" || answer.status === "partial", name);
     }
     assert.equal(RESPONSES.request_price_match, PRICE_MATCH_RESPONSES.checking);
     assert.equal(RESPONSES.get_price_match, PRICE_MATCH_RESPONSES.matched);
-    // A matched or partial answer's new offer is cheaper than the offer, and by exactly what it says it saves.
-    for (const answer of [PRICE_MATCH_RESPONSES.matched, PRICE_MATCH_RESPONSES.partial]) {
-      const cents = (money: { amount: string }) => Math.round(Number(money.amount) * 100);
-      assert.equal(cents(answer.ourTotal) - cents(answer.matchedOffer.total), cents(answer.matchedOffer.saved));
-      assert.notEqual(answer.matchedOffer.offerId, EXAMPLE_IDS.offerId);
+    const { checking, matched, partial, "declined-not-lower": declined } = PRICE_MATCH_RESPONSES;
+    assert.equal(checking.listed.site, body("price-match").site);
+    assert.deepEqual(checking.listed.total, body("price-match").seenTotal);
+    assert.deepEqual(checking.listed.total, matched.compared.theirs);
+    const cents = (money: { amount: string }) => Math.round(Number(money.amount) * 100);
+    for (const answer of [matched, partial]) {
+      assert.equal(answer.offerId, body("price-match").offerId);
+      assert.deepEqual(answer.coupon.discount, answer.given.off);
+      assert.equal(cents(answer.compared.ours) - cents(answer.coupon.total), cents(answer.given.off));
+      assert.equal(cents(answer.compared.ours) - cents(answer.compared.theirs), cents(answer.compared.difference));
     }
+    assert.deepEqual(matched.coupon.total, matched.compared.theirs);
+    assert.ok(cents(partial.coupon.total) > cents(partial.compared.theirs));
+    assert.deepEqual([matched.compared.ours.amount, matched.coupon.total.amount, matched.given.off.amount], ["84.81", "79.00", "5.81"]);
+    const seen = declined.seen[0]!;
+    assert.deepEqual([declined.compared.ours.amount, seen.price.amount, seen.addedTaxes.amount], ["96.38", "149.00", "19.32"]);
+    assert.deepEqual([declined.compared.ourInPersonFees.amount, seen.paidInPerson], ["44.08", null]);
+    assert.equal(declined.compared.inPersonFeesCounted, false);
+    assert.equal(cents(seen.price) + cents(seen.addedTaxes), cents(declined.compared.theirs));
+    assert.equal(cents(declined.compared.theirs) - cents(declined.compared.ours), cents(declined.compared.difference));
+  });
+
+  it("shows which booking the price match coupon covers in the account example", () => {
+    const { coupons } = abridgedAnswer("manage-account") as { coupons: { name: string; onlyFor: string | null }[] };
+    assert.equal(coupons.find((c) => c.name === "Price match")?.onlyFor, "Superior King, Novotel Bangkok, Jan 19-21");
+    assert.equal(coupons.find((c) => c.name === "Spring 15%")?.onlyFor, null);
   });
 
   it("has valid error envelopes, at a status their code is answered with", () => {

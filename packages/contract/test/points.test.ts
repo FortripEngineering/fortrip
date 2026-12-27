@@ -22,6 +22,7 @@ import {
 } from "../src/index.ts";
 import { orderCancelled, orderEvent } from "../src/outputs/order.ts";
 import { priceWatch } from "../src/outputs/price-watch.ts";
+import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { type RenderSurface, toolsFor } from "../src/tools.ts";
 
 /*
@@ -158,10 +159,10 @@ describe("an offer with points", () => {
   const several = (same: string, off: string) =>
     `Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`;
   const HALF = "Points pay at most half of a price, after any coupon.";
-  const BOTH = "The coupon and the points come off by themselves, and each total counts them; the user can turn the points off on the payment page.";
+  const BOTH = "The coupon and the points come off by themselves, and each total that names them counts them; the user can turn the points off on the payment page.";
   const COME_OFF = `${BOTH} ${HALF} ${several("coupon and points", "that one coupon and no more points than the user has")}`;
-  const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
-  const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
+  const POINTS_COME_OFF = `The points come off by themselves, and each total that names them counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
+  const COUPON_COMES_OFF = `The coupon comes off by itself, and each total that names it counts it. ${several("coupon", "that one coupon")}`;
   const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
   const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
@@ -218,7 +219,24 @@ describe("an offer with points", () => {
     // The same of coupons without points.
     const esims = data("esim-search-coupon");
     esims.offers[2].coupon.name = "Spring 5%";
-    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`));
+    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total that names it counts it: several ${APART}\n`));
+  });
+
+  it("two coupons of one name, each for its own booking, are two", () => {
+    const answer = data("offers-coupon");
+    const [first, second] = answer.hotels[0].offers;
+    const matched = (price: string, total: string, onlyFor: string) => ({ total: usd(price), coupon: { name: "Price match", discount: usd("40.00"), total: usd(total), onlyFor } });
+    Object.assign(first, matched("400.00", "360.00", "Deluxe King, Jan 19-21"));
+    Object.assign(second, matched("300.00", "260.00", "Superior Twin, Jan 19-21"));
+    answer.hotels[0].offers = [first, second];
+    strictOutput(hotelOffersResult).parse(answer);
+    assert.ok(text("get_hotel_offers", answer).includes(`: several ${APART}\n`));
+    second.coupon.onlyFor = first.coupon.onlyFor;
+    assert.ok(text("get_hotel_offers", answer).includes(`\n${COUPON_COMES_OFF}\n`));
+    // Null and absent both name no booking.
+    first.coupon.onlyFor = null;
+    delete second.coupon.onlyFor;
+    assert.ok(text("get_hotel_offers", answer).includes(`\n${COUPON_COMES_OFF}\n`));
   });
 
   it("a percentage comes off every stay of one order: nothing says not to add its totals up", () => {
@@ -231,7 +249,7 @@ describe("an offer with points", () => {
     assert.match(line(rendered, "1. Offer "), / · USD 360\.00 total after coupon "First booking gift" \(-USD 40\.00\), USD 400\.00 before · /);
     assert.match(line(rendered, "2. Offer "), / · USD 270\.00 total after coupon "First booking gift" \(-USD 30\.00\), USD 300\.00 before · /);
     // One order of both is 10% off 700: 630, as the totals add up to. Less one coupon as an offer shows it, 660.
-    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`), rendered);
+    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total that names it counts it: several ${APART}\n`), rendered);
     // 3,000 points come off once: 600. The totals add up to 570, too low; the prices less one coupon and the points come to 630.
     first.points = { used: 3000, off: usd("30.00"), total: usd("330.00") };
     second.points = { used: 3000, off: usd("30.00"), total: usd("240.00") };
@@ -246,7 +264,7 @@ describe("an offer with points", () => {
       answer.hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
       return text("get_hotel_offers", answer);
     };
-    const unsaid = `\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`;
+    const unsaid = `\nThe coupon comes off by itself, and each total that names it counts it: several ${APART}\n`;
     assert.ok(said(["400.00", "40.00", "360.00"], ["300.00", "40.00", "260.00"]).includes(`\n${COUPON_COMES_OFF}\n`));
     // Each of these can be 10%, off every stay of one order.
     assert.ok(said(["400.00", "40.00", "360.00"]).includes(unsaid));
@@ -739,41 +757,55 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points");
-  if (has("priceMatchId", "ourTotal")) Object.assign(out, { coupon: put("coupon"), points: put("points") });
+  if (has("priceMatchId", "given")) Object.assign(out, { coupon: put("coupon"), points: put("points") });
   if (has("watchId", "seenTotal")) out.afterDiscounts = put("afterDiscounts");
   return out;
 }
 
 describe("a price match and a price watch with a coupon and points", () => {
-  it("a match gives the new offer as offers do: what it is charged, what comes off and the price before", () => {
+  it("a match gives the charge on the same offer, what comes off and the price before", () => {
     for (const status of ["matched", "partial"]) {
       const match: Json = { ...data("price-match-points-matched"), status };
-      assert.equal(
-        line(text("get_price_match", match), "New offer: "),
-        "New offer: off_BundRiverMatched0000 · USD 145.00 total after 16,500 points (-USD 165.00), USD 310.00 before. No coupon comes off a matched price.",
-      );
-      // The user has none to use: what they are charged is the matched price.
-      assert.equal(line(text("get_price_match", { ...match, points: null }), "New offer: "), "New offer: off_BundRiverMatched0000 · USD 310.00 total. No coupon comes off a matched price.");
-      // Points of another currency than the price come off no such price.
-      match.points = { ...match.points, total: { amount: "145.00", currency: "EUR" } };
-      assert.match(line(text("get_price_match", match), "New offer: "), / · USD 310\.00 before any discounts, USD 55\.00 less than the price of offer off_BundRiverDeluxe00000$/);
+      const book = () => line(text("get_price_match", match), "To book: ");
+      const call = "To book: call create_order with offer off_BundRiverDeluxe00000.";
+      assert.equal(book(), call + ' USD 69.00 total after coupon "Price match" (-USD 5.81) and 1,000 points (-USD 10.00), USD 84.81 before.');
+      const wrong = { name: "Other", discount: { currency: "EUR", amount: "1.00" }, total: { currency: "EUR", amount: "78.00" } };
+      assert.doesNotMatch(text("get_price_match", { ...match, coupon: wrong }), /EUR/);
+      match.points.total = { amount: "69.00", currency: "EUR" };
+      assert.equal(book(), call + ' USD 79.00 total after coupon "Price match" (-USD 5.81), USD 84.81 before.');
+      match.points = null;
+      match.coupon = null;
+      assert.equal(book(), "");
+      delete match.points;
+      delete match.coupon;
+      assert.equal(book(), call + " The total with it couldn't be read this time.");
     }
   });
 
-  it("one declined for the coupon gives the price with it, and the note that said so isn't said again", () => {
+  it("uses the discount amounts, even without compared, and preserves whole units", () => {
+    const declined = { ...data("price-match-declined-unreadable"), coupon: null };
+    const yen = (amount: string) => ({ amount, currency: "JPY" });
+    const points = { used: 50, total: yen("1234"), off: yen("76") };
+    assert.match(text("get_price_match", { ...declined, points }), /JPY 1234 total after 50 points \(-JPY 76\), JPY 1310 before\.$/);
+    const coupon = { name: "Welcome", discount: yen("100"), total: usd("79.00") };
+    assert.doesNotMatch(text("get_price_match", { ...declined, coupon }), /total after/);
+    // A coupon that couldn't be read can be part of what comes off.
+    assert.doesNotMatch(text("get_price_match", { ...declined, coupon: undefined, points }), /total after|before\.$/);
+  });
+
+  it("one declined for the coupon gives the price with it", () => {
     const declined = data("price-match-points-declined");
     const said = text("get_price_match", declined);
-    assert.equal(line(said, "Why: "), "Why: a coupon in the user's account takes at least as much off as a match could.");
-    assert.ok(said.endsWith('\nNo new offer: offer off_BundRiverDeluxe00000 stays as it was, USD 163.50 total after coupon "First stay 10%" (-USD 36.50) and 16,500 points (-USD 165.00), USD 365.00 before.'), said);
-    assert.doesNotMatch(said, /Note from the check/);
-    // Points take as much off a match, so another reason gives them too, and keeps its note.
-    const higher = text("get_price_match", { ...declined, reason: "not_lower", coupon: null, points: { ...declined.points, total: usd("200.00") } });
-    assert.match(higher, /^Note from the check: /m);
-    assert.ok(higher.endsWith("stays as it was, USD 200.00 total after 16,500 points (-USD 165.00), USD 365.00 before."), higher);
-    // A server before 9.0 gives the coupon's price in the note alone.
-    const { coupon: _coupon, points: _points, ...before } = declined;
-    assert.match(text("get_price_match", before), /^Why: .*; the note gives the price with it and how to use it\.\n(?:.*\n)*Note from the check: .*\nNo new offer: offer off_BundRiverDeluxe00000 stays as it was\.$/m);
-    assert.match(line(text("get_price_match", { ...before, note: null }), "Why: "), /as a match could\.$/);
+    assert.equal(line(said, "Why: "), "Why: when Fortrip checked, a coupon in the user's account took at least as much off as a match could.");
+    assert.ok(said.endsWith('\nOffer off_BundRiverDeluxe00000 stays as it was, USD 66.33 total after coupon "First stay 10%" (-USD 8.48) and 1,000 points (-USD 10.00), USD 84.81 before.'), said);
+    assert.match(said, /^Note from the check: "The page on /m);
+    // Points take as much off a match, so another reason gives them too.
+    const higher = text("get_price_match", { ...declined, reason: "not_lower", coupon: null, points: { ...declined.points, total: usd("74.81") } });
+    assert.ok(higher.endsWith("stays as it was, USD 74.81 total after 1,000 points (-USD 10.00), USD 84.81 before."), higher);
+    // Not read this time, or used since: the reason points to no price.
+    const { coupon: _coupon, points: _points, ...unread } = declined;
+    for (const answer of [unread, { ...unread, coupon: null, points: null }])
+      assert.ok(text("get_price_match", answer).endsWith("\nOffer off_BundRiverDeluxe00000 stays as it was."));
   });
 
   it("a match being checked says nothing of them", () => {
@@ -800,18 +832,17 @@ describe("without points, nothing changes", () => {
     .map((f) => f.replace(/\.json$/, ""));
   const render = (f: Fixture, surface: RenderSurface) => ("tool" in f ? renderToolResult(f.tool, f.data, surface) : renderError(f.envelope, f.status, surface));
   const SURFACES = ["mcp", "cli"] as const;
-  /** But for a matched price that nothing comes off: what an order is charged
-   *  is known then, and called its total. */
-  const known = (rendered: string) =>
-    rendered.replace(/^(New offer: \S+ · \S+ \S+) before any discounts, .+$/m, "$1 total. No coupon comes off a matched price.");
-
   it("null everywhere, and nothing held, reads as an answer from before points, byte for byte", () => {
     let places = 0;
     for (const name of before) {
       const fixture = load(name);
-      const nulls = atEveryPlace(fixture, (key) => (places++, key === "held" ? [] : null)) as Fixture;
-      assert.equal(`${render(nulls, "mcp")}\n`, known(readFileSync(new URL(`${name}.txt`, DIR), "utf8")), name);
-      for (const surface of SURFACES) assert.equal(render(nulls, surface), known(render(fixture, surface)), `${name} ${surface}`);
+      const nulls = atEveryPlace(fixture, (key) => {
+        places++;
+        if (key === "coupon" && "tool" in fixture) return fixture.data.coupon ?? null;
+        return key === "held" ? [] : null;
+      }) as Fixture;
+      assert.equal(`${render(nulls, "mcp")}\n`, readFileSync(new URL(`${name}.txt`, DIR), "utf8"), name);
+      for (const surface of SURFACES) assert.equal(render(nulls, surface), render(fixture, surface), `${name} ${surface}`);
     }
     assert.ok(places > 100, `${places} places`);
   });

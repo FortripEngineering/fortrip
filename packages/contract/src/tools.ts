@@ -286,8 +286,8 @@ const SPECS: readonly WrittenSpec[] = [
       "Use this when the user says they saw this stay cheaper on another site. It answers at once: with a priceMatchId and a progress link to show the user while Fortrip checks that site, or declined with the reason when no check starts. The same call again answers the same price match while its check runs or its result stands; a new link or an unfinished check starts a new one.",
     // A write that destroys nothing: it starts a check and answers a price match,
     // and orders, pays for and cancels nothing. Not idempotent: the same
-    // call answers the same price match while its check runs, while its matched
-    // total is valid, and after a decline that judged the site. After any
+    // call answers the same price match while its check runs, while its coupon
+    // is valid, and after a decline that judged the site. After any
     // other decline (a check that ended unfinished, a code in the account
     // taking off as much, a limit, price match not available) the same call
     // can start another check, which counts against the account's checks.

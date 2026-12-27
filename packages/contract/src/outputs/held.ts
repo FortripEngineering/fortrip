@@ -17,6 +17,11 @@ export const heldByOrder = openObject({
       "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile.",
     ),
   coupon: z.string().nullable().describe("The name of the coupon it holds; null for none."),
+  onlyFor: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0."),
   points: pointCount.describe("How many points it holds; 0 for none."),
 }).refine((h) => h.coupon !== null || h.points !== 0, { error: "an order that holds neither a coupon nor points is not listed" });
 

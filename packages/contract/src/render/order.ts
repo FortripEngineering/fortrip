@@ -101,7 +101,6 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   below_min_spend: "no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order",
   category_unsupported: "the coupon covers none of the order's items; it is in the user's account for a later order",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
-  price_matched: "an order at a matched price takes no coupon",
   merchant_order: "a merchant account's order takes no coupon",
   unavailable: "the coupon couldn't be applied now",
 };
@@ -1051,23 +1050,11 @@ function moneyBackText({ amount, status, succeededAt }: MoneyBack, points: Ours 
   return ours`${money(amount)}, ${where}${points ? ours`; ${points}, back in the user's account` : ours``}`;
 }
 
-/** What one event says, after its time. `o` is its order: the price match
- *  an order was made at is on its hotel item. */
+/** What one event says, after its time. */
 function eventText(e: HistoryEvent, o: Order): Ours {
   switch (e.type) {
-    case "ordered": {
-      const ordered = ours`ordered by ${actorText(e.by)}`;
-      const hotels = o.items.filter((i): i is HotelItem => i.type === "hotel" && isKnown(i));
-      const matched = hotels.flatMap((i) => {
-        const pm = i.hotel.priceMatch;
-        if (!pm) return [];
-        const at = ours`at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`;
-        // On an order of several items, each match names its hotel, as an event about one item does.
-        return [o.items.length > 1 ? ours`${titleOf(i)} (${token("id", i.itemId)}) ${at}` : at];
-      });
-      if (matched.length === 0) return ordered;
-      return o.items.length > 1 ? ours`${ordered}: ${joined(matched, "; ")}` : ours`${ordered}, ${matched[0]!}`;
-    }
+    case "ordered":
+      return ours`ordered by ${actorText(e.by)}`;
     case "payment_held":
       return ours`payment of ${money((e as Extract<HistoryEvent, { type: "payment_held" }>).amount)} held, not charged yet`;
     case "awaiting_confirmation":

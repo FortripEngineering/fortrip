@@ -1,4 +1,856 @@
 {
+  "accountSummary": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "redeemed": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The code as sent."
+              },
+              "outcome": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "redeemed",
+                      "already_redeemed",
+                      "refused"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "redeemed: what the code gives is in the user's account now. already_redeemed: the user redeemed it before and still has what it gave; nothing changed. refused: it gave nothing; reason says why."
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "not_found",
+                          "inactive",
+                          "expired",
+                          "used_up",
+                          "already_used",
+                          "not_first_order",
+                          "own_code",
+                          "not_new_account",
+                          "newcomer_taken",
+                          "merchant_account",
+                          "unavailable"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When refused: not_found, no code like this exists. inactive: the code is no longer offered. expired: the code's last day to redeem has passed, or the coupon it gave the user has expired. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. not_first_order: its coupon is for a first order, and the user has paid for one. own_code: it is the user's own invite code. not_new_account: the code is for new accounts, and the user's isn't one any more. newcomer_taken: the user has redeemed another code for new accounts, and an account can redeem one. merchant_account: a merchant account takes no coupons. unavailable: the code couldn't be tried just now, as after several codes in a short time; it may work 10 minutes later. null otherwise."
+              },
+              "coupons": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "What the coupon is called, in the language asked for."
+                        },
+                        "categories": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "hotel",
+                                  "esim"
+                                ]
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
+                        },
+                        "off": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "amount"
+                                },
+                                "amount": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string",
+                                      "pattern": "^\\d+(\\.\\d+)?$"
+                                    },
+                                    "currency": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{3}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "currency"
+                                  ],
+                                  "additionalProperties": {},
+                                  "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amount"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "percent"
+                                },
+                                "percent": {
+                                  "type": "number",
+                                  "description": "The part of each covered item's total it takes off, in percent."
+                                },
+                                "max": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {}
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "percent",
+                                "max"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": {}
+                            }
+                          ],
+                          "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
+                        },
+                        "minSpend": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
+                        },
+                        "expiresAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Until when it can be used; null when it doesn't expire."
+                        },
+                        "onlyFor": {
+                          "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "firstOrderOnly": {
+                          "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "categories",
+                        "off",
+                        "minSpend",
+                        "expiresAt"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The coupons the code gave the user. Empty when refused; null when they couldn't be read this time."
+              }
+            },
+            "required": [
+              "code",
+              "outcome",
+              "reason",
+              "coupons"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What came of the code sent in redeem; null when none was sent."
+      },
+      "coupons": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "What the coupon is called, in the language asked for."
+                },
+                "categories": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "hotel",
+                          "esim"
+                        ]
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
+                },
+                "off": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "amount"
+                        },
+                        "amount": {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {},
+                          "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "percent"
+                        },
+                        "percent": {
+                          "type": "number",
+                          "description": "The part of each covered item's total it takes off, in percent."
+                        },
+                        "max": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "percent",
+                        "max"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ],
+                  "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
+                },
+                "minSpend": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Until when it can be used; null when it doesn't expire."
+                },
+                "onlyFor": {
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "firstOrderOnly": {
+                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "categories",
+                "off",
+                "minSpend",
+                "expiresAt"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The coupons the user can use now, the newest first: none that is used, expired or paused, and none that an unpaid order holds, which is in held. Their amounts are in the currency of a search that names none. Empty when there are none, and for a merchant account; null when they couldn't be read this time, which doesn't say there are none."
+      },
+      "points": {
+        "description": "The points in the user's account and those to come. null when there are neither. Absent when they couldn't be read this time, which doesn't say there are none, and for a merchant account.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The points the user can use now: none that an unpaid order holds."
+              },
+              "worth": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What they take off a price today, in the currency of a search that names none."
+              },
+              "lastDay": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The last day all of them can be used (YYYY-MM-DD), good until that day is over everywhere on Earth: say this date as it is. Earning or using points before then moves it on. null when they don't expire."
+              },
+              "coming": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many the user's bookings are still to bring. They are not the user's yet."
+              }
+            },
+            "required": [
+              "balance",
+              "worth",
+              "lastDay",
+              "coming"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "held": {
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string",
+                  "pattern": "^ord_[0-9A-Za-z]+$"
+                },
+                "reference": {
+                  "type": "string",
+                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
+                },
+                "coupon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The name of the coupon it holds; null for none."
+                },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many points it holds; 0 for none."
+                }
+              },
+              "required": [
+                "orderId",
+                "reference",
+                "until",
+                "coupon",
+                "points"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "invite": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "link": {
+                "type": "string",
+                "description": "The user's own link, for them to send to friends."
+              },
+              "friendGets": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "What the coupon is called, in the language asked for."
+                      },
+                      "categories": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "hotel",
+                                "esim"
+                              ]
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
+                      },
+                      "off": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "amount"
+                              },
+                              "amount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^\\d+(\\.\\d+)?$"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": {},
+                                "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "percent"
+                              },
+                              "percent": {
+                                "type": "number",
+                                "description": "The part of each covered item's total it takes off, in percent."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {}
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "percent",
+                              "max"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        ],
+                        "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
+                      },
+                      "minSpend": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^\\d+(\\.\\d+)?$"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
+                      },
+                      "onlyFor": {
+                        "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "firstOrderOnly": {
+                        "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "categories",
+                      "off",
+                      "minSpend"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The coupon a friend new to Fortrip gets by signing up with the link; null when there is none now."
+              },
+              "userGets": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "points": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "How many points."
+                      },
+                      "worth": {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?$"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": {},
+                        "description": "What they take off a price today, in the currency of a search that names none."
+                      }
+                    },
+                    "required": [
+                      "points",
+                      "worth"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The points the user gets for each such friend, once the first hotel stay that friend booked with Fortrip is over. They are not the user's yet. null when there are none to get now."
+              }
+            },
+            "required": [
+              "link",
+              "friendGets",
+              "userGets"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."
+      }
+    },
+    "required": [
+      "redeemed",
+      "coupons",
+      "invite"
+    ],
+    "additionalProperties": {}
+  },
   "authConfig": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -371,6 +1223,17 @@
                                       ],
                                       "additionalProperties": {},
                                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                                    },
+                                    "onlyFor": {
+                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -432,6 +1295,17 @@
                                       ],
                                       "additionalProperties": {},
                                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                                    },
+                                    "onlyFor": {
+                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -1957,6 +2831,17 @@
                                     ],
                                     "additionalProperties": {},
                                     "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                                  },
+                                  "onlyFor": {
+                                    "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -4822,6 +5707,17 @@
                       ],
                       "additionalProperties": {},
                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                    },
+                    "onlyFor": {
+                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -5009,6 +5905,17 @@
                     }
                   ],
                   "description": "The name of the coupon it holds; null for none."
+                },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "points": {
                   "type": "integer",
@@ -6457,6 +7364,17 @@
                             ],
                             "additionalProperties": {},
                             "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+                          },
+                          "onlyFor": {
+                            "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -7413,6 +8331,17 @@
                   ],
                   "description": "The name of the coupon it holds; null for none."
                 },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "points": {
                   "type": "integer",
                   "minimum": 0,
@@ -7592,814 +8521,6 @@
       "userId",
       "email",
       "name"
-    ],
-    "additionalProperties": {}
-  },
-  "accountSummary": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "properties": {
-      "redeemed": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "description": "The code as sent."
-              },
-              "outcome": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "enum": [
-                      "redeemed",
-                      "already_redeemed",
-                      "refused"
-                    ]
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "description": "redeemed: what the code gives is in the user's account now. already_redeemed: the user redeemed it before and still has what it gave; nothing changed. refused: it gave nothing; reason says why."
-              },
-              "reason": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "not_found",
-                          "inactive",
-                          "expired",
-                          "used_up",
-                          "already_used",
-                          "not_first_order",
-                          "own_code",
-                          "not_new_account",
-                          "newcomer_taken",
-                          "merchant_account",
-                          "unavailable"
-                        ]
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "When refused: not_found, no code like this exists. inactive: the code is no longer offered. expired: the code's last day to redeem has passed, or the coupon it gave the user has expired. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. not_first_order: its coupon is for a first order, and the user has paid for one. own_code: it is the user's own invite code. not_new_account: the code is for new accounts, and the user's isn't one any more. newcomer_taken: the user has redeemed another code for new accounts, and an account can redeem one. merchant_account: a merchant account takes no coupons. unavailable: the code couldn't be tried just now, as after several codes in a short time; it may work 10 minutes later. null otherwise."
-              },
-              "coupons": {
-                "anyOf": [
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "description": "What the coupon is called, in the language asked for."
-                        },
-                        "categories": {
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "hotel",
-                                  "esim"
-                                ]
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
-                        },
-                        "off": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "const": "amount"
-                                },
-                                "amount": {
-                                  "type": "object",
-                                  "properties": {
-                                    "amount": {
-                                      "type": "string",
-                                      "pattern": "^\\d+(\\.\\d+)?$"
-                                    },
-                                    "currency": {
-                                      "type": "string",
-                                      "pattern": "^[A-Z]{3}$"
-                                    }
-                                  },
-                                  "required": [
-                                    "amount",
-                                    "currency"
-                                  ],
-                                  "additionalProperties": {},
-                                  "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "amount"
-                              ],
-                              "additionalProperties": {}
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "const": "percent"
-                                },
-                                "percent": {
-                                  "type": "number",
-                                  "description": "The part of each covered item's total it takes off, in percent."
-                                },
-                                "max": {
-                                  "anyOf": [
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "amount": {
-                                          "type": "string",
-                                          "pattern": "^\\d+(\\.\\d+)?$"
-                                        },
-                                        "currency": {
-                                          "type": "string",
-                                          "pattern": "^[A-Z]{3}$"
-                                        }
-                                      },
-                                      "required": [
-                                        "amount",
-                                        "currency"
-                                      ],
-                                      "additionalProperties": {}
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ],
-                                  "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "percent",
-                                "max"
-                              ],
-                              "additionalProperties": {}
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind"
-                              ],
-                              "additionalProperties": {}
-                            }
-                          ],
-                          "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
-                        },
-                        "minSpend": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "amount": {
-                                  "type": "string",
-                                  "pattern": "^\\d+(\\.\\d+)?$"
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "pattern": "^[A-Z]{3}$"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "currency"
-                              ],
-                              "additionalProperties": {}
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
-                        },
-                        "expiresAt": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "description": "Until when it can be used; null when it doesn't expire."
-                        },
-                        "firstOrderOnly": {
-                          "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "categories",
-                        "off",
-                        "minSpend",
-                        "expiresAt"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The coupons the code gave the user. Empty when refused; null when they couldn't be read this time."
-              }
-            },
-            "required": [
-              "code",
-              "outcome",
-              "reason",
-              "coupons"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "What came of the code sent in redeem; null when none was sent."
-      },
-      "coupons": {
-        "anyOf": [
-          {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "description": "What the coupon is called, in the language asked for."
-                },
-                "categories": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "hotel",
-                          "esim"
-                        ]
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
-                },
-                "off": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "amount"
-                        },
-                        "amount": {
-                          "type": "object",
-                          "properties": {
-                            "amount": {
-                              "type": "string",
-                              "pattern": "^\\d+(\\.\\d+)?$"
-                            },
-                            "currency": {
-                              "type": "string",
-                              "pattern": "^[A-Z]{3}$"
-                            }
-                          },
-                          "required": [
-                            "amount",
-                            "currency"
-                          ],
-                          "additionalProperties": {},
-                          "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "amount"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "percent"
-                        },
-                        "percent": {
-                          "type": "number",
-                          "description": "The part of each covered item's total it takes off, in percent."
-                        },
-                        "max": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "amount": {
-                                  "type": "string",
-                                  "pattern": "^\\d+(\\.\\d+)?$"
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "pattern": "^[A-Z]{3}$"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "currency"
-                              ],
-                              "additionalProperties": {}
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "percent",
-                        "max"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "kind"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ],
-                  "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
-                },
-                "minSpend": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^\\d+(\\.\\d+)?$"
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
-                },
-                "expiresAt": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Until when it can be used; null when it doesn't expire."
-                },
-                "firstOrderOnly": {
-                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "name",
-                "categories",
-                "off",
-                "minSpend",
-                "expiresAt"
-              ],
-              "additionalProperties": {}
-            }
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "The coupons the user can use now, the newest first: none that is used, expired or paused, and none that an unpaid order holds, which is in held. Their amounts are in the currency of a search that names none. Empty when there are none, and for a merchant account; null when they couldn't be read this time, which doesn't say there are none."
-      },
-      "points": {
-        "description": "The points in the user's account and those to come. null when there are neither. Absent when they couldn't be read this time, which doesn't say there are none, and for a merchant account.",
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "balance": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The points the user can use now: none that an unpaid order holds."
-              },
-              "worth": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "string",
-                    "pattern": "^\\d+(\\.\\d+)?$"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ],
-                "additionalProperties": {},
-                "description": "What they take off a price today, in the currency of a search that names none."
-              },
-              "lastDay": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The last day all of them can be used (YYYY-MM-DD), good until that day is over everywhere on Earth: say this date as it is. Earning or using points before then moves it on. null when they don't expire."
-              },
-              "coming": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "How many the user's bookings are still to bring. They are not the user's yet."
-              }
-            },
-            "required": [
-              "balance",
-              "worth",
-              "lastDay",
-              "coming"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
-        "anyOf": [
-          {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "orderId": {
-                  "type": "string",
-                  "pattern": "^ord_[0-9A-Za-z]+$"
-                },
-                "reference": {
-                  "type": "string",
-                  "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
-                },
-                "until": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "When that order's time to pay ends. Unless it is paid by then, the user can use them again; cancelling it frees them at once. null while a payment of it is on its way: only if that fails can the user use them again, and the order can't be cancelled meanwhile."
-                },
-                "coupon": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The name of the coupon it holds; null for none."
-                },
-                "points": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "How many points it holds; 0 for none."
-                }
-              },
-              "required": [
-                "orderId",
-                "reference",
-                "until",
-                "coupon",
-                "points"
-              ],
-              "additionalProperties": {}
-            }
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "invite": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "link": {
-                "type": "string",
-                "description": "The user's own link, for them to send to friends."
-              },
-              "friendGets": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "description": "What the coupon is called, in the language asked for."
-                      },
-                      "categories": {
-                        "minItems": 1,
-                        "type": "array",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "enum": [
-                                "hotel",
-                                "esim"
-                              ]
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "description": "The types of item it covers, as an item's type. Only an order's items of these types can reach minSpend and take its discount; an order with none of them can't take it."
-                      },
-                      "off": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "const": "amount"
-                              },
-                              "amount": {
-                                "type": "object",
-                                "properties": {
-                                  "amount": {
-                                    "type": "string",
-                                    "pattern": "^\\d+(\\.\\d+)?$"
-                                  },
-                                  "currency": {
-                                    "type": "string",
-                                    "pattern": "^[A-Z]{3}$"
-                                  }
-                                },
-                                "required": [
-                                  "amount",
-                                  "currency"
-                                ],
-                                "additionalProperties": {},
-                                "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
-                              }
-                            },
-                            "required": [
-                              "kind",
-                              "amount"
-                            ],
-                            "additionalProperties": {}
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "const": "percent"
-                              },
-                              "percent": {
-                                "type": "number",
-                                "description": "The part of each covered item's total it takes off, in percent."
-                              },
-                              "max": {
-                                "anyOf": [
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "amount": {
-                                        "type": "string",
-                                        "pattern": "^\\d+(\\.\\d+)?$"
-                                      },
-                                      "currency": {
-                                        "type": "string",
-                                        "pattern": "^[A-Z]{3}$"
-                                      }
-                                    },
-                                    "required": [
-                                      "amount",
-                                      "currency"
-                                    ],
-                                    "additionalProperties": {}
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "description": "The most it takes off in all, converted when the order is in another currency; null when it has no ceiling."
-                              }
-                            },
-                            "required": [
-                              "kind",
-                              "percent",
-                              "max"
-                            ],
-                            "additionalProperties": {}
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "kind"
-                            ],
-                            "additionalProperties": {}
-                          }
-                        ],
-                        "description": "What the coupon takes off: a fixed amount off one item it covers, or a percentage off each."
-                      },
-                      "minSpend": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "amount": {
-                                "type": "string",
-                                "pattern": "^\\d+(\\.\\d+)?$"
-                              },
-                              "currency": {
-                                "type": "string",
-                                "pattern": "^[A-Z]{3}$"
-                              }
-                            },
-                            "required": [
-                              "amount",
-                              "currency"
-                            ],
-                            "additionalProperties": {}
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
-                      },
-                      "firstOrderOnly": {
-                        "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "categories",
-                      "off",
-                      "minSpend"
-                    ],
-                    "additionalProperties": {}
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The coupon a friend new to Fortrip gets by signing up with the link; null when there is none now."
-              },
-              "userGets": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "points": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 9007199254740991,
-                        "description": "How many points."
-                      },
-                      "worth": {
-                        "type": "object",
-                        "properties": {
-                          "amount": {
-                            "type": "string",
-                            "pattern": "^\\d+(\\.\\d+)?$"
-                          },
-                          "currency": {
-                            "type": "string",
-                            "pattern": "^[A-Z]{3}$"
-                          }
-                        },
-                        "required": [
-                          "amount",
-                          "currency"
-                        ],
-                        "additionalProperties": {},
-                        "description": "What they take off a price today, in the currency of a search that names none."
-                      }
-                    },
-                    "required": [
-                      "points",
-                      "worth"
-                    ],
-                    "additionalProperties": {}
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "The points the user gets for each such friend, once the first hotel stay that friend booked with Fortrip is over. They are not the user's yet. null when there are none to get now."
-              }
-            },
-            "required": [
-              "link",
-              "friendGets",
-              "userGets"
-            ],
-            "additionalProperties": {}
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."
-      }
-    },
-    "required": [
-      "redeemed",
-      "coupons",
-      "invite"
     ],
     "additionalProperties": {}
   },
@@ -9612,53 +9733,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "priceMatch": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "priceMatchId": {
-                              "type": "string",
-                              "pattern": "^clm_[0-9A-Za-z]+$",
-                              "description": "The price match the order was made from; get_price_match shows it."
-                            },
-                            "site": {
-                              "type": "string",
-                              "description": "The name of the site the price was matched against."
-                            },
-                            "saved": {
-                              "type": "object",
-                              "properties": {
-                                "amount": {
-                                  "type": "string",
-                                  "pattern": "^\\d+(\\.\\d+)?$"
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "pattern": "^[A-Z]{3}$"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "currency"
-                              ],
-                              "additionalProperties": {},
-                              "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                            }
-                          },
-                          "required": [
-                            "priceMatchId",
-                            "site",
-                            "saved"
-                          ],
-                          "additionalProperties": {}
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                     }
                   },
                   "required": [
@@ -9673,8 +9747,7 @@
                     "cancellation",
                     "confirmation",
                     "payAtProperty",
-                    "confirmationNumber",
-                    "priceMatch"
+                    "confirmationNumber"
                   ],
                   "additionalProperties": {}
                 }
@@ -10531,7 +10604,6 @@
                   "below_min_spend",
                   "category_unsupported",
                   "not_first_order",
-                  "price_matched",
                   "merchant_order",
                   "unavailable"
                 ]
@@ -10540,7 +10612,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -10628,6 +10700,17 @@
                         }
                       ],
                       "description": "The name of the coupon it holds; null for none."
+                    },
+                    "onlyFor": {
+                      "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "points": {
                       "type": "integer",
@@ -13045,53 +13128,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "priceMatch": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "priceMatchId": {
-                                    "type": "string",
-                                    "pattern": "^clm_[0-9A-Za-z]+$",
-                                    "description": "The price match the order was made from; get_price_match shows it."
-                                  },
-                                  "site": {
-                                    "type": "string",
-                                    "description": "The name of the site the price was matched against."
-                                  },
-                                  "saved": {
-                                    "type": "object",
-                                    "properties": {
-                                      "amount": {
-                                        "type": "string",
-                                        "pattern": "^\\d+(\\.\\d+)?$"
-                                      },
-                                      "currency": {
-                                        "type": "string",
-                                        "pattern": "^[A-Z]{3}$"
-                                      }
-                                    },
-                                    "required": [
-                                      "amount",
-                                      "currency"
-                                    ],
-                                    "additionalProperties": {},
-                                    "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                                  }
-                                },
-                                "required": [
-                                  "priceMatchId",
-                                  "site",
-                                  "saved"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                           }
                         },
                         "required": [
@@ -13106,8 +13142,7 @@
                           "cancellation",
                           "confirmation",
                           "payAtProperty",
-                          "confirmationNumber",
-                          "priceMatch"
+                          "confirmationNumber"
                         ],
                         "additionalProperties": {}
                       }
@@ -13964,7 +13999,6 @@
                         "below_min_spend",
                         "category_unsupported",
                         "not_first_order",
-                        "price_matched",
                         "merchant_order",
                         "unavailable"
                       ]
@@ -13973,7 +14007,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -14061,6 +14095,17 @@
                               }
                             ],
                             "description": "The name of the coupon it holds; null for none."
+                          },
+                          "onlyFor": {
+                            "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "points": {
                             "type": "integer",
@@ -15302,35 +15347,16 @@
             "type": "string"
           }
         ],
-        "description": "checking: the other site is being checked. matched: a new offer whose total, with ourFeesAtProperty when it is not null, is the other site's total. partial: a new offer below the original, short of the other site's total. declined: no new offer; reason says why."
+        "description": "checking: Fortrip is checking the site. matched: a coupon covers the difference. partial: a coupon covers part of it. declined: no coupon from this check. See reason."
       },
       "offerId": {
         "type": "string",
         "pattern": "^off_[0-9A-Za-z]+$",
-        "description": "The offer the price match is about."
+        "description": "The offer checked. After a match, order this same offerId, unless given.onOrder names an order."
       },
       "site": {
         "type": "string",
-        "description": "The other site, as the request named it."
-      },
-      "ourTotal": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "pattern": "^\\d+(\\.\\d+)?$"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ],
-        "additionalProperties": {},
-        "description": "That offer's total, before any discounts."
+        "description": "While checking, the site the user named. Afterwards, the site that decided the result."
       },
       "priceMatchId": {
         "anyOf": [
@@ -15379,99 +15405,14 @@
         ],
         "description": "While checking: the latest step of the check. Null otherwise, or when none is on record."
       },
-      "seen": {
-        "anyOf": [
-          {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "site": {
-                  "type": "string",
-                  "description": "The site the price was seen on."
-                },
-                "total": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "string",
-                      "pattern": "^\\d+(\\.\\d+)?$"
-                    },
-                    "currency": {
-                      "type": "string",
-                      "pattern": "^[A-Z]{3}$"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "currency"
-                  ],
-                  "additionalProperties": {},
-                  "description": "The total seen there for the stay."
-                },
-                "via": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "site",
-                        "data"
-                      ]
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "description": "site: read from the site's own page. data: from price data for that site, when its page could not be read."
-                },
-                "room": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The room the price was for, as the site named it; null when not on record."
-                },
-                "terms": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The terms that price came with, as the site gave them; null when not on record."
-                }
-              },
-              "required": [
-                "site",
-                "total",
-                "via",
-                "room",
-                "terms"
-              ],
-              "additionalProperties": {}
-            }
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "The prices the check saw on the other site; null when none is on record."
-      },
-      "matchedOffer": {
+      "listed": {
         "anyOf": [
           {
             "type": "object",
             "properties": {
-              "offerId": {
+              "site": {
                 "type": "string",
-                "pattern": "^off_[0-9A-Za-z]+$",
-                "description": "The new offer's offerId, to order as any offer."
+                "description": "The site named in the price data."
               },
               "total": {
                 "type": "object",
@@ -15490,14 +15431,27 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "The new offer's total, before any discounts."
-              },
-              "totalValidUntil": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                "description": "Until when the matched total can be ordered. After it the offer is ordered at Fortrip's own price, and `create_order` says so with `offer_changed`."
-              },
-              "saved": {
+                "description": "The total in the price data, in the offer's currency, still to be confirmed on the site."
+              }
+            },
+            "required": [
+              "site",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "While checking, the price listed for the site if available. Null otherwise."
+      },
+      "compared": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ours": {
                 "type": "object",
                 "properties": {
                   "amount": {
@@ -15514,14 +15468,100 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "How much less than the original offer's total it is."
+                "description": "Fortrip's price before any coupon or points, with what is paid in person when inPersonFeesCounted is true."
+              },
+              "theirs": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "The other site's price on the same basis."
+              },
+              "difference": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "How much the higher price exceeds the lower one."
+              },
+              "cheaper": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "fortrip",
+                      "site",
+                      "same"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Which price is lower, or same if they are equal."
+              },
+              "inPersonFeesCounted": {
+                "type": "boolean",
+                "description": "Whether both prices count what is paid in person, such as at the hotel. An order's total never does. If it is unknown for either, neither counts it."
+              },
+              "ourInPersonFees": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What is paid in person for Fortrip's offer; 0 when it is known that nothing is, null when unknown."
               }
             },
             "required": [
-              "offerId",
-              "total",
-              "totalValidUntil",
-              "saved"
+              "ours",
+              "theirs",
+              "difference",
+              "cheaper",
+              "inPersonFeesCounted",
+              "ourInPersonFees"
             ],
             "additionalProperties": {}
           },
@@ -15529,25 +15569,81 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial: the new offer. Null otherwise."
+        "description": "The two prices compared in the offer's currency, or null when there was no comparison, as when the site doesn't say whether taxes are in its price."
       },
-      "otherTotal": {
+      "given": {
         "anyOf": [
           {
             "type": "object",
             "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
+              "off": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What the coupon takes off."
               },
-              "currency": {
+              "couponUntil": {
                 "type": "string",
-                "pattern": "^[A-Z]{3}$"
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                "description": "Until when the coupon can be used."
+              },
+              "priceLockedUntil": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Until when Fortrip holds this offer's price, or null if it is not held. After that the price is checked again when ordered. The coupon still works until couponUntil."
+              },
+              "onOrder": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "orderId": {
+                        "type": "string",
+                        "pattern": "^ord_[0-9A-Za-z]+$"
+                      },
+                      "reference": {
+                        "type": "string",
+                        "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                      }
+                    },
+                    "required": [
+                      "orderId",
+                      "reference"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The user's unpaid order that already has the coupon: give the user its payment link instead of ordering again. Null when none has it."
               }
             },
             "required": [
-              "amount",
-              "currency"
+              "off",
+              "couponUntil",
+              "priceLockedUntil",
+              "onOrder"
             ],
             "additionalProperties": {}
           },
@@ -15555,33 +15651,219 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial: what the other site charges for the stay, with its taxes and fees. Null otherwise."
+        "description": "When matched or partial, the coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."
       },
-      "ourFeesAtProperty": {
+      "seen": {
         "anyOf": [
           {
-            "type": "object",
-            "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "site": {
+                  "type": "string",
+                  "description": "The site the price was seen on."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the site calls it, or null when not shown."
+                },
+                "terms": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The terms that price came with, as the site gave them; null when not on record."
+                },
+                "via": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "site",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "site: read from the site's own page. data: from price data for that site, not its own page."
+                },
+                "price": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "The price as shown, in the site's currency."
+                },
+                "taxes": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "included",
+                        "added",
+                        "not_stated"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "included: the price includes taxes. added: taxes and fees come on top. not_stated: the site does not say."
+                },
+                "addedTaxes": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Taxes and fees added to the price in the site's currency, or null when none are shown separately."
+                },
+                "paidInPerson": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What is paid in person in addition, such as at the hotel, in the site's currency; 0 when it is known that nothing is, null when unknown."
+                },
+                "total": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price, or how much they are."
+                },
+                "same": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "same",
+                        "other",
+                        "worse_terms",
+                        "not_open_to_all"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Whether this is the same as the offer, something else, on worse terms or not open to everyone."
+                },
+                "why": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Why the price counts or does not count for this offer, or null when no reason is given."
+                }
               },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "amount",
-              "currency"
-            ],
-            "additionalProperties": {}
+              "required": [
+                "site",
+                "name",
+                "terms",
+                "via",
+                "price",
+                "taxes",
+                "addedTaxes",
+                "paidInPerson",
+                "total",
+                "same",
+                "why"
+              ],
+              "additionalProperties": {}
+            }
           },
           {
             "type": "null"
           }
         ],
-        "description": "Fortrip's own fees for this stay paid at the hotel, known and counted in the comparison; null when there are none or they can't all be counted (propertyFeeLeftOut says so on a matched or partial answer)."
+        "description": "The prices the check saw on the other site, at most five; null when none is on record."
       },
       "reason": {
         "anyOf": [
@@ -15611,7 +15893,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -15625,7 +15907,7 @@
         "description": "One sentence about the check; null when there is none."
       },
       "coupon": {
-        "description": "The coupon create_order applies by itself now to an order of matchedOffer, or, without one, of offerId; its total is that offer's less the coupon. null when it applies none: an order at a matched price takes no coupon. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "description": "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none. After a match, a coupon other than the one given (onlyFor null), or null, says that the one given isn't applied: it was used, has ended or is on another order, or another takes more off. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "object",
@@ -15671,6 +15953,17 @@
                 ],
                 "additionalProperties": {},
                 "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
+              },
+              "onlyFor": {
+                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -15686,7 +15979,7 @@
         ]
       },
       "points": {
-        "description": "The points create_order uses by itself now on an order of that same offer, after any coupon: what is really charged is points.total. null when it would use none. Absent when coupon is.",
+        "description": "The points create_order uses by itself now on an order of that same offer, or the ones given.onOrder has, after any coupon: what is really charged is points.total. null when it would use none. Absent when coupon is.",
         "anyOf": [
           {
             "type": "object",
@@ -15747,35 +16040,22 @@
             "type": "null"
           }
         ]
-      },
-      "propertyFeeLeftOut": {
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "When matched or partial: true when Fortrip's own fees paid at the hotel for this stay can't all be counted (one is not known, or is not in the offer's currency), so the comparison leaves them out; false when they are counted or there are none. Null otherwise."
       }
     },
     "required": [
       "status",
       "offerId",
       "site",
-      "ourTotal",
       "priceMatchId",
       "progressUrl",
       "checkAgainAfterSeconds",
       "step",
+      "listed",
+      "compared",
+      "given",
       "seen",
-      "matchedOffer",
-      "otherTotal",
-      "ourFeesAtProperty",
       "reason",
-      "note",
-      "propertyFeeLeftOut"
+      "note"
     ],
     "additionalProperties": {}
   },
@@ -18244,7 +18524,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
+                          "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
                         }
                       },
                       "required": [
@@ -18350,6 +18630,17 @@
                     }
                   ],
                   "description": "Until when it can be used; null when it doesn't expire."
+                },
+                "onlyFor": {
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "firstOrderOnly": {
                   "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
@@ -18464,6 +18755,17 @@
                     }
                   ],
                   "description": "The name of the coupon it holds; null for none."
+                },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "points": {
                   "type": "integer",
