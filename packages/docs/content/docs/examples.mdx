@@ -111,7 +111,7 @@ The answer, abridged:
 
 <ResponseExample name="price-match" />
 
-While `status` is `checking`, wait `checkAgainAfterSeconds` before reading the result again. If `listed` has a price, you can tell the user, saying that it comes from price data and Fortrip has yet to confirm it on the site. Until the status is `matched` or `partial`, don't say that a price is matched or will be.
+While `status` is `checking`, wait `checkAgainAfterSeconds` before reading the result again, or read it when the user next writes. The result also shows on the page at `progressUrl`, and if it gives a coupon, Fortrip emails the user at `emailTo`. If `listed` has a price, you can tell the user, saying that it comes from price data and Fortrip has yet to confirm it on the site. Until the status is `matched` or `partial`, don't say that a price is matched or will be.
 
 <Example name="get-price-match" />
 

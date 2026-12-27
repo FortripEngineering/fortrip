@@ -7,6 +7,7 @@
     "priceMatchId": "clm_BundUnreadable000000",
     "progressUrl": "https://fortrip.ai/price-check/clm_BundUnreadable000000",
     "checkAgainAfterSeconds": null,
+    "emailTo": null,
     "step": null,
     "listed": null,
     "compared": null,

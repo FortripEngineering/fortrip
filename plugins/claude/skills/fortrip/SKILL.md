@@ -28,7 +28,7 @@ Match the request. Stop at search for a list, at details for facts, or at live o
 
 For an existing order or after payment, go directly to `fortrip:get_order` with its ID or reference. Without one use `fortrip:list_orders`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
 
-For a lower price elsewhere, use `fortrip:request_price_match` only if available. Ask for the site and link. Follow the returned interval with `fortrip:get_price_match` instead of starting another check. A full or partial match gives a coupon for the same offer: order that offer, and quote the price the result gives.
+For a lower price elsewhere, use `fortrip:request_price_match` only if available. Ask for the site and link. Read a running check with `fortrip:get_price_match` instead of starting another. A full or partial match gives a coupon for the same offer: order that offer, and quote the price the result gives.
 
 1. **Search** with `fortrip:search_hotels` for candidate hotels: a destination, `text` or both, and the stay's dates and rooms for indicative prices.
 2. **Details** (optional) with `fortrip:get_hotel`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip:search_hotels`.

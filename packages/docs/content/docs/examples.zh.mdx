@@ -111,7 +111,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="price-match" />
 
-只要 `status` 还是 `checking`，就等 `checkAgainAfterSeconds` 秒后再读取。如果 `listed` 有价格，可以告诉用户，但要说明它来自查价数据，Fortrip 还没在网站上确认。在状态变为 `matched` 或 `partial` 之前，不要说价格已经匹配或会匹配。
+只要 `status` 还是 `checking`，就等 `checkAgainAfterSeconds` 秒后再读取，或者等用户下次说话时再读取。结果也会显示在 `progressUrl` 的页面上；给到比价优惠时，Fortrip 会发邮件到 `emailTo`。如果 `listed` 有价格，可以告诉用户，但要说明它来自查价数据，Fortrip 还没在网站上确认。在状态变为 `matched` 或 `partial` 之前，不要说价格已经匹配或会匹配。
 
 <Example name="get-price-match" />
 

@@ -990,7 +990,7 @@ const PUBLIC_KEYS = new Set([
   // A search note's details.
   "places",
   // A price match in 9.0.
-  "checkAgainAfterSeconds", "note", "priceMatchId", "progressUrl", "seen", "site", "step", "terms", "via",
+  "checkAgainAfterSeconds", "emailTo", "note", "priceMatchId", "progressUrl", "seen", "site", "step", "terms", "via",
   "listed", "compared", "ours", "theirs", "difference", "cheaper", "inPersonFeesCounted", "ourInPersonFees", "couponUntil", "priceLockedUntil",
   "taxes", "addedTaxes", "paidInPerson", "same", "why", "onlyFor", "onOrder",
   // An order's history in 8.1.

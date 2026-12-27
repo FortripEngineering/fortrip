@@ -476,7 +476,7 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   },
   order: { answer: order, paths: ["orderId", "reference", "status", "total", "payment.url", "payment.expiresAt"] },
   "get-order": { answer: order, paths: ["orderId", "status", "payment.status", "payment.url"] },
-  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds", "listed"] },
+  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds", "emailTo", "listed"] },
   "get-price-match": {
     answer: priceMatchMatched,
     paths: ["status", "offerId", "priceMatchId", "site", "compared", "given", "seen[].price", "seen[].taxes", "seen[].total", "coupon", "points"],

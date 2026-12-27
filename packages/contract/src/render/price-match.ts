@@ -170,24 +170,33 @@ function chargeText({ given, compared, coupon, points }: PriceMatch): Ours | nul
   return totalText({ before, coupon, points });
 }
 
+/** Where the result shows without anyone reading it again. */
+function resultLine({ progressUrl, emailTo }: PriceMatch): Ours[] {
+  const page = progressUrl !== null && ours`shows on the progress page by itself`;
+  const email = emailTo !== null && ours`goes to ${theirs(emailTo)} by email if it gives a coupon`;
+  return page || email ? [ours`The result ${joined([page, email], ", and ")}.`] : [];
+}
+
 function checkingLines(r: PriceMatch, surface: RenderSurface): Ours[] {
-  const wait =
-    r.checkAgainAfterSeconds === null ? ours`shortly` : ours`in ${plural(r.checkAgainAfterSeconds, "second")}`;
-  // A model in a chat cannot wait within its turn: without this it reads
-  // the same answer again at once, over and over.
-  const instead =
-    r.progressUrl === null
-      ? ours`ask the user to ask again in a few minutes`
-      : ours`give the user the progress page and ask them to ask again in a few minutes`;
-  // With no wait stated there is nothing to be sooner than.
-  const sooner =
-    r.checkAgainAfterSeconds === null ? ours`If you cannot wait` : ours`Do not look sooner: if you cannot wait`;
+  // A model in a chat cannot wait within its turn: told only of the call, it
+  // reads the same answer again at once, over and over, or promises the user
+  // to come back with the result, which it can't.
+  const wait = r.checkAgainAfterSeconds === null ? ours`later` : ours`after ${plural(r.checkAgainAfterSeconds, "second")}`;
+  const next = ours`Read it again when the user next writes, or ${wait} if you can wait that long now: ${lookCall(r, surface)}.`;
   return [
     ...progressLine(r),
     ...(r.step === null ? [] : [ours`Latest step: ${theirs(r.step)}`]),
     ...noteLine(r),
     ...(r.listed ? [ours`Price data lists ${theirs(r.listed.site)} at ${money(r.listed.total)} in all. It is not confirmed on the site yet: tell it only as that.`] : []),
-    ours`Look again ${wait}: ${lookCall(r, surface)}. ${sooner}, ${instead}. The check can take up to ten minutes. Until the status is matched or partial, don't tell the user that a price is matched or will be.`,
+    joined(
+      [
+        ours`The check is still running and can take up to ten minutes.`,
+        next,
+        ...resultLine(r),
+        ours`Until the status is matched or partial, don't tell the user that a price is matched or will be.`,
+      ],
+      " ",
+    ),
   ];
 }
 
