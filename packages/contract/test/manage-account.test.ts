@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
-import { myAccount, myAccountInput, REDEEM_OUTCOMES, REDEEM_REFUSALS, renderToolResult } from "../src/index.ts";
+import { accountSummary, manageAccountInput, REDEEM_OUTCOMES, REDEEM_REFUSALS, renderToolResult } from "../src/index.ts";
 
 /*
  * What the user has to take off a price and what brings more. A wrong word
@@ -12,22 +12,22 @@ import { myAccount, myAccountInput, REDEEM_OUTCOMES, REDEEM_REFUSALS, renderTool
 
 type Json = Record<string, any>;
 
-const data = (name = "my-account") => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
-const text = (value: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("my_account", value, surface);
+const data = (name = "manage-account") => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
+const text = (value: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("manage_account", value, surface);
 const usd = (amount: string) => ({ amount, currency: "USD" });
 const parses = (value: unknown) => {
-  assert.deepEqual(myAccount.parse(value), value);
-  assert.deepEqual(strictOutput(myAccount).parse(value), value);
+  assert.deepEqual(accountSummary.parse(value), value);
+  assert.deepEqual(strictOutput(accountSummary).parse(value), value);
 };
 
 const UNREAD = "Not all of the user's coupons and points could be read just now: there may be more.";
 const NO_CODE = "no code is needed";
 
-describe("what my_account is asked", () => {
+describe("what manage_account is asked", () => {
   it("nothing, or one code to redeem", () => {
-    assert.deepEqual(myAccountInput.parse({}), {});
-    assert.deepEqual(myAccountInput.parse({ redeem: "SPRING15", locale: "zh" }), { redeem: "SPRING15", locale: "zh" });
-    for (const bad of [{ redeem: "" }, { redeem: "x".repeat(65) }, { code: "SPRING15" }]) assert.equal(myAccountInput.safeParse(bad).success, false, JSON.stringify(bad));
+    assert.deepEqual(manageAccountInput.parse({}), {});
+    assert.deepEqual(manageAccountInput.parse({ redeem: "SPRING15", locale: "zh" }), { redeem: "SPRING15", locale: "zh" });
+    for (const bad of [{ redeem: "" }, { redeem: "x".repeat(65) }, { code: "SPRING15" }]) assert.equal(manageAccountInput.safeParse(bad).success, false, JSON.stringify(bad));
   });
 });
 
@@ -127,23 +127,23 @@ describe("the invite link", () => {
 
 describe("a code the user asked to redeem", () => {
   const said = (redeemed: Json) => {
-    const value = { ...data("my-account-redeemed"), redeemed: { ...data("my-account-redeemed").redeemed, ...redeemed } };
+    const value = { ...data("manage-account-redeemed"), redeemed: { ...data("manage-account-redeemed").redeemed, ...redeemed } };
     parses(value);
     return text(value).split("\n\n")[0];
   };
-  const [coupon] = data("my-account-redeemed").redeemed.coupons;
+  const [coupon] = data("manage-account-redeemed").redeemed.coupons;
 
   it("is said first, by the name of what it gave: its terms are in the list", () => {
     assert.equal(said({}), 'Code "SPRING15" is redeemed: the user now has the coupon "Spring 15%".');
-    assert.match(text(data("my-account-redeemed")), /^- 15% off .*, named "Spring 15%", until 2027-03-31$/m);
+    assert.match(text(data("manage-account-redeemed")), /^- 15% off .*, named "Spring 15%", until 2027-03-31$/m);
     assert.equal(said({ coupons: [coupon, { ...coupon, name: "B" }, { ...coupon, name: "C" }] }), 'Code "SPRING15" is redeemed: the user now has the coupons "Spring 15%", "B" and "C".');
     assert.equal(said({ coupons: null }), 'Code "SPRING15" is redeemed: the user now has what it gives.');
     assert.equal(said({ outcome: "already_redeemed" }), 'Code "SPRING15" was redeemed before, and the user still has the coupon "Spring 15%". Nothing changed.');
   });
 
   it("whose coupon is in neither list says that it can't be used now", () => {
-    const { redeemed, held } = data("my-account-redeemed");
-    const now = (change: Json) => text({ ...data("my-account-redeemed"), redeemed, held, ...change }).split("\n\n")[0];
+    const { redeemed, held } = data("manage-account-redeemed");
+    const now = (change: Json) => text({ ...data("manage-account-redeemed"), redeemed, held, ...change }).split("\n\n")[0];
     const paused = 'Code "SPRING15" is redeemed: the user now has the coupon "Spring 15%". It can\'t be used at the moment.';
     assert.equal(now({ coupons: [] }), paused);
     // Not where that isn't known, or an order holds it.

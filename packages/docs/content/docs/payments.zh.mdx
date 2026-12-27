@@ -25,7 +25,7 @@ MCP 工具和 CLI 命令走的是同样的步骤：`get_hotel_offers`、`create_
 - eSIM 项包含 `offerId`。同一报价只列一次，购买多个相同 eSIM 时用 `quantity`。每个 eSIM 各计一项。
 - 不传 `quantity` 的项就是该报价的一份。酒店项不传 `quantity`：房间已经在报价里。
 - `contact` 包含姓名和邮箱。订单含酒店时，还需要带国家区号的电话。
-- Fortrip 会用 `couponCode` 把优惠券兑换到用户账户里，并在这笔订单上使用这张券。账户里已有的优惠券不需要兑换码，之前用 [`my_account`](/reference/my_account) 兑换来的也一样。不传 `couponCode` 时，Fortrip 会自动用上账户里最划算的优惠券。
+- Fortrip 会用 `couponCode` 把优惠券兑换到用户账户里，并在这笔订单上使用这张券。账户里已有的优惠券不需要兑换码，之前用 [`manage_account`](/reference/manage_account) 兑换来的也一样。不传 `couponCode` 时，Fortrip 会自动用上账户里最划算的优惠券。
 - 如果这笔订单用不了该兑换码，Fortrip 仍会创建订单，并在账户里有可用优惠券时自动用上最划算的一张。`couponRefused` 会返回用户提供的兑换码和未能使用的原因。请把原因告诉用户。同一请求再发一次，回答里不再有 `couponRefused`。
 - 用户的[积分](/faq#points)也会在用券之后自动抵掉一部分价格，不需要传任何参数。
 - 绝不要收集银行卡信息。
@@ -59,7 +59,7 @@ HTTP 响应里的 `error.details.offerId` 标明哪个原报价变了。逐项�
 
 - **`ahead`**：还没到账。`worth` 是下次预订可抵多少钱，告诉用户能得多少时要说明哪天到。酒店的积分在 `on` 到账，也就是退房第二天；eSIM 的积分在装好后一天内到账，一直没装的在安装期限过后到账，加流量的在一天内到账，这两种的 `on` 都为 `null`。
 - **`due`**：到账的时间已到，积分在路上，还没进账户。照实告诉用户，不要说哪天到。
-- **`given`**：已经加到账户，酒店的是在 `on` 那天。这时不要再展示 `worth`：用户可能已经用掉了。账户里还有多少，看搜索结果或 [`my_account`](/reference/my_account)。
+- **`given`**：已经加到账户，酒店的是在 `on` 那天。这时不要再展示 `worth`：用户可能已经用掉了。账户里还有多少，看搜索结果或 [`manage_account`](/reference/manage_account)。
 
 不得积分的项，`earns` 为 `null`，失败和已取消的项都是这样。正在取消，或 Fortrip 正在人工处理时，不返回 `earns`。
 

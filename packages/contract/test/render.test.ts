@@ -111,9 +111,9 @@ const GOLDENS = [
   "price-watch-points-listed",
   "price-watch-stopped",
   "price-watch-refused-limit",
-  "my-account",
-  "my-account-redeemed",
-  "my-account-refused",
+  "manage-account",
+  "manage-account-redeemed",
+  "manage-account-refused",
 ] as const;
 type Golden = (typeof GOLDENS)[number];
 
@@ -253,7 +253,7 @@ describe("render fixtures", () => {
         const listed = "tool" in fixture && fixture.tool === "list_orders";
         const ids = idsIn(value).filter((id) => !leftOut.has(id) && (!listed || id.startsWith("ord_")));
         // What an account has is used without an id.
-        assert.ok(ids.length > 0 || ("tool" in fixture && fixture.tool === "my_account"));
+        assert.ok(ids.length > 0 || ("tool" in fixture && fixture.tool === "manage_account"));
         for (const id of ids) assert.ok(text.includes(id), `${id} missing`);
         assertClean(text);
       });

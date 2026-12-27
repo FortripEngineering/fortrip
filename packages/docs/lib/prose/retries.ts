@@ -69,7 +69,7 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
     again: "Safe. Pausing a paused eSIM, or resuming one that is on, changes nothing and answers the order as it is now.",
   },
   {
-    tools: ["my_account"],
+    tools: ["manage_account"],
     againZh: "可以重试。同一个 `redeem` 再发一次不会有变化，返回 `already_redeemed`；换来的券已经用掉时返回 `refused` 和 `reason: \"already_used\"`。不传 `redeem` 时只读取。",
     again: "Safe. The same `redeem` again changes nothing and answers `already_redeemed`, or `refused` with `reason: \"already_used\"` once its coupon has been used. Without `redeem`, it only reads.",
   },

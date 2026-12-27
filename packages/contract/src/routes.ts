@@ -37,7 +37,7 @@ export const HTTP_ROUTES: Record<ToolName, HttpRoute> = {
   list_orders: route("GET", "/v1/orders", ["cursor", "limit", "locale"]),
   cancel_order: route("POST", "/v1/orders/{orderId}/cancel"),
   pay_order: route("POST", "/v1/orders/{orderId}/pay"),
-  my_account: route("POST", "/v1/account"),
+  manage_account: route("POST", "/v1/account"),
 };
 
 /** The two endpoints that are not tools: who the caller is, and how to sign in. */

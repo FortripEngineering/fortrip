@@ -1,6 +1,6 @@
 import type { AccountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
-import type { MyAccount } from "../outputs/my-account.ts";
+import type { AccountSummary } from "../outputs/account-summary.ts";
 import { pointsAndComing } from "../outputs/points.ts";
 import { couponTerms, couponWords } from "./coupon.ts";
 import { money, num } from "./format.ts";
@@ -9,7 +9,7 @@ import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /*
- * What the user has to take off a price, as `my_account` answers it: what
+ * What the user has to take off a price, as `manage_account` answers it: what
  * came of a code first, then their coupons and points, then what brings more.
  */
 
@@ -38,7 +38,7 @@ function named(coupons: readonly AccountCoupon[]): Ours {
   return ours`${names.length === 1 ? ours`the coupon` : ours`the coupons`} ${joined([joined(names.slice(0, -1), ", "), names.at(-1)!], " and ")}`;
 }
 
-function redeemedText({ code: sent, outcome, reason, coupons }: NonNullable<MyAccount["redeemed"]>, { coupons: usable, held }: MyAccount): Ours {
+function redeemedText({ code: sent, outcome, reason, coupons }: NonNullable<AccountSummary["redeemed"]>, { coupons: usable, held }: AccountSummary): Ours {
   const which = ours`Code ${theirs(sent)}`;
   const gave = coupons?.length ? named(coupons) : ours`what it gives`;
   // One of a paused promotion is in neither list.
@@ -61,13 +61,13 @@ function couponLines(coupons: readonly AccountCoupon[]): Ours[] {
   ];
 }
 
-function pointsLine(points: NonNullable<MyAccount["points"]> | null): Ours {
+function pointsLine(points: NonNullable<AccountSummary["points"]> | null): Ours {
   const has = points !== null && points.balance > 0;
   const coming = points !== null && points.coming > 0 && ours`${num(points.coming)} ${has ? ours`more to come` : ours`to come`} from what they already booked`;
   return ours`${POINTS_NOW}: ${joined([has ? balanceText(points) : ours`none`, coming], "; ")}.`;
 }
 
-function inviteLines(invite: NonNullable<MyAccount["invite"]>): Ours[] {
+function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
   const { link, friendGets, userGets } = invite;
   return [
     ours`Invite link, for the user to send to friends: ${token("url", link)}`,
@@ -84,13 +84,13 @@ function inviteLines(invite: NonNullable<MyAccount["invite"]>): Ours[] {
 /** The account without the points that do not parse, which reads as points
  *  that couldn't be read. So does what is held: left out, it would say that
  *  this is a merchant account. */
-export const readableMyAccount = (value: unknown): unknown => {
+export const readableAccountSummary = (value: unknown): unknown => {
   if (!isObject(value)) return value;
   const account = withoutUnread(value, { points: pointsAndComing.nullable() });
   return heldField.safeParse(account.held).success ? account : { ...account, held: null };
 };
 
-export function renderMyAccount(account: MyAccount): string {
+export function renderAccountSummary(account: AccountSummary): string {
   const { redeemed, coupons, points, held, invite } = account;
   const lines = redeemed ? [redeemedText(redeemed, account), ours``] : [];
   // Only a merchant account has no `held` at all.

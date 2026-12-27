@@ -9,8 +9,8 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageAccountInput,
   manageEsimInput,
-  myAccountInput,
   payOrderInput,
   requestPriceMatchInput,
   searchEsimsInput,
@@ -18,9 +18,9 @@ import {
   watchPriceInput,
 } from "./inputs.ts";
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { accountSummary } from "./outputs/account-summary.ts";
 import { esimSearchResult } from "./outputs/esim.ts";
 import { hotel } from "./outputs/hotel.ts";
-import { myAccount } from "./outputs/my-account.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
 import { priceMatch } from "./outputs/price-match.ts";
@@ -52,7 +52,7 @@ export type ToolName =
   | "list_orders"
   | "cancel_order"
   | "pay_order"
-  | "my_account";
+  | "manage_account";
 
 export interface ToolSpec {
   name: ToolName;
@@ -390,7 +390,7 @@ const SPECS: readonly WrittenSpec[] = [
     output: order,
   },
   {
-    name: "my_account",
+    name: "manage_account",
     title: "Coupons and points",
     description:
       "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. It answers with the coupons and points they can use now and their invite link. redeem puts what a code gives in their account first.",
@@ -402,8 +402,8 @@ const SPECS: readonly WrittenSpec[] = [
       openWorldHint: false,
       destructiveHint: false,
     },
-    input: myAccountInput,
-    output: myAccount,
+    input: manageAccountInput,
+    output: accountSummary,
   },
 ];
 

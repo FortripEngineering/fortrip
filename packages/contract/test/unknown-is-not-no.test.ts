@@ -91,16 +91,16 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "offers.countries": ["esimSearchResult.offers.countries"],
   "coupons.categories": [
     "searchResult.coupons.categories",
-    "myAccount.coupons.categories",
-    "myAccount.redeemed.coupons.categories",
+    "accountSummary.coupons.categories",
+    "accountSummary.redeemed.coupons.categories",
   ],
   "coupons.firstOrderOnly": [
     "searchResult.coupons.firstOrderOnly",
-    "myAccount.coupons.firstOrderOnly",
-    "myAccount.redeemed.coupons.firstOrderOnly",
+    "accountSummary.coupons.firstOrderOnly",
+    "accountSummary.redeemed.coupons.firstOrderOnly",
   ],
-  "friendGets.categories": ["myAccount.invite.friendGets.categories"],
-  "friendGets.firstOrderOnly": ["myAccount.invite.friendGets.firstOrderOnly"],
+  "friendGets.categories": ["accountSummary.invite.friendGets.categories"],
+  "friendGets.firstOrderOnly": ["accountSummary.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
 };
 

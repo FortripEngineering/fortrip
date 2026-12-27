@@ -10,8 +10,8 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageAccountInput,
   manageEsimInput,
-  myAccountInput,
   requestPriceMatchInput,
   searchEsimsInput,
   searchHotelsInput,
@@ -442,7 +442,7 @@ const watchFlags = flagsOf(watchPriceInput, [
   localeFlag,
 ]);
 
-const accountFlags = flagsOf(myAccountInput, [
+const accountFlags = flagsOf(manageAccountInput, [
   { flag: "redeem", field: "redeem", type: "string", placeholder: "<code>" },
   localeFlag,
 ]);
@@ -696,7 +696,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     group: null,
     name: "account",
     summary: "Your coupons, points and invite link; redeem a code",
-    tool: "my_account",
+    tool: "manage_account",
     flags: accountFlags,
   },
   {
