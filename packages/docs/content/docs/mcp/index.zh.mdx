@@ -1,0 +1,40 @@
+---
+title: MCP 服务器
+description: 在任何 MCP 客户端中搜索酒店、比较实时报价，并创建带支付链接的订单。
+---
+
+## 端点 [#endpoint]
+
+<pre><code><Fact path="MCP_SERVER_URL" /></code></pre>
+
+使用 Streamable HTTP，用户[登录](/mcp/sign-in)自己的 Fortrip 账号。现成的客户端按[客户端配置](/install#clients)接入；只支持 stdio 的，改用[本地桥接](/install#local-mcp)。
+
+登录后用 `tools/list` 查看当前账户的可用工具。调用 `search_hotels` [验证连接](/quickstart#ask)，只查酒店，不下单。
+
+## 工具 [#tools]
+
+<ToolList lang="zh" />
+
+每个工具接受的输入与其 [HTTP 端点](/api#endpoints)相同，返回的是[文本](/mcp/results)。
+
+[商户账户](/merchants)在这里按普通账户处理：商户价格和记入授信额度的订单需要 [API key](/merchants/integration#api-key)，而 MCP 服务器不接受 API key。
+
+`pay_order` 只通过 CLI 的 [`fortrip mcp`](/cli#mcp) 提供；其他客户端的工具列表里没有它，用户在订单支付链接打开的页面上付款。其他工具始终在每个账号的工具列表里：暂时用不了的工具会在回答里说明。
+
+### 注解 [#annotations]
+
+<ToolAnnotations lang="zh" />
+
+`create_order`、`cancel_order` 和 `pay_order` 被标记为破坏性操作：会确认破坏性调用的客户端，在每次调用前都会询问用户。每个工具的注解中还带有它的标题，即 `annotations.title`。
+
+## 服务器指令 [#instructions]
+
+连接时服务器会返回 `instructions`：请把它保留在智能体的系统提示词中。用户付款或取消前要给他们看什么不在其中：[这些规则写在相应结果的末尾](/mcp/results#rules)。`serverInfo` 携带服务器的 `name`、`title`、`description`、`websiteUrl` 和 `icons`。
+
+## 超时与重试 [#retries]
+
+- 创建订单或付款可能需要几分钟。给 `create_order` 和 `pay_order` 设置至少三分钟的超时。
+- `create_order` 超时后，用相同的内容再调用一次。
+- `pay_order` 超时后，<PayAfterTimeout lang="zh" />
+
+重发每个调用时会返回什么、哪些错误可以重试，见[重试与幂等](/api#retries)。

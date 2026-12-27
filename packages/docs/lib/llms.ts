@@ -54,7 +54,6 @@ export async function pageMarkdown(page: Page): Promise<string> {
   const lang = isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage;
   let body: string;
   if (page.type === "docs") body = await page.data.getText("processed");
-  else if (page.type === "reference") body = page.data.markdown();
   else body = operationMarkdown(page.slugs.at(-1) ?? "", lang);
   const description = page.data.description ? [`> ${page.data.description}`] : [];
   const unreleased = UNRELEASED ? [UI[lang].unreleased.replace("{version}", UNRELEASED)] : [];

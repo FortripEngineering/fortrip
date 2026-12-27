@@ -51,13 +51,13 @@ description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。HTTP 返�
 
 <Example name="me" />
 
-它的 `tier` 为 `standard`，仅使用[商户账户的 API key](/merchants#api-key) 时为 `merchant`，此时 `merchant` 给出授信额度：`limit`、`used` 和 `available`。
+它的 `tier` 为 `standard`，仅使用[商户账户的 API key](/merchants/integration#api-key) 时为 `merchant`，此时 `merchant` 给出授信额度：`limit`、`used` 和 `available`。
 
 ## 端点 [#endpoints]
 
 <EndpointTable lang="zh" />
 
-[每个接口的页面](/reference/search_hotels)列出了它的参数、请求体和响应，以及对应的 MCP 工具和 CLI 命令；另有 [OpenAPI 3.1 文档](/openapi.json)和包含所有示例请求的 [Postman Collection](/postman.json)。成功的响应就是对象本身，没有外层包装；失败的响应是[错误信封](/errors)。商户账户在各个端点上的权限与差异见[商户账户：API 权限](/merchants#api-access)。
+[每个接口的页面](/reference/search_hotels)列出了它的参数、请求体和响应，以及对应的 MCP 工具和 CLI 命令；另有 [OpenAPI 3.1 文档](/openapi.json)和包含所有示例请求的 [Postman Collection](/postman.json)。成功的响应就是对象本身，没有外层包装；失败的响应是[错误信封](/errors)。商户账户有哪些不同，见[商户接入](/merchants/integration)。
 
 ## 约定 [#conventions]
 

@@ -5,7 +5,7 @@ description: 酒店和 eSIM 可以一起下单、一次付款。订单可以整�
 
 ## 流程 [#flow]
 
-先用相同凭证[检查身份](/api#check)。下列流程适用于 `standard`。`merchant` 是[商户账户在用 API key](/merchants#api-key)，建单时就预占授信并提交预订，必须先确认酒店、金额和条款。身份未知时停在报价。
+先用相同凭证[检查身份](/api#check)。下列流程适用于 `standard`。`merchant` 是[商户账户在用 API key](/merchants/integration#api-key)，建单时就预占授信并提交预订，必须先确认酒店、金额和条款。身份未知时停在报价。
 
 1. **报价。** <code><Fact path="ROUTES.get_hotel_offers" /></code> 返回实时报价。每个报价都有 `offerId`、覆盖整个入住期间和所有房间的 `total`，以及条款。向用户报价时，说只订这一个要付多少：有积分时是 `points.total`，没有积分但有券时是 `coupon.total`，都没有时是 `total`。[搜索 eSIM](/reference/search_esims) 返回覆盖旅行国家的固定流量套餐，报价时用同样的方法，只是把 `total` 换成 `price`。
 2. **下单。** <code><Fact path="ROUTES.create_order" /></code> 创建包含最多 <Fact path="LIMITS.orderItems" /> 项的未付款订单。不会扣款。

@@ -132,11 +132,11 @@ test("a usage line lists the positionals and the flags of required fields", () =
   assert.equal(usage("logout"), "fortrip logout");
 });
 
-test("a command with a tool is a section of that operation's page; any other has a page of its own", () => {
+test("a command with a tool is a section of that operation's page; any other is a section of the CLI page", () => {
   for (const spec of COMMANDS) {
     const command = CLI_COMMANDS.find((c) => c.slug === commandSlug(spec));
     assert.equal(command?.tool === undefined, spec.tool === null, spec.name);
-    assert.equal(command?.href, spec.tool ? `/reference/${spec.tool}#cli` : `/cli/${commandSlug(spec)}`, spec.name);
+    assert.equal(command?.href, spec.tool ? `/reference/${spec.tool}#cli` : `/cli#${commandSlug(spec)}`, spec.name);
   }
   assert.deepEqual(
     CLI_COMMANDS.filter((command) => !command.tool).map((command) => command.slug),

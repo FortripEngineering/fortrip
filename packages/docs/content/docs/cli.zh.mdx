@@ -1,5 +1,5 @@
 ---
-title: 概览
+title: CLI
 description: "命令在 stdout 输出简洁的文本，加 --json 时输出单行 JSON 响应；错误输出到 stderr，并带有固定的退出码。"
 ---
 
@@ -13,14 +13,14 @@ description: "命令在 stdout 输出简洁的文本，加 --json 时输出单�
 
 ## 验证连接 [#walkthrough]
 
-在终端中[登录](/cli/login)后，检查身份并搜索。智能体直接运行 `whoami`，按[授权说明](/install#authentication)处理退出码。
+在终端中[登录](/cli#login)后，检查身份并搜索。智能体直接运行 `whoami`，按[授权说明](/install#authentication)处理退出码。
 
 ```sh
 fortrip whoami --json
 fortrip hotels search --place-name Kyoto --country JP --limit 3
 ```
 
-验证到搜索为止。预订前先检查当前凭证的 `tier`。普通账户按[订单流程](/payments#flow)操作。[商户账户用 API key](/merchants#api-key) 建单时，会预占授信并发起预订，必须事前确认。身份不明时不要下单。
+验证到搜索为止。预订前先检查当前凭证的 `tier`。普通账户按[订单流程](/payments#flow)操作。[商户账户用 API key](/merchants/integration#api-key) 建单时，会预占授信并发起预订，必须事前确认。身份不明时不要下单。
 
 ## 命令 [#commands]
 
@@ -36,11 +36,29 @@ CLI 本身的选项：
 
 <RawBodyExample />
 
+## 登录与账户 [#account]
+
+### 登录 [#login]
+
+<CommandUsage name="login" lang="zh" />
+
+### 登出 [#logout]
+
+<CommandUsage name="logout" lang="zh" />
+
+### 查看账户 [#whoami]
+
+<CommandUsage name="whoami" lang="zh" />
+
+## 本地 MCP [#mcp]
+
+<CommandUsage name="mcp" lang="zh" />
+
 ## 环境变量 [#environment]
 
 <EnvironmentTable lang="zh" />
 
-只有当 `FORTRIP_TOKEN` 是[商户账户](/merchants)的 API key 时，账户才按商户处理；用 `fortrip login` 登录或使用访问令牌时，按普通账户处理（[详情](/merchants#api-key)）。
+只有当 `FORTRIP_TOKEN` 是[商户账户](/merchants)的 API key 时，账户才按商户处理；用 `fortrip login` 登录或使用访问令牌时，按普通账户处理（[详情](/merchants/integration#api-key)）。
 
 退出码列在[错误与限制](/errors#exit-codes)中。
 

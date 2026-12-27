@@ -6,7 +6,7 @@ import { InfoIcon } from "@/components/icons";
 import { type Lang, localizeHref } from "@/lib/i18n";
 
 import { Example } from "./example.tsx";
-import { CommandPage, Fields } from "./reference.tsx";
+import { Fields } from "./reference.tsx";
 
 /** An aside in the text, on a tinted block. */
 function Note({ children }: { children: ReactNode }) {
@@ -24,7 +24,6 @@ function Note({ children }: { children: ReactNode }) {
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
-    CommandPage,
     Example,
     Fields,
     Note,

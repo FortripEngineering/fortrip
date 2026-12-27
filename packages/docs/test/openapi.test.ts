@@ -395,6 +395,6 @@ describe("built OpenAPI", () => {
       assert.ok(en.includes(`href="${note.href}"`), `/reference/${id}`);
       assert.ok(zh.includes(`href="/zh${note.href}"`), `/zh/reference/${id}`);
     }
-    assert.ok(!pageHtml("/reference/get_hotel").includes('href="/merchants#'));
+    assert.ok(!pageHtml("/reference/get_hotel").includes('href="/merchants/integration#'));
   });
 });

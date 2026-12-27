@@ -242,14 +242,15 @@ describe("Markdown pages", () => {
     includesAll(markdown, [`\`${MCP_SERVER_URL}\``, `\`${MCP_REGISTRY.name}\``], "remote server");
   });
 
-  it("/mcp.md, /cli.md: the tool and command lists, the rules that end a result, flags and the raw body", () => {
+  it("/mcp.md, /mcp/results.md, /cli.md: the tool and command lists, the rules that end a result, flags and the raw body", () => {
     const mcp = pageMarkdown("/mcp");
+    const results = pageMarkdown("/mcp/results");
     includesAll(mcp, MCP_TOOLS.map((tool) => `[\`${tool.name}\`](${DOCS_ORIGIN}/reference/${tool.name}.md#mcp)`), "tool list");
     // The rules that end a result's text, each on the line of the tools that carry it.
     for (const rule of Object.keys(RULE_DOCS) as Array<keyof typeof RULE_DOCS>) {
       const tools = MCP_TOOLS.filter((tool) => MCP_TEXT_RULES[tool.name].includes(rule)).map((tool) => tool.name);
       assert.ok(tools.length > 0, rule);
-      const line = mcp.split("\n").find((l) => l.startsWith("- ") && l.includes(` end with ${RULE_DOCS[rule].name}`)) ?? "";
+      const line = results.split("\n").find((l) => l.startsWith("- ") && l.includes(` end with ${RULE_DOCS[rule].name}`)) ?? "";
       includesAll(line, tools.map((tool) => `\`${tool}\``), rule);
     }
     // A search's rules say nothing of cancelling an eSIM: its order's text does.
@@ -257,7 +258,7 @@ describe("Markdown pages", () => {
     const cli = pageMarkdown("/cli");
     includesAll(
       cli,
-      CLI_COMMANDS.map((c) => `[\`${c.invocation}\`](${DOCS_ORIGIN}${c.tool ? `/reference/${c.tool}.md#cli` : `/cli/${c.slug}.md`})`),
+      CLI_COMMANDS.map((c) => `[\`${c.invocation}\`](${DOCS_ORIGIN}${c.tool ? `/reference/${c.tool}.md#cli` : `/cli.md#${c.slug}`})`),
       "command list",
     );
     includesAll(cli, GLOBAL_FLAGS.map((flag) => `--${flag.flag}`), "global flags");
@@ -361,7 +362,7 @@ describe("Markdown pages", () => {
     includesAll(pageMarkdown("/api"), CURRENCIES.filter((c) => c !== "USD"), "currencies");
   });
 
-  it("an operation's page has its input fields once, its tool and its command's usage; a command page its usage", () => {
+  it("an operation's page has its input fields once, its tool and its command's usage; the CLI page the other commands' usage", () => {
     for (const tool of MCP_TOOLS) {
       const rows = inputRows(TOOL_INPUTS[tool.name]);
       const markdown = pageMarkdown(`/reference/${tool.name}`);
@@ -370,9 +371,7 @@ describe("Markdown pages", () => {
       assert.equal(markdown.split("\n## Input\n").length, 2, tool.name);
     }
     for (const command of CLI_COMMANDS) {
-      const route = command.tool ? `/reference/${command.tool}` : `/cli/${command.slug}`;
-      includesAll(pageMarkdown(route), [command.usage], command.slug);
-      if (!command.tool) assert.ok(pageMarkdown(route).startsWith(`# ${command.title}`), command.slug);
+      includesAll(pageMarkdown(command.tool ? `/reference/${command.tool}` : "/cli"), [command.usage], command.slug);
     }
   });
 
@@ -410,10 +409,10 @@ describe("sitemap and robots", () => {
     assert.deepEqual(new Set(locs), new Set([...routes, ...translated].map(absolute)));
     includesAll(
       xml,
-      [...MCP_TOOLS.map((t) => `/reference/${t.name}<`), ...CLI_COMMANDS.filter((c) => !c.tool).map((c) => `/cli/${c.slug}<`)],
+      MCP_TOOLS.map((t) => `/reference/${t.name}<`),
       "sitemap",
     );
-    assert.doesNotMatch(xml, /\/mcp\/|\/cli\/(?:hotels|orders)-/);
+    assert.doesNotMatch(xml, /\/cli\//);
   });
 
   it("robots allows everything and points to the sitemap", () => {

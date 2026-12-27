@@ -9,7 +9,6 @@ import { contentSentence, SURFACE_HEADINGS, toolSentence } from "./prose/mcp-con
 import type { EndpointGroup } from "./reference/api-docs.ts";
 import { CLI_COMMANDS, commandIn } from "./reference/cli-commands.ts";
 import { MCP_TOOLS } from "./reference/mcp-tools.ts";
-import { referenceSource } from "./reference/pages.tsx";
 import { translate } from "./reference/translate.ts";
 
 const ENDPOINT_GROUP_LABELS: Record<Lang, Record<EndpointGroup, string>> = {
@@ -105,8 +104,6 @@ const describedPage = (lang: Lang, file: OpenapiFile): OpenapiFile => {
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
-    // A page per contract tool and command, generated rather than written.
-    reference: referenceSource,
     // A page per HTTP operation, from the OpenAPI document the contract builds,
     // listed in the endpoint table's order.
     openapi: {

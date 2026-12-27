@@ -20,7 +20,7 @@ describe("localized links", () => {
   it("localizes a page and keeps its anchor, but not a file, another site or an anchor alone", () => {
     assert.equal(localizeHref("zh", "/payments#flow"), "/zh/payments#flow");
     assert.equal(localizeHref("zh", "/"), "/zh");
-    assert.equal(localizeHref("zh", "/cli/mcp"), "/zh/cli/mcp");
+    assert.equal(localizeHref("zh", "/mcp/sign-in"), "/zh/mcp/sign-in");
     assert.equal(localizeHref("zh", "/openapi.json"), "/openapi.json");
     assert.equal(localizeHref("zh", "https://fortrip.ai"), "https://fortrip.ai");
     assert.equal(localizeHref("zh", "#flow"), "#flow");
@@ -117,7 +117,8 @@ describe("built Chinese site", () => {
       ["/zh/quickstart", "zh", "/zh", "/zh/payments", "/zh/errors"],
       ["/errors", "en", "/api-quickstart", "/reference/search_hotels", "/payments"],
       ["/zh/reference/me", "zh", "/zh/api-quickstart", "/zh/reference/search_hotels", "/zh/payments"],
-      ["/cli/login", "en", "/", "/payments", "/errors"],
+      ["/mcp/sign-in", "en", "/", "/merchants", "/merchants/integration"],
+      ["/merchants/integration", "en", "/api-quickstart", "/errors", "/merchants"],
       ["/changelog", "en", "/changelog", "/payments", "/errors"],
       ["/zh/changelog", "zh", "/zh/changelog", "/zh/payments", "/zh/errors"],
     ] as const) {

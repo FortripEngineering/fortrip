@@ -1,0 +1,154 @@
+---
+title: Merchant integration
+description: Get offers, order, follow and cancel with a merchant account's API key. Creating an order books with the hotel at once.
+---
+
+<Note>
+There is no test environment. Every order created with a merchant account's API key is a real booking and uses credit. When testing, stop at offers.
+</Note>
+
+Requests and answers are the same as for a standard account. This page has only what differs. If you don't have an account yet, start at [Merchant accounts](/merchants).
+
+## The flow [#flow]
+
+1. [Check the account](#check) once at start-up: `tier` must be `merchant`, and `merchant.status` `active`.
+2. [Search and get offers](#quote). Work out your customer's price from the offer's `total`.
+3. Collect from your customer, then [create the order](#create). You are billed once the hotel confirms, whether or not your customer has paid.
+4. [Follow the order](#follow) until it is no longer `confirming`. When it ends `failed`, refund your customer yourself.
+5. [Reconcile](/merchants#statements) each month's statement with your orders' `reference` and `total`, and their items' `cancelled`.
+
+## Authenticate with an API key [#api-key]
+
+Send every call with one of the account's [API keys](/api#api-keys). For CLI commands, set `FORTRIP_TOKEN` to the key.
+
+With an access token from signing in (the [MCP server](/mcp), `fortrip login`, or an access token in `FORTRIP_TOKEN`), the same account acts as a standard one: it sees public prices, and its orders get a payment link.
+
+An offer is ordered with the kind of credential it was got with. One got with an API key can't be ordered with an access token, nor the other way round: either answers `422 offer_unavailable`, and nothing is reserved.
+
+The examples below read the base URL, <code><Fact path="API_BASE_URL" /></code>, from `FORTRIP_API`, and the API key from `FORTRIP_TOKEN`.
+
+## Check the account [#check]
+
+<code><Fact path="ROUTES.me" /></code> says which kind of account the credential acts as, and how much [credit](/merchants#credit) is left:
+
+```json
+{
+  "userId": "user_2abc",
+  "email": "ops@acme.example",
+  "name": "Acme Travel",
+  "tier": "merchant",
+  "merchant": {
+    "status": "active",
+    "credit": {
+      "limit": { "amount": "50000.00", "currency": "USD" },
+      "used": { "amount": "12345.60", "currency": "USD" },
+      "available": { "amount": "37654.40", "currency": "USD" }
+    }
+  }
+}
+```
+
+- `tier: "standard"` means the credential isn't a merchant account's API key. Don't order yet.
+- A line whose `merchant.status` is `suspended` takes no new order.
+- An order checks the line itself, so you don't need to read this before every order.
+
+## Search and get offers [#quote]
+
+Send the same requests as a standard account, as in the [API quickstart](/api-quickstart#search). The answers carry [your own rates](/merchants#prices), USD only: any other `currency` answers `422 currency_unavailable`.
+
+## Create an order [#create]
+
+First have the user agree to the hotel, dates, guests, charges and cancellation terms. The body is that of [any order](/payments#order), with a single entry in `items`. `contact` is your customer: the hotel uses it for the stay.
+
+```bash
+curl -X POST "$FORTRIP_API/orders" \
+  -H "Authorization: Bearer $FORTRIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [{
+      "offerId": "off_…",
+      "hotel": { "rooms": [{ "guests": [{ "firstName": "Ana", "lastName": "Li" }] }] }
+    }],
+    "contact": { "name": "Ana Li", "email": "ana@example.com", "phone": "+65 9123 4567" }
+  }'
+```
+
+This one call reserves credit and sends the booking to the hotel. The answer is `201` with the order (abridged; see [`create_order`](/reference/create_order) for the whole of it):
+
+```json
+{
+  "orderId": "ord_…",
+  "reference": "FT-7KQ2MX9P",
+  "status": "confirming",
+  "billing": "merchant",
+  "total": { "amount": "176.00", "currency": "USD" },
+  "payment": { "status": "authorized", "charged": null, "url": null, "expiresAt": null, "tokenRequest": null }
+}
+```
+
+- `billing: "merchant"` marks an order on your credit line. Don't show it to your customer as unpaid: they owe you, not Fortrip.
+- `status` can already be `confirmed`, when the hotel confirms at once, or `failed`, when it refuses at once and nothing is billed. While it is `confirming`, [follow it](#follow).
+- After a timeout or a `503 service_unavailable`, send the same details again. When an order was made, the answer is that order, and nothing is reserved twice.
+- When the offer changed (`409 offer_changed`), sold out or can't be booked, no order is made and nothing is reserved.
+
+### Not enough credit [#credit-unavailable]
+
+`402 credit_unavailable` means the order can't go on your credit line. Nothing is booked and nothing is billed.
+
+```json
+{
+  "error": {
+    "code": "credit_unavailable",
+    "message": "The order's total is more than the credit available; nothing was booked or billed.",
+    "retryable": false,
+    "details": {
+      "orderId": null,
+      "reason": "limit_reached",
+      "available": { "amount": "120.00", "currency": "USD" }
+    },
+    "requestId": "req_…"
+  }
+}
+```
+
+| `reason` | Meaning | What to do |
+| --- | --- | --- |
+| `limit_reached` | The order's `total` is more than `available` | Pay Fortrip what you owe, or ask for a higher limit. Retrying won't help until then. |
+| `account_suspended` | The line takes no new order | Contact <Fact path="SUPPORT_EMAIL" />. |
+
+`details.orderId` is usually `null`: no order was made. It can be set when several orders compete for the last of your credit: that order is closed, and can't be paid or booked. To book the stay, get offers again and order a new one.
+
+## Follow the order [#follow]
+
+There are no webhooks. Read the order with <code><Fact path="ROUTES.get_order" /></code> until it is no longer `confirming`: a few times a minute for the first 5 minutes, then every 5 minutes. The offer's `confirmation` says how long the hotel may take, and [Polling](/api#polling) how often you can read.
+
+On a merchant order, `payment.status` describes your credit line:
+
+| `status`, `payment.status` | Your line |
+| --- | --- |
+| `confirming`, `authorized` | The total is reserved, not billed yet |
+| `confirmed`, `paid` | On your statement |
+| `failed`, `released` | Let go, with nothing billed. Refund your customer yourself |
+| `cancelled`, `refunded` or `paid` | See [Cancel an order](#cancel) |
+| `closed`, `unpaid` | [Not enough credit](#credit-unavailable): nothing was reserved |
+| `awaiting_payment`, `unpaid` | Billing was cut short and may still go through. [Send it again](#create), and don't book the stay elsewhere until you have its answer |
+
+When you don't know a `payment.status`, read the order again later rather than treating it as an error. `refund_pending` can appear for a moment after a cancellation.
+
+## Cancel an order [#cancel]
+
+As for [any paid order](/payments#cancel-paid): read the order's `cancel`, get the user's agreement, then send `cancel_order` with `expectedStatus: "confirmed"` and `maximumPenalty` set to `cancel.penalty`.
+
+- `cancelled.refund` goes back to your credit line, and `payment.status` becomes `refunded`.
+- `cancelled.penalty` stays on your statement. When it is the whole total, nothing goes back and `payment.status` stays `paid`.
+- Refunding your customer is up to you: Fortrip never charged them.
+
+## What merchant accounts don't use [#not-available]
+
+| Call | Answer |
+| --- | --- |
+| [`pay_order`](/reference/pay_order) | `409 order_not_payable`, and nothing is charged |
+| [`search_esims`](/reference/search_esims) | No offers |
+| [`request_price_match`](/reference/request_price_match) | `declined`, with `reason: "unsupported"` |
+| [`watch_price`](/reference/watch_price) | `refused`, with `reason: "unsupported"` |
+| [`create_order`](/reference/create_order) with a `couponCode` | The order is made and billed at its full price; `couponRefused` has `reason: "merchant_order"` |

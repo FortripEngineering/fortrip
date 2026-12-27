@@ -522,7 +522,7 @@ Released 2026-11-14.
 
 A major release, with no compatibility with earlier versions. Update the CLI with `npm install -g fortrip@latest`.
 
-- **MCP results are text only.** A result's `content` is one text block, written for the model, and an error's envelope is in `_meta["ai.fortrip/error"]`. Code that needs the object calls the HTTP API or runs the CLI with `--json`. See [What a tool returns](/mcp#results).
+- **MCP results are text only.** A result's `content` is one text block, written for the model, and an error's envelope is in `_meta["ai.fortrip/error"]`. Code that needs the object calls the HTTP API or runs the CLI with `--json`. See [What a tool returns](/mcp/results).
 - **Orders are created with `create_order`** (`fortrip orders create`), and the contact has one `name`.
 - **Cancelling names its mode.** `cancel_order` takes exactly one of `maximumPenalty`, to cancel a paid order, and `close: true`, to close an unpaid one. A closed order has its own status, `closed`.
 - **Paying takes a token and the total.** `pay_order` takes `sharedPaymentToken` and `total`. An agent no longer opens an Alipay or WeChat Pay payment: the user pays that way on the order's payment page.

@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { type Lang, localize } from "@/lib/i18n.ts";
-import { COMMAND_WORDS, MODEL_READS } from "@/lib/markdown/pages.ts";
+import { COMMAND_WORDS } from "@/lib/markdown/commands.ts";
+import { MODEL_READS } from "@/lib/markdown/pages.ts";
 import { FIELD_WORDS, fieldRowsIn, langOf } from "@/lib/markdown/widgets.ts";
 import { contentSentence, SURFACE_HEADINGS, toolSentence } from "@/lib/prose/mcp-content.ts";
 import { CLI_COMMANDS, type CliCommand, commandIn } from "@/lib/reference/cli-commands.ts";
@@ -47,60 +48,35 @@ export function ModelReads({ description, lang }: { description: string; lang: L
   );
 }
 
-/** A command's usage, how it works, options and output. On a command's own
- *  page each part has its heading; in an operation's CLI section they follow
- *  one another under that section's heading. */
-function CommandBody({ command: english, headings, lang }: { command: CliCommand; headings: boolean; lang: Lang }) {
+/** The command's usage, how it works, options and output, in the CLI section
+ *  of its operation's page (`commandBlocks` is its Markdown). */
+function CommandBody({ command: english, lang }: { command: CliCommand; lang: Lang }) {
   const command = commandIn(lang, english);
   const words = COMMAND_WORDS[lang];
-  const title = (id: string, text: string) =>
-    headings && (
-      <Heading as="h2" id={id}>
-        {text}
-      </Heading>
-    );
   return (
     <>
-      {title("usage", words.usage)}
       {/* Highlighted like a Markdown block (its lines carry the padding), spaced like one. */}
       <ServerCodeBlock lang="text" code={command.usage} codeblock={{ className: "my-4" }} />
-      {command.how && (
-        <>
-          {title("how", words.how)}
-          {command.how.map((paragraph) => (
-            <p key={paragraph}>{inline(paragraph)}</p>
-          ))}
-        </>
-      )}
+      {command.how?.map((paragraph) => (
+        <p key={paragraph}>{inline(paragraph)}</p>
+      ))}
       {command.flags && (
-        <>
-          {title("options", words.options)}
-          <Table head={[...words.flags]}>
-            {command.flags.map(([flag, field, description]) => (
-              <tr key={flag}>
-                <td>
-                  <code>{flag}</code>
-                </td>
-                <td>{field ? <code>{field}</code> : "—"}</td>
-                <td>{inline(description)}</td>
-              </tr>
-            ))}
-          </Table>
-        </>
+        <Table head={[...words.flags]}>
+          {command.flags.map(([flag, field, description]) => (
+            <tr key={flag}>
+              <td>
+                <code>{flag}</code>
+              </td>
+              <td>{field ? <code>{field}</code> : "—"}</td>
+              <td>{inline(description)}</td>
+            </tr>
+          ))}
+        </Table>
       )}
-      {title("output", words.output)}
       <p>
         {inline(command.output)}
         {command.schema && (
           <>
-            {/* An operation's page shows the object above, under its responses. */}
-            {headings && (
-              <>
-                {words.json[0]}
-                <Link href={localize(lang, command.schema.href)}>{command.schema.title}</Link>
-                {words.json[1]}
-              </>
-            )}
             {words.errors[0]}
             <Link href={localize(lang, "/errors#exit-codes")}>{words.errors[1]}</Link>
             {words.errors[2]}
@@ -109,14 +85,6 @@ function CommandBody({ command: english, headings, lang }: { command: CliCommand
       </p>
     </>
   );
-}
-
-/** The page body of a command that calls no operation: usage, options and
- *  output (its summary is the page's description). `path` is its page slug. */
-export function CommandPage({ path, lang }: { path: string; lang: Lang }) {
-  const command = CLI_COMMANDS.find((c) => c.slug === path);
-  if (!command) throw new Error(`${path} has no docs page`);
-  return <CommandBody command={command} headings lang={lang} />;
 }
 
 /** A short callout on an operation's page when merchant accounts behave
@@ -175,7 +143,7 @@ export function OperationSurfaces({ name, lang }: { name: ToolName; lang: Lang }
       <p>
         {inline(contentSentence(tool.name, lang))}
         {COMMAND_WORDS[lang].mcpErrors[0]}
-        <Link href={localize(lang, "/mcp#errors")}>{COMMAND_WORDS[lang].mcpErrors[1]}</Link>
+        <Link href={localize(lang, "/mcp/results#errors")}>{COMMAND_WORDS[lang].mcpErrors[1]}</Link>
         {COMMAND_WORDS[lang].mcpErrors[2]}
       </p>
       {command && (
@@ -183,7 +151,7 @@ export function OperationSurfaces({ name, lang }: { name: ToolName; lang: Lang }
           <Heading as="h2" id="cli">
             {SURFACE_HEADINGS[lang].cli}
           </Heading>
-          <CommandBody command={command} headings={false} lang={lang} />
+          <CommandBody command={command} lang={lang} />
         </>
       )}
     </>

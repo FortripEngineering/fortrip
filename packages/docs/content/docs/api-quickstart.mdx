@@ -7,11 +7,11 @@ Use Bash, curl 7.82+ and jq in one terminal. There is no test environment. These
 
 ## 1. Check your credential [#sign-in]
 
-Set `FORTRIP_TOKEN` privately to an [OAuth access token](/examples#sign-in), or to your [API key](/merchants#api-key) if you have a merchant account. Use the same credential throughout. Never paste secrets into chat.
+Set `FORTRIP_TOKEN` privately to an [OAuth access token](/examples#sign-in), or to your [API key](/merchants/integration#api-key) if you have a merchant account. Use the same credential throughout. Never paste secrets into chat.
 
 <ReadOnlyCall step="me" />
 
-Expect `standard`, or `merchant` for a [merchant account](/merchants#api-key) with its API key, whose orders reserve credit and book as soon as they are created. If the check fails, [check authentication](/api#authentication) before continuing.
+Expect `standard`, or `merchant` for a [merchant account](/merchants/integration#api-key) with its API key, whose orders reserve credit and book as soon as they are created. If the check fails, [check authentication](/api#authentication) before continuing.
 
 ## 2. Find a hotel [#search]
 
@@ -25,4 +25,4 @@ Use the same stay and the hotel from step 2. Check the offer ID, whole-stay tota
 
 <ReadOnlyCall step="offers" />
 
-**Stop here.** No guest details or order are needed. See [code examples](/examples#search) for curl, TypeScript and Python. For a real booking, review [standard orders](/payments#flow) or [merchant orders](/merchants#api-key) before asking for consent.
+**Stop here.** No guest details or order are needed. See [code examples](/examples#search) for curl, TypeScript and Python. For a real booking, review [standard orders](/payments#flow) or [merchant orders](/merchants/integration#api-key) before asking for consent.
