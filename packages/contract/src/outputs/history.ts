@@ -39,6 +39,6 @@ export const historyNote = openObject({
 export const historyField = openObject({
   calls: z.array(historyCall),
   notes: z.array(historyNote),
-}).nullable().optional().describe("Recent calls and notes shared across the user's assistants. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.");
+}).nullable().optional().describe("Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.");
 
 export type History = NonNullable<z.infer<typeof historyField>>;

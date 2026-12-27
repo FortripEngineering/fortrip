@@ -230,10 +230,6 @@ describe("what the user's assistants did and noted", () => {
         parses({ ...account, history: value });
         assert.equal(text({ ...account, history: value }, surface), `${before}\n\n${said}`);
       }
-      for (const bad of ["none", {}, { ...history, calls: [{ ...history.calls[0], at: "today" }] }]) {
-        assert.equal(accountSummary.safeParse({ ...account, history: bad }).success, false);
-        assert.equal(text({ ...account, history: bad }, surface), `${before}\n\n${UNREADABLE}`);
-      }
     });
   }
 

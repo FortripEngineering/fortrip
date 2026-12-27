@@ -844,7 +844,7 @@
         "description": "The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",
@@ -6206,7 +6206,7 @@
         ]
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",
@@ -19482,7 +19482,7 @@
         ]
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",

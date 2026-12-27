@@ -259,8 +259,8 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
 function declinedLines(r: PriceMatch): Ours[] {
   const why = r.reason === null ? ours`not stated.` : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
   const charge = chargeText(r);
-  // The two prices compared say that one themselves, unless they show the site lower.
-  const compared = r.reason === "not_lower" && (r.compared?.cheaper === "fortrip" || r.compared?.cheaper === "same");
+  // The two prices compared say that one themselves.
+  const compared = r.reason === "not_lower" && r.compared !== null;
   return [
     ...comparedLine(r),
     ...seenLines(r),

@@ -56,8 +56,7 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  user's to keep, so it says where to turn them off. */
 export function comeOffText(offers: Discounted[], listed: number): Ours | null {
   if (offers.length === 0) return null;
-  const pointed = offers.filter((o) => o.points).length;
-  const points = pointed > 0;
+  const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
   const coupons = new Set(counted.map((o) => o.coupon && couponKey(o.coupon))).size;
@@ -69,13 +68,13 @@ export function comeOffText(offers: Discounted[], listed: number): Ours | null {
     : ours`The coupon comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
-  const every = [counted.length, pointed].every((n) => n === 0 || n === listed);
-  const each = every
-    ? ours`each counts the same ${joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ")}`
-    : ours`those that name ${joined([coupons > 0 && ours`a coupon`, points && ours`points`], " or ")} count the same ${points ? ours`ones` : ours`one`}`;
+  const some = coupons > 0 && counted.length < listed;
+  const each = some
+    ? ours`those that name ${points ? ours`a coupon or points count the same ones` : ours`a coupon count the same one`}`
+    : ours`each counts the same ${joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ")}`;
   const off = joined(
-    [coupons > 0 && (every ? ours`that one coupon` : ours`that coupon once, if one of them names it`), points && ours`no more points than the user has`],
-    every ? " and " : ", and ",
+    [coupons > 0 && (some ? ours`that coupon once, if one of them names it` : ours`that one coupon`), points && ours`no more points than the user has`],
+    some ? ", and " : " and ",
   );
   return joined(
     [

@@ -3,7 +3,6 @@ import { z } from "zod";
 import { LIMITS } from "../limits.ts";
 import { accountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
-import { historyField } from "../outputs/history.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
@@ -340,12 +339,7 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const search = withoutUnread(value, {
-    coupons: z.array(accountCoupon).nullable(),
-    points: pointsBalance.nullable(),
-    held: heldField,
-    history: historyField,
-  });
+  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable(), held: heldField });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;

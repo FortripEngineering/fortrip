@@ -28,7 +28,6 @@ import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { readableMatch, renderPriceMatch } from "./price-match.ts";
 import { readablePriceWatches, renderPriceWatches } from "./price-watch.ts";
-import { isObject } from "./readable.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
 
@@ -53,7 +52,7 @@ function howToPresent(tool: RenderedTool, data: unknown, onCard?: boolean): stri
   if (tool !== "search_hotels" && tool !== "get_hotel_offers") return null;
   const hotels = (data as Record<string, unknown> | null)?.[tool === "search_hotels" ? "data" : "hotels"];
   if (!Array.isArray(hotels) || hotels.length === 0) return null;
-  const priced = tool !== "search_hotels" || hotels.some((h) => isObject(h) && h.indicativePrice != null);
+  const priced = tool !== "search_hotels" || hotels.some((h) => h.indicativePrice != null);
   return presentationHint(tool, { onCard, priced });
 }
 

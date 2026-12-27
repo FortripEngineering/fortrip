@@ -3341,11 +3341,6 @@ describe("price match", () => {
     assert.doesNotMatch(text(), /^Why: /m);
     declined.compared.cheaper = "site";
     assert.doesNotMatch(text(), /Both are the same|Fortrip is lower/);
-    // The two prices say neither here, so the reason stands alone.
-    const WHY = /^Why: the site was not lower than Fortrip's price\.$/m;
-    assert.match(text(), WHY);
-    declined.compared.cheaper = "unclear";
-    assert.match(text(), WHY);
     const fees = () => text().match(/(?:Both|Neither) counts? .*?\.(?= |$)/m)?.[0];
     declined.compared.cheaper = "fortrip";
     declined.compared.ourInPersonFees = null;

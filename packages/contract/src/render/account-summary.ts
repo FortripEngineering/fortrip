@@ -1,6 +1,5 @@
 import type { AccountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
-import { historyField } from "../outputs/history.ts";
 import type { AccountSummary } from "../outputs/account-summary.ts";
 import { pointsAndComing } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
@@ -100,16 +99,12 @@ function historyBlock(history: AccountSummary["history"], surface: RenderSurface
 }
 
 /** The account without the points that do not parse, which reads as points
- *  that couldn't be read. So do what is held and the history: left out, one
- *  would say that this is a merchant account, and the other nothing at all. */
+ *  that couldn't be read. So does what is held: left out, it would say that
+ *  this is a merchant account. */
 export const readableAccountSummary = (value: unknown): unknown => {
   if (!isObject(value)) return value;
   const account = withoutUnread(value, { points: pointsAndComing.nullable() });
-  return {
-    ...account,
-    ...(heldField.safeParse(account.held).success ? {} : { held: null }),
-    ...(historyField.safeParse(account.history).success ? {} : { history: null }),
-  };
+  return heldField.safeParse(account.held).success ? account : { ...account, held: null };
 };
 
 export function renderAccountSummary(account: AccountSummary, surface: RenderSurface): string {

@@ -17,7 +17,6 @@ import {
   type OrderList,
   paymentTokenRequest,
   priceDropReturned,
-  priceDropWas,
   tokenUsageLimits,
 } from "../outputs/order.ts";
 import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
@@ -309,17 +308,9 @@ function pointsToCome(items: readonly Item[]): number {
   return toCome.reduce((total, points) => total + points, 0);
 }
 
-/** How many points those of `items` still standing use; undefined when one
- *  of them doesn't say. */
-function pointsUsed(items: readonly Item[]): number | undefined {
-  let total = 0;
-  for (const i of items) {
-    if (OVER.has(String(i.status))) continue;
-    if (!isKnown(i) || i.points === undefined) return undefined;
-    total += i.points?.used ?? 0;
-  }
-  return total;
-}
+/** How many points those of `items` still standing use. */
+const pointsUsed = (items: readonly Item[]): number =>
+  items.reduce((total, i) => total + ((isKnown(i) && !OVER.has(i.status) && i.points?.used) || 0), 0);
 
 /** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
 function guestsText(room: Room): Ours {
@@ -452,7 +443,7 @@ function endLines(item: KnownItem, o: Order, among?: { sameAs?: number }): Ours[
     lines.push(
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
-        : ours`Cancelled ${when(c.at)}: penalty kept ${penaltyText(c.penalty, points, item.points?.used ?? 0)}, ${
+        : ours`Cancelled ${when(c.at)}: penalty kept ${penaltyText(c.penalty, points, item.points?.used)}, ${
             held === false
               ? // A coupon never comes back from a cancellation that kept a penalty.
                 ours`refund ${refundText(c.refund, points || null)}${item.discount && Number(c.penalty.amount) > 0 ? ours`; the coupon is used` : ours``}`
@@ -829,7 +820,7 @@ function penaltyText(penalty: NonNullable<OrderCancel["penalty"]>, points: Point
 /** "penalty USD 120.00 and 5,000 points, refund USD 246.00 and 10,000
  *  points; the coupon does not come back": what cancelling now keeps and
  *  returns. Figures are only ever the order's own. `used` is how many points
- *  what it cancels used, when that is known. On a payment only held, the
+ *  what it cancels used; an error doesn't know. On a payment only held, the
  *  amount is not charged rather than refunded, and points go back; an error
  *  carries no payment, so while an item still waits it says both. */
 export function cancelFigures(
@@ -911,9 +902,9 @@ export function cancelCall(
  * with `itemId`, one item of it ("Cancel this item: …"). `everyItem` says
  * the order's items have lines of their own beside it, `itemOpen` that one of
  * those can be cancelled now, and `payment` is the order's payment status;
- * `points`, whether what it cancels `used` any, how many when that is known
- * (`count`), and how many it would still bring (`toCome`); `notLost`, that
- * other items still use the coupon. An error carries none of these.
+ * `points`, whether what it cancels `used` any, how many (`count`), and how
+ * many it would still bring (`toCome`); `notLost`, that other items still
+ * use the coupon. An error carries none of these.
  * When it can: the penalty, the refund, the points it loses the user and the
  * call that passes that penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
@@ -1024,7 +1015,7 @@ export function readableOrder(value: unknown): unknown {
     order.history = order.history.map((e) => {
       if (!isObject(e)) return e;
       if (e.type === "refund") return withoutUnread(e, { points: pointCount.nullable() });
-      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable(), was: priceDropWas.nullable() }) : e;
+      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable() }) : e;
     });
   }
   // Whole or not at all: a history short of one event could say a refund

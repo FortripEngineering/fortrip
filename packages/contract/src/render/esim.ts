@@ -1,6 +1,5 @@
 import type { EsimOffer, EsimSearchResult } from "../outputs/esim.ts";
 import { heldField } from "../outputs/held.ts";
-import { historyField } from "../outputs/history.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, num, plural } from "./format.ts";
 import { sharedHistoryLines } from "./history.ts";
@@ -78,7 +77,7 @@ export function esimSearchRules(surface: RenderSurface, topUp = false): string {
 export function readableEsimSearch(value: unknown): unknown {
   if (typeof value !== "object" || value === null || !Array.isArray((value as { offers?: unknown }).offers)) return value;
   const search = value as { offers: unknown[] };
-  return { ...withoutUnread(search, { held: heldField, history: historyField }), offers: search.offers.map(readableOffer) };
+  return { ...withoutUnread(search, { held: heldField }), offers: search.offers.map(readableOffer) };
 }
 
 /** The answer doesn't echo the request: what it says of a search that found
