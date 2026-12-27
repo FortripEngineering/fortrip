@@ -5,7 +5,7 @@ description: Look up a single operation in curl, TypeScript or Python. These req
 
 Start with the [read-only tutorial](/api-quickstart). Each example stands alone. Replace sample IDs, dates and contact details. The shell examples use Bash, curl and jq. TypeScript uses Node.js `fetch` and Python uses `httpx`.
 
-**The transaction examples are for standard accounts only.** [Check the same credential](/api#check) first. Create a real order only for `tier: standard` after the user selects an offer and requests a booking. On a merchant account, creating the order reserves credit and starts booking immediately. Follow the [merchant flow](/merchants#api-key) instead. Stop if the tier is unknown. Confirm amounts and terms separately before payment or cancellation.
+**The transaction examples are for `tier: standard` only.** [Check the same credential](/api#check) first. Create a real order only after the user selects an offer and requests a booking. For `merchant`, a merchant account with its API key, creating the order reserves credit and starts booking immediately. Follow the [merchant flow](/merchants#api-key) instead. Stop if the tier is unknown. Confirm amounts and terms separately before payment or cancellation.
 
 ## Sign in [#sign-in]
 

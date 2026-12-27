@@ -10,7 +10,7 @@ description: Fortrip gives AI agents hotel search, live offers, travel eSIMs and
 - [Build with HTTP](/api-quickstart): Check a credential, find a hotel and read a live offer without placing an order.
 
 <Note>
-Have a [merchant account](/merchants)? Its orders book at once against a credit line: read [how it authenticates](/merchants#api-key) first. Implementing MCP? See the [MCP server](/mcp).
+Have a [merchant account](/merchants)? With its API key, orders book at once against a credit line: read [how it authenticates](/merchants#api-key) first. Implementing MCP? See the [MCP server](/mcp).
 </Note>
 
 ## What you can do [#what-you-can-do]
@@ -29,7 +29,7 @@ For standard orders, [payment options](/payments#pay) depend on your client and 
 
 - **Offer**: a live, bookable room at a total price, with its terms, or an eSIM plan at its price. A hotel search's **indicative price** only shows roughly what a hotel costs; it can't be booked.
 - **Account**: standard, which every user has, or [merchant](/merchants), which Fortrip sets up for a business that collects payment itself. See [how each authenticates](/api#authentication).
-- **Order**: what ordering one or more offers creates. A standard account's orders await payment. A merchant account's book at once against its credit line.
+- **Order**: what ordering one or more offers creates. A standard account's orders await payment. A merchant account's, made with its API key, book at once against its credit line.
 - **Payment link**: the order's `payment.url`, a Fortrip page where the user pays.
 - **Link token**: a shared payment token from the user's Stripe Link wallet. Some agents can pay an order with one, once the user approves it.
 - **Reference**: the order's number, starting `FT-`. The user quotes it to support.

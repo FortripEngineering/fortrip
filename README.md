@@ -52,7 +52,7 @@ Reuse an existing Fortrip connection. Prefer remote MCP even when the agent can 
 | **Local MCP only** | Follow the [stdio bridge instructions](https://docs.fortrip.ai/install#local-mcp). |
 | **Shell agent without MCP** | `npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/fortrip-cli` |
 | **A terminal** | [Install the matching CLI](https://docs.fortrip.ai/cli#install), then run `fortrip whoami --json` and `fortrip hotels search --place-name Kyoto --country JP --limit 3`. |
-| **Your own code** | [Check a credential, search and get an offer](https://docs.fortrip.ai/api-quickstart). Stop there. On a merchant account, creating an order reserves credit and books. |
+| **Your own code** | [Check a credential, search and get an offer](https://docs.fortrip.ai/api-quickstart). Stop there. With a merchant account's API key, creating an order reserves credit and books. |
 
 > Use Fortrip to find three hotels in Kyoto, Japan. Show only their names and areas. Skip prices and stop before booking.
 

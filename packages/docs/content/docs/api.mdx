@@ -18,6 +18,8 @@ There are two kinds of account. Both use this API, and the kind decides how you 
 | **Standard**: every Fortrip account, by default | The guest, on a payment link or with a token | [OAuth](#device-flow): the user signs in |
 | **[Merchant](/merchants)**: set up by Fortrip for a business that collects payment itself | The business, from its credit line | An [API key](#api-keys) |
 
+A merchant account signed in with OAuth, over [MCP](/mcp) or with `fortrip login`, acts as a standard one: public prices, and orders the guest pays for.
+
 Every endpoint except <code><Fact path="ROUTES.authConfig" /></code> needs the access token or the key, sent as `Authorization: Bearer <token>`. Cookies are not accepted.
 
 A token or a key acts as one Fortrip account: the orders, payment links and rate limits are that account's. There are no service accounts.

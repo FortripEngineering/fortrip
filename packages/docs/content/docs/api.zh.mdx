@@ -18,6 +18,8 @@ description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。HTTP 返�
 | **普通账户**：每个 Fortrip 账户默认都是 | 住客，通过支付链接或令牌 | [OAuth](#device-flow)：用户登录 |
 | **[商户账户](/merchants)**：给自己向客户收款的企业，由 Fortrip 开通 | 企业，计入授信额度 | [API key](#api-keys) |
 
+商户账户用 OAuth 登录时（通过 [MCP](/mcp) 或 `fortrip login`），按普通账户处理：显示公开价格，订单由住客付款。
+
 除 <code><Fact path="ROUTES.authConfig" /></code> 外，每个端点都需要访问令牌或 key，以 `Authorization: Bearer <token>` 发送。不接受 Cookie。
 
 一个令牌或 key 代表一个 Fortrip 账号：订单、支付链接和速率限制都归属于该账号。没有服务账号。
