@@ -99,6 +99,10 @@ describe("built Chinese site", () => {
     }
   });
 
+  it("shows no `**`: bold that ends in punctuation needs a space or punctuation after it", () => {
+    assert.deepEqual(translated.filter((route) => pageText(route).includes("**")), []);
+  });
+
   it("leaves no sentence in English on a translated page", () => {
     // Quoted text after the page's description is what the model reads, verbatim; a region has its own name.
     const left = translated.filter((route) => route !== "/zh/regions").flatMap((route) =>
