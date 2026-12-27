@@ -48,40 +48,29 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  those that count a percentage: one order's totals do add up. So a coupon
  *  alone has to show that it is a fixed amount. With points it says how all
  *  the same, since the totals then come to too little, which is worse than
- *  too much: by the fixed amount, unless the offers show a percentage. No
- *  offer says the most a percentage takes off. A hotel search does, of the
- *  coupons that cover hotels: under eSIMs (`esims`) it can be another one.
- *  Points are the user's to keep, so it says where to turn them off. */
-export function comeOffText(offers: Discounted[], esims = false): Ours | null {
+ *  too much. Points are the user's to keep, so it says where to turn them
+ *  off. */
+export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
   const coupons = new Set(counted.map((o) => o.coupon?.name)).size;
-  const amounts = new Set(counted.map((o) => o.coupon?.discount.amount)).size;
   // The same off different prices. So is a percentage at its cap, which one order takes once too.
-  const fixed = amounts === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
-  // A fixed amount comes off whole or not at all.
-  const percentage = coupons === 1 && amounts > 1;
+  const fixed = new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
     ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
     : ours`The coupon comes off by itself, and each total counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
-  // One order takes a percentage off each, up to its cap in all; a second order takes none.
-  const several = percentage ? ours`offers or eSIMs in one order` : ours`offers or eSIMs, in one order or more`;
-  const same = joined([coupons > 0 && !percentage && ours`coupon`, points && ours`points`], " and ");
-  const stated = esims ? ours`if there is one and the coupon covers hotels` : ours`if there is one`;
-  const off = percentage
-    ? ours`each one's coupon amount, together no more than the most the coupon takes off (a hotel search says it, ${stated}), and no more points than the user has`
-    : joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
+  const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
+  const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
   return joined(
     [
       ours`${lead}.`,
       points && ours`Points pay at most half of a price, after any coupon.`,
-      ours`Don't add totals up: each counts the same ${same}. For several ${several}, add up the prices before that, then take off ${off}.`,
-      percentage && ours`In separate orders they can cost more.`,
+      ours`Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
     ],
     " ",
   );
