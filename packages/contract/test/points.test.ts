@@ -633,6 +633,16 @@ describe("an order with points", () => {
     assert.equal(said(), `${LOWERED}${BACK}. It was USD 213.43`);
     drop.returned = null;
     assert.equal(said(), `${LOWERED}. It was USD 213.43`);
+    // With a coupon the price is what it left, as on the Points line. Another item's coupon is not this one's.
+    Object.assign(drop, { returned, was });
+    const [item] = rebooked.items;
+    item.discount = usd("100.00");
+    assert.equal(said(), `${LOWERED}${BACK}. It was USD 900.00 after the coupon, with 30,000 points used`);
+    drop.was = { total: usd("900.00"), points: null };
+    assert.equal(said(), `${LOWERED}${BACK}. It was USD 900.00 after the coupon`);
+    rebooked.items = [{ ...item, discount: null }, { ...item, itemId: "itm_AnotherStay000000000" }];
+    assert.match(said()!, /\. It was USD 900\.00$/);
+    rebooked.items = [{ ...item, discount: null }];
     // Each of two drops has its own.
     drop.returned = returned;
     drop.was = was;

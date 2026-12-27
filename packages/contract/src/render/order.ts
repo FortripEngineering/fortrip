@@ -1115,7 +1115,8 @@ function eventText(e: HistoryEvent, o: Order): Ours {
       // The price before the points, since `saved` counts what they took off too.
       const before = was && sum(was.points ? [was.total, was.points.off] : [was.total]);
       if (!before) return line;
-      line = ours`${line}. It was ${money(before)}`;
+      const coupon = o.items.some((i) => isKnown(i) && i.itemId === e.itemId && i.discount);
+      line = coupon ? ours`${line}. It was ${money(before)} after the coupon` : ours`${line}. It was ${money(before)}`;
       return was.points ? ours`${line}, with ${pointsText(was.points.used)} used` : line;
     }
     case "needs_attention":
