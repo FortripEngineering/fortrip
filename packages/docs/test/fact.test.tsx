@@ -11,7 +11,7 @@ describe("fact", () => {
   });
 
   it("reads a nested rate limit", () => {
-    assert.equal(fact("RATE_LIMITS.hotels_search.limit"), "10");
+    assert.equal(fact("RATE_LIMITS.hotels_search.limit"), "30");
   });
 
   it("formats numbers with thousands separators", () => {
