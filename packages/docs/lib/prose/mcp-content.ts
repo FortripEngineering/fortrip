@@ -20,8 +20,9 @@ export const META_KEY_DOCS: Record<keyof typeof META_KEYS, { on: string; value: 
 /** A paragraph of rules that ends a tool's result text, after the data it
  *  governs (the contract's `renderToolResult` adds each). */
 type Rule =
-  /** The contract's `PRESENTATION_HINT`: how to show hotels to the user. */
+  /** The contract's `presentationHint`: how to show the answer's hotels to the user. */
   | "presentation"
+  | "note"
   | "esimReadiness"
   /** The contract's `ORDER_NEXT_STEP`: consent before the payment link. */
   | "consent"
@@ -39,11 +40,11 @@ type Rule =
  * cancel rule comes before. Checked against `renderToolResult`.
  */
 export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
-  search_hotels: ["presentation"],
+  search_hotels: ["presentation", "note"],
   search_esims: ["esimReadiness"],
   manage_esim: ["cancel", "consent", "pay"],
   get_hotel: ["presentation"],
-  get_hotel_offers: ["presentation"],
+  get_hotel_offers: ["presentation", "note"],
   request_price_match: [],
   get_price_match: [],
   watch_price: [],
@@ -62,6 +63,11 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
     name: "the presentation hint",
     when: "the answer shows at least one hotel",
     says: "it asks the model to show only what Fortrip returned, as cards where the client can draw them",
+  },
+  note: {
+    name: "the note reminder",
+    when: "the call succeeds, even if it finds nothing",
+    says: "it asks the assistant to pass on what matters to the user, what they chose or ruled out and what they are waiting for, when it looks nothing up",
   },
   esimReadiness: {
     name: "the eSIM ordering rules",

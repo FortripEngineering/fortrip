@@ -119,7 +119,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="get-price-match" />
 
-如果有 `given.onOrder`，说明用户那张未付款的订单已经用上了这张券，把那张订单的付款链接给用户即可。否则用原来的 `offerId` [创建订单](#order)，下单时自动抵扣比价优惠，有效期到 `given.couponUntil`。如果有 `given.priceLockedUntil`，Fortrip 的价格锁定到这个时间。过了以后下单会重新核价：价格变了就返回 [`offer_changed`](/errors#code-offer_changed)，用新报价下单照样能用这张券。一张订单只能用一张券，另一处比价成功的预订要分开下单。比价成功但 `coupon` 是 `null`，或它的 `onlyFor` 是 `null` 时，现在下单不会用这张比价优惠：它已经用掉、过期、在另一张订单上，或者有别的券减得更多。这时不要再向用户承诺。现在下单，使用积分时实付 `points.total`，只用券时实付 `coupon.total`。
+如果有 `given.onOrder`，说明用户那张未付款的订单已经用上了这张券，把那张订单的付款链接给用户即可。否则用原来的 `offerId` [创建订单](#order)，下单时自动抵扣比价优惠，有效期到 `given.couponUntil`。如果有 `given.priceLockedUntil`，Fortrip 的价格锁定到这个时间。过了以后下单会重新核价：价格变了就返回 [`offer_changed`](/errors#code-offer_changed)，用新报价下单照样能用这张券。一张订单只能用一张券。如果另一处预订也比价成功，要分开下单：放在同一张订单里，只有一张券能用上。比价成功但 `coupon` 是 `null`，或它的 `onlyFor` 是 `null` 时，现在下单不会用这张比价优惠：它已经用掉、过期、在另一张订单上，或者有别的券减得更多。这时不要再向用户承诺。现在下单，使用积分时实付 `points.total`，只用券时实付 `coupon.total`。
 
 `partial` 表示已达到比价优惠的上限，只能抵扣部分差价。`declined` 表示这次没有发放比价优惠，原因见 `reason`。如果是 `code_lower`，用户账户里已有的券能减掉的金额至少和比价优惠一样多。
 
@@ -137,7 +137,9 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 优惠券和积分 [#manage-account]
 
-用户问自己有什么优惠券或积分、怎么邀请朋友，或给了一个兑换码时，读取用户的账户。兑换码照用户给的原样放在 `redeem` 里发送；不传时只读取，不改变任何东西。下单时会自动用上最划算的优惠券和积分，不需要再传什么。
+用户问自己有什么优惠券或积分、怎么邀请朋友，或给了一个兑换码时，读取用户的账户。兑换码照用户给的原样放在 `redeem` 里发送。`redeem` 和 `note` 都不传时只读取。下单时会自动用上最划算的优惠券和积分，不需要再传什么。
+
+用户说起之前的事而你并不知道时，也读取它：`history` 里是用户的助手做过什么、记下了什么。用户说了自己在意什么，而又没有别的调用可以带上时，用 `note` 记下来。用 API key 调用时没有 `history`，`note` 也不会保存。
 
 <Example name="manage-account" />
 
@@ -147,4 +149,4 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 比价优惠的 `onlyFor` 写明了这张券只能用于哪次预订。没有这项限制的券，`onlyFor` 为 `null`。
 
-`redeemed.outcome` 说明兑换结果：`redeemed`（已兑换）、`already_redeemed`（之前已兑换过），或 `refused`（没有兑换成），原因在 `reason` 里。兑换不成是正常的返回，不是错误：把原因告诉用户。`coupons`、`points`、`held` 或 `invite` 为 `null` 时，表示这次没能读到，不代表用户没有。
+`redeemed.outcome` 说明兑换结果：`redeemed`（已兑换）、`already_redeemed`（之前已兑换过），或 `refused`（没有兑换成），原因在 `reason` 里。兑换不成是正常的返回，不是错误：把原因告诉用户。`coupons`、`held`、`invite` 或 `history` 为 `null`，或者没有返回 `points` 时，表示这次没能读到，不代表用户没有。

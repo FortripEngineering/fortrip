@@ -21,10 +21,15 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * the list leaving the three `currency` descriptions: 24,159. Raised 2026-12-26 for manage_esim, a
  * new tool of 728 characters, and for adding data to an eSIM the user has, on search_esims: 25,194.
  * Raised 2026-12-27 for manage_account, a new tool of 605 characters: 25,738. Until then the user's coupons
- * were said only beside a search, and their invite link nowhere.
+ * were said only beside a search, and their invite link nowhere. Raised 2026-12-27 for note, which
+ * says in full on each of the five tools that take it what to pass on: 28,672. Raised 2026-12-27 for
+ * note on manage_account too, for what no other call would carry: 592 characters for the field, in
+ * the words it has on the other five, and 341 for the tool's description, which says when to read what
+ * the user's assistants did and noted, and where the user deletes it; redeem's lost 27: 29,578.
+ * Lowered 2026-12-27 to 29,162: what the descriptions said twice is said once.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 25_800;
+const CEILING = 29_200;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

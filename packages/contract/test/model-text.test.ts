@@ -7,14 +7,16 @@ import { z } from "zod";
 import { ERROR_CODES, type ErrorCode } from "../src/errors.ts";
 import { renderGuide } from "../src/guide.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderSearch } from "../src/render/search.ts";
 import {
   cancelNextStep,
+  type HotelTool,
   payNextStep,
-  PRESENTATION_HINT,
+  presentationHint,
   type RenderSurface,
   TOOLS,
   type ToolName,
@@ -99,7 +101,7 @@ const PLAIN_ENGLISH = new Set([
   // A price match.
   "note", "seen", "step", "terms", "via", "listed", "compared", "ours", "theirs", "difference", "cheaper", "taxes", "same", "why",
   // An order's history.
-  "back", "by", "history", "saved",
+  "back", "by", "history", "saved", "was",
   // Whether an order's coupon came back.
   "returned",
   // A merchant account's orders and credit.
@@ -119,6 +121,7 @@ const PLAIN_ENGLISH = new Set([
   "outcome", "watch", "watches",
   // What an unpaid order holds, and an order that came to more than offered.
   "held", "offered",
+  "assistant", "calls", "children", "order",
   // A code the user redeemed, and their invite link.
   "redeemed", "invite", "link",
 ]);
@@ -363,10 +366,13 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   const fixtures = readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")) as { tool?: ToolName; data?: unknown; envelope?: unknown; status?: number });
-  const HOTEL_TOOLS = new Set<ToolName>(["search_hotels", "get_hotel", "get_hotel_offers"]);
-  const times = (text: string) => text.split(PRESENTATION_HINT).length - 1;
+  const HOTEL_TOOLS = new Set<HotelTool>(["search_hotels", "get_hotel", "get_hotel_offers"]);
+  const isHotelTool = (tool: ToolName): tool is HotelTool => (HOTEL_TOOLS as Set<ToolName>).has(tool);
+  const ending = (tool: HotelTool, options?: Parameters<typeof presentationHint>[1]) =>
+    `\n\n${presentationHint(tool, options)}` + (tool === "get_hotel" ? "" : `\n\n${noteHint("mcp")}`);
+  const times = (text: string) => text.split("\n\nPresentation: ").length - 1;
 
-  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel ends with it, once; no other text has it", () => {
+  it("an MCP result of search_hotels, get_hotel and get_hotel_offers that shows a hotel includes it, once; no other text has it", () => {
     let hotels = 0;
     const without: string[] = [];
     for (const f of fixtures) {
@@ -379,12 +385,13 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
       // A search that matched no hotel, and an offers answer with none, have nothing to present.
       const none = (f.tool === "search_hotels" && data.data!.length === 0) || (f.tool === "get_hotel_offers" && data.hotels!.length === 0);
       if (none) without.push(f.tool);
-      assert.equal(times(mcp), HOTEL_TOOLS.has(f.tool) && !none ? 1 : 0, f.tool);
-      if (HOTEL_TOOLS.has(f.tool) && !none) {
+      assert.equal(times(mcp), isHotelTool(f.tool) && !none ? 1 : 0, f.tool);
+      if (isHotelTool(f.tool) && !none) {
         hotels++;
-        assert.ok(mcp.endsWith(`\n\n${PRESENTATION_HINT}`), f.tool);
+        const priced = f.tool !== "search_hotels" || (data.data as { indicativePrice: unknown }[]).some((h) => h.indicativePrice !== null);
+        assert.ok(mcp.endsWith(ending(f.tool, { priced })), f.tool);
         // The CLI's text is the same data without it: there the rule is the skill's.
-        assert.equal(renderToolResult(f.tool, f.data, "cli").includes(PRESENTATION_HINT), false, f.tool);
+        assert.equal(times(renderToolResult(f.tool, f.data, "cli")), 0, f.tool);
       }
     }
     assert.ok(hotels >= 7, String(hotels));
@@ -399,12 +406,12 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     }
   });
 
-  it("a hotel result that is not in the expected shape ends with it when it holds a hotel", () => {
+  it("a hotel result that is not in the expected shape includes it when it holds a hotel", () => {
     const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { hotels: [{}] } };
     for (const tool of HOTEL_TOOLS) {
       const text = renderToolResult(tool, shown[tool]);
       assert.match(text, /^This [a-z_]+ result is not in the expected shape/);
-      assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`) && times(text) === 1, tool);
+      assert.ok(text.endsWith(ending(tool, { priced: tool !== "search_hotels" })) && times(text) === 1, tool);
       assert.equal(times(renderToolResult(tool, shown[tool], "cli")), 0, tool);
     }
     for (const tool of ["search_hotels", "get_hotel_offers"] as const) {
@@ -415,15 +422,49 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   });
 
   // The card lays the hotels out. What is true of them however they are shown stays.
+  const WORDS =
+    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+  const ESTIMATE = 'Call each "estimate from" price an estimate per room-night. ';
+  const ON_CARD = {
+    search_hotels: `${ESTIMATE}${WORDS}`,
+    get_hotel: WORDS,
+    // The second line of the offers says what a total is.
+    get_hotel_offers: WORDS,
+  };
   it("with onCard, says nothing of how to lay hotels out", () => {
-    const onCard =
-      'Label a search\'s "estimate from" price as an estimate per room-night and an offer\'s total as the whole stay for all rooms, in its currency. A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
     for (const tool of HOTEL_TOOLS) {
       const { data } = fixtures.find((f) => f.tool === tool)!;
       const text = renderToolResult(tool, data);
-      assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}`), tool);
-      assert.equal(renderToolResult(tool, data, "mcp", { onCard: true }), text.replace(PRESENTATION_HINT, onCard), tool);
+      assert.ok(text.endsWith(ending(tool)), tool);
+      assert.equal(renderToolResult(tool, data, "mcp", { onCard: true }), text.replace(presentationHint(tool), ON_CARD[tool]), tool);
       assert.equal(renderToolResult(tool, data, "cli", { onCard: true }), renderToolResult(tool, data, "cli"), tool);
+    }
+  });
+
+  it("each tool's says only what its own answer shows", () => {
+    assert.equal(
+      presentationHint("search_hotels"),
+      `Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. ${ESTIMATE}This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. ${WORDS}`,
+    );
+    assert.equal(
+      presentationHint("get_hotel"),
+      `Presentation: show the hotel as a card if your interface can draw one, with only what Fortrip's tools returned in this conversation, and a map only from the coordinates above. ${WORDS}`,
+    );
+    assert.equal(
+      presentationHint("get_hotel_offers"),
+      `Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. ${WORDS}`,
+    );
+  });
+
+  it("a search that shows no price says nothing of one being an estimate", () => {
+    const { data } = fixtures.find((f) => f.tool === "search_hotels")! as { data: { data: object[] } };
+    const priced = renderToolResult("search_hotels", data);
+    assert.ok(priced.includes(ESTIMATE));
+    const none = { ...data, data: data.data.map((h) => ({ ...h, indicativePrice: null })) };
+    for (const onCard of [false, true]) {
+      const text = renderToolResult("search_hotels", none, "mcp", { onCard });
+      assert.ok(text.endsWith(ending("search_hotels", { onCard, priced: false })) && !text.includes(ESTIMATE), String(onCard));
+      assert.ok(text.includes(WORDS));
     }
   });
 
@@ -436,15 +477,13 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     assert.equal(times(renderHotel(data("get_hotel"))), 0);
   });
 
-  // In the source: the paragraph is defined in tools.ts, added in
-  // render/index.ts and exported by index.ts, and named nowhere else.
+  // In the source: the paragraph is defined in tools.ts and added in
+  // render/index.ts, and named nowhere else.
   it("no other module of the package names it", () => {
     const src = new URL("../src/", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
-    const naming = files.filter((f) => /PRESENTATION_HINT|presentationHint|Presentation: /.test(readFileSync(new URL(f, src), "utf8")));
-    assert.deepEqual(naming.sort(), ["index.ts", "render/index.ts", "tools.ts"]);
-    const adds = readFileSync(new URL("render/index.ts", src), "utf8").match(/\bpresentationHint\(/g) ?? [];
-    assert.equal(adds.length, 1);
+    const naming = files.filter((f) => /presentationHint|Presentation: /.test(readFileSync(new URL(f, src), "utf8")));
+    assert.deepEqual(naming.sort(), ["render/index.ts", "tools.ts"]);
   });
 });
 
@@ -529,10 +568,8 @@ describe("the rules that moved out of descriptions are in the text that governs 
           : /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 \(only after the user's yes: call cancel_order \{ orderId: "ord_BundTokenPay00000000", expectedStatus: "confirmed", maximumPenalty: \{ amount: "120\.00", currency: "USD" \} \}\)$/,
       );
       // The yes the user gave was for the lower penalty: only this line says
-      // it no longer counts, so it stands although the rule after it also
-      // says to show the figures and to ask.
-      assert.equal(lines[at + 2], "Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.");
-      assert.match(lines[at + 2]!, /ask them again/);
+      // that it no longer counts. What to show is in the rule after it.
+      assert.equal(lines[at + 2], "The user's earlier yes no longer counts: ask again.");
       // The cancel rule ends it, as it ends the order's own text.
       assert.equal(lines[at + 3], cancelNextStep(surface));
       assert.equal(lines.length, at + 4 + (surface === "cli" ? 1 : 0));
@@ -548,7 +585,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
       ] as const) {
         const text = error("cancellation_changed", { orderId: TOKEN_PAY, status: "confirmed", cancel: { blockedBy, penalty: null, refund: null, returnsCoupon: null }, items: [] }, surface);
         assert.equal(lineWith(text, "can't be cancelled now"), `Order ${TOKEN_PAY} can't be cancelled now: ${why}.`);
-        assert.doesNotMatch(text, /refund|Cancel line|ask them again/);
+        assert.doesNotMatch(text, /refund|Cancel line|earlier yes/);
       }
     }
   });
@@ -632,13 +669,11 @@ describe("a rule that tells the model to copy what the text shows says what the 
   const sources = agentSources();
   const golden = (name: string) => readFileSync(new URL(`./fixtures/v1/${name}.txt`, import.meta.url), "utf8");
 
-  it("the presentation paragraph says names are in double quotes, as a JSON string, and are given without them", () => {
-    assert.ok(
-      PRESENTATION_HINT.endsWith(
-        ' Otherwise use a short list. A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.',
-      ),
-      PRESENTATION_HINT,
-    );
+  it("the presentation paragraph says a hotel's name is in double quotes, as a JSON string, and is given without them", () => {
+    assert.match(presentationHint("get_hotel"), / A hotel's name is in double quotes, as the hotel's own text, written as a JSON string \(inside it, \\" is a "\): give it to the user without the quotes, exactly as written inside them\. /);
+    // Of the name alone: a policy is the hotel's own text too, and has none.
+    const policies = golden("hotel-json-policy").split("\n").filter((line) => line.startsWith("> "));
+    assert.ok(policies.length > 0 && policies.every((line) => !line.startsWith('> "')), policies[0]);
     // What the clause is for: a name with quotes of its own is shown escaped, and read back whole.
     const hotel = JSON.parse(readFileSync(new URL("./fixtures/v1/hotel-long-description.json", import.meta.url), "utf8"));
     hotel.data.name = 'Hotel "Le Roi"';
@@ -650,12 +685,8 @@ describe("a rule that tells the model to copy what the text shows says what the 
 
   // A search shows no coordinates, so the paragraph does not send the model to look for them there.
   it("the presentation paragraph says where coordinates are shown: in hotel details, not in a search", () => {
-    assert.ok(
-      PRESENTATION_HINT.includes(
-        " and draw a map only from coordinates the text shows: hotel details show them, a search does not. Offer the choices",
-      ),
-      PRESENTATION_HINT,
-    );
+    assert.match(presentationHint("search_hotels"), / This answer has no coordinates of the hotels, so draw no map from it\. /);
+    assert.match(presentationHint("get_hotel"), /, and a map only from the coordinates above\. /);
     const search = JSON.parse(readFileSync(new URL("./fixtures/v1/search-shanghai-area.json", import.meta.url), "utf8"));
     const { lat, lng } = search.data.data[0].location;
     assert.ok(!renderToolResult("search_hotels", search.data).split("\n").find((l) => l.startsWith("1. Hotel: "))!.includes(String(lat)));

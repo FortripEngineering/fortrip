@@ -102,6 +102,11 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "friendGets.categories": ["accountSummary.invite.friendGets.categories"],
   "friendGets.firstOrderOnly": ["accountSummary.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
+  "history.calls": ["searchResult.history.calls", "esimSearchResult.history.calls", "accountSummary.history.calls"],
+  "history.calls.places": ["searchResult.history.calls.places", "esimSearchResult.history.calls.places", "accountSummary.history.calls.places"],
+  "history.calls.hotels": ["searchResult.history.calls.hotels", "esimSearchResult.history.calls.hotels", "accountSummary.history.calls.hotels"],
+  "history.notes": ["searchResult.history.notes", "esimSearchResult.history.notes", "accountSummary.history.notes"],
+  "history.notes.places": ["searchResult.history.notes.places", "esimSearchResult.history.notes.places", "accountSummary.history.notes.places"],
   "compared.inPersonFeesCounted": ["priceMatch.compared.inPersonFeesCounted"],
 };
 
@@ -227,6 +232,11 @@ describe("the exemption list", () => {
       "friendGets.categories",
       "friendGets.firstOrderOnly",
       "watches",
+      "history.calls",
+      "history.calls.places",
+      "history.calls.hotels",
+      "history.notes",
+      "history.notes.places",
       "compared.inPersonFeesCounted",
     ]);
   });

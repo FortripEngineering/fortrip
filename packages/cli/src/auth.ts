@@ -89,6 +89,10 @@ function unsendableToken(): CliError {
   );
 }
 
+/** Whether the commands send an API key, which only `FORTRIP_TOKEN` can hold.
+ *  The MCP server takes none, and Fortrip keeps no notes made with one. */
+export const usesApiKey = (): boolean => Boolean(process.env.FORTRIP_TOKEN?.trim().startsWith("ak_"));
+
 /**
  * The token the commands send: `FORTRIP_TOKEN` as it is, else the saved
  * session's, refreshed first when it has less than a minute left. Without a

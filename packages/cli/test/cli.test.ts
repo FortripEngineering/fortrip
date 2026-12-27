@@ -266,7 +266,7 @@ describe("requests", () => {
     } } }];
     const result = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /ask them again before cancelling/);
+    assert.match(result.stderr, /The user's earlier yes no longer counts: ask again\./);
     assert.deepEqual(requests[1]?.body, { expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } });
   });
 
@@ -502,6 +502,21 @@ describe("output", () => {
       assert.equal(code, 0, stderr);
       assert.equal(stdout, `${renderToolResult(tool, data, "cli")}\n`, name);
       assert.equal(stderr, "", name);
+    }
+  });
+
+  it("with an API key, nothing asks for a note: Fortrip keeps none made with one", async () => {
+    for (const [args, name] of [
+      [SEARCH, "search-shanghai-area"],
+      [OFFERS, "offers-two-hotels-one-unavailable"],
+    ] as const) {
+      const { tool, data } = await fixture(name);
+      reply = { status: 200, body: data };
+      // Sent without the space around it, which the command doesn't mind.
+      const { code, stdout, stderr } = await cli([...args], { FORTRIP_TOKEN: " ak_0123456789abcdef\n" });
+      assert.equal(code, 0, stderr);
+      assert.equal(stdout, `${renderToolResult(tool, data, "cli", { keepsNotes: false })}\n`, name);
+      assert.doesNotMatch(stdout, /fortrip account --note/);
     }
   });
 

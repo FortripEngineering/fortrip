@@ -22,7 +22,6 @@ import {
   CANCEL_NEXT_STEP,
   ORDER_NEXT_STEP,
   PAY_NEXT_STEP,
-  PRESENTATION_HINT,
   type RenderSurface,
   type ToolName,
   TOOLS,
@@ -104,12 +103,12 @@ function flagHelp(command: string, flag: string): string {
 }
 
 describe("renderGuide", () => {
-  it("no guide states how to present hotels: an MCP result that shows a hotel ends with PRESENTATION_HINT", () => {
+  it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
-    assert.ok(overMcp("search-shanghai-area").endsWith(`\n\n${PRESENTATION_HINT}`));
-    assert.match(PRESENTATION_HINT, /estimate per room-night/);
-    assert.match(PRESENTATION_HINT, /Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
-    assert.match(PRESENTATION_HINT, /whole stay for all rooms, in its currency/);
+    const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
+    assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate per room-night\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
+    // What a total is stands above the offers, and is said once.
+    assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. A hotel's name is /);
   });
 
   for (const { surface, topic, label } of RENDERINGS) {
@@ -173,7 +172,7 @@ describe("the settled rules (design §3.4)", () => {
   const SETTLED: Record<string, RegExp> = {
     "order duration": /(?:create_order|orders create)` can take about two minutes/,
     // A token payment answers once the hotel has, as long as an order can take.
-    "payment duration": /It can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
+    "payment duration": /(?:The call|It) can take about two minutes(?:: allow the command at least 3 minutes)?\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     "guest name": new RegExp(`1–${LIMITS.guestName} characters`),
     "search too broad": /`search_too_broad`/,
     "offer changed": /`offer_changed`/,
@@ -245,16 +244,16 @@ describe("the settled rules (design §3.4)", () => {
     assert.match(tools, /`indicative` adds an indicative price per hotel and needs a stay/);
     assert.match(
       overMcp("search-shanghai-area"),
-      /indicative prices per room-night for these dates: estimates from a price floor, not for this party, possibly a bed in a shared room, the price possibly read days ago; not bookable \(only offers are\)/,
+      /prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked/,
     );
     // How long an order and a payment take: the two descriptions.
     assert.match(
       descriptionOf("create_order"),
-      /It can take about two minutes\. If it times out, repeat the same call: it returns the same order\./,
+      /The call can take about two minutes\. If it times out, repeat the same call: it returns the same order\./,
     );
     assert.match(
       tools,
-      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. It can take about two minutes\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
+      /It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers\. The call can take about two minutes\. If it times out, read the order first\. Retry once with the same token only if still awaiting payment with no payment in progress\./,
     );
   });
 
@@ -538,7 +537,7 @@ describe("consent before cancelling an order", () => {
       assert.equal(changed[0], "Error cancellation_changed (HTTP 409): the status or cancellation terms changed since consent; nothing was cancelled.");
       assert.equal(changed[1], "Order ord_BundAwaiting00000000 now reads confirmed. Its Cancel line:");
       assert.match(changed[2]!, /^Cancel: can cancel now: penalty USD 120\.00, refund USD 245\.00 /);
-      assert.equal(changed[3], "Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.");
+      assert.equal(changed[3], "The user's earlier yes no longer counts: ask again.");
       assert.match(changed[4]!, /show the user what is cancelled \(for a hotel: hotel, dates\) and the penalty, the refund and any coupon or points on its Cancel line \(amount and currency\), then end your reply by asking them to confirm the cancellation, and wait for a clear yes\./);
       assert.ok(
         errorOn(RENDERED[surface], "order_not_cancellable", 409, {
@@ -703,6 +702,18 @@ describe("the CLI guide", () => {
       const spec = COMMANDS.find((c) => commandInvocation(c) === `fortrip ${command}`)!;
       assert.match((spec.options ?? []).find((option) => option.flag === "body")!.description, /^The raw request body as a JSON object/, command);
     }
+  });
+
+  it("says of the account what the tool's description says over MCP: when to read what was done and noted, when to add to it, and who deletes it and where", () => {
+    const row = renderGuide("cli", "main").split("\n").find((line) => line.startsWith("| `fortrip account` |")) ?? "";
+    const command = COMMANDS.find((spec) => spec.tool === "manage_account")!;
+    const tool = TOOLS.find(({ name }) => name === "manage_account")!;
+    for (const said of [/[Rr]ead it when the user goes back to something you don't know of/, /passes a note on when you look nothing up/, /Only the user can delete .+, at https:\/\/fortrip\.ai\/memory/]) {
+      assert.match(tool.description, said);
+      assert.match(row, said);
+    }
+    assert.match(row, /`--note` passes a note on/);
+    assert.match(command.summary, /did and noted, .+ https:\/\/fortrip\.ai\/memory/);
   });
 
   it("names no API path, token or flag the CLI doesn't have", () => {
@@ -890,10 +901,10 @@ describe("renderText", () => {
   it("an offers answer says, where offers were cut, that they exist and how to see more for one hotel", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /bounded number of offers|Offers not shown still exist/, surface);
     assert.equal(renderText("{{arg:roomTypeIds}}", "cli"), "--room-type");
-    assert.match(overMcp("offers-two-hotels-one-unavailable"), /don't conclude they don't exist\. A call for this hotel alone also lists every room type with an offer\.$/m);
+    assert.match(overMcp("offers-two-hotels-one-unavailable"), /^Limit: 2 more offers exist and aren't shown: .*\. A call for this hotel alone also lists every room type with an offer\.$/m);
     for (const [surface, how] of [["mcp", "call this hotel again with the ids of the room types wanted in roomTypeIds"], ["cli", "run this again with --room-type and the id of each room type wanted"]] as const) {
       const text = textOn(surface, "offers-one-hotel-room-types");
-      assert.match(text, /^Limit: 2 more offers not shown: [^\n]* may show them — don't conclude they don't exist\.$/m, surface);
+      assert.match(text, /^Limit: 2 more offers exist and aren't shown: your [^\n]* is 3, and it can be up to 30\.$/m, surface);
       assert.ok(text.includes(`nothing can be ordered from it. To get a room type's offers, ${how}, up to ${LIMITS.offersRoomTypes}.`), surface);
     }
   });

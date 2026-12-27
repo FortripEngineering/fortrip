@@ -174,7 +174,7 @@ export function renderPriceWatches(r: PriceWatches, surface: RenderSurface = "mc
   } else if (watch !== null && r.outcome === "updated") {
     const shared = sharedOf(watch);
     lines = [
-      ours`Price watch ${watchId(watch)} was already watching this: it now goes by this offer's price and terms.`,
+      ours`Price watch ${watchId(watch)} was already watching this: it now compares with this offer's price and terms.`,
       ...watchedLines(watch, shared),
       ...nextLines(r, watch, shared),
     ];

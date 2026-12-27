@@ -16,7 +16,7 @@ import {
   ORDER_NEXT_STEP,
   PAY_NEXT_STEP,
   payNextStep,
-  PRESENTATION_HINT,
+  presentationHint,
   TOOLS,
   type ToolName,
 } from "../src/tools.ts";
@@ -111,6 +111,7 @@ const GOLDENS = [
   "price-watch-stopped",
   "price-watch-refused-limit",
   "manage-account",
+  "manage-account-history",
   "manage-account-redeemed",
   "manage-account-refused",
 ] as const;
@@ -200,6 +201,9 @@ function idsLeftOut(value: unknown): Set<string> {
     // names the offer and its room type alone.
     const { changes, offer } = v as { changes?: unknown; offer?: { hotelId?: unknown } | null };
     if (changes && typeof offer?.hotelId === "string") out.add(offer.hotelId);
+    // What the user's assistants did names its places, hotels and orders.
+    const { calls } = v as { calls?: unknown };
+    if (Array.isArray(calls)) for (const id of idsIn(v)) out.add(id);
     Object.values(v).forEach(walk);
   };
   walk(value);
@@ -308,7 +312,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not in the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\. Ordering applies by itself the one that takes the most off; one coupon goes to one order\. Live offers give each total with it\. Tell the user once\./,
+      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off it; live offers show each total after what comes off it\. Mention these to the user once, not at every search\.\n/,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -327,20 +331,20 @@ describe("search results", () => {
       { ...coupons[0], name: "Fifth" },
     ];
     const many = render(fixture);
-    assert.match(many, /; 5% off an order's hotels and eSIMs that each come to USD 80\.00 or more, named "Third"; and 2 more\. Ordering/);
+    assert.match(many, /; 5% off an order's hotels and eSIMs that each come to USD 80\.00 or more, named "Third"; and 2 more\.$/m);
     assert.doesNotMatch(many, /Fourth|Fifth/);
     data.coupons = [{ ...coupons[0], off: { kind: "nights_free", nights: 1 }, minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
     const unknown = render(fixture);
-    assert.match(unknown, /prices above: a discount on an order's hotels, named "Welcome coupon"\. Ordering/);
+    assert.match(unknown, /prices above: a discount on an order's hotels, named "Welcome coupon"\.$/m);
     assertClean(unknown);
     // A ceiling is on what the coupon takes off, not on the order it needs.
     data.coupons = [{ ...coupons[1], minSpend: { amount: "80.00", currency: "USD" } }];
-    assert.match(render(fixture), /: 10% off an order's hotels and eSIMs that each come to USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\. Ordering/);
+    assert.match(render(fixture), /: 10% off an order's hotels and eSIMs that each come to USD 80\.00 or more \(USD 50\.00 off at most\), named "Member discount"\.$/m);
     // What it covers is named by its type; a type this build doesn't know, by its code.
     data.coupons = [{ ...coupons[0], categories: ["esim", "activity", "Not A Code"], minSpend: null, expiresAt: null }];
     outputOf("search_hotels").parse(data);
-    assert.match(render(fixture), /: USD 20\.00 off one of an order's eSIMs, items of type activity and items of type unknown, named "Welcome coupon"\. Ordering/);
+    assert.match(render(fixture), /: USD 20\.00 off one of an order's eSIMs, items of type activity and items of type unknown, named "Welcome coupon"\.$/m);
   });
 
   it("search and manage_account quote the one booking an account coupon covers", () => {
@@ -361,7 +365,7 @@ describe("search results", () => {
   it("a search with no price on its page doesn't say the coupons are missing from its prices", () => {
     const fixture = copy(load("search-coupons")) as ToolFixture;
     const data = fixture.data as { data: { indicativePrice: unknown }[] };
-    assert.match(render(fixture), /^Coupons in the user's account, not in the prices above: /m);
+    assert.match(render(fixture), /^Coupons in the user's account, not taken off the prices above: /m);
     for (const h of data.data) h.indicativePrice = null;
     outputOf("search_hotels").parse(data);
     assert.match(render(fixture), /^Coupons in the user's account: USD 20\.00 off /m);
@@ -393,6 +397,15 @@ describe("search results", () => {
     }
   });
 
+  /** The notes whose fact the counts of that search say, or the line under
+   *  them: how many hotels are here, how many match the text anywhere, and how
+   *  far the nearest matches reach. */
+  const SAID_ELSEWHERE: Partial<Record<Golden, string[]>> = {
+    "search-pool-limited": ["pool_limited", "few_hotels_in_scope"],
+    "search-empty": ["more_elsewhere", "few_hotels_in_scope"],
+    "search-shanghai-area": ["few_hotels_in_scope"],
+  };
+
   // A note's message is written for HTTP readers and names JSON
   // paths, so a note is worded from its code and the search it is on.
   it("words every note from its code, never with the server's message", () => {
@@ -405,7 +418,7 @@ describe("search results", () => {
       if (notes.length === 0) assert.doesNotMatch(text, /^Notes:$/m, name);
       for (const note of notes) {
         assert.ok(!text.includes(note.message), `${name}: ${note.code}`);
-        assert.match(text, new RegExp(`^- Note ${note.code}: \\S`, "m"), `${name}: ${note.code}`);
+        assert.equal(new RegExp(`^- Note ${note.code}: \\S`, "m").test(text), !SAID_ELSEWHERE[name]?.includes(note.code), `${name}: ${note.code}`);
         worded += 1;
       }
     }
@@ -422,9 +435,10 @@ describe("search results", () => {
         const text = renderToolResult("search_hotels", fixture.data, surface);
         assert.ok(!text.includes(MESSAGE), `${name} ${surface}`);
         const notes = text.split("\n").filter((line) => line.startsWith("- Note "));
-        assert.equal(notes.length, SEARCH_NOTE_CODES.length);
+        const codes = SEARCH_NOTE_CODES.filter((code) => !SAID_ELSEWHERE[name]!.includes(code));
+        assert.equal(notes.length, codes.length);
         notes.forEach((line, i) => {
-          assert.match(line, new RegExp(`^- Note ${SEARCH_NOTE_CODES[i]}: \\S.+\\.$`), line);
+          assert.match(line, new RegExp(`^- Note ${codes[i]}: \\S.+\\.$`), line);
           worded.add(line.replace(/^- Note [a-z_]+: /, ""));
         });
         assertClean(text);
@@ -433,7 +447,8 @@ describe("search results", () => {
         assert.ok(!renderToolResult("search_hotels", fixture.data, surface).includes(MESSAGE));
       }
     }
-    assert.ok(worded.size >= SEARCH_NOTE_CODES.length);
+    // Every code but the one the counts always say.
+    assert.ok(worded.size >= SEARCH_NOTE_CODES.length - 1);
   });
 
   it("a note names the next call as the surface makes it", () => {
@@ -445,7 +460,9 @@ describe("search results", () => {
     (fixture.data.coverage as Record<string, unknown>).withinMaxRadius = 9000;
     const mcp = renderToolResult("search_hotels", fixture.data);
     assert.ok(mcp.includes('- Note locality_available: "Shanghai" is also a locality: search { kind: "locality", placeId: "plc_9100002" } for exactly its hotels instead of this circle.'), mcp);
-    assert.ok(mcp.includes("- Note more_outside_radius: 9,000 hotels match within 80 km of the center (8,412 in this circle): a larger radiusMeters finds more."), mcp);
+    assert.ok(mcp.includes("- Note more_outside_radius: a larger radiusMeters finds more."), mcp);
+    // How many there are is in the counts.
+    assert.match(mcp, /^Counts: 8,412 matched, .*, 9,000 match within 80 km\.$/m);
     const cli = renderToolResult("search_hotels", fixture.data, "cli");
     assert.ok(cli.includes("search --locality plc_9100002 for exactly its hotels"), cli);
     assert.ok(cli.includes("a larger --radius-meters finds more."), cli);
@@ -516,18 +533,36 @@ describe("search results", () => {
     assert.equal(note({ given: "Ritz Carltn", city: null }, null), plain);
   });
 
-  // The Counts line has the rest: how many match farther out or elsewhere.
-  it("few_hotels_in_scope says how many hotels match here", () => {
-    const note = (matched: number, surface: "mcp" | "cli") => {
-      const fixture = copy(load("search-pool-limited")) as ToolFixture;
-      fixture.data.notes = [{ code: "few_hotels_in_scope", message: "m" }];
-      (fixture.data.coverage as Record<string, unknown>).matched = matched;
-      return renderToolResult("search_hotels", fixture.data, surface).split("\n").find((l) => l.startsWith("- Note "));
+  it("a note says only what the counts don't, and isn't there when they say it all", () => {
+    const said = (coverage: Record<string, number | null>, ...codes: string[]) => {
+      const fixture = copy(load("search-empty")) as ToolFixture;
+      Object.assign(fixture.data.coverage as object, coverage);
+      fixture.data.notes = codes.map((code) => ({ code, message: "m" }));
+      strictOutput(outputOf("search_hotels")).parse(fixture.data);
+      const lines = render(fixture).split("\n");
+      return [lines.find((l) => l.startsWith("Counts: ")), ...lines.filter((l) => l === "Notes:" || l.startsWith("- Note "))];
     };
-    for (const surface of ["mcp", "cli"] as const) {
-      assert.equal(note(2, surface), "- Note few_hotels_in_scope: only 2 hotels here.");
-      assert.equal(note(1, surface), "- Note few_hotels_in_scope: only 1 hotel here.");
-      assert.equal(note(0, surface), "- Note few_hotels_in_scope: no hotel matches here.");
+    // How many hotels are here, and how many match the text anywhere: all of both notes.
+    for (const matched of [0, 1, 2]) {
+      assert.deepEqual(said({ matched, textAnywhere: 3 }, "few_hotels_in_scope", "more_elsewhere"), [
+        `Counts: ${matched} matched, 0 checked for a price, 0 have one, 0 match within 80 km, 3 match the text anywhere in JP.`,
+      ]);
+    }
+    assert.deepEqual(said({ textAnywhere: null }, "more_elsewhere"), [
+      "Counts: 0 matched, 0 checked for a price, 0 have one, 0 match within 80 km.",
+      "Notes:",
+      "- Note more_elsewhere: more hotels match the text elsewhere in JP.",
+    ]);
+    // What to do about it, and what a filter means, the counts don't say.
+    assert.deepEqual(said({ withinMaxRadius: 9 }, "more_outside_radius").slice(1), ["Notes:", "- Note more_outside_radius: a larger radiusMeters finds more."]);
+    assert.deepEqual(said({ withinMaxRadius: null }, "more_outside_radius").slice(1), [
+      "Notes:",
+      "- Note more_outside_radius: more hotels match farther from the center: a larger radiusMeters finds them.",
+    ]);
+    for (const excludedNoFacilityData of [null, 12]) {
+      const [counts, ...notes] = said({ excludedNoFacilityData }, "amenities_listed_only");
+      assert.equal(counts!.includes(", 12 left out for listing no facilities, "), excludedNoFacilityData !== null);
+      assert.deepEqual(notes, ["Notes:", "- Note amenities_listed_only: amenity filters match hotels that list the amenity; not listed is not absent."]);
     }
   });
 
@@ -586,9 +621,19 @@ describe("search results", () => {
     assert.ok(!second.includes("photo "), second);
   });
 
-  it("says a pool-limited price sort is the cheapest within the pool radius", () => {
-    const text = render(load("search-pool-limited"));
-    assert.ok(text.includes('cheapest within 9.0 km of "Shanghai".'), text);
+  it("says once that only the nearest matches were priced, and how far they reach", () => {
+    const fixture = copy(load("search-pool-limited")) as ToolFixture;
+    const covers = "this search's order and any price limit cover those alone, and a cheaper hotel may be farther out.";
+    const text = render(fixture);
+    assert.ok(text.includes(`\nOnly the nearest 3,000 matches, those within 9.0 km of "Shanghai", were checked for a price: ${covers}\n`), text);
+    assert.doesNotMatch(text, /pool_limited/);
+    const coverage = fixture.data.coverage as Record<string, unknown>;
+    coverage.priced = null;
+    assert.ok(render(fixture).includes(`\nOnly the nearest matches, those within 9.0 km of "Shanghai", were checked for a price: ${covers}\n`));
+    // Without how far they reach there is no such line: the note says it.
+    coverage.poolRadiusMeters = null;
+    fixture.data.notes = [{ code: "pool_limited", message: "m" }];
+    assert.ok(render(fixture).includes(`\n- Note pool_limited: only the nearest matches were checked for a price: ${covers}\n`));
   });
 
   it("lists localities with ids, counts, includes and how to pass one back", () => {
@@ -602,7 +647,8 @@ describe("search results", () => {
     assert.ok(text.includes('"Jing\'an" plc_9100011, 512 hotels overall; "Huangpu"'), text);
     assert.ok(text.includes('{ kind: "locality", placeId }'), text);
     assert.match(text, /never the name/);
-    assert.ok(text.includes("112 more localities; name one with place_name"), text);
+    assert.ok(text.includes('\nMore: 112 more localities; name one with place_name.\n'), text);
+    assert.match(text, /^Localities: pass one back as .*, never the name\. The number is its matching hotels; "incl\." lists places inside it, each with all its hotels, whatever the filters\.$/m);
     assert.match(text, /351 hotels .*no locality/);
   });
 
@@ -673,21 +719,26 @@ describe("search results", () => {
     assert.match(line, /stars not listed/);
     assert.match(line, /address not listed/);
     assert.match(line, /distance unknown/);
-    assert.match(line, /no indicative price/);
+    assert.match(line, /no price estimate/);
   });
 
-  it("says a next page takes the cursor and, optionally, limit", () => {
+  it("says a next page also takes limit and note", () => {
     const text = render(load("search-shanghai-area"));
     assert.ok(
-      text.split("\n").includes('Next page: call again with only the cursor and, optionally, limit: { cursor: "c_shanghai_area_page_2" }.'),
+      text.split("\n").includes('Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.'),
       text,
     );
   });
 
-  it("says when nothing matched and what to try", () => {
-    const text = render(load("search-empty"));
-    assert.match(text, /No hotels on this page/);
+  it("says once that nothing matched, and what to try", () => {
+    const fixture = copy(load("search-empty")) as ToolFixture;
+    const text = render(fixture);
     assert.match(text, /text "Ritz Carlton"/);
+    assert.match(text, /^Counts: .*\n\nNotes:\n- Note no_results: no hotels to show\. Next: /m);
+    assert.doesNotMatch(text, /No hotels on this page|few_hotels_in_scope/);
+    // An empty page without that note still says so.
+    fixture.data.notes = [];
+    assert.match(render(fixture), /^Counts: .*\n\nNo hotels on this page\.\n\nLast page\.$/m);
   });
 
   it("an unknown note code with no message says so, and never throws", () => {
@@ -729,7 +780,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.equal(text.split("\n")[0], "Destination of kind polygon");
     assert.match(text, /^Counts: 8,412 matched, /m);
-    assert.ok(text.includes("cheapest within 9.0 km of the center"), text);
+    assert.ok(text.includes("those within 9.0 km of the center, were checked"), text);
     assertClean(text);
   });
 
@@ -753,23 +804,28 @@ describe("search results", () => {
 
   it("says the estimates are for the searched dates, and that what may be days old is when the price was read", () => {
     const line = render(load("search-shanghai-area")).split("\n")[1]!;
-    assert.match(line, / · indicative prices per room-night for these dates: estimates from a price floor, not for this party, possibly a bed in a shared room, the price possibly read days ago; not bookable \(only offers are\) · /);
-    assert.doesNotMatch(line, /possibly days old/);
+    assert.match(line, / · prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked · /);
   });
 
   it("says prices are unavailable when the lookup failed", () => {
     const fixture = copy(load("search-shanghai-area")) as ToolFixture;
     const data = fixture.data as Record<string, any>;
     data.pricing.status = "unavailable";
+    data.coverage.priced = null;
     data.coverage.withPrice = null;
+    data.notes = [{ code: "prices_unavailable", message: "m" }];
     for (const h of data.data) h.indicativePrice = null;
+    strictOutput(outputOf("search_hotels")).parse(data);
     const text = render(fixture);
-    assert.match(text, /indicative prices unavailable/);
+    assert.match(text.split("\n")[1]!, / · price estimates unavailable this time · /);
+    // None was checked: the counts say nothing of prices.
+    assert.match(text, /^Counts: 31,205 matched\.$/m);
+    assert.match(text, /^- Note prices_unavailable: price estimates are unavailable right now, so no hotel shows one\. Try again shortly, or get offers for the hotels\.$/m);
     const lines = text.split("\n").filter((l) => /^\d+\. /.test(l));
     assert.equal(lines.length, 4);
     for (const line of lines) {
       assert.match(line, /price unavailable this time/);
-      assert.doesNotMatch(line, /no indicative price/);
+      assert.doesNotMatch(line, /no price estimate/);
     }
     assertClean(text);
   });
@@ -785,10 +841,13 @@ describe("errors that lead to a next call", () => {
       '{ kind: "locality", placeId: "<id>" }',
       "the same text, filters, stay and sort",
       "show the user these localities and ask which they prefer, unless their request already names one of them",
-      "31 more localities; name one with place_name",
+      '\nMore: 31 more localities; name one with place_name.\n',
+      '\nEach locality\'s number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.\n- Locality: ',
     ]) {
       assert.ok(text.includes(part), `${part}\n---\n${text}`);
     }
+    // How to pass a locality back is said once.
+    assert.equal(text.split('kind: "locality"').length, 2, text);
   });
 
   type TooBroad = {
@@ -801,7 +860,7 @@ describe("errors that lead to a next call", () => {
     const text = render(load("error-search-too-broad-bali"));
     assert.ok(
       text.includes(
-        '"Denpasar", the area\'s center, alone has 3,911 matching hotels: the same destination with radiusMeters (up to 80000) prices nearly the same hotels (the nearest 3,000 around "Denpasar").',
+        '\nOr, to compare prices around "Denpasar", the area\'s center: the same destination with radiusMeters (up to 80000) prices the hotels nearest to it, up to 3,000.',
       ),
       text,
     );
@@ -1271,18 +1330,18 @@ describe("offers", () => {
       const limit = (surface: "mcp" | "cli") => text(fixture.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
       assert.equal(
         limit("mcp"),
-        "Limit: 2 more offers not shown: over your limitPerHotel (3); a higher limitPerHotel, up to 30, may show them — don't conclude they don't exist.",
+        "Limit: 2 more offers exist and aren't shown: your limitPerHotel is 3, and it can be up to 30.",
       );
-      assert.match(limit("cli")!, /over your --limit-per-hotel \(3\); a higher --limit-per-hotel/);
+      assert.match(limit("cli")!, /your --limit-per-hotel is 3, and it can be up to 30\.$/);
       for (const surface of ["mcp", "cli"] as const) {
         const all = text(fixture.data, surface);
         assert.doesNotMatch(all, /asking for a room type listed below/, surface);
         assert.match(all, surface === "mcp" ? /^Room types with an offer .*roomTypeIds/m : /^Room types with an offer .*--room-type/m, surface);
       }
       (fixture.data as Record<string, any>).limitPerHotel = null;
-      assert.match(limit("mcp")!, /no limitPerHotel was sent, so a hotel gets at most 15; a limitPerHotel up to 30 may show them/);
+      assert.match(limit("mcp")!, /^Limit: 2 more offers exist and aren't shown: a hotel gets 15 unless limitPerHotel asks for more, up to 30\.$/);
       (fixture.data as Record<string, any>).limitPerHotel = 30;
-      assert.match(limit("mcp")!, /over your limitPerHotel \(30\), the most a hotel gets — don't conclude they don't exist\.$/);
+      assert.match(limit("mcp")!, /^Limit: 2 more offers exist and aren't shown: a hotel gets 30 at most\.$/);
     });
 
     it("what the catalogue has in Chinese is to be told in the user's language", () => {
@@ -1320,21 +1379,19 @@ describe("offers", () => {
       assert.doesNotMatch(mcp, HEADING);
       assert.match(mcp, /A call for this hotel alone[^.]*lists every room type/);
       assert.ok(mcp.includes("A call for this hotel alone lists every room type with an offer and would show 6 more offers: this call's offers are shared among its hotels."));
-      // The limit sentence of a hotel without a list says the same.
-      assert.ok(
-        mcp.split("\n").includes(
-          "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
-        ),
-        mcp,
-      );
-      // The other variants of the sentence say it too, and the CLI's names its own flags.
-      const sentLine = (limit: number, surface: "mcp" | "cli") => {
+      // The limit sentence under it doesn't say so again; without it, it does.
+      const limitLine = (byCallLimit: number, limit: number | null, surface: "mcp" | "cli" = "mcp") => {
         const f = copy(fixture);
         (f.data as Record<string, any>).limitPerHotel = limit;
+        (f.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = byCallLimit;
         return text(f.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
       };
-      assert.ok(sentLine(5, "mcp")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
-      assert.ok(sentLine(30, "cli")!.endsWith("don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer."));
+      const cut =
+        "Limit: 2 more offers exist and aren't shown: a hotel gets 15 unless limitPerHotel asks for more, up to 30 in a call for this hotel alone.";
+      const list = " A call for this hotel alone also lists every room type with an offer.";
+      assert.equal(limitLine(6, null), cut);
+      assert.equal(limitLine(0, null), cut + list);
+      for (const line of [limitLine(0, 5), limitLine(0, 30, "cli")]) assert.ok(line!.startsWith("Limit: 2 more offers exist and aren't shown: ") && line!.endsWith(`.${list}`), line);
     });
 
     it("a call that named room types shows their offers only, what it left out, and the full list", () => {
@@ -1484,7 +1541,7 @@ describe("an order's coupon", () => {
 
 describe("unknowns carry their own negation inline", () => {
   const MEALS_UNKNOWN =
-    "meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking";
+    "meals not stated by the supplier: breakfast may or may not be included, so don't call it room only";
   const offerLines = (text: string) => text.split("\n").filter((l) => /^\d+\. Offer off_/.test(l));
 
   it("meals.known false on an offer line and on an order item", () => {
@@ -1543,9 +1600,9 @@ describe("unknowns carry their own negation inline", () => {
 
   it("says which terms some of a hotel's offers leave unknown, so nothing is said of them all", () => {
     const MEALS =
-      "Unknown: the meals of 1 of these 3 offers. A statement about the meals of every one of them (that none includes breakfast, that all are room only) is not known to be true: make it only about the offers that state their meals.";
+      "Unknown: the meals of 1 of these 3 offers, so don't say of all of them that they include breakfast, that none does or that all are room only.";
     const CANCELLATION =
-      "Unknown: the cancellation terms of 1 of these 3 offers. A statement about the cancellation of every one of them (that none is free to cancel, that all are refundable) is not known to be true: make it only about the offers that state their terms.";
+      "Unknown: the cancellation terms of 1 of these 3 offers, so don't say of all of them that none is free to cancel or that all are refundable.";
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
     const offers = (fixture.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers;
     // The golden: one offer of three states no meals, another no cancellation terms.
@@ -1609,7 +1666,7 @@ describe("unknowns carry their own negation inline", () => {
       const at = lines.indexOf("A call for this hotel alone lists every room type with an offer and would show 6 more offers: this call's offers are shared among its hotels.");
       assert.ok(at > 0, surface);
       // Then the offers a higher limit may show.
-      assert.match(lines[at + 1]!, /^Limit: 2 more offers not shown: /, surface);
+      assert.match(lines[at + 1]!, /^Limit: 2 more offers exist and aren't shown: /, surface);
     }
     omitted.byCallLimit = 1;
     omitted.byLimit = 0;
@@ -1742,11 +1799,11 @@ describe("unknowns carry their own negation inline", () => {
       assert.equal((load("offers-two-hotels-one-unavailable") as ToolFixture).data.limitPerHotel, null);
       assert.equal(
         limitLine(null, 2),
-        "Limit: 2 more offers not shown: no limitPerHotel was sent, so a hotel gets at most 15; limitPerHotel up to 30 in a call for this hotel alone may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        "Limit: 2 more offers exist and aren't shown: a hotel gets 15 unless limitPerHotel asks for more, up to 30 in a call for this hotel alone. A call for this hotel alone also lists every room type with an offer.",
       );
       assert.equal(
         limitLine(null, 1, "cli"),
-        "Limit: 1 more offer not shown: no --limit-per-hotel was given, so a hotel gets at most 15; --limit-per-hotel up to 30 in a call for this hotel alone may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        "Limit: 1 more offer exists and isn't shown: a hotel gets 15 unless --limit-per-hotel asks for more, up to 30 in a call for this hotel alone. A call for this hotel alone also lists every room type with an offer.",
       );
       // The golden is such a call.
       assert.ok(render(load("offers-two-hotels-one-unavailable")).includes(`\n${limitLine(null, 2)}\n`));
@@ -1755,22 +1812,22 @@ describe("unknowns carry their own negation inline", () => {
     it("a limit was sent: it is the caller's, with its value, and a higher one shows more", () => {
       assert.equal(
         limitLine(20, 7),
-        "Limit: 7 more offers not shown: over your limitPerHotel (20); a higher limitPerHotel, up to 30, may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        "Limit: 7 more offers exist and aren't shown: your limitPerHotel is 20, and it can be up to 30. A call for this hotel alone also lists every room type with an offer.",
       );
       assert.equal(
         limitLine(5, 3, "cli"),
-        "Limit: 3 more offers not shown: over your --limit-per-hotel (5); a higher --limit-per-hotel, up to 30, may show them — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        "Limit: 3 more offers exist and aren't shown: your --limit-per-hotel is 5, and it can be up to 30. A call for this hotel alone also lists every room type with an offer.",
       );
       // A limit equal to the default is still the caller's.
-      assert.match(limitLine(15, 2)!, /^Limit: 2 more offers not shown: over your limitPerHotel \(15\); a higher limitPerHotel, up to 30, /);
+      assert.match(limitLine(15, 2)!, /^Limit: 2 more offers exist and aren't shown: your limitPerHotel is 15, and it can be up to 30\./);
     });
 
     it("the limit sent is the most there is: no higher one is offered, and they still exist", () => {
       assert.equal(
         limitLine(30, 4),
-        "Limit: 4 more offers not shown: over your limitPerHotel (30), the most a hotel gets — don't conclude they don't exist. A call for this hotel alone also lists every room type with an offer.",
+        "Limit: 4 more offers exist and aren't shown: a hotel gets 30 at most. A call for this hotel alone also lists every room type with an offer.",
       );
-      assert.doesNotMatch(limitLine(30, 4, "cli")!, /higher/);
+      assert.doesNotMatch(limitLine(30, 4, "cli")!, /can be|asks for/);
     });
 
     it("no line names a filter as a way to see more: a filter leaves out the cheaper offers", () => {
@@ -1897,7 +1954,7 @@ describe("orders and the consent rule", () => {
       );
       assert.ok(
         lines.includes(
-          'Room 2: "Attic Twin", beds not listed, size not stated, max occupancy not listed, no window · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking · guests: none on record',
+          'Room 2: "Attic Twin", beds not listed, size not stated, max occupancy not listed, no window · meals not stated by the supplier: breakfast may or may not be included, so don\'t call it room only · guests: none on record',
         ),
         lines.join("\n"),
       );
@@ -2776,7 +2833,7 @@ describe("the CLI surface", () => {
       const text = cli(load(name));
       assert.doesNotMatch(text, MCP_ONLY, name);
       // How to present hotels is the skill's on the CLI, not the text's.
-      assert.ok(!text.includes(PRESENTATION_HINT), name);
+      assert.doesNotMatch(text, /^Presentation: /m, name);
       assertClean(text);
     }
     for (const tool of ["create_order", "get_order", "list_orders"] as const) {
@@ -2816,15 +2873,14 @@ describe("the CLI surface", () => {
     search.data.nextCursor = "c_search_2";
     assert.match(
       renderToolResult("search_hotels", search.data, "cli"),
-      /^Next page: run again with only --cursor c_search_2 and, optionally, --limit\.$/m,
+      /^Next page: run again with --cursor c_search_2\. Only --limit and --note can go with it\.$/m,
     );
   });
 
   it("destinations are --locality, --place, --place-name and --radius-meters", () => {
     const broad = cli(load("error-search-too-broad-bali"));
     assert.ok(broad.includes("then search again with --locality <id> and the same text"), broad);
-    assert.ok(broad.includes("Localities: pass one back as --locality <placeId>, never the name."), broad);
-    assert.ok(broad.includes("name one with --place-name and --country."), broad);
+    assert.ok(broad.includes("More: 31 more localities; name one with --place-name and --country."), broad);
     assert.ok(broad.includes("the same destination with --radius-meters (up to"), broad);
     assert.match(cli(load("error-destination-ambiguous-suzhou")), /search it with --place <id>; otherwise ask the user which one first:/);
     const patong = cli(load("error-not-a-locality-patong"));
@@ -2851,7 +2907,7 @@ describe("the CLI surface", () => {
     const hotels = fixture.data.hotels as Record<string, any>[];
     hotels[0]!.omitted.byLimit = 3;
     const text = renderToolResult("get_hotel_offers", fixture.data, "cli");
-    assert.match(text, /not shown: no --limit-per-hotel was given, .*; --limit-per-hotel up to 30 in a call for this hotel alone may show them/);
+    assert.match(text, / exist and aren't shown: a hotel gets 15 unless --limit-per-hotel asks for more, up to 30 in a call for this hotel alone\./);
     assert.doesNotMatch(text, /limitPerHotel|requireBreakfast/);
   });
 });
@@ -2955,10 +3011,12 @@ describe("the cancel rule names the order's own penalty, never an example", () =
         const result = renderToolResult(fixture.tool, fixture.data, surface);
         if (!result.includes(cancelNextStep(surface))) continue;
         withRule++;
-        const call = surface === "mcp" ? /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirming|confirmed|partial)", (?:items: \["itm_[0-9A-Za-z]{20}"\], )?maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} (?:--item itm_[0-9A-Za-z]{20} )?--max-penalty [\d.]+ --expected-status (?:confirming|confirmed|partial)`\)$/m;
+        const call = surface === "mcp" ? /^Cancel(?: this item| the whole order)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: call cancel_order \{ orderId: "ord_[0-9A-Za-z]{20}", expectedStatus: "(?:confirming|confirmed|partial)", (?:items: \["itm_[0-9A-Za-z]{20}"\], )?maximumPenalty: \{ amount: "[\d.]+", currency: "[A-Z]{3}" \} \}\)$/m : /^Cancel(?: this item| the whole order)?: can cancel now(?:, every item still standing)?: .* \(only after the user's yes: run `fortrip orders cancel ord_[0-9A-Za-z]{20} (?:--item itm_[0-9A-Za-z]{20} )?--max-penalty [\d.]+ --expected-status (?:confirming|confirmed|partial)`\)$/m;
         assert.match(result, call, `${name} (${surface})`);
-        // Every amount in the text is one the data holds.
+        // Every amount in the text is one the data holds, but the price a drop came off: that is what
+        // the item came to, with what its points took off.
         const held = new Set(stringsAt(fixture.data, "amount"));
+        for (const { was } of (fixture.data as any).history ?? []) if (was) held.add((Number(was.total.amount) + Number(was.points?.off.amount ?? 0)).toFixed(2));
         for (const [, amount] of result.matchAll(/\b(?:USD|EUR|CNY) (\d+\.\d{2})\b/g)) assert.ok(held.has(amount!), `${name} (${surface}): ${amount}`);
         for (const [, amount] of result.matchAll(/(?:amount: "|--max-penalty )(\d+\.\d{2})/g)) assert.ok(held.has(amount!), `${name} (${surface}): ${amount}`);
       }
@@ -2991,7 +3049,7 @@ describe("the cancel rule names the order's own penalty, never an example", () =
       for (const [name, fixture] of orderFixtures) {
         const orders = (fixture.tool === "list_orders" ? [] : [fixture.data]) as Record<string, any>[];
         const text = renderToolResult(fixture.tool, fixture.data);
-        const given = calls(text.split("\n").filter((l) => l.startsWith("Cancel: ") || l.startsWith("Pay without the link: ")).join("\n"));
+        const given = calls(text.split("\n").filter((l) => /^(?:Cancel(?: the whole order)?|Pay without the link): /.test(l)).join("\n"));
         const expected = orders.flatMap((o) => [
           ...(o.payment.tokenRequest ? [{ tool: "pay_order", input: { orderId: o.orderId, sharedPaymentToken: "<spt_…>", total: o.total } }] : []),
           ...(o.cancel.blockedBy === null ? [{ tool: "cancel_order", input: { orderId: o.orderId, expectedStatus: o.status, maximumPenalty: o.cancel.penalty } }] : []),
@@ -3074,7 +3132,7 @@ describe("the goldens show the lines the rules name", () => {
     const text = golden("search-shanghai-area");
     assert.match(text, /^1\. Hotel: .* · photo https:\/\/fortrip\.ai\/hotel-photos\/hotels\/imgs\/1\/a\.webp · htl_BundRiverside0000000$/m);
     // How to present hotels follows the data.
-    assert.ok(text.trimEnd().endsWith(PRESENTATION_HINT));
+    assert.equal(text.trimEnd().split("\n\n").at(-2), presentationHint("search_hotels"));
   });
 
   it("an order with no payment link while a payment is processed", () => {
@@ -3214,10 +3272,12 @@ describe("price match", () => {
     const matched = data("price-match-matched");
     const text = renderToolResult("get_price_match", matched);
     assert.ok(text.includes(`To book: call create_order with offer ${matched.offerId}.`), text);
-    assert.match(text, /^USD 5\.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. A newer offer of that booking takes it too\. An order takes one coupon: another matched booking goes in its own order\.$/m);
+    assert.match(text, /^USD 5\.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. A newer offer of that booking takes it too\. An order takes one coupon\. If another booking was matched too, order each with its own create_order call: in one order, only one of the coupons comes off\.$/m);
     assert.doesNotMatch(text, /New offer/);
     assert.ok(!text.includes(ORDER_NEXT_STEP));
-    assert.ok(renderToolResult("get_price_match", matched, "cli").includes(`To book: run \`fortrip orders create --offer ${matched.offerId}\` with the guests and the contact.`));
+    const cli = renderToolResult("get_price_match", matched, "cli");
+    assert.ok(cli.includes(`To book: run \`fortrip orders create --offer ${matched.offerId}\` with the guests and the contact.`));
+    assert.match(cli, / takes it too\. An order takes one coupon\. If another booking was matched too, make an order for each: in one order, only one of the coupons comes off\.$/m);
   });
 
   it("a match whose coupon an order no longer takes promises nothing", () => {
@@ -3274,8 +3334,11 @@ describe("price match", () => {
     const text = () => renderToolResult("get_price_match", declined);
     assert.ok(text().includes('Compared: Fortrip USD 96.38, "TravelDeals" USD 168.32. Neither counts what is paid in person, such as at the hotel: USD 44.08 for Fortrip\'s offer, not known for "TravelDeals". Fortrip is lower by USD 71.94.'));
     assert.ok(text().includes('Seen on "TravelDeals": "Superior King Room", "free cancellation" · USD 149.00 plus USD 19.32 in taxes and fees, USD 168.32 with them · the same as this offer'));
+    // Which is lower is the reason, said once.
+    assert.doesNotMatch(text(), /^Why: /m);
     declined.compared.cheaper = "same";
     assert.match(text(), /Both are the same\./);
+    assert.doesNotMatch(text(), /^Why: /m);
     declined.compared.cheaper = "site";
     assert.doesNotMatch(text(), /Both are the same|Fortrip is lower/);
     const fees = () => text().match(/(?:Both|Neither) counts? .*?\.(?= |$)/m)?.[0];
@@ -3289,8 +3352,11 @@ describe("price match", () => {
     assert.match(text(), / · USD 12\.00 more to pay in person · /);
     declined.compared.ourInPersonFees.amount = "44.00";
     assert.ok(text().includes("such as at the hotel: USD 44.00 for Fortrip's offer, on top of an order's total. Fortrip is lower by"));
+    // Another reason isn't in the two prices.
+    assert.match(renderToolResult("get_price_match", { ...declined, reason: "code_lower" }), /^Why: when Fortrip checked, /m);
     declined.compared = null;
     assert.doesNotMatch(text(), /Compared:/);
+    assert.match(text(), /^Why: the site was not lower than Fortrip's price\.$/m);
     // A match can come without the two prices: it still says what it gives.
     const matched = renderToolResult("get_price_match", { ...data("price-match-matched"), compared: null });
     assert.doesNotMatch(matched, /Compared:/);
@@ -3897,7 +3963,7 @@ describe("orders of several items, and eSIMs", () => {
   it("an eSIM that has been on a phone says why it can't be cancelled, and a used-up one how to add data", () => {
     const text = render(load("manage-esim"));
     assert.match(text, /it has begun, and takes no cancellation from then on \(for an eSIM, once it has been on a phone\)/);
-    assert.match(text, /paused by the user, with no data; its days go on counting/);
+    assert.match(text, /paused by the user, with no data; its days keep running/);
     const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
     data.items[0].esim.state = "used_up";
     assert.match(renderToolResult("get_order", data), /For more data on the eSIM that used its up: search_esims \{ addTo: "itm_JapanEsim10000000000" \}\./);
@@ -4065,13 +4131,15 @@ describe("after the review of 9.0", () => {
     o.items[0] = { ...o.items[0], status: "confirmed", failure: null, cancel: blocked("cancellation_not_allowed") };
     o.cancel = blocked("cancellation_not_allowed");
     const text = renderToolResult("get_order", o);
-    assert.match(text, /^Cancel: not available: /m);
+    assert.match(text, /^Cancel the whole order: not available: the supplier takes no cancellation, .*; an item whose own line says it can be cancelled still can be\.$/m);
     assert.equal(text.match(/^Cancel this item: can cancel now: /gm)?.length, 2);
     assert.ok(text.endsWith(`\n\n${CANCEL_NEXT_STEP}`), text);
   });
 
   it("says on a paid order of several items that its own Cancel line cancels every item still standing", () => {
-    assert.match(render(load("order-mixed-outcome")), /^Cancel: can cancel now, every item still standing: /m);
+    const whole = render(load("order-mixed-outcome")).split("\n").find((l) => l.startsWith("Cancel the whole order"))!;
+    assert.match(whole, /^Cancel the whole order: can cancel now, every item still standing: /);
+    assert.doesNotMatch(whole, /an item whose own line/);
     assert.match(render(load("order-confirmed")), /^Cancel: can cancel now: /m);
   });
 
@@ -4172,7 +4240,7 @@ describe("after the review of 9.0", () => {
     const text = renderToolResult("get_order", o);
     assert.doesNotMatch(text, /none of its items still stands/);
     assert.match(text, /^Cancel this item: not available: a cancellation is already under way; read the order again later$/m);
-    assert.match(text, /^Cancel: not available: the statuses of its items do not allow it$/m);
+    assert.match(text, /^Cancel the whole order: not available: the statuses of its items do not allow it; an item whose own line says it can be cancelled still can be\.$/m);
   });
 
   it("says nothing stands in an error only when the error shows it", () => {
@@ -4596,7 +4664,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       // The item still with its supplier has no line: the order's says what blocks it.
       assert.deepEqual(line(text, "Cancel"), [
         `Cancel this item: can cancel now: penalty USD 0.00, and USD 250.00 will not be charged; the coupon goes back to the user's account (only after the user's yes: ${calls[surface]})`,
-        "Cancel: not available: an item is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
+        "Cancel the whole order: not available: an item is still being confirmed by its supplier; read the order again when the user next asks, not in a loop; an item whose own line says it can be cancelled still can be.",
       ]);
       assert.ok(text.endsWith(`\n\n${cancelNextStep(surface)}`));
     }
@@ -4609,7 +4677,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
   it("adds no line and no rule to a confirming order none of whose items can be cancelled", () => {
     const text = get(two({ cancel: blocked("payment_in_progress") }, {}, { cancel: blocked("payment_in_progress") }));
     assert.deepEqual(line(text, "Cancel"), [
-      "Cancel: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks",
+      "Cancel the whole order: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks",
     ]);
     assert.ok(!text.includes(CANCEL_NEXT_STEP));
   });
@@ -4661,7 +4729,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       const text = get(o, surface);
       const [alone, whole] = line(text, "Cancel");
       assert.match(alone!, surface === "mcp" ? /^Cancel this item: can cancel now: penalty USD 0\.00, refund USD 250\.00; .* expectedStatus: "needs_attention", items: \["itm_First"\]/ : /^Cancel this item: .* --item itm_First --max-penalty 0\.00 --expected-status needs_attention`\)$/);
-      assert.equal(whole, "Cancel: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference");
+      assert.equal(whole, "Cancel the whole order: not available: Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference; an item whose own line says it can be cancelled still can be.");
       assert.ok(text.endsWith(`\n\n${cancelNextStep(surface)}`));
     }
     cancelOrderInput.parse({ orderId: o.orderId, items: ["itm_First"], expectedStatus: "needs_attention", maximumPenalty: usd("0.00") });
@@ -4675,7 +4743,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     // A hold with a penalty first: the order's own blocker is the charge that waits.
     const o = two({ cancel: blocked("payment_in_progress") }, looking, { ...looking, cancel: blocked("payment_in_progress") });
     const waits = "a held payment is not charged yet while Fortrip looks into an item; read the order again when the user next asks";
-    assert.deepEqual(line(get(o), "Cancel"), [`Cancel: not available: ${waits}`]);
+    assert.deepEqual(line(get(o), "Cancel"), [`Cancel the whole order: not available: ${waits}`]);
     // The error of a call for the whole order: one item can go, and it carries no payment.
     const details = { orderId: "ord_1", ...looking, cancel: blocked("payment_in_progress"), items: [{ itemId: "itm_a", cancel: open("250.00") }, { itemId: "itm_b", cancel: blocked("payment_in_progress") }] };
     strictOutput(errorEnvelope).parse(envelope("order_not_cancellable", details));
@@ -4715,7 +4783,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     assert.deepEqual(paid(open("250.00", true), open("200.00"), open("450.00", true)), [
       "Cancel this item: can cancel now: penalty USD 0.00, refund USD 250.00; the coupon goes back to the user's account",
       "Cancel this item: can cancel now: penalty USD 0.00, refund USD 200.00",
-      "Cancel: can cancel now, every item still standing: penalty USD 0.00, refund USD 450.00; the coupon goes back to the user's account",
+      "Cancel the whole order: can cancel now, every item still standing: penalty USD 0.00, refund USD 450.00; the coupon goes back to the user's account",
     ]);
     assert.deepEqual(paid(open("150.00", false, "100.00"), open("200.00"), open("350.00", false, "100.00"))[0], "Cancel this item: can cancel now: penalty USD 100.00, refund USD 150.00; the coupon does not come back");
   });

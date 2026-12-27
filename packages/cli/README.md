@@ -74,7 +74,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `orders list` | List your orders, newest first |
 | `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
 | `orders pay <orderId>` | Pay an order with a Link token (US and Canada), instead of its payment link |
-| `account` | Your coupons, points and invite link; redeem a code |
+| `account` | Your coupons, points, invite link, and what your assistants did and noted, which can be deleted only at https://fortrip.ai/memory; redeem a code or leave a note |
 | `login` | Sign in through the browser |
 | `logout` | Revoke and forget the saved token |
 | `whoami` | Show the signed-in account |

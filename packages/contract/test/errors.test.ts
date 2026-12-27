@@ -107,6 +107,7 @@ describe("LIMITS and friends", () => {
       pageSizeMax: 50,
       ordersPageSizeMax: 25,
       textLength: 128,
+      noteLength: 1000,
       radiusMetersMax: 80000,
       radiusMetersDefault: 8000,
       amenityFilters: 9,

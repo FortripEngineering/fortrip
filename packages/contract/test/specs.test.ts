@@ -271,6 +271,18 @@ const TOOL_NAMES = [
 ] as const;
 
 describe("TOOLS", () => {
+  it("the six tools give the measured instructions and keep searches and prices read-only", () => {
+    const withNote = TOOLS.filter((t) => "note" in (jsonOf(t.input).properties ?? {}));
+    assert.deepEqual(withNote.map((t) => t.name).sort(), ["create_order", "get_hotel_offers", "manage_account", "search_esims", "search_hotels", "watch_price"]);
+    for (const tool of withNote) {
+      const schema = jsonOf(tool.input);
+      assert.equal(schema.properties?.note?.description,
+        `What the user's next assistant needs to go on from here, in the user's language: what they want of the stay and why, who comes along, what they chose or ruled out and the reason, what they looked for and didn't find, a price they saw elsewhere, how a place they stayed at was, what they still wait for. The whole of it each time, not only what is new; say where something is your guess. Not the place, dates or prices: those are on record. Empty when they have said nothing of the kind. They read it too: hotels by name, not id, and not "the user".`);
+      assert.ok(!schema.required?.includes("note"));
+      assert.equal(tool.annotations.readOnlyHint, tool.name !== "create_order" && tool.name !== "watch_price" && tool.name !== "manage_account");
+    }
+  });
+
   // Payment methods change; the currency text lists none.
   it("currency says when to send one and which there are, and lists no payment methods", () => {
     const text = (name: string) => {
@@ -302,9 +314,10 @@ describe("TOOLS", () => {
     assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
   });
 
-  it("text says it is matched word for word", () => {
-    const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: { text: { description: string } } };
-    assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
+  it("text says it is matched word for word, and destination what a first page needs", () => {
+    const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: Record<"text" | "destination", { description: string }> };
+    assert.equal(json.properties.destination.description, "Where to search. A first page needs this, `text`, or both.");
+    assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters.");
   });
 
   it("lists the fourteen tools in call order", () => {
@@ -332,7 +345,7 @@ describe("TOOLS", () => {
         list_orders: "List orders",
         cancel_order: "Cancel order",
         pay_order: "Pay order",
-        manage_account: "Coupons and points",
+        manage_account: "Coupons, points and notes",
       },
     );
   });
@@ -455,7 +468,8 @@ describe("TOOLS", () => {
   // manage_esim is too: a pause cuts off a phone that may be in use.
   // request_price_match and watch_price write too, a check of a price and a
   // watch on one, and destroy nothing. So does manage_account: a code redeemed
-  // puts a coupon in the user's account and takes nothing.
+  // puts a coupon in the user's account and takes nothing, and a note adds to
+  // what their assistants know.
   it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and manage_account write, and every order write and manage_esim is destructive", () => {
     const destructive = ["manage_esim", "create_order", "cancel_order", "pay_order"];
     const writes = [...destructive, "request_price_match", "watch_price", "manage_account"];
@@ -586,7 +600,7 @@ describe("TOOLS", () => {
     assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);
     const declined = textOf("price-match-declined-not-lower");
     assert.match(declined, /^Seen on /m);
-    assert.match(declined, /^Why: the site was not lower than Fortrip's price\.$/m);
+    assert.match(declined, /^Compared: .* Fortrip is lower by USD [\d.]+\.$/m);
     assert.match(declined, /^Offer off_\w+ stays as it was\.$/m);
   });
 
@@ -630,7 +644,7 @@ describe("TOOLS", () => {
     assert.match(description, /^Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about\./);
     assert.match(description, /offerId, from get_hotel_offers, starts a watch: /);
     assert.match(description, /emails the user once, when it is clearly lower on terms no worse\./);
-    assert.match(description, /A newer offerId of the same room and stay replaces the price and terms it goes by\./);
+    assert.match(description, /A newer offerId of the same room and stay updates the price and terms it compares with\./);
     assert.match(description, /stop ends a watch\. With neither, lists the watches and the recent drops/);
     // How much lower, how many and for how long are the service's to tune: its answer says them.
     assert.doesNotMatch(description, /\d/);
@@ -640,7 +654,7 @@ describe("TOOLS", () => {
   it("watch_price takes an offer to watch, or a watch to stop, or neither, never both", () => {
     const offerId = "off_0123456789abcdefABCD";
     const stop = "pwt_0123456789abcdefABCD";
-    assert.deepEqual(Object.keys(jsonOf(watchPriceInput).properties ?? {}), ["offerId", "stop", "locale"]);
+    assert.deepEqual(Object.keys(jsonOf(watchPriceInput).properties ?? {}), ["offerId", "stop", "locale", "note"]);
     assert.equal(jsonOf(watchPriceInput).required, undefined);
     const ok = (input: unknown) => watchPriceInput.safeParse(input).success;
     assert.ok(ok({}));
@@ -671,7 +685,7 @@ describe("TOOLS", () => {
     // Offers not shown still exist: the text says so where they are missing.
     assert.match(
       textOf("offers-two-hotels-one-unavailable"),
-      /^Limit: 2 more offers not shown: .* may show them — don't conclude they don't exist\. A call for this hotel alone also lists every room type with an offer\.$/m,
+      /^Limit: 2 more offers exist and aren't shown: .*\. A call for this hotel alone also lists every room type with an offer\.$/m,
     );
     assert.match(
       textOf("offers-one-hotel-room-types"),
@@ -703,7 +717,7 @@ describe("TOOLS", () => {
     assert.match(changed, /^Error offer_changed \(HTTP 409\): the price or terms changed since the offer, and nothing was ordered\.$/m);
     assert.match(changed, /^Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it\.$/m);
     assert.match(description, /^Create an unpaid order when the user asks to book offers from get_hotel_offers or search_esims\./);
-    assert.match(description, /It can take about two minutes\. If it times out, repeat the same call: it returns the same order\./);
+    assert.match(description, /The call can take about two minutes\. If it times out, repeat the same call: it returns the same order\./);
     assert.match(description, /payment link/);
     assert.ok(description.includes(SUPPORT_EMAIL), description);
     // Spec §5.7: create_order points to cancel_order instead.
@@ -713,27 +727,24 @@ describe("TOOLS", () => {
 
   // The first order call of a weaker model nested everything correctly and
   // also sent a top-level offerId, which a strict input refuses (39 of 39
-  // runs). The shape says where the offer goes, three times over: a repeat
-  // kept on purpose, since the evaluation's models are not that one.
-  it("create_order's input starts with items, and says the offer goes inside its item and nowhere else", () => {
+  // runs). The shape says where the offer goes, and `items` says it once.
+  it("create_order's input starts with items, and says the offer goes inside its item", () => {
     const json = jsonOf(createOrderInput);
-    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode"]);
+    assert.deepEqual(Object.keys(json.properties ?? {}), ["items", "contact", "couponCode", "note"]);
     assert.match(
       tool("create_order").description,
-      /Every offer goes in one call, each in its own item with its offerId \(nowhere else in the arguments\), a hotel's with hotel\.rooms, and contact;/,
+      /Every offer goes in one call, each in its own item with its offerId, a hotel's with hotel\.rooms, and contact;/,
     );
     assert.match(json.properties?.items?.description ?? "", /The offerId goes inside the item, not beside items\.$/);
-    assert.match(
-      fieldOf(json, "items.offerId")?.description ?? "",
-      /It goes here, inside the item, and nowhere else in the request\.$/,
-    );
+    assert.equal(fieldOf(json, "items.offerId")?.description, "The offer to order: an offerId from an offers response.");
   });
 
   it("cancel_order says what it takes and what it answers, and leaves the consent rule to the order's text and a higher penalty to cancellation_changed's", () => {
     const { description } = tool("cancel_order");
     // It names the order's Cancel line, which the model reads, not a field
     // of the JSON it doesn't.
-    assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some\./);
+    assert.match(description, /Send the orderId, expectedStatus and maximumPenalty from the Cancel line the user approved, and items to cancel only some\. Keep those values on a retry\./);
+    assert.equal(fieldOf(jsonOf(cancelOrderInput), "expectedStatus")?.description, "The order status shown when the user agreed to cancel.");
     assert.doesNotMatch(description, /clear yes|only after the user/);
     assert.match(description, /A paid item is cancelled under its terms: it becomes cancelling, then cancelled with the refund on its way \(if charged\), or confirmed again if the supplier refuses\./);
     assert.match(description, /The same call again answers the order as it is\.$/);
@@ -755,7 +766,7 @@ describe("TOOLS", () => {
       textOf("order-awaiting-payment"),
       /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", expectedStatus: "awaiting_payment", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
     );
-    assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an order not paid\.$/);
+    assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an unpaid order\.$/);
     assert.match(textOf("order-closed"), /can't be paid any more/);
     // What blocks a cancellation is the error's to say.
     assert.match(
@@ -1036,6 +1047,7 @@ describe("COMMANDS", () => {
       cursor: "cursor",
       locale: "locale",
       currency: "currency",
+      note: "note",
     });
     assert.deepEqual(fields("hotels get"), {
       "room-types": "include",
@@ -1052,6 +1064,7 @@ describe("COMMANDS", () => {
       "room-type": "roomTypeIds",
       locale: "locale",
       currency: "currency",
+      note: "note",
     });
     assert.deepEqual(fields("hotels price-match"), {
       site: "site",
@@ -1061,7 +1074,9 @@ describe("COMMANDS", () => {
       locale: "locale",
     });
     assert.deepEqual(fields("hotels price-match-status"), {});
-    assert.deepEqual(fields("prices watch"), { offer: "offerId", stop: "stop", locale: "locale" });
+    assert.deepEqual(fields("esims search"), { country: "countries", "add-to": "addTo", days: "days", locale: "locale", currency: "currency", note: "note" });
+    assert.deepEqual(fields("prices watch"), { offer: "offerId", stop: "stop", locale: "locale", note: "note" });
+    assert.deepEqual(fields("account"), { redeem: "redeem", locale: "locale", note: "note" });
     assert.deepEqual(fields("orders create"), {
       offer: "items.offerId",
       guest: "items.hotel.rooms.guests",
@@ -1071,6 +1086,7 @@ describe("COMMANDS", () => {
       quantity: "items.quantity",
       "special-requests": "items.hotel.specialRequests",
       "coupon-code": "couponCode",
+      note: "note",
     });
     assert.deepEqual(fields("orders get"), { locale: "locale" });
     assert.deepEqual(fields("orders list"), {
@@ -1606,13 +1622,15 @@ describe("orders of several items, and eSIMs", () => {
     assert.ok(spec);
     assert.equal(spec.annotations.readOnlyHint, true);
     assert.match(spec.description, /^Use this when the user /);
+    // How many offers a search answers, and in what order, its answer says.
+    assert.match(spec.description, /It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order\.$/);
     assert.ok(spec.description.length <= 1024);
   });
 
   it("lists manage_esim, which says what a pause does not stop", () => {
     const spec = TOOLS.find((t) => t.name === "manage_esim");
     assert.match(spec?.description ?? "", /^Use this when the user wants to stop the data of an eSIM/);
-    assert.match(spec?.description ?? "", /the eSIM's days go on counting/);
+    assert.match(spec?.description ?? "", / A pause can be undone, but the eSIM's days keep running\. /);
   });
 
   it("describes create_order for every category, several offers at once", () => {

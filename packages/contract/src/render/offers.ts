@@ -26,7 +26,7 @@ type Confirmation = Offer["confirmation"];
  * models turning an unknown into the fact around it ("room only", "paid on
  * arrival", "no such room") unless the text beside the data says otherwise.
  */
-const MEALS_UNKNOWN = ours`meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking`;
+const MEALS_UNKNOWN = ours`meals not stated by the supplier: breakfast may or may not be included, so don't call it room only`;
 
 /** What the rate includes to eat, without the rate's own label. */
 export function mealsText(m: Meals): Ours {
@@ -178,7 +178,7 @@ function breakfastUnknown(m: Meals): boolean {
 }
 
 /** What those lines mean, said once above a long list. */
-const UNKNOWN_LEGEND = ours`Unknown under a hotel = some of its offers don't state that term. A statement about every one of its offers (that none includes breakfast, that all are room only, that none is free to cancel, that all are refundable) is not known to be true: make it only about the offers that state the term.`;
+const UNKNOWN_LEGEND = ours`Unknown under a hotel = some of its offers don't state that term: don't say of all its offers that they include breakfast, that none does, that all are room only, that none is free to cancel or that all are refundable.`;
 
 /** `explained`: a line above the hotels says what these mean. */
 function unknownTermLines(offers: readonly Offer[], explained: boolean): Ours[] {
@@ -189,17 +189,17 @@ function unknownTermLines(offers: readonly Offer[], explained: boolean): Ours[] 
   };
   const meals = mixed((o) => breakfastUnknown(o.meals));
   const cancellation = mixed((o) => o.cancellation.status !== "free" && !Object.hasOwn(PENALTY_STATUSES, o.cancellation.status));
-  const say = (what: Ours, meaning: Ours) => (explained ? what : ours`${what} ${meaning}`);
+  const say = (what: Ours, meaning: Ours) => (explained ? ours`${what}.` : ours`${what}, so don't say of all of them that ${meaning}.`);
   return [
     meals !== null &&
       say(
-        ours`Unknown: the meals of ${num(meals)} of these ${plural(n, "offer")}.`,
-        ours`A statement about the meals of every one of them (that none includes breakfast, that all are room only) is not known to be true: make it only about the offers that state their meals.`,
+        ours`Unknown: the meals of ${num(meals)} of these ${plural(n, "offer")}`,
+        ours`they include breakfast, that none does or that all are room only`,
       ),
     cancellation !== null &&
       say(
-        ours`Unknown: the cancellation terms of ${num(cancellation)} of these ${plural(n, "offer")}.`,
-        ours`A statement about the cancellation of every one of them (that none is free to cancel, that all are refundable) is not known to be true: make it only about the offers that state their terms.`,
+        ours`Unknown: the cancellation terms of ${num(cancellation)} of these ${plural(n, "offer")}`,
+        ours`none is free to cancel or that all are refundable`,
       ),
   ].filter((line): line is Ours => line !== false);
 }
@@ -208,14 +208,12 @@ const OMITTED: Record<string, string> = {
   byNationality: "restricted by nationality",
   byFilters: "removed by the filters",
   byRoomTypes: "of other room types than the ones named",
-  dominated: "beaten by or the same as another offer for the same room",
-  unreadable: "unreadable",
+  dominated: "no better than another offer for the same room",
+  unreadable: "that couldn't be read",
 };
 
 /** How `surface` names the per-hotel limit. */
-function limitWords(surface: RenderSurface) {
-  return surface === "cli" ? ({ limit: "--limit-per-hotel", sent: "given" } as const) : ({ limit: "limitPerHotel", sent: "sent" } as const);
-}
+const limitName = (surface: RenderSurface): Ours => (surface === "cli" ? ours`--limit-per-hotel` : ours`limitPerHotel`);
 
 /** What a guest asks for beside a low price. The service picks a hotel's
  *  offers to include the cheapest of each, and a call's filters are
@@ -261,43 +259,39 @@ function callLimitText(h: ShownHotel, guests: number, sent: number | null, surfa
   const lost = ASKED_FOR.filter(({ has }) => h.left.some((o) => has(o, guests)) && !h.shown.some((o) => has(o, guests)));
   const more = joined([plural(n, "more offer"), ...lost.map(({ words }) => (n === 1 ? words : ours`at least one ${words}`))], ", ");
   if (h.roomTypes !== null) return ours`Left out to fit: ${more}. Ask for them by room type, as below`;
-  const alone = sent === null ? ours`A call for this hotel alone` : ours`A call for this hotel alone with the same ${limitWords(surface).limit}`;
+  const alone = sent === null ? ours`A call for this hotel alone` : ours`A call for this hotel alone with the same ${limitName(surface)}`;
   return ours`${alone} lists every room type with an offer and would show ${more}: this call's offers are shared among its hotels`;
 }
 
 /**
  * Offers cut by the per-hotel limit exist: say so where they are missing,
  * by the limit that cut them. `sent` is the limit the call gave, or null:
- * then the default cut them, and no parameter is named as the caller's.
+ * then the default cut them, and the limit is not called the caller's.
  * A limit already at the most there is shows no more: the offers exist all the same.
  * No line names a filter as a way to see more: a filter leaves out the
  * hotel's cheaper offers.
  * With the room type list (a call for one hotel) the list under the line
  * says how to get a room type's offers. Where the call priced several
  * hotels (`roomTypes` is null) the line says instead that a call for this
- * hotel alone lists every room type with an offer.
+ * hotel alone lists every room type with an offer, unless the hotel's text
+ * has said so (`said`, by `callLimitText`).
  */
-function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface): Ours | null {
+function limitText(o: Record<string, unknown>, sent: number | null, roomTypes: OffersRoomType[] | null, surface: RenderSurface, said = false): Ours | null {
   const n = o.byLimit;
   if (typeof n !== "number" || n <= 0) return null;
-  const listed = roomTypes !== null && roomTypes.length > 0;
-  const cut = ours`${plural(n, "more offer")} not shown`;
-  const exist = ours`may show them — don't conclude they don't exist`;
-  const text = limitSentence(cut, exist, sent, listed, surface);
-  return roomTypes === null ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
+  const cut = ours`${plural(n, "more offer")} ${n === 1 ? ours`exists and isn't` : ours`exist and aren't`} shown`;
+  const text = ours`${cut}: ${limitReason(sent, roomTypes !== null, surface)}`;
+  return roomTypes === null && !said ? ours`${text}. A call for this hotel alone also lists every room type with an offer` : text;
 }
 
-function limitSentence(cut: Ours, exist: Ours, sent: number | null, listed: boolean, surface: RenderSurface): Ours {
-  const { limit, sent: was } = limitWords(surface);
+function limitReason(sent: number | null, alone: boolean, surface: RenderSurface): Ours {
+  const { offersPerHotelDefault: usual, offersPerHotelMax: most } = LIMITS;
+  const limit = limitName(surface);
   if (sent === null) {
-    return listed
-      ? ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; a ${limit} up to ${LIMITS.offersPerHotelMax} ${exist}`
-      : ours`${cut}: no ${limit} was ${was}, so a hotel gets at most ${LIMITS.offersPerHotelDefault}; ${limit} up to ${LIMITS.offersPerHotelMax} in a call for this hotel alone ${exist}`;
+    const more = ours`a hotel gets ${usual} unless ${limit} asks for more, up to ${most}`;
+    return alone ? more : ours`${more} in a call for this hotel alone`;
   }
-  if (sent >= LIMITS.offersPerHotelMax) {
-    return ours`${cut}: over your ${limit} (${sent}), the most a hotel gets — don't conclude they don't exist`;
-  }
-  return ours`${cut}: over your ${limit} (${sent}); a higher ${limit}, up to ${LIMITS.offersPerHotelMax}, ${exist}`;
+  return sent >= most ? ours`a hotel gets ${most} at most` : ours`your ${limit} is ${sent}, and it can be up to ${most}`;
 }
 
 /** The room types to list for a hotel: none when the answer has no list
@@ -364,8 +358,9 @@ function roomTypeLines(list: OffersRoomType[] | null, surface: RenderSurface, fo
     ),
   ];
   if (kept.length < list.length) {
+    const more = list.length - kept.length;
     lines.push(
-      ours`- Not listed here: ${plural(list.length - kept.length, "more room type")} with an offer, the dearer ones. Room types not listed still exist and have offers — don't conclude they don't exist.`,
+      ours`- ${plural(more, "more room type")} with an offer, the dearer ${more === 1 ? ours`one, exists and isn't` : ours`ones, exist and aren't`} listed here.`,
     );
   }
   return lines;
@@ -411,7 +406,7 @@ const UNAVAILABLE: Record<string, string> = {
   sold_out: "sold out",
   no_matching_offers: "no offer matches the filters",
   nationality_restricted: "restricted by nationality",
-  offers_unreadable: "offers unreadable",
+  offers_unreadable: "its offers couldn't be read",
   not_found: "hotel not found",
   temporarily_unavailable: "offers could not be fetched this time",
   stay_in_past: "check-in is already past",
@@ -486,7 +481,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   const hotels = r.hotels.map((h) => ({ ...h, ...cutTo(form.keep, h.offers, guests) }));
   const offers = hotels.flatMap((h) => h.shown);
   const less = offers.flatMap((o) => discounted(o.total, o) ?? []);
-  const comeOff = comeOffText(less);
+  const comeOff = comeOffText(less, offers.length);
   const averages = less.length === 0 || less.length < offers.length;
   const above = form.once ? couponsOf(offers) : { legend: [], text: couponText };
   const earnings = earningsOf(offers);
@@ -527,7 +522,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     const callLimit = callLimitText(h, guests, r.limitPerHotel, surface);
     if (callLimit) lines.push(ours`${callLimit}.`);
     const roomTypes = roomTypesOf(h);
-    const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface);
+    const limit = limitText(h.omitted, r.limitPerHotel, h.roomTypes, surface, callLimit !== null);
     if (limit) lines.push(ours`Limit: ${limit}.`);
     lines.push(...roomTypeLines(roomTypes, surface, form));
   }

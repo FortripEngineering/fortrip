@@ -273,7 +273,7 @@ function itemsCancelLines(
   return [
     ours`${head} The Cancel line of ${these}:`,
     ours`Cancel ${these}: can cancel now: ${together}`,
-    ours`Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.`,
+    ours`The user's earlier yes no longer counts: ask again.`,
     own(cancelNextStep(surface)),
   ];
 }
@@ -333,18 +333,17 @@ function changeLine(c: OfferChange, less: { coupon: boolean; points: boolean }):
 function tooBroad(d: Details<"search_too_broad">, surface: RenderSurface): Ours[] {
   const locality =
     surface === "cli" ? "--locality <id>" : 'destination { kind: "locality", placeId: "<id>" }';
-  const topName = d.localities.items[0] ? theirs(d.localities.items[0].place.name) : ours``;
   const lines = [
     ours`${plural(d.matched, "hotel")} match.`,
     ours`Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with ${locality} and the same text, filters, stay and sort.`,
-    ...localitiesLines(d.localities, null, surface),
+    ...localitiesLines(d.localities, null, surface, true),
   ];
   // A locality over the pool is priced from its nearest hotels only; when it
   // is the area's center, a radius around the center prices nearly the same.
   const top = d.localities.items[0];
   if (top && top.localityTotal > d.poolLimit && d.center?.place?.placeId === top.place.placeId) {
     lines.push(
-      ours`Or: ${topName}, the area's center, alone has ${num(top.localityTotal)} matching hotels: the same destination with ${surface === "cli" ? "--radius-meters" : "radiusMeters"} (up to ${LIMITS.radiusMetersMax}) prices nearly the same hotels (the nearest ${num(d.poolLimit)} around ${topName}).`,
+      ours`Or, to compare prices around ${theirs(top.place.name)}, the area's center: the same destination with ${surface === "cli" ? "--radius-meters" : "radiusMeters"} (up to ${LIMITS.radiusMetersMax}) prices the hotels nearest to it, up to ${num(d.poolLimit)}.`,
     );
   }
   return lines;
@@ -491,14 +490,14 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       if (e.details.items.length) return itemsCancelLines(e.details, surface);
       // The figures are the order's own, as the error carries them, and the
       // cancel rule follows them as it follows an order's text. The line
-      // between them repeats part of that rule on purpose: only it says the
-      // yes the user already gave no longer counts. A blocked order has no
-      // figures: what blocks it is said instead.
+      // between them says what the rule doesn't: the yes the user already
+      // gave no longer counts. A blocked order has no figures: what blocks it
+      // is said instead.
       return e.details.cancel.blockedBy === null
         ? [
             ours`Order ${token("id", e.details.orderId)} now reads ${code(e.details.status, ours`unknown`)}. Its Cancel line:`,
             cancelLine(e.details.cancel, e.details.orderId, surface, e.details.status),
-            ours`Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling.`,
+            ours`The user's earlier yes no longer counts: ask again.`,
             own(cancelNextStep(surface)),
           ]
         : [

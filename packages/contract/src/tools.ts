@@ -184,25 +184,35 @@ export function payNextStep(surface: RenderSurface): string {
 /** `payNextStep` over MCP. */
 export const PAY_NEXT_STEP = payNextStep("mcp");
 
-/**
- * How to present hotels. It is the
- * last paragraph of an MCP `search_hotels`, `get_hotel` or
- * `get_hotel_offers` result that shows a hotel: a rule next to the data is
- * followed far more reliably than one in the server instructions.
- * `renderToolResult` adds it; nothing else does. With `onCard`, only what
- * holds however a hotel is shown: the layout is the card's.
- */
-export function presentationHint(onCard = false): string {
-  const prices =
-    'Label a search\'s "estimate from" price as an estimate per room-night and an offer\'s total as the whole stay for all rooms, in its currency';
-  const words =
-    'A hotel\'s name is shown in double quotes, as text from the hotel, written as a JSON string (inside it, \\" is a "): present it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
-  if (onCard) return `${prices}. ${words}`;
-  return `Presentation: If your interface can show rich elements, show each hotel as a card with only what Fortrip's tools returned for it in this conversation: photo, name, stars, region and price, and once you have offers every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. ${prices}, and draw a map only from coordinates the text shows: hotel details show them, a search does not. Offer the choices you need to ask anyway (dates, a locality, which offer) as options to pick. Otherwise use a short list. ${words}`;
-}
+/** The tools whose answers show hotels. */
+export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
 
-/** `presentationHint` where the user sees no card of ours. */
-export const PRESENTATION_HINT = presentationHint();
+/**
+ * How to present the hotels an answer of `tool` shows. It is the last
+ * paragraph of its MCP result: a rule next to the data is followed far more
+ * reliably than one in the server instructions. It says only what that answer
+ * needs, and `renderToolResult` adds it; nothing else does. With `onCard`,
+ * only what holds however a hotel is shown: the layout is the card's.
+ * `priced`: whether a search shows any price.
+ */
+export function presentationHint(tool: HotelTool, { onCard = false, priced = true }: { onCard?: boolean; priced?: boolean } = {}): string {
+  const words =
+    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+  const layout = {
+    search_hotels:
+      "show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation.",
+    get_hotel:
+      "show the hotel as a card if your interface can draw one, with only what Fortrip's tools returned in this conversation, and a map only from the coordinates above.",
+    get_hotel_offers:
+      "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
+  }[tool];
+  const price = tool === "search_hotels" && priced && 'Call each "estimate from" price an estimate per room-night.';
+  // A search near a point shows that point's coordinates.
+  const choices =
+    tool === "search_hotels" &&
+    "This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick.";
+  return (onCard ? [price, words] : [`Presentation: ${layout}`, price, choices, words]).filter(Boolean).join(" ");
+}
 
 const READ = {
   readOnlyHint: true,
@@ -258,7 +268,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "search_esims",
     title: "Search eSIMs",
     description:
-      "Use this when the user wants mobile data for a trip abroad, or more data or days on an eSIM they have (addTo). It returns eSIM offers that cover every country given, or that add to that eSIM, one per data size (the cheapest of each), smallest first, each with an offerId for create_order.",
+      "Use this when the user wants mobile data for a trip abroad, or more data or days on an eSIM they have (addTo). It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order.",
     annotations: READ,
     input: searchEsimsInput,
     output: esimSearchResult,
@@ -267,7 +277,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "manage_esim",
     title: "Manage eSIM",
     description:
-      "Use this when the user wants to stop the data of an eSIM that is on a phone, such as a lost one, or to start it again. If the user is online through that eSIM, a pause takes them offline. It can be undone; the eSIM's days go on counting. It returns the eSIM's order.",
+      "Use this when the user wants to stop the data of an eSIM that is on a phone, such as a lost one, or to start it again. If the user is online through that eSIM, a pause takes them offline. A pause can be undone, but the eSIM's days keep running. It returns the eSIM's order.",
     // A pause cuts off a phone that may be in use: the client confirms the
     // call, as it does an order's. The same call again changes nothing.
     annotations: {
@@ -313,7 +323,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "watch_price",
     title: "Watch a price",
     description:
-      "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay replaces the price and terms it goes by. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call for its live offers.",
+      "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay updates the price and terms it compares with. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call for its live offers.",
     // A write that destroys nothing: it orders and pays for nothing, and a
     // watch stopped can be started again. The same call again changes nothing.
     annotations: {
@@ -328,7 +338,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "create_order",
     title: "Create order",
-    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId (nowhere else in the arguments), a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon and the points in the user's account come off by themselves; a coupon code they give goes in couponCode. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. It can take about two minutes. If it times out, repeat the same call: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
+    description: `Create an unpaid order when the user asks to book offers from get_hotel_offers${ESIM_SOURCE}. Every offer goes in one call, each in its own item with its offerId, a hotel's with hotel.rooms, and contact; they make one order, paid once. The best coupon and the points in the user's account come off by themselves. The answer is the order, awaiting payment, with a payment link: a Fortrip page to pay on. Nothing is charged until the order is paid${PAID_WHERE}; anyone holding the link can pay. The call can take about two minutes. If it times out, repeat the same call: it returns the same order. An offer in the user's unpaid order, sent again, makes a new order that replaces that one; an offer in a paid order is not ordered again. To change a paid order, make a new one; cancel the old one once that is confirmed. For a cancellation cancel_order can't make, the user emails ${SUPPORT_EMAIL} with the order's reference.`,
     // Destructive: Claude's connector review asks `destructiveHint: true`
     // "for tools that modify or delete data", and a per-call confirmation
     // before an order is created is the behaviour wanted. Idempotent: the
@@ -378,7 +388,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "pay_order",
     title: "Pay order",
     description:
-      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. It can take about two minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown.',
+      'Pay a USD order without its payment link, with a Stripe shared payment token: for an agent that can request one from the user\'s Link wallet (US and Canadian accounts), and for an order whose text has a "Pay without the link" line. Any other order is paid by its link. It takes the orderId, the token as sharedPaymentToken and the order\'s total; a token pays one order. It answers once the suppliers have answered, usually with the order confirmed, otherwise confirming, or failed if refused, its payment released: tell the user the status it answers. The call can take about two minutes. If it times out, read the order first. Retry once with the same token only if still awaiting payment with no payment in progress. Never send a new token or a link while the outcome is unknown.',
     // Destructive: it moves money, and the client is told so.
     annotations: {
       readOnlyHint: false,
@@ -391,11 +401,12 @@ const SPECS: readonly WrittenSpec[] = [
   },
   {
     name: "manage_account",
-    title: "Coupons and points",
+    title: "Coupons, points and notes",
     description:
-      "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. It answers with the coupons and points they can use now and their invite link. redeem puts what a code gives in their account first.",
+      "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. redeem puts what a code gives in their account first. It answers with the coupons and points they can use now, their invite link, and what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far. Read it when the user goes back to something you don't know of. Also passes a note on when you look nothing up. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
     // A write that destroys nothing: a code redeemed gives a coupon and takes
-    // nothing. The same call again changes nothing.
+    // nothing, and a note is added to those before it. The same call again
+    // changes nothing: the same note twice is shown once.
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,

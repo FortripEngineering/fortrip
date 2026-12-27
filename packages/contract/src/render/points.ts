@@ -51,9 +51,10 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  those that count a percentage: one order's totals do add up. So a coupon
  *  alone has to show that it is a fixed amount. With points it says how all
  *  the same, since the totals then come to too little, which is worse than
- *  too much. Points are the user's to keep, so it says where to turn them
- *  off. */
-export function comeOffText(offers: Discounted[]): Ours | null {
+ *  too much. Of `listed` offers some may not name the coupon, one for another
+ *  booking say: it then comes off only with one that does. Points are the
+ *  user's to keep, so it says where to turn them off. */
+export function comeOffText(offers: Discounted[], listed: number): Ours | null {
   if (offers.length === 0) return null;
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
@@ -67,13 +68,19 @@ export function comeOffText(offers: Discounted[]): Ours | null {
     : ours`The coupon comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
-  const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
-  const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
+  const some = coupons > 0 && counted.length < listed;
+  const each = some
+    ? ours`those that name ${points ? ours`a coupon or points count the same ones` : ours`a coupon count the same one`}`
+    : ours`each counts the same ${joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ")}`;
+  const off = joined(
+    [coupons > 0 && (some ? ours`that coupon once, if one of them names it` : ours`that one coupon`), points && ours`no more points than the user has`],
+    some ? ", and " : " and ",
+  );
   return joined(
     [
       ours`${lead}.`,
       points && ours`Points pay at most half of a price, after any coupon.`,
-      ours`Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
+      ours`Don't add totals up: ${each}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
     ],
     " ",
   );
@@ -98,6 +105,10 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
 /** Said when any of it couldn't be read: not that there is none. */
 export const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
 
+/** Whether they hold one thing in all, a coupon or a point: "it", not "them". */
+export const holdsOne = (held: readonly HeldByOrder[]): boolean =>
+  held.length === 1 && held[0]!.points + (held[0]!.coupon === null ? 0 : 1) === 1;
+
 type Held = readonly HeldByOrder[] | null | undefined;
 
 /** The lines on what other orders hold. A user with nothing held reads
@@ -106,15 +117,17 @@ export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : hel
 
 /** The same under offers, which count what the user can use: not this. An
  *  order of one of them with that order's own offers does replace it, and
- *  then has what it held. Under eSIMs it doesn't say "until they are free
- *  again": a coupon for hotels never comes off one, and only its name is
- *  known here. */
-export const uncountedLines = (held: Held, esims = false): Ours[] =>
-  held?.length
-    ? [
-        ours`${heldText(held)} No price here counts them, and none can be given with them: ${esims ? ours`an order` : ours`until they are free again, an order`} of any offer here alone goes without them, and doesn't replace ${held.length === 1 ? ours`that one` : ours`those orders`}.`,
-      ]
-    : heldLines(held);
+ *  then has what it held. "Until they are free again" would say that these
+ *  can use them then. Not under eSIMs: a coupon for hotels never comes off
+ *  one, and only its name is known here. Nor with a coupon for one booking,
+ *  which comes off no other. */
+export const uncountedLines = (held: Held, esims = false): Ours[] => {
+  if (!held?.length) return heldLines(held);
+  const [them, are] = holdsOne(held) ? [ours`it`, ours`it is`] : [ours`them`, ours`they are`];
+  const later = esims || held.some((h) => h.onlyFor != null) ? ours`` : ours`, and until ${are} free again an order of these offers can't use ${them}`;
+  const here = ours`No price here has ${them} off${later}. Ordering only these ${esims ? ours`eSIMs` : ours`offers`} leaves`;
+  return [ours`${heldText(held)} ${here} ${held.length === 1 ? ours`that order as it is` : ours`those orders as they are`}.`];
+};
 
 /** What the line on the user's own points begins with. */
 export const POINTS_NOW = ours`Points the user can use now`;
@@ -122,6 +135,20 @@ export const POINTS_NOW = ours`Points the user can use now`;
 /** "16,500, worth USD 165.00, until 2027-12-22": how many those are. */
 export const balanceText = (p: PointsBalance): Ours =>
   joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
+
+/** "By itself, an order takes the one coupon that takes the most off it, then
+ *  points for at most half of the rest": what an order does with the coupons
+ *  and the points an account has. Null when it has neither. */
+export function takesText(coupon: boolean, points: boolean): Ours | null {
+  const takes = joined(
+    [
+      coupon && ours`the one coupon that takes the most off it`,
+      points && (coupon ? ours`then points for at most half of the rest` : ours`points for at most half of its price`),
+    ],
+    ", ",
+  );
+  return takes ? ours`By itself, an order takes ${takes}` : null;
+}
 
 /** "coupon "First stay 10%"" */
 export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)}`;
@@ -154,18 +181,19 @@ export function totalText(offer: Discounted, named = couponText): Ours {
   return ours`${money((points ?? coupon)!.total)} total after ${off}, ${money(before)} before`;
 }
 
-/** "3,225 points after any refund, added to the user's account on 2026-12-22":
- *  points a booking has brought, less those a refund since took back, and
- *  never with a worth, as the user may have used them since. */
+/** "3,225 points, added to the user's account on 2026-12-22 (any a refund took
+ *  back are already off this number)": points a booking has brought, never
+ *  with a worth, nor said to be there now, as the user may have used them
+ *  since. */
 export function earnedText(e: PointsEarned): Ours {
-  const added = ours`${pointsText(e.points)} after any refund, added to the user's account`;
-  return e.on === null ? added : ours`${added} on ${token("date", e.on)}`;
+  const added = ours`${pointsText(e.points)}, added to the user's account`;
+  return ours`${e.on === null ? added : ours`${added} on ${token("date", e.on)}`} (any a refund took back are already off this number)`;
 }
 
 /** Points the user doesn't have yet, as an assistant tells them. */
-const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off the user's next booking)`;
+const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off a later booking)`;
 
-/** "3,225 points (worth USD 32.25 off the user's next booking) on 2026-12-22": what
+/** "3,225 points (worth USD 32.25 off a later booking) on 2026-12-22": what
  *  a booking earns, and when the user has it. `topUp`: it adds to an eSIM,
  *  which is installed already. */
 export const earnsText = (e: PointsEarned, topUp = false): Ours =>
@@ -188,7 +216,7 @@ export function earningsOf(offers: { earns?: PointsEarned | null }[], topUp = fa
         : ours`the eSIM brings the user within a day of installing it`
       : ours`the booking brings the user on ${token("date", first.on)}`;
   return {
-    legend: [ours`earns = points ${brings}, and what they take off the user's next booking; no price here counts them.`],
+    legend: [ours`earns = points ${brings}, and what they will take off a later booking. They are not off any price here.`],
     text: (e) => ours`${pointsText(e.points)} (${money(e.worth)})`,
   };
 }

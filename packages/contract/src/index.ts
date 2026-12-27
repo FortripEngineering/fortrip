@@ -126,6 +126,7 @@ export {
   type PointsEarned,
 } from "./outputs/points.ts";
 export { heldByOrder, type HeldByOrder } from "./outputs/held.ts";
+export { HISTORY_ACTIONS, historyCall, historyField, historyNote, type History } from "./outputs/history.ts";
 export {
   ESIM_DATA_PER,
   ESIM_DAYS_FROM,
@@ -267,7 +268,6 @@ export {
   PAY_NEXT_STEP,
   payNextStep,
   META_KEYS,
-  PRESENTATION_HINT,
   type RenderSurface,
   SERVER_INFO,
   TOOLS,

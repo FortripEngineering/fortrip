@@ -22,6 +22,7 @@ import {
 import { readableAccountSummary, renderAccountSummary } from "./account-summary.ts";
 import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
 import { inTimeZone, raw } from "./format.ts";
+import { noteHint } from "./history.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
@@ -41,15 +42,18 @@ export { renderError } from "./errors.ts";
 
 export type RenderedTool = ToolName;
 
-/** Whether `data`, the answer of `tool`, shows at least one hotel: a search
- *  with hotels in its `data`, an offers answer with hotels in its `hotels`,
- *  and every `get_hotel` answer. Read from the data as it came, as the other
- *  rules are, so a result that does not parse still gets what it holds. */
-function showsHotel(tool: RenderedTool, data: unknown): boolean {
-  if (tool === "get_hotel") return true;
-  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return false;
+/** How to present the hotels `data`, the answer of `tool`, shows; null when
+ *  it shows none. A search has them in its `data`, an offers answer in its
+ *  `hotels`, and every `get_hotel` answer is one. Read from the data as it
+ *  came, as the other rules are, so a result that does not parse still gets
+ *  what it holds. */
+function howToPresent(tool: RenderedTool, data: unknown, onCard?: boolean): string | null {
+  if (tool === "get_hotel") return presentationHint(tool, { onCard });
+  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return null;
   const hotels = (data as Record<string, unknown> | null)?.[tool === "search_hotels" ? "data" : "hotels"];
-  return Array.isArray(hotels) && hotels.length > 0;
+  if (!Array.isArray(hotels) || hotels.length === 0) return null;
+  const priced = tool !== "search_hotels" || hotels.some((h) => h.indicativePrice != null);
+  return presentationHint(tool, { onCard, priced });
 }
 
 /**
@@ -78,9 +82,11 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  *   without the link" line, and that one repeats it;
  * - on MCP, how to present hotels (`presentationHint`) for `search_hotels`,
  *   `get_hotel` and `get_hotel_offers`, when the result shows at least one
- *   hotel (`showsHotel`): a search that matched none, and an offers answer
+ *   hotel (`howToPresent`): a search that matched none, and an offers answer
  *   with no hotel, have nothing to present. The CLI's text carries none:
- *   there the rule is the skill's, as before.
+ *   there the rule is the skill's, as before;
+ * - on every answer of `search_hotels` and `get_hotel_offers`, to pass on what
+ *   the user says when no other call would (`noteHint`).
  *
  * `options.tokenPay: false`, for a client not offered payment by token: no
  * order has a "Pay without the link" line, and no result ends with the pay
@@ -90,6 +96,9 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  * its own cards: the card lays a hotel out, so the hint says nothing of that,
  * and pressing an order's Pay button is the yes, so the consent rule is left
  * out. The cancel rule and the pay rule stay: no button stands for either.
+ *
+ * `options.keepsNotes: false`, for a caller whose notes Fortrip doesn't keep (one
+ * signed out, or an API key): no result ends with the reminder to pass one on.
  *
  * `options.timeZone`, the user's, when the caller knows it (an IANA name): every
  * time is written in it, and names it. Without one, or with a name that is no
@@ -101,12 +110,14 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: RenderOptions = {},
 ): string {
-  const hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
+  const present = surface === "mcp" ? howToPresent(tool, data, options.onCard) : null;
+  let hint = present ? `\n\n${present}` : "";
+  if (options.keepsNotes !== false && (tool === "search_hotels" || tool === "get_hotel_offers")) hint += `\n\n${noteHint(surface)}`;
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
   return inTimeZone(options.timeZone, () => resultText(tool, read, surface, hint.length, !options.onCard)) + hint;
 }
 
-export type RenderOptions = { tokenPay?: boolean; onCard?: boolean; timeZone?: string | null };
+export type RenderOptions = { tokenPay?: boolean; onCard?: boolean; keepsNotes?: boolean; timeZone?: string | null };
 
 /** `value` with every `payment.tokenRequest` inside it null: what a client
  *  not offered payment by token is shown. Anything else is left as it came. */
@@ -160,7 +171,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     case "watch_price":
       return renderPriceWatches(parsed as PriceWatches, surface);
     case "manage_account":
-      return renderAccountSummary(parsed as AccountSummary);
+      return renderAccountSummary(parsed as AccountSummary, surface);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;

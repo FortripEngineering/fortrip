@@ -47,7 +47,7 @@ Search by country code. The result covers every country given and lasts at least
 
 ## Pause an eSIM [#manage-esim]
 
-This stops the data of an eSIM that is on a phone, such as a lost one. Send `resume` to start it again. Its days go on counting.
+This stops the data of an eSIM that is on a phone, such as a lost one. Send `resume` to start it again. Its days keep running.
 
 <Example name="manage-esim" />
 
@@ -119,7 +119,7 @@ This separate example starts with a Fortrip offer of USD 84.81. TravelDeals char
 
 <ResponseExample name="get-price-match" />
 
-If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. An order takes one coupon, so another matched booking goes in its own order. When a match's `coupon` is `null` or its `onlyFor` is `null`, an order now would not take the match's coupon: it was used, has ended or is on another order, or another coupon takes more off. Don't promise it then. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
+If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. An order takes one coupon. If another booking was matched too, make an order for each: in one order, only one of the coupons comes off. When a match's `coupon` is `null` or its `onlyFor` is `null`, an order now would not take the match's coupon: it was used, has ended or is on another order, or another coupon takes more off. Don't promise it then. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
 
 A `partial` match gives the most Fortrip can take off, less than the full difference. A `declined` result gives the `reason` and no new coupon. With `code_lower`, a coupon already in the account took off at least as much as a match could.
 
@@ -133,11 +133,13 @@ The answer, abridged:
 
 <ResponseExample name="watch-price" />
 
-A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
+A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch compares with, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
 
 ## Coupons and points [#manage-account]
 
-When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it; without one, nothing changes. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it. With neither `redeem` nor `note`, the call only reads. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+
+Read it too when the user goes back to something you don't know of: `history` has what their assistants did and noted. When the user says what matters to them and no other call would carry it, send a `note`. An API key gets no `history`, and its notes aren't kept.
 
 <Example name="manage-account" />
 
@@ -147,4 +149,4 @@ The answer, abridged:
 
 A coupon's `onlyFor` names the one booking it covers. For other coupons it is `null`.
 
-`redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `points`, `held` or `invite` means that it couldn't be read just now, not that the user has none.
+`redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `held`, `invite` or `history`, or an answer without `points`, means that it couldn't be read just now, not that the user has none.

@@ -226,8 +226,9 @@ function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, sur
       ),
     ];
   }
+  const apart = surface === "cli" ? ours`make an order for each` : ours`order each with its own create_order call`;
   return [
-    ours`${covers} A newer offer of that booking takes it too. An order takes one coupon: another matched booking goes in its own order.`,
+    ours`${covers} A newer offer of that booking takes it too. An order takes one coupon. If another booking was matched too, ${apart}: in one order, only one of the coupons comes off.`,
     joined([ours`To book: ${orderCall(r.offerId, surface)}.`, total], " "),
     ...(given.priceLockedUntil === null
       ? []
@@ -258,10 +259,12 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
 function declinedLines(r: PriceMatch): Ours[] {
   const why = r.reason === null ? ours`not stated.` : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
   const charge = chargeText(r);
+  // The two prices compared say that one themselves.
+  const compared = r.reason === "not_lower" && r.compared !== null;
   return [
     ...comparedLine(r),
     ...seenLines(r),
-    ours`Why: ${why}`,
+    ...(compared ? [] : [ours`Why: ${why}`]),
     ...aboutLines(r),
     ours`Offer ${token("id", r.offerId)} stays as it was${charge ? ours`, ${charge}` : ours``}.`,
   ];

@@ -24,7 +24,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { z } from "zod";
 
 import { isEnvelope } from "./api.ts";
-import { refreshSession, requireToken } from "./auth.ts";
+import { refreshSession, requireToken, usesApiKey } from "./auth.ts";
 import { loadSession } from "./credentials.ts";
 import { CliError, EXIT, localRequestId } from "./errors.ts";
 import { USER_AGENT, VERSION } from "./version.ts";
@@ -120,7 +120,7 @@ function authorizedFetch(mcpUrl: string, apiUrl: string): FetchLike {
       throw new SignInRequired(
         // The MCP server signs in by OAuth alone; an API key works for the
         // other commands, never here.
-        token.startsWith("ak_")
+        usesApiKey()
           ? `FORTRIP_TOKEN is an API key, which the MCP server doesn't take. Unset it and run \`${LOGIN_COMMAND}\`, or set it to an access token, then try again.`
           : `Fortrip didn't accept FORTRIP_TOKEN. Replace it, or unset it and run \`${LOGIN_COMMAND}\`, then try again.`,
       );

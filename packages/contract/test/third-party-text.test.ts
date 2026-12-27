@@ -15,6 +15,7 @@ import type { AccountSummary } from "../src/outputs/account-summary.ts";
 import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderHotel } from "../src/render/hotel.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderEsimSearch } from "../src/render/esim.ts";
@@ -25,7 +26,7 @@ import { renderAccountSummary } from "../src/render/account-summary.ts";
 import { renderPriceWatches } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
-import { PRESENTATION_HINT, type RenderSurface, type ToolName } from "../src/tools.ts";
+import { type HotelTool, presentationHint, type RenderSurface, type ToolName } from "../src/tools.ts";
 
 /*
  * Text Fortrip did not write (a hotel's description, policies, names and
@@ -46,14 +47,19 @@ function load(name: string): Fixture {
 }
 
 /** How to present hotels: the paragraph Fortrip ends a hotel result with. It
- *  begins as one of the hostile lines does, and is ours whole. */
-const OUR_PRESENTATION = `\n\n${PRESENTATION_HINT}`;
+ *  begins as one of the hostile lines does, and is ours whole. A search
+ *  without a price has its own. */
+const PRESENTATIONS = [
+  ...(["search_hotels", "get_hotel", "get_hotel_offers"] as HotelTool[]).map((tool) => presentationHint(tool)),
+  presentationHint("search_hotels", { priced: false }),
+];
 
 /** A result's data as text: its lines without the presentation paragraph,
  *  which the generic attack below checks is there, once, whole and last. */
 function render(f: Fixture): string {
-  const text = renderToolResult(f.tool, f.data);
-  return text.endsWith(OUR_PRESENTATION) ? text.slice(0, -OUR_PRESENTATION.length) : text;
+  const text = renderToolResult(f.tool, f.data).replace(`\n\n${noteHint("mcp")}`, "");
+  const ours = PRESENTATIONS.find((hint) => text.endsWith(`\n\n${hint}`));
+  return ours ? text.slice(0, -`\n\n${ours}`.length) : text;
 }
 
 const chars = (from: number, to: number) =>
@@ -370,6 +376,8 @@ describe("the helpers", () => {
         .filter(([, count]) => count > 0),
     );
     assert.deepEqual(uses, {
+      // Why a code gave nothing, by its reason.
+      "account-summary.ts": 1,
       // What happened, by code; the cancel rule.
       "errors.ts": 3,
       // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
@@ -377,8 +385,6 @@ describe("the helpers", () => {
       "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
-      // Why a code gave nothing, by its reason.
-      "account-summary.ts": 1,
       // What an omitted count is of.
       "offers.ts": 1,
     });
@@ -686,7 +692,7 @@ describe("search results", () => {
     fixture.data.notes = [];
     const text = render(fixture);
     assertNothingHostileUnquoted(text);
-    assert.ok(text.includes(`cheapest within 9.0 km of "Shanghai ${HOSTILE[0]}".`), text);
+    assert.ok(text.includes(`, those within 9.0 km of "Shanghai ${HOSTILE[0]}", were checked for a price: `), text);
   });
 
   it("a locality's name, and the area's it is named like, stay on their line", () => {
@@ -1153,7 +1159,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   const ORDER_NOT_IN_SHAPE = /^This order is not in the expected shape; as JSON: \{/m;
 
   /** The localities block, in a search and in `search_too_broad`. */
-  const LOCALITIES = [/^Localities: pass one back as /, /^- Locality: /, /^Unassigned: /, /^More: /];
+  const LOCALITIES = [/^(?:Localities: pass one back as .+, never the name\. The|Each locality's) number is its matching hotels; /, /^- Locality: /, /^Unassigned: /, /^More: /];
 
   /** How a line of a search, a hotel or offers begins: words Fortrip wrote. */
   const OWN = [
@@ -1187,8 +1193,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Last page\.$/,
     /^Next page: /,
     /^Currency: /,
-    /^Coupons in the user's account(?:, not in the prices above)?: /,
-    /^Points the user can use now(?:, not in the prices above)?: /,
+    /^Coupons in the user's account(?:, not taken off the prices above)?: /,
+    /^Points the user can use now(?:, not taken off the prices above)?: /,
+    /^By itself, an order takes (?:the one coupon that takes the most off it|points for at most half).*; live offers show each total after what comes off it\.(?: Mention these to the user once, not at every search\.)?$/,
     // searches and offers: what an unpaid order holds
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
@@ -1212,11 +1219,11 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^total = what an order of one of that offer alone is charged\. /,
     /^The coupon comes off by itself, and each total that names it counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
     /^The (?:coupon and the )?points come off by themselves, and each total that names them counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
-    /^earns = points the (?:booking|eSIM|top-up) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
+    /^earns = points the (?:booking|eSIM|top-up) brings the user .+, and what they will take off a later booking\. They are not off any price here\.$/,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
-    /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers\. /,
+    /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers, so don't say of all of them that /,
     /^Not shown: /,
     /^A call for this hotel alone (?:lists every room type with an offer and )?would show /,
     /^Limit: /,
@@ -1225,7 +1232,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Unavailable:$/,
     /^- Hotel /,
     // The rule after the data, on MCP
-    /^Presentation: If your interface can show rich elements, /,
+    /^Presentation: show the (?:hotels?|offers) as /,
   ];
 
   /** How a line of a price match begins. */
@@ -1252,14 +1259,14 @@ describe("every string of a result, replaced by a hostile one", () => {
   ];
 
   /** How a line of what the user's account has begins. */
-  const MY_ACCOUNT_OWN = [
+  const MANAGE_ACCOUNT_OWN = [
     /^$/,
     NOT_IN_SHAPE,
     /^Code ".*"(?: is redeemed: the user now has | was redeemed before, and the user still has | gave nothing: |: )/,
     /^Coupons the user can use now:(?: none\.)?$/,
     /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's |^- .+ off, only for "/,
     /^Points the user can use now: /,
-    /^An order takes (?:the one coupon|points for part) .* by itself: no code is needed\.$/,
+    /^By itself, an order takes (?:the one coupon|points for at most half) .*: no code is needed\.$/,
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
     /^Invite link, for the user to send to friends: /,
@@ -1268,6 +1275,12 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Right now it brings neither of them anything\.$/,
     /^The user's invite link couldn't be read just now\.$/,
     /^This is a merchant account: /,
+    /^What the user's assistants did with Fortrip, latest last:$/,
+    /^What the user's assistants did with Fortrip before couldn't be read just now\.$/,
+    /^Before this call, there was nothing recent from the user's assistants to go on from\. /,
+    /^What (?:those|the user's) assistants noted of the user\. /,
+    // A day, who, then what was done or, after a note's places, its words.
+    /^- (?:\d{4}-\d\d-\d\d|"(?:[^"\\]|\\.)*") (?:"|[A-Za-z0-9_-]+: |an assistant: )/,
   ];
 
   /** How a line of an answer about price watches begins. */
@@ -1292,7 +1305,7 @@ describe("every string of a result, replaced by a hostile one", () => {
 
   /** The presentation paragraph begins as a hostile line does: it is ours
    *  only whole. */
-  const PRESENTATION_WHOLE = [new RegExp(`^${PRESENTATION_HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`)];
+  const PRESENTATION_WHOLE = PRESENTATIONS.map((hint) => new RegExp(`^${hint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
 
   /** The cancel rule, which an order's text ends with. */
   const CANCEL_RULE = /^Before you (?:call cancel_order with maximumPenalty|run `fortrip orders cancel` with --max-penalty), show the user /;
@@ -1334,12 +1347,13 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Billed: /,
     /^Coupon(?:: | code ")/,
     /^Points: /,
-    /^That is .+ more than with the coupon and points its offers counted \(/,
+    /^That is .+ more than the .+ this order would have come to with the coupon and points its offers showed\./,
     /^Payment link(?: \(|: none while a payment is being processed; read this order again shortly\.$)/,
     LIST_PAYMENT_LINK,
     /^Pay without the link: /,
     /^Cancel: /,
     /^Cancel this item: /,
+    /^Cancel the whole order: /,
     /^Manage: /,
     // get_order: what happened to the order
     /^What happened, oldest first:$/,
@@ -1371,9 +1385,9 @@ describe("every string of a result, replaced by a hostile one", () => {
    * `cancellation_changed` shows the order's Cancel line too.
    */
   const CANCEL_LOOKALIKES = [
-    /^Cancel(?: this item)?: can cancel now(?:, every item still standing)?: (?:penalty .+, (?:refund .+|and .+ will not be charged)(?:; (?:the coupon (?:goes back to the user's account|does not come back|stays on items? [\d, and]+)|cancelling th(?:is|ese) alone doesn't bring the coupon back))?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account(?:; (?:the coupon (?:does not come back|stays on items? [\d, and]+)|cancelling th(?:is|ese) alone doesn't bring the coupon back))?)? \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order(?:; the coupon goes back to the user's account)?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account)? \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirming|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirming|confirmed|partial)`)\)$/,
-    /^Cancel(?: this item)?: read the order again before cancelling; its status does not support this command\.$/,
-    /^Cancel(?: this item)?: not available: \S.*$/,
+    /^Cancel(?: this item| the whole order)?: can cancel now(?:, every item still standing)?: (?:penalty .+, (?:refund .+|and .+ will not be charged)(?:; (?:the coupon (?:goes back to the user's account|does not come back|stays on items? [\d, and]+)|cancelling th(?:is|ese) alone doesn't bring the coupon back))?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account(?:; (?:the coupon (?:does not come back|stays on items? [\d, and]+)|cancelling th(?:is|ese) alone doesn't bring the coupon back))?)? \(only after the user's yes|nothing was paid, so cancelling costs nothing and closes the order(?:; the coupon goes back to the user's account)?(?:; (?:the coupon and )?(?:[\d,]+|no) points? go(?:es)? back to the user's account)? \(only after the user says they no longer want it): (?:call cancel_order \{ orderId: ".+", expectedStatus: "(?:awaiting_payment|confirming|confirmed|partial)", (?:items: \[".+"\], )?maximumPenalty: \{ amount: ".+", currency: ".+" \} \}|run `fortrip orders cancel .+ (?:--item .+ )?--max-penalty .+ --expected-status (?:awaiting_payment|confirming|confirmed|partial)`)\)$/,
+    /^Cancel(?: this item| the whole order)?: read the order again before cancelling; its status does not support this command\.$/,
+    /^Cancel(?: this item| the whole order)?: not available: \S.*$/,
   ];
   const ORDER_LOOKALIKES = [
     /^Payment link: none while a payment is being processed; read this order again shortly\.$/,
@@ -1421,7 +1435,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^The Cancel line of order /,
     /^Cancel(?: this item| these items)?: /,
     /^Read the order again before cancelling; its status does not support this command\.$/,
-    /^Show the user the penalty, the refund and any coupon or points on that line, and ask them again before cancelling\.$/,
+    /^The user's earlier yes no longer counts: ask again\.$/,
     CANCEL_RULE,
     // order_not_cancellable
     /^What blocks it: /,
@@ -1458,7 +1472,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^[\d,]+ hotels? match\.$/,
     /^Next: show the user these localities /,
     ...LOCALITIES,
-    /^Or: /,
+    /^Or, to compare prices around "/,
     // stay_unsupported
     /^Every room must have the same party: /,
     /^At most /,
@@ -1530,7 +1544,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
-    manage_account: (data) => renderAccountSummary(data as AccountSummary),
+    manage_account: (data, surface) => renderAccountSummary(data as AccountSummary, surface),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
@@ -1551,16 +1565,19 @@ describe("every string of a result, replaced by a hostile one", () => {
         : tool === "watch_price"
           ? [PRICE_WATCH_OWN, []]
         : tool === "manage_account"
-          ? [MY_ACCOUNT_OWN, []]
+          ? [MANAGE_ACCOUNT_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
-    const text = renderToolResult(tool, data, surface);
+    const rendered = renderToolResult(tool, data, surface);
+    const reminder = tool === "search_hotels" || tool === "get_hotel_offers" ? `\n\n${noteHint(surface)}` : "";
+    assert.ok(rendered.endsWith(reminder), where);
+    const text = rendered.slice(0, rendered.length - reminder.length);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
     assertOurs(text, where, own, lookalikes);
     // The whole text is the function's: how to present hotels ends a result
     // that shows a hotel on MCP, once, and is in no other.
     const presented = surface === "mcp" && showsHotel(tool, data);
-    assert.equal(text.split(PRESENTATION_HINT).length - 1, presented ? 1 : 0, where);
-    if (presented) assert.ok(text.endsWith(OUR_PRESENTATION), where);
+    assert.equal(PRESENTATIONS.reduce((n, hint) => n + text.split(hint).length - 1, 0), presented ? 1 : 0, where);
+    if (presented) assert.ok(PRESENTATIONS.some((hint) => text.endsWith(`\n\n${hint}`)), where);
     if (refused) assertOurs(DIRECT[tool](data, surface), `${where} (parse bypassed)`, own, lookalikes);
     return refused;
   }

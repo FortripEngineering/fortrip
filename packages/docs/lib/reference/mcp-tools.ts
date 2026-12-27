@@ -82,7 +82,7 @@ const DOCS: Record<
   manage_esim: {
     group: "eSIMs",
     access: "Pauses or resumes an eSIM",
-    human: "Stops the data of an eSIM that is on a phone, or starts it again. Its days go on counting while it is paused.",
+    human: "Stops the data of an eSIM that is on a phone, or starts it again. Its days keep running while it is paused.",
   },
   create_order: {
     group: "Orders",
@@ -115,9 +115,9 @@ const DOCS: Record<
   },
   manage_account: {
     group: "Account",
-    access: "Redeems a code",
+    access: "Redeems a code or keeps a note",
     human:
-      "Shows the coupons and points the user can use now and their invite link, and puts what a code gives into their account.",
+      "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and keeps a note for their next assistant.",
   },
 };
 

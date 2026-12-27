@@ -215,6 +215,7 @@ const COUNT = "<n>";
 const DATE = "YYYY-MM-DD";
 const ROOM = "<adults[:age,…]>";
 const LOCALES = "en|zh";
+const noteFlag: FlagDef = { flag: "note", field: "note", type: "string", placeholder: "<text>" };
 
 const kind = (value: string) => ({ "destination.kind": value });
 
@@ -355,10 +356,11 @@ const searchFlags = flagsOf(searchHotelsInput, [
     type: "string",
     placeholder: "<cursor>",
     description:
-      "The cursor the previous page gave for the next one. A next page takes only `--cursor` and `--limit`.",
+      "The cursor the previous page gave for the next one. Only `--limit` and `--note` can go with it.",
   },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const hotelFlags = flagsOf(getHotelInput, [
@@ -401,6 +403,7 @@ const offersFlags = flagsOf(hotelOffersInput, [
   },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const priceMatchFlags = flagsOf(requestPriceMatchInput, [
@@ -440,11 +443,13 @@ const watchFlags = flagsOf(watchPriceInput, [
     description: "The id of the watch to stop. Never with `--offer`.",
   },
   localeFlag,
+  noteFlag,
 ]);
 
 const accountFlags = flagsOf(manageAccountInput, [
   { flag: "redeem", field: "redeem", type: "string", placeholder: "<code>" },
   localeFlag,
+  noteFlag,
 ]);
 
 const createFlags = flagsOf(createOrderInput, [
@@ -490,6 +495,7 @@ const createFlags = flagsOf(createOrderInput, [
     description:
       "A code the user gave for a coupon. It is redeemed into the user's account and the coupon it gives is applied to this order. Leave it out otherwise: the best coupon and the points in the user's account come off by themselves, and a coupon already in the account needs no code. A code that can't be used doesn't stop the order; the answer says why.",
   },
+  noteFlag,
 ]);
 
 const esimsSearchFlags = flagsOf(searchEsimsInput, [
@@ -510,6 +516,7 @@ const esimsSearchFlags = flagsOf(searchEsimsInput, [
   { flag: "days", field: "days", type: "number", placeholder: COUNT },
   localeFlag,
   currencyFlag,
+  noteFlag,
 ]);
 
 const esimsManageFlags = flagsOf(manageEsimInput, [
@@ -548,7 +555,7 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     placeholder: "<amount>",
     required: "always",
     description:
-      "The penalty the user agreed to, exactly as `orders get` shows it on the Cancel line, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
+      "The most the user agreed to lose: the money of the penalty on the Cancel line, as the command there has it, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
   },
 ]);
 
@@ -695,7 +702,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: null,
     name: "account",
-    summary: "Your coupons, points and invite link; redeem a code",
+    summary: "Your coupons, points, invite link, and what your assistants did and noted, which can be deleted only at https://fortrip.ai/memory; redeem a code or leave a note",
     tool: "manage_account",
     flags: accountFlags,
   },

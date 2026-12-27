@@ -2,15 +2,18 @@ import type { AccountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
 import type { AccountSummary } from "../outputs/account-summary.ts";
 import { pointsAndComing } from "../outputs/points.ts";
+import type { RenderSurface } from "../tools.ts";
 import { bookingRestriction, couponTerms, couponWords } from "./coupon.ts";
 import { money, num } from "./format.ts";
-import { balanceText, heldText, pointsText, POINTS_NOW, UNREAD } from "./points.ts";
+import { sharedHistoryLines } from "./history.ts";
+import { balanceText, heldText, pointsText, POINTS_NOW, takesText, UNREAD } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /*
  * What the user has to take off a price, as `manage_account` answers it: what
- * came of a code first, then their coupons and points, then what brings more.
+ * came of a code first, then their coupons and points, then what brings more,
+ * and last what their assistants did and noted.
  */
 
 /** How many of the user's coupons the text spells out. */
@@ -81,6 +84,20 @@ function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
   ];
 }
 
+/** What the user's assistants did and noted, after an empty line. The model
+ *  came for it: unlike beside a search, that there is none, or that it couldn't
+ *  be read, is said. An empty one can still have orders behind it, since a stay
+ *  that is over is left out. Absent, the caller has no such record, or the
+ *  server is older. */
+function historyBlock(history: AccountSummary["history"], surface: RenderSurface): Ours[] {
+  if (history === undefined) return [];
+  if (history === null) return [ours``, ours`What the user's assistants did with Fortrip before couldn't be read just now.`];
+  const lines = sharedHistoryLines(history, surface);
+  if (lines.length) return [ours``, ...lines];
+  const orders = surface === "cli" ? ours`\`fortrip orders list\`` : ours`list_orders`;
+  return [ours``, ours`Before this call, there was nothing recent from the user's assistants to go on from. Their orders are in ${orders}.`];
+}
+
 /** The account without the points that do not parse, which reads as points
  *  that couldn't be read. So does what is held: left out, it would say that
  *  this is a merchant account. */
@@ -90,25 +107,19 @@ export const readableAccountSummary = (value: unknown): unknown => {
   return heldField.safeParse(account.held).success ? account : { ...account, held: null };
 };
 
-export function renderAccountSummary(account: AccountSummary): string {
+export function renderAccountSummary(account: AccountSummary, surface: RenderSurface): string {
   const { redeemed, coupons, points, held, invite } = account;
   const lines = redeemed ? [redeemedText(redeemed, account), ours``] : [];
   // Only a merchant account has no `held` at all.
-  if (held === undefined) return [...lines, ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`].join("\n");
+  if (held === undefined)
+    return [...lines, ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`].join("\n");
   if (coupons !== null) lines.push(...couponLines(coupons));
   if (points !== undefined) lines.push(pointsLine(points));
-  const hasCoupon = Boolean(coupons?.length);
-  const takes = joined(
-    [
-      hasCoupon && ours`the one coupon that takes the most off`,
-      Boolean(points?.balance) && (hasCoupon ? ours`then points for part of the rest,` : ours`points for part of its price`),
-    ],
-    ", ",
-  );
-  if (takes) lines.push(ours`An order takes ${takes} by itself: no code is needed.`);
+  const takes = takesText(Boolean(coupons?.length), Boolean(points?.balance));
+  if (takes) lines.push(ours`${takes}: no code is needed.`);
   if (held?.length) lines.push(heldText(held));
   if (coupons === null || points === undefined || held === null)
     lines.push(UNREAD);
-  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]));
+  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]), ...historyBlock(account.history, surface));
   return lines.join("\n");
 }

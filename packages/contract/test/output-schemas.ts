@@ -4,6 +4,7 @@ import * as account from "../src/outputs/account.ts";
 import * as accountSummary from "../src/outputs/account-summary.ts";
 import * as errorDetails from "../src/outputs/error-details.ts";
 import * as esim from "../src/outputs/esim.ts";
+import * as history from "../src/outputs/history.ts";
 import * as hotel from "../src/outputs/hotel.ts";
 import * as offer from "../src/outputs/offer.ts";
 import * as order from "../src/outputs/order.ts";
@@ -25,6 +26,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "account-summary": accountSummary,
   "error-details": errorDetails,
   esim,
+  history,
   hotel,
   offer,
   order,

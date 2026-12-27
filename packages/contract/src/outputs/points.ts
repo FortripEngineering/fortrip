@@ -52,7 +52,7 @@ export const offerPointsField = offerPoints
 /** The points a booking earns. They are not the user's yet. */
 export const pointsEarned = openObject({
   points: pointCount.describe("How many points: a part of what is really paid, after the coupon and the points used."),
-  worth: money.describe("What they take off the user's next booking, in the currency of the price beside them."),
+  worth: money.describe("What they take off a later booking, in the currency of the price beside them."),
   on: localDate
     .nullable()
     .describe("The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."),
@@ -76,10 +76,10 @@ export type EarnsState = (typeof EARNS_STATES)[number];
 /** The points an order's item earns, and whether the user has them. */
 export const itemEarns = pointsEarned.extend({
   worth: money.describe(
-    "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says.",
+    "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says.",
   ),
   state: openEnum(EARNS_STATES).describe(
-    "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",
+    "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",
   ),
 });
 

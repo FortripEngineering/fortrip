@@ -842,6 +842,272 @@
           }
         ],
         "description": "The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."
+      },
+      "history": {
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "search_hotels",
+                            "get_hotel",
+                            "get_hotel_offers",
+                            "search_esims",
+                            "watch_price",
+                            "create_order"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The words searched for, if any."
+                    },
+                    "hotels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "hotelId": {
+                            "type": "string",
+                            "pattern": "^htl_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "hotelId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "stay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "checkIn": {
+                              "type": "string"
+                            },
+                            "checkOut": {
+                              "type": "string"
+                            },
+                            "adults": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "children": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "checkIn",
+                            "checkOut",
+                            "adults",
+                            "children"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "from": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                    },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "orderId": {
+                              "type": "string",
+                              "pattern": "^ord_[0-9A-Za-z]+$"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "reference"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The order made, if any. Read it again for its current status."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "action",
+                    "places",
+                    "text",
+                    "hotels",
+                    "stay",
+                    "from",
+                    "order"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "What the assistant understood, in its own words."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "places",
+                    "text"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "calls",
+              "notes"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -2948,7 +3214,7 @@
                                       "currency"
                                     ],
                                     "additionalProperties": {},
-                                    "description": "What they take off the user's next booking, in the currency of the price beside them."
+                                    "description": "What they take off a later booking, in the currency of the price beside them."
                                   },
                                   "on": {
                                     "anyOf": [
@@ -5824,7 +6090,7 @@
                         "currency"
                       ],
                       "additionalProperties": {},
-                      "description": "What they take off the user's next booking, in the currency of the price beside them."
+                      "description": "What they take off a later booking, in the currency of the price beside them."
                     },
                     "on": {
                       "anyOf": [
@@ -5933,6 +6199,272 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "history": {
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "search_hotels",
+                            "get_hotel",
+                            "get_hotel_offers",
+                            "search_esims",
+                            "watch_price",
+                            "create_order"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The words searched for, if any."
+                    },
+                    "hotels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "hotelId": {
+                            "type": "string",
+                            "pattern": "^htl_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "hotelId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "stay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "checkIn": {
+                              "type": "string"
+                            },
+                            "checkOut": {
+                              "type": "string"
+                            },
+                            "adults": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "children": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "checkIn",
+                            "checkOut",
+                            "adults",
+                            "children"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "from": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                    },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "orderId": {
+                              "type": "string",
+                              "pattern": "^ord_[0-9A-Za-z]+$"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "reference"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The order made, if any. Read it again for its current status."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "action",
+                    "places",
+                    "text",
+                    "hotels",
+                    "stay",
+                    "from",
+                    "order"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "What the assistant understood, in its own words."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "places",
+                    "text"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "calls",
+              "notes"
+            ],
+            "additionalProperties": {}
           },
           {
             "type": "null"
@@ -7481,7 +8013,7 @@
                               "currency"
                             ],
                             "additionalProperties": {},
-                            "description": "What they take off the user's next booking, in the currency of the price beside them."
+                            "description": "What they take off a later booking, in the currency of the price beside them."
                           },
                           "on": {
                             "anyOf": [
@@ -8844,7 +9376,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                          "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -8871,7 +9403,7 @@
                               "type": "string"
                             }
                           ],
-                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
                         }
                       },
                       "required": [
@@ -10001,7 +10533,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                          "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                         },
                         "on": {
                           "anyOf": [
@@ -10028,7 +10560,7 @@
                               "type": "string"
                             }
                           ],
-                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                          "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
                         }
                       },
                       "required": [
@@ -10291,7 +10823,7 @@
                           "type": "string"
                         }
                       ],
-                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                      "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
                     },
                     "addsTo": {
                       "anyOf": [
@@ -11818,6 +12350,86 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "was": {
+                      "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server.",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?$"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "currency"
+                              ],
+                              "additionalProperties": {},
+                              "description": "The item's total then, after its discount and its points, less any refund of it by then (an earlier price drop isn't one: the total has it already). With points.off, it is the price that saved came off."
+                            },
+                            "points": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "used": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "description": "How many points it uses."
+                                    },
+                                    "off": {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^\\d+(\\.\\d+)?$"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": {},
+                                      "description": "What they take off, after any coupon."
+                                    }
+                                  },
+                                  "required": [
+                                    "used",
+                                    "off"
+                                  ],
+                                  "additionalProperties": {}
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The points it used then; null for none."
+                            }
+                          },
+                          "required": [
+                            "total",
+                            "points"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -12239,7 +12851,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                                "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -12266,7 +12878,7 @@
                                     "type": "string"
                                   }
                                 ],
-                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
                               }
                             },
                             "required": [
@@ -13396,7 +14008,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "Until state is given, what they take off the user's next booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
+                                "description": "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says."
                               },
                               "on": {
                                 "anyOf": [
@@ -13423,7 +14035,7 @@
                                     "type": "string"
                                   }
                                 ],
-                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
+                                "description": "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account."
                               }
                             },
                             "required": [
@@ -13686,7 +14298,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
+                            "description": "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands."
                           },
                           "addsTo": {
                             "anyOf": [
@@ -15205,6 +15817,86 @@
                                   "amount",
                                   "status",
                                   "succeededAt",
+                                  "points"
+                                ],
+                                "additionalProperties": {}
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "was": {
+                            "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server.",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?$"
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "currency"
+                                    ],
+                                    "additionalProperties": {},
+                                    "description": "The item's total then, after its discount and its points, less any refund of it by then (an earlier price drop isn't one: the total has it already). With points.off, it is the price that saved came off."
+                                  },
+                                  "points": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "used": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many points it uses."
+                                          },
+                                          "off": {
+                                            "type": "object",
+                                            "properties": {
+                                              "amount": {
+                                                "type": "string",
+                                                "pattern": "^\\d+(\\.\\d+)?$"
+                                              },
+                                              "currency": {
+                                                "type": "string",
+                                                "pattern": "^[A-Z]{3}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "amount",
+                                              "currency"
+                                            ],
+                                            "additionalProperties": {},
+                                            "description": "What they take off, after any coupon."
+                                          }
+                                        },
+                                        "required": [
+                                          "used",
+                                          "off"
+                                        ],
+                                        "additionalProperties": {}
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The points it used then; null for none."
+                                  }
+                                },
+                                "required": [
+                                  "total",
                                   "points"
                                 ],
                                 "additionalProperties": {}
@@ -18663,7 +19355,7 @@
         ]
       },
       "points": {
-        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for part of its price, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
         "anyOf": [
           {
             "type": "object",
@@ -18783,6 +19475,272 @@
               ],
               "additionalProperties": {}
             }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "history": {
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "search_hotels",
+                            "get_hotel",
+                            "get_hotel_offers",
+                            "search_esims",
+                            "watch_price",
+                            "create_order"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The words searched for, if any."
+                    },
+                    "hotels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "hotelId": {
+                            "type": "string",
+                            "pattern": "^htl_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "hotelId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "stay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "checkIn": {
+                              "type": "string"
+                            },
+                            "checkOut": {
+                              "type": "string"
+                            },
+                            "adults": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "children": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "checkIn",
+                            "checkOut",
+                            "adults",
+                            "children"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "from": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "string",
+                              "pattern": "^\\d+(\\.\\d+)?$"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "currency"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                    },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "orderId": {
+                              "type": "string",
+                              "pattern": "^ord_[0-9A-Za-z]+$"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "description": "The order's Fortrip reference, which the user quotes to support, such as FT-7KQ2MX9P. Its format may change: treat it as opaque, and don't parse or validate it."
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "reference"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The order made, if any. Read it again for its current status."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "action",
+                    "places",
+                    "text",
+                    "hotels",
+                    "stay",
+                    "from",
+                    "order"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                    },
+                    "assistant": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The assistant's name, or null when Fortrip can't name it."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "pattern": "^plc_[0-9A-Za-z]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name as it was kept with the call, whatever the language of this one."
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "name"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "What the assistant understood, in its own words."
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "assistant",
+                    "places",
+                    "text"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "calls",
+              "notes"
+            ],
+            "additionalProperties": {}
           },
           {
             "type": "null"

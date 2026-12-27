@@ -5,6 +5,7 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { instant } from "../conventions/time.ts";
 import { heldField } from "./held.ts";
+import { historyField } from "./history.ts";
 import { offerCouponField } from "./offer.ts";
 import { offerEarnsField, offerPointsField } from "./points.ts";
 
@@ -31,7 +32,7 @@ export type EsimState = (typeof ESIM_STATES)[number];
 /** An order item's own eSIM fields. */
 export const esimFields = openObject({
   state: openEnum(ESIM_STATES).describe(
-    "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days go on counting. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands.",
+    "preparing: being made. ready: can be installed, including one taken off a phone before it was used. installed, in_use, used_up, expired, cancelled. paused: the user stopped its data with manage_esim; its days keep running. added: a top-up, on the eSIM addsTo names, whose own item says where that one stands.",
   ),
   addsTo: itemId
     .nullable()
@@ -102,6 +103,7 @@ export const esimSearchResult = openObject({
     .describe("The eSIM these offers add data and days to, as addTo asked; null for offers of new eSIMs."),
   offers: z.array(esimOffer),
   held: heldField,
+  history: historyField,
 });
 
 export type EsimSearchResult = z.infer<typeof esimSearchResult>;

@@ -1,7 +1,7 @@
 Error search_too_broad (HTTP 422): too many hotels match to sort or filter them by price.
 41,230 hotels match.
 Next: show the user these localities and ask which they prefer, unless their request already names one of them; then search again with destination { kind: "locality", placeId: "<id>" } and the same text, filters, stay and sort.
-Localities: pass one back as destination { kind: "locality", placeId }, never the name. The number is its matching hotels; "incl." lists places inside it, with all their hotels regardless of filters ("hotels overall").
+Each locality's number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.
 - Locality: "Chengdu" plc_9600001 3,412 (incl. "Wenjiang" plc_9600011, 640 hotels overall)
 - Locality: "Chongqing" plc_9600002 2,980
 - Locality: "Xi'an" plc_9600003 2,511

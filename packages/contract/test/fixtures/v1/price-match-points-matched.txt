@@ -1,5 +1,5 @@
 Price match clm_BundMatch00000000000 · matched · site "TravelDeals" · offer off_BundRiverDeluxe00000
-USD 5.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking (for a hotel: the same room type, dates and guests). A newer offer of that booking takes it too. An order takes one coupon: another matched booking goes in its own order.
+USD 5.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking (for a hotel: the same room type, dates and guests). A newer offer of that booking takes it too. An order takes one coupon. If another booking was matched too, order each with its own create_order call: in one order, only one of the coupons comes off.
 To book: call create_order with offer off_BundRiverDeluxe00000. USD 69.00 total after coupon "Price match" (-USD 5.81) and 1,000 points (-USD 10.00), USD 84.81 before.
 Fortrip's price is held until 2026-11-19 10:30 UTC. After that the price is checked again when it is ordered; the coupon still works.
 Compared: Fortrip USD 84.81, "TravelDeals" USD 79.00. Both count what is paid in person, such as at the hotel: nothing for Fortrip's offer.
