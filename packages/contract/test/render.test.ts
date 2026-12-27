@@ -312,7 +312,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off; live offers show each total with it off\. Mention these to the user once, not at every search\.\n/,
+      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off; live offers show each total after what comes off it\. Mention these to the user once, not at every search\.\n/,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));

@@ -423,12 +423,12 @@ describe("a search with points", () => {
     const search = data("search-points");
     const rendered = text("search_hotels", search);
     // What an order does with the two is said once, after both.
-    assert.match(rendered, /\n\nCoupons in the user's account, .*\nPoints the user can use now, .*\nBy itself, an order takes the one coupon that takes the most off, then points for at most half of the rest; live offers show each total with them off\. Mention these to the user once, not at every search\.\n/);
+    assert.match(rendered, /\n\nCoupons in the user's account, .*\nPoints the user can use now, .*\nBy itself, an order takes the one coupon that takes the most off, then points for at most half of the rest; live offers show each total after what comes off it\. Mention these to the user once, not at every search\.\n/);
     assert.equal(rendered.split(TELL).length, 2);
     assert.equal(line(rendered, "Points "), LINE);
     assert.equal(line(text("search_hotels", search, "cli"), "Points "), LINE);
     const { coupons: _none, ...alone } = search;
-    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, .*\nBy itself, an order takes points for at most half of its price; live offers show each total with them off\. Mention /);
+    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, .*\nBy itself, an order takes points for at most half of its price; live offers show each total after what comes off it\. Mention /);
     search.points.lastDay = null;
     assert.match(text("search_hotels", search), /: 16,500, worth USD 165\.00\.$/m);
     for (const h of search.data) h.indicativePrice = null;

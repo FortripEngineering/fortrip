@@ -10,7 +10,7 @@ Counts: 2,752 matched, 2,752 checked for a price, 1,403 have one.
 Last page.
 
 Coupons in the user's account, not taken off the prices above: USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs (USD 50.00 off at most), named "Member discount".
-By itself, an order takes the one coupon that takes the most off; live offers show each total with it off. Mention these to the user once, not at every search.
+By itself, an order takes the one coupon that takes the most off; live offers show each total after what comes off it. Mention these to the user once, not at every search.
 
 Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate per room-night. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 

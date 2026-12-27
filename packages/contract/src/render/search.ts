@@ -432,7 +432,8 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
   const discounts = [
     ...(coupons.length > 0 ? [couponsLine(coupons, priced)] : []),
     ...(points ? [pointsLine(points, priced)] : []),
-    ...(takes ? [ours`${takes}; live offers show each total with ${points ? ours`them` : ours`it`} off.`] : []),
+    // A coupon can be for one booking alone, so it isn't said to come off each.
+    ...(takes ? [ours`${takes}; live offers show each total after what comes off it.`] : []),
     ...heldLines(r.held),
   ];
   if (takes || r.held?.length) discounts.push(ours`${discounts.pop()!} Mention these to the user once, not at every search.`);
