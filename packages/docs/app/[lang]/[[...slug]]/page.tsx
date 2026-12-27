@@ -20,10 +20,11 @@ import { isTranslated, source } from "@/lib/source";
  *  collection as every operation's page does. */
 const API_PAGES = new Set(["api", "examples"]);
 
-/** The pages before and after `url` in sidebar order, as Fumadocs' footer
+/** The pages before and after `url` in its tab's sidebar, as Fumadocs' footer
  *  lists them, by title only: a card shows the direction and the title. */
 function neighbours(url: string, lang: Lang) {
-  const list = flattenTree(source.getPageTree(lang).children).filter((node) => !node.external);
+  const tabs = source.getPageTree(lang).children.map((tab) => flattenTree([tab]).filter((node) => !node.external));
+  const list = tabs.find((pages) => pages.some((node) => node.url === url)) ?? [];
   const index = list.findIndex((node) => node.url === url);
   if (index === -1) return {};
   const item = (node: (typeof list)[number] | undefined) => node && { name: node.name, url: node.url };

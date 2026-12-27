@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: CLI
 description: "Commands print compact text on stdout, or the response as one line of JSON with --json, and errors on stderr with a fixed exit code."
 ---
 
@@ -13,14 +13,14 @@ Needs Node.js <Fact path="CLI_NODE_MAJOR" /> or newer. Prefer [remote MCP](/inst
 
 ## Check the connection [#walkthrough]
 
-[Sign in](/cli/login) at your terminal. Agents start with `whoami` and follow [the sign-in instructions](/install#authentication).
+[Sign in](/cli#login) at your terminal. Agents start with `whoami` and follow [the sign-in instructions](/install#authentication).
 
 ```sh
 fortrip whoami --json
 fortrip hotels search --place-name Kyoto --country JP --limit 3
 ```
 
-Stop the test here. Check the current credential's `tier` before ordering. Follow the [standard flow](/payments#flow) for `standard`. For `merchant`, a [merchant account with its API key](/merchants#api-key), creating the order reserves credit and submits the reservation. Get confirmation first. Stop if the tier is unknown.
+Stop the test here. Check the current credential's `tier` before ordering. Follow the [standard flow](/payments#flow) for `standard`. For `merchant`, a [merchant account with its API key](/merchants/integration#api-key), creating the order reserves credit and submits the reservation. Get confirmation first. Stop if the tier is unknown.
 
 ## Commands [#commands]
 
@@ -36,11 +36,29 @@ Options of the CLI itself:
 
 <RawBodyExample />
 
+## Sign-in and account [#account]
+
+### Sign in [#login]
+
+<CommandUsage name="login" />
+
+### Sign out [#logout]
+
+<CommandUsage name="logout" />
+
+### See the account [#whoami]
+
+<CommandUsage name="whoami" />
+
+## Local MCP [#mcp]
+
+<CommandUsage name="mcp" />
+
 ## Environment [#environment]
 
 <EnvironmentTable />
 
-A [merchant account](/merchants) acts as a merchant only when `FORTRIP_TOKEN` is one of its API keys; signed in with `fortrip login`, or with an access token, it acts as a standard one ([details](/merchants#api-key)).
+A [merchant account](/merchants) acts as a merchant only when `FORTRIP_TOKEN` is one of its API keys; signed in with `fortrip login`, or with an access token, it acts as a standard one ([details](/merchants/integration#api-key)).
 
 Exit codes are listed in [Errors & limits](/errors#exit-codes).
 

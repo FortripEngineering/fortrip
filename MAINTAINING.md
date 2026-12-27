@@ -224,6 +224,11 @@ pnpm --filter ./packages/docs dev   # local dev server
 pnpm --filter ./packages/docs test  # its tests
 ```
 
+The header has two tabs, Guide and API reference, and the sidebar lists the
+pages of the one being read. Each tab is a `meta.json` (and its
+`meta.zh.json`) in `content/docs/(guide)` and `content/docs/(api)`. The pages
+stay in `content/docs`: list a new one in one of the two tabs.
+
 The site is in English, at `/`, and Chinese, at `/zh`
 ([`lib/i18n.ts`](packages/docs/lib/i18n.ts)). A page's Chinese translation
 is the file next to it with `.zh` before the extension (`payments.zh.mdx`,

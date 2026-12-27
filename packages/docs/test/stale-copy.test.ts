@@ -33,8 +33,8 @@ describe("stale statements stay fixed", () => {
   });
 
   // Contract 6: a result is text only, on every tool.
-  it("/mcp: a result is one text block, with no structured content or output schema", () => {
-    const text = pageText("/mcp");
+  it("/mcp/results: a result is one text block, with no structured content or output schema", () => {
+    const text = pageText("/mcp/results");
     assert.match(text, /A result is text only\. content holds exactly one block, of type text/);
     assert.match(text, /There is no structuredContent, and no tool declares an outputSchema/);
     assert.doesNotMatch(text, /content\[1\]|WeChat Pay code|image/);
@@ -42,7 +42,7 @@ describe("stale statements stay fixed", () => {
     assert.match(text, /A failed call has isError: true and one text block\./);
     assert.match(text, /ai\.fortrip\/error Every error The error envelope, as the HTTP API answers it\./);
     // Every _meta key the hosted server returns has its row.
-    const html = pageHtml("/mcp");
+    const html = pageHtml("/mcp/results");
     assert.deepEqual(Object.values(META_KEYS), ["ai.fortrip/requestId", "ai.fortrip/replayed", "ai.fortrip/error"]);
     for (const key of Object.values(META_KEYS)) {
       assert.ok(html.includes(`<td><code>${key}</code></td>`), key);
@@ -60,8 +60,8 @@ describe("stale statements stay fixed", () => {
     assert.match(changelog, /^## Before 6\.0$/m);
   });
 
-  it("/mcp: no nextStep field, the consent rule ends the text", () => {
-    const text = pageText("/mcp");
+  it("/mcp/results: no nextStep field, the consent rule ends the text", () => {
+    const text = pageText("/mcp/results");
     assert.doesNotMatch(text, /nextStep/);
     assert.match(text, /Every answer that holds a payment link has the consent rule\. Only the pay rule, which fortrip mcp alone adds, can come after it:/);
   });

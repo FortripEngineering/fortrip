@@ -1,0 +1,62 @@
+---
+title: Merchant accounts
+description: For a business that collects payment from its own customers. Fortrip books at your rates on a credit line, and you pay against a monthly statement.
+---
+
+Your customer pays you, and Fortrip books the stay and bills you. Each order goes on your **credit line**: there is no payment link and no payment page.
+
+A merchant account works over the [HTTP API](/api) or the [CLI](/cli), with the account's own API key.
+
+## Get an account [#apply]
+
+1. Email <Fact path="SUPPORT_EMAIL" /> from your account's address. Fortrip sets the account up.
+2. Open the **API keys** tab of your profile on the Fortrip website (Manage account), and create a key.
+3. Follow [Merchant integration](/merchants/integration) to check the account, get offers and order.
+
+## What changes [#differences]
+
+| | Standard account | Merchant account |
+| --- | --- | --- |
+| Who pays | The guest, on a payment link or with a token | You, from your credit line |
+| Creating an order | Waits for the guest to pay | Books with the hotel at once |
+| Prices | Fortrip's public prices | Your own rates |
+| Currency | Any [currency the API prices in](/api#money) | USD only |
+| One order | Hotels and eSIMs together | One hotel stay |
+| eSIMs | Can be searched and bought | None |
+| Coupons and [points](/faq#points) | Come off the price by themselves | Not used, and no points earned |
+| Price match | For accounts that have it turned on | None |
+| Price watch | Available | None |
+| Order emails | To the order's contact | To your account's address, never to your customer |
+
+Only a request sent with an API key acts as a merchant. Signed in with OAuth, over [MCP](/mcp) or with `fortrip login`, the same account acts as a standard one.
+
+## Prices [#prices]
+
+- Every amount in search, offers and orders is what Fortrip bills you: your cost, not a retail price.
+- What you charge your customer is up to you. Fortrip neither sees nor stores it.
+- An offer keeps the price it was shown at. If your rates change afterwards, that offer is still billed at its `total`.
+
+## Credit line [#credit]
+
+Read [the account](/merchants/integration#check) with your API key to see three amounts:
+
+- `limit`: the credit Fortrip gives you.
+- `used`: what is reserved, plus what you owe Fortrip.
+- `available`: the largest order you can make now, `limit` less `used`. It can be more than `limit` when you have paid ahead.
+
+What an order does to the line:
+
+| What happens | Your line |
+| --- | --- |
+| You create an order | Its total is reserved |
+| The hotel confirms | The reserved amount goes on your statement |
+| The hotel refuses | The amount is let go, and nothing is billed |
+| It is cancelled | The refund goes back to the line, and a penalty stays on the statement |
+| Fortrip receives your payment | You owe that much less |
+
+## Statements and payments [#statements]
+
+- Fortrip sends a statement each month, one line per order with its billed amount, refunds and net. You pay outside the API.
+- An order goes on the statement of the month its stay **checks out**. A stay from 29 March to 2 April is on April's. When the hotel confirms after that month has ended (UTC), it goes on the month it was confirmed in.
+- A month's statement doesn't change once the month is over. A refund made later is a negative line on the statement of the month it was made in.
+- A payment isn't tied to a month: it can cover part of a statement, or more than you owe.

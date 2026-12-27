@@ -160,7 +160,7 @@ test("the CLI's environment table lists what a reader sets, and leaves out the v
     ENVIRONMENT_ROWS.map((row) => row.name),
     ENVIRONMENT.filter((variable) => !variable.internal).map((variable) => variable.name),
   );
-  assert.ok(source("cli/index.mdx").includes("<EnvironmentTable />"));
+  assert.ok(source("cli.mdx").includes("<EnvironmentTable />"));
   const cli = pageText("/cli");
   for (const row of ENVIRONMENT_ROWS) assert.ok(cli.includes(row.name), row.name);
   for (const page of ["/cli", "/install"]) {

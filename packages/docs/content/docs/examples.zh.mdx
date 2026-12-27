@@ -1,15 +1,15 @@
 ---
-title: HTTP 代码示例
+title: 代码示例
 description: 按操作查阅 curl、TypeScript 和 Python 示例。使用真实凭证会操作真实账户。
 ---
 
 首次接入请用[只读教程](/api-quickstart)。下列示例相互独立，替换示例 ID、日期和联系人。终端示例使用 Bash、curl 和 jq。TypeScript 使用 Node.js 的 `fetch`，Python 使用 `httpx`。
 
-**交易示例仅供普通账户参考。** 每次使用同一凭证[检查身份](/api#check)。只有 `tier` 为 `standard` 且用户选择了报价并明确要求预订，才能创建真实订单。商户账户用 API key 建单会立即占用授信并发起预订，请改看[商户流程](/merchants#api-key)。身份不明时停止。支付和取消前分别确认金额与条款。
+**交易示例仅供普通账户参考。** 每次使用同一凭证[检查身份](/api#check)。只有 `tier` 为 `standard` 且用户选择了报价并明确要求预订，才能创建真实订单。商户账户用 API key 建单会立即占用授信并发起预订，请改看[商户流程](/merchants/integration#api-key)。身份不明时停止。支付和取消前分别确认金额与条款。
 
 ## 登录 [#sign-in]
 
-下面的脚本执行 OAuth 设备授权流程，输出访问令牌和刷新令牌：把 `FORTRIP_TOKEN` 设为访问令牌。商户账户跳过这一步，直接设为自己的 [API key](/merchants#api-key)。两种方式见[认证](/api#authentication)。
+下面的脚本执行 OAuth 设备授权流程，输出访问令牌和刷新令牌：把 `FORTRIP_TOKEN` 设为访问令牌。商户账户跳过这一步，直接设为自己的 [API key](/merchants/integration#api-key)。两种方式见[认证](/api#authentication)。
 
 <Example name="device-login" />
 

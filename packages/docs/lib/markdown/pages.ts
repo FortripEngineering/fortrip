@@ -1,6 +1,5 @@
-// The Markdown of the generated pages: a command's (rendered by
-// `CommandPage`) and an operation's (rendered by Fumadocs OpenAPI, then
-// `OperationSurfaces`). Each is built from the data its page shows.
+// The Markdown of an operation's page (rendered by Fumadocs OpenAPI, then
+// `OperationSurfaces`), built from the data the page shows.
 import { ORDER_HTTP, PUBLIC_ORIGINS, type ToolName } from "@fortrip/agent-contract";
 import type { PhrasingContent } from "mdast";
 
@@ -8,16 +7,16 @@ import type { Lang } from "../i18n.ts";
 import { answers, OPERATIONS } from "../openapi/build.ts";
 import { contentSentence, SURFACE_HEADINGS, toolSentence } from "../prose/mcp-content.ts";
 import { inputAnchor } from "../reference/api-docs.ts";
-import { CLI_COMMANDS, type CliCommand, commandIn } from "../reference/cli-commands.ts";
+import { CLI_COMMANDS } from "../reference/cli-commands.ts";
 import { MCP_TOOLS } from "../reference/mcp-tools.ts";
 import { MERCHANT_NOTES } from "../reference/merchant-notes.ts";
 import { responseDocForCommand, schemaHref, schemaTitle } from "../reference/response-docs.ts";
 import { translate } from "../reference/translate.ts";
+import { COMMAND_WORDS, commandBlocks } from "./commands.ts";
 import {
   type Block,
   blockquote,
   code,
-  codeBlock,
   codeList,
   heading,
   inline,
@@ -26,7 +25,6 @@ import {
   list,
   paragraph,
   strong,
-  table,
   text,
 } from "./mdast.ts";
 import { toMarkdown } from "./stringify.ts";
@@ -38,82 +36,9 @@ export const MODEL_READS = {
   zh: "模型读到的内容（工具说明原文）",
 } as const satisfies Record<Lang, string>;
 
-/** The words around a command and a tool. A sentence with a link is its text
- *  before the link, the link's own, and what follows; it follows another
- *  sentence, after a space in English. */
-export const COMMAND_WORDS = {
-  en: {
-    usage: "Usage",
-    how: "How it works",
-    options: "Options",
-    output: "Output",
-    flags: ["Flag", "Field", "Description"],
-    json: [" The JSON is the ", " object."],
-    errors: [" Errors go to stderr with an ", "exit code", "."],
-    mcpErrors: [" Errors are described in the ", "MCP overview", "."],
-  },
-  zh: {
-    usage: "用法",
-    how: "工作方式",
-    options: "选项",
-    output: "输出",
-    flags: ["参数", "字段", "说明"],
-    json: ["JSON 是", "对象。"],
-    errors: ["错误输出到 stderr，并带有", "退出码", "。"],
-    mcpErrors: ["错误的说明见 ", "MCP 概览", "。"],
-  },
-} as const satisfies Record<Lang, object>;
-
 /** A tool's description, verbatim, under its label. */
 export function modelReads(description: string, lang: Lang): Block[] {
   return [paragraph([strong(text(MODEL_READS[lang]))]), blockquote([paragraph(inline(description))])];
-}
-
-/** A command's usage, how it works, options and output, as `CommandBody`
- *  lays them out: each part under its heading on a command's own page, one
- *  after another in an operation's CLI section. */
-function commandBlocks(english: CliCommand, headings: boolean, lang: Lang): Block[] {
-  const command = commandIn(lang, english);
-  const words = COMMAND_WORDS[lang];
-  const title = (id: string, label: string): Block[] => (headings ? [heading(2, [text(label)], id)] : []);
-  return [
-    ...title("usage", words.usage),
-    codeBlock(null, command.usage),
-    ...(command.how ? [...title("how", words.how), ...command.how.map((p) => paragraph(inline(p)))] : []),
-    ...(command.flags
-      ? [
-          ...title("options", words.options),
-          table(
-            [...words.flags],
-            command.flags.map(([flag, field, description]) => ({
-              cells: [[code(flag)], [field ? code(field) : text("—")], inline(description)],
-            })),
-          ),
-        ]
-      : []),
-    ...title("output", words.output),
-    paragraph([
-      ...inline(command.output),
-      ...(command.schema
-        ? [
-            // An operation's page shows the object above, under its responses.
-            ...(headings
-              ? [text(words.json[0]), link(command.schema.href, text(command.schema.title)), text(words.json[1])]
-              : []),
-            text(words.errors[0]),
-            link("/errors#exit-codes", text(words.errors[1])),
-            text(words.errors[2]),
-          ]
-        : []),
-    ]),
-  ];
-}
-
-/** The page body of a command that calls no operation, as `CommandPage` lays it out. */
-export function commandMarkdown(slug: string, lang: Lang): string {
-  const command = CLI_COMMANDS.find((c) => c.slug === slug);
-  if (!command) throw new Error(`${slug} has no docs page`);
-  return toMarkdown(commandBlocks(command, true, lang));
 }
 
 /** The sections that end an operation's page, as `OperationSurfaces` lays
@@ -128,10 +53,10 @@ function surfaceBlocks(name: ToolName, lang: Lang): Block[] {
     paragraph([
       ...inline(contentSentence(tool.name, lang)),
       text(COMMAND_WORDS[lang].mcpErrors[0]),
-      link("/mcp#errors", text(COMMAND_WORDS[lang].mcpErrors[1])),
+      link("/mcp/results#errors", text(COMMAND_WORDS[lang].mcpErrors[1])),
       text(COMMAND_WORDS[lang].mcpErrors[2]),
     ]),
-    ...(command ? [heading(2, [text(SURFACE_HEADINGS[lang].cli)], "cli"), ...commandBlocks(command, false, lang)] : []),
+    ...(command ? [heading(2, [text(SURFACE_HEADINGS[lang].cli)], "cli"), ...commandBlocks(command, lang)] : []),
   ];
 }
 

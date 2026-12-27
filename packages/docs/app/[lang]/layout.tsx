@@ -56,6 +56,7 @@ export default async function Layout({ params, children }: LayoutProps<"/[lang]"
               tree={source.getPageTree(lang)}
               {...options}
               nav={{ ...options.nav, mode: "top" }}
+              tabMode="navbar"
               slots={{ header: SiteHeader }}
               sidebar={{ collapsible: false, className: "border-e" }}
             >

@@ -20,7 +20,7 @@ describe("localized links", () => {
   it("localizes a page and keeps its anchor, but not a file, another site or an anchor alone", () => {
     assert.equal(localizeHref("zh", "/payments#flow"), "/zh/payments#flow");
     assert.equal(localizeHref("zh", "/"), "/zh");
-    assert.equal(localizeHref("zh", "/cli/mcp"), "/zh/cli/mcp");
+    assert.equal(localizeHref("zh", "/mcp/sign-in"), "/zh/mcp/sign-in");
     assert.equal(localizeHref("zh", "/openapi.json"), "/openapi.json");
     assert.equal(localizeHref("zh", "https://fortrip.ai"), "https://fortrip.ai");
     assert.equal(localizeHref("zh", "#flow"), "#flow");
@@ -111,13 +111,16 @@ describe("built Chinese site", () => {
     assert.deepEqual(left, []);
   });
 
-  it("puts the sections, the theme, the language and GitHub in the header, not in the sidebar", () => {
-    for (const [route, lang, current] of [
-      ["/quickstart", "en", "/"],
-      ["/zh/quickstart", "zh", "/zh"],
-      ["/errors", "en", "/api"],
-      ["/zh/reference/me", "zh", "/zh/api"],
-      ["/cli/login", "en", "/cli"],
+  it("puts the tabs, the theme, the language and GitHub in the header, and the page's own tab in the sidebar", () => {
+    for (const [route, lang, current, listed, unlisted] of [
+      ["/quickstart", "en", "/", "/payments", "/errors"],
+      ["/zh/quickstart", "zh", "/zh", "/zh/payments", "/zh/errors"],
+      ["/errors", "en", "/api-quickstart", "/reference/search_hotels", "/payments"],
+      ["/zh/reference/me", "zh", "/zh/api-quickstart", "/zh/reference/search_hotels", "/zh/payments"],
+      ["/mcp/sign-in", "en", "/", "/merchants", "/merchants/integration"],
+      ["/merchants/integration", "en", "/api-quickstart", "/errors", "/merchants"],
+      ["/changelog", "en", "/changelog", "/payments", "/errors"],
+      ["/zh/changelog", "zh", "/zh/changelog", "/zh/payments", "/zh/errors"],
     ] as const) {
       const html = pageHtml(route);
       const header = /<header id="nd-subnav"[\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
@@ -127,7 +130,8 @@ describe("built Chinese site", () => {
       assert.ok(header.includes("data-theme-toggle"), `${route}: theme`);
       assert.ok(header.includes(`href="${REPOSITORY_URL}"`) && header.includes('aria-label="GitHub"'), `${route}: GitHub`);
       const active = [...header.matchAll(/<a\b[^>]*data-active="true"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
-      assert.deepEqual(active, [current], `${route}: section`);
+      assert.deepEqual(active, [current], `${route}: tab`);
+      assert.ok(sidebar.includes(`href="${listed}"`) && !sidebar.includes(`href="${unlisted}"`), `${route}: sidebar`);
     }
   });
 });

@@ -30,7 +30,7 @@ Every failure answers the same envelope:
 ### On each surface [#surfaces]
 
 - **HTTP API:** the envelope is the response body, with the code's HTTP status.
-- **MCP:** the result has `isError: true` and one text block; `_meta["ai.fortrip/error"]` carries the envelope. See [MCP errors](/mcp#errors).
+- **MCP:** the result has `isError: true` and one text block; `_meta["ai.fortrip/error"]` carries the envelope. See [MCP errors](/mcp/results#errors).
 - **CLI:** the error goes to stderr, as text or, with `--json`, as the envelope, and the command exits with a code below.
 
 ## Error codes [#codes]

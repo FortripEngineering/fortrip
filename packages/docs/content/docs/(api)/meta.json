@@ -1,0 +1,14 @@
+{
+  "title": "API reference",
+  "root": true,
+  "pages": [
+    "---Basics---",
+    "../api-quickstart",
+    "../api",
+    "../examples",
+    "../errors",
+    "../schemas",
+    "../merchants/integration",
+    "...../reference"
+  ]
+}

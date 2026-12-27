@@ -19,11 +19,11 @@ import { translate } from "./translate.ts";
 export type CliFlag = [flag: string, field: string, description: string];
 
 export interface CliCommand {
-  /** The group and name, `hotels-search`, or the name alone: the page slug
-   *  of a command with a page of its own. */
+  /** The group and name, `hotels-search`, or the name alone: the anchor on
+   *  the CLI page of a command that calls no operation. */
   slug: string;
   /** Where the command is documented: its section on its operation's page,
-   *  or its own page when it calls no operation. */
+   *  or on the CLI page when it calls no operation. */
   href: string;
   /** The command as typed, `fortrip hotels search`, without its arguments. */
   invocation: string;
@@ -47,7 +47,7 @@ const DATA_OUTPUT =
   "Compact text on stdout: one line per hotel, offer or order, with its ids, and every note. With `--json`, the response as JSON on one line.";
 
 /** What the contract doesn't say about a command: where the docs list it,
- *  and what a command without a response prints. Keyed by page slug and in
+ *  and what a command without a response prints. Keyed by slug and in
  *  docs order; `docs-data.test.ts` fails when the contract gains a command
  *  that isn't listed. */
 const DOCS: Record<string, { title: string; group: string; output?: string; how?: string[] }> =
@@ -108,7 +108,7 @@ export const RAW_BODY_EXAMPLE = {
   sort: "stars_desc",
 };
 
-/** The docs page of a command: `hotels-search`, `login`. */
+/** The name the docs know a command by: `hotels-search`, `login`. */
 export function commandSlug(spec: Pick<CommandSpec, "group" | "name">): string {
   return spec.group === null ? spec.name : `${spec.group}-${spec.name}`;
 }
@@ -172,7 +172,7 @@ export const CLI_COMMANDS: CliCommand[] = Object.entries(DOCS).map(
     const response = responseDocForCommand(slug);
     return {
       slug,
-      href: spec.tool ? `${referenceHref(spec.tool)}#cli` : `/cli/${slug}`,
+      href: spec.tool ? `${referenceHref(spec.tool)}#cli` : `/cli#${slug}`,
       invocation: commandInvocation(spec),
       title,
       group,

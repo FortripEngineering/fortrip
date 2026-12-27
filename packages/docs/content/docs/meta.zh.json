@@ -1,26 +1,6 @@
 {
   "pages": [
-    "---快速上手---",
-    "index",
-    "quickstart",
-    "api-quickstart",
-    "install",
-    "---指南---",
-    "search",
-    "payments",
-    "merchants",
-    "developer-program",
-    "---参考---",
-    "mcp",
-    "cli",
-    "api",
-    "examples",
-    "reference",
-    "schemas",
-    "errors",
-    "regions",
-    "---更多---",
-    "faq",
-    "changelog"
+    "(guide)",
+    "(api)"
   ]
 }

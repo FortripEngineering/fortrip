@@ -30,7 +30,7 @@ description: HTTP API、MCP 工具和 CLI 共用同一个错误信封、同一�
 ### 在各个接入方式上 [#surfaces]
 
 - **HTTP API：**信封就是响应体，HTTP 状态为该错误码对应的状态。
-- **MCP：**结果带有 `isError: true` 和一个文本块；`_meta["ai.fortrip/error"]` 携带信封。参见 [MCP 错误](/mcp#errors)。
+- **MCP：**结果带有 `isError: true` 和一个文本块；`_meta["ai.fortrip/error"]` 携带信封。参见 [MCP 错误](/mcp/results#errors)。
 - **CLI：**错误输出到 stderr，为文本，加 `--json` 时为信封，命令以下方列出的退出码退出。
 
 ## 错误码 [#codes]
