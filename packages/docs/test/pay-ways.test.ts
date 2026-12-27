@@ -25,7 +25,7 @@ describe("ways to pay", () => {
   });
 
   it("distinguishes standard and merchant orders before payment examples", () => {
-    assert.match(pageText("/"), /Merchant API keys book against a credit line/);
+    assert.match(pageText("/"), /A merchant account's, made with its API key, book at once against its credit line/);
     assert.match(pageText("/payments"), /Confirm the stay, price and terms before that call/);
     assert.match(PAY_WAY_DOCS.payment_link.when, /non-null/);
   });

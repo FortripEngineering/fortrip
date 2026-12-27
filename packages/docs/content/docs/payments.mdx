@@ -5,7 +5,7 @@ description: Order hotels and eSIMs together, pay once, and cancel an order or s
 
 ## The flow [#flow]
 
-[Check the same credential](/api#check) first. This flow is for `standard` only. A [merchant API key](/merchants#api-key) reserves credit and submits a booking at creation. Confirm the stay, price and terms before that call. Stop at offers if the tier is unknown.
+[Check the same credential](/api#check) first. This flow is for `standard`. For `merchant`, a [merchant account with its API key](/merchants#api-key), creating the order reserves credit and submits the booking. Confirm the stay, price and terms before that call. Stop at offers if the tier is unknown.
 
 1. **Offer.** <code><Fact path="ROUTES.get_hotel_offers" /></code> returns live offers. Each has an `offerId`, a `total` for the whole stay and every room, and its terms. Quote what an order of one of that offer alone is charged: `points.total` when it has points, else `coupon.total` when it has a coupon, else `total`. [Search eSIMs](/reference/search_esims) returns fixed-data plans for the countries of a trip. Quote them the same way, with `price` in place of `total`.
 2. **Order.** <code><Fact path="ROUTES.create_order" /></code> creates an unpaid order with up to <Fact path="LIMITS.orderItems" /> items. Nothing is charged.

@@ -53,6 +53,6 @@ Needs Node.js <Fact path="CLI_NODE_MAJOR" /> or newer. [CLI reference](/cli).
 ## Authentication and recovery [#authentication]
 
 - If the command exits with [code <Fact path="CLI_EXIT.unauthenticated" />](/errors#exit-codes) and returns `loginUrl` and `userCode`, show both to the user. After approval, repeat the command. Interactive `fortrip login` waits for the browser and is meant for people at a terminal.
-- A rejected `FORTRIP_TOKEN` reports its source. Fix it locally. An [API key](/api#api-keys) may act as a [merchant](/merchants#api-key). Check `tier` with the same credential before booking.
+- A rejected `FORTRIP_TOKEN` reports its source. Fix it locally. Check `tier` with the same credential before booking: for `merchant`, a [merchant account with its API key](/merchants#api-key), an order books at once.
 - For `426 client_outdated`, use the exact CLI version in the service response, including in local MCP settings. Restart the bridge. Avoid guessing a release tag.
 - Disconnect in the app or run `fortrip logout` to clear a saved CLI session.
