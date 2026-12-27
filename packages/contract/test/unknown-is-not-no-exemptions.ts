@@ -48,4 +48,5 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   "history.calls.hotels": `${RESULT_LIST} (hotels recorded for the call).`,
   "history.notes": `${RESULT_LIST} (notes selected for this answer).`,
   "history.notes.places": `${RESULT_LIST} (places recorded for the note).`,
+  "compared.inPersonFeesCounted": `${API_DECIDES} (whether both prices count what is paid in person).`,
 };

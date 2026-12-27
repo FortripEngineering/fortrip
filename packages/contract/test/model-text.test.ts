@@ -99,9 +99,9 @@ const PLAIN_ENGLISH = new Set([
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
   "website", "window", "worse",
   // A price match.
-  "note", "room", "saved", "seen", "step", "terms", "via",
+  "note", "seen", "step", "terms", "via", "listed", "compared", "ours", "theirs", "difference", "cheaper", "taxes", "same", "why",
   // An order's history.
-  "back", "by", "history", "was",
+  "back", "by", "history", "saved", "was",
   // Whether an order's coupon came back.
   "returned",
   // A merchant account's orders and credit.

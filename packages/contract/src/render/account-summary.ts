@@ -4,7 +4,7 @@ import { historyField } from "../outputs/history.ts";
 import type { AccountSummary } from "../outputs/account-summary.ts";
 import { pointsAndComing } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
-import { couponTerms, couponWords } from "./coupon.ts";
+import { bookingRestriction, couponTerms, couponWords } from "./coupon.ts";
 import { money, num } from "./format.ts";
 import { sharedHistoryLines } from "./history.ts";
 import { balanceText, heldText, pointsText, POINTS_NOW, takesText, UNREAD } from "./points.ts";
@@ -38,7 +38,7 @@ const REFUSAL_WORDS: Record<string, string> = {
 /** "the coupon "Spring 10%"", "the coupons "A" and "B"": their terms are in
  *  the list under it, or with the order that holds them. */
 function named(coupons: readonly AccountCoupon[]): Ours {
-  const names = coupons.map((c) => theirs(c.name));
+  const names = coupons.map((c) => joined([theirs(c.name), bookingRestriction(c)], ", "));
   return ours`${names.length === 1 ? ours`the coupon` : ours`the coupons`} ${joined([joined(names.slice(0, -1), ", "), names.at(-1)!], " and ")}`;
 }
 

@@ -272,6 +272,13 @@ describe("the largest offers result", () => {
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
     assert.equal(times(long, "lists every room type with an offer"), 15);
     for (const name of names) assert.equal(times(long, name), 1);
+    // Two of one name are told apart by the booking each is for.
+    const apart = full(15, every, CURRENCY[1]);
+    for (const hotel of apart.hotels)
+      for (const o of hotel.offers) if (o.coupon) Object.assign(o.coupon, { name: "Price match", onlyFor: o.coupon.name === names[0] ? "Deluxe King" : "Superior Twin" });
+    const matched = renderToolResult("get_hotel_offers", apart);
+    assert.ok(matched.includes('\ncoupon #1 = "Price match", only for "Deluxe King".\ncoupon #2 = "Price match", only for "Superior Twin".\n'), matched);
+    assert.equal(times(matched, "after coupon #1 "), 30);
     assert.equal(times(long, " · INR 40500.00 total after coupon #1 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 30);
     assert.equal(times(long, " · INR 40500.00 total after coupon #2 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 15);
     assert.equal(times(long, " · meals not stated by the supplier: breakfast may or may not be included, so don't call it room only · "), 15);

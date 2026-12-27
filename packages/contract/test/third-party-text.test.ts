@@ -1217,8 +1217,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Live offers · /,
     /^total = the whole stay and every room, /,
     /^total = what an order of one of that offer alone is charged\. /,
-    /^The coupon comes off by itself, and each total counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
-    /^The (?:coupon and the )?points come off by themselves, and each total counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
+    /^The coupon comes off by itself, and each total that names it counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
+    /^The (?:coupon and the )?points come off by themselves, and each total that names them counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
     /^earns = points the (?:booking|eSIM|top-up) brings the user .+, and what they will take off a later booking\. They are not off any price here\.$/,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
@@ -1243,15 +1243,18 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Latest step: /,
     /^Note from the check: /,
     /^Look again /,
-    /^New offer: /,
-    /^Other site's total: /,
-    /^The comparison counts what is paid at the hotel: /,
-    /^Seen on /,
-    /^Every other term of the new offer is as in offer /,
-    /^Fortrip's own fees paid at the hotel for this stay can't all be counted \(one is not known, or is not in the offer's currency\), so this comparison leaves them out\.$/,
-    /^To book at this price: /,
+    /^Price data lists /,
+    /^(?:[A-Z]{3} |").+ off: a coupon in the user's account until /,
+    /^This check gave a coupon for /,
+    /^It is already on the user's unpaid order /,
+    /^The coupon's details are missing /,
+    /^To book: /,
+    /^Fortrip's price is held until /,
+    /^Compared: /,
+    /^Fortrip's limit on a price match /,
+    /^(?:Seen on|Price data for|A price for) /,
     /^Why: /,
-    /^No new offer: /,
+    /^Offer .* stays as it was/,
     /^Status /,
   ];
 
@@ -1261,7 +1264,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     NOT_IN_SHAPE,
     /^Code ".*"(?: is redeemed: the user now has | was redeemed before, and the user still has | gave nothing: |: )/,
     /^Coupons the user can use now:(?: none\.)?$/,
-    /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's /,
+    /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's |^- .+ off, only for "/,
     /^Points the user can use now: /,
     /^By itself, an order takes (?:the one coupon|points for at most half) .*: no code is needed\.$/,
     /^Unpaid order /,
@@ -1589,7 +1592,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     it(`${name}: each string in turn, then all at once`, () => {
       const paths = stringsIn(data);
       // A price match before any check holds few strings of its own, and so does an account.
-      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
+      if (name === "price-match-declined-before-check") assert.equal(paths.length, 5);
+      else assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
       for (const surface of SURFACES) {
         assert.equal(attack(tool, data, surface, "as it is"), false);
         const refusedPaths = new Set<(string | number)[]>();

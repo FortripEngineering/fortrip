@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { hotelId, itemId, offerId, orderId, orderReference, priceMatchId } from "../conventions/ids.ts";
+import { hotelId, itemId, offerId, orderId, orderReference } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject, openUnion, protocolObject } from "../conventions/open.ts";
 import { instant, localDate, localDateOrDateTime } from "../conventions/time.ts";
@@ -74,7 +74,6 @@ export const COUPON_REFUSALS = [
   "below_min_spend",
   "category_unsupported",
   "not_first_order",
-  "price_matched",
   "merchant_order",
   "unavailable",
 ] as const;
@@ -105,7 +104,7 @@ export type OrderCoupon = z.infer<typeof orderCoupon>;
 export const couponRefused = openObject({
   code: z.string().describe("The code as sent."),
   reason: openEnum(COUPON_REFUSALS).describe(
-    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
+    "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now.",
   ),
 });
 
@@ -324,13 +323,6 @@ export const orderFailure = openObject({
   ),
 });
 
-/** What a hotel item was price-matched against, when it was. */
-export const orderPriceMatch = openObject({
-  priceMatchId: priceMatchId.describe("The price match the order was made from; get_price_match shows it."),
-  site: z.string().describe("The name of the site the price was matched against."),
-  saved: money.describe("How much less the order is than Fortrip's price before the match, in the total's currency."),
-});
-
 /** What an item is, for any type: a client that doesn't know the type still
  *  shows it from this. Times are local, in `timeZone`. */
 export const orderItemDisplay = openObject({
@@ -418,9 +410,6 @@ const hotelItem = openObject({
     ),
     payAtProperty,
     confirmationNumber: z.string().nullable(),
-    priceMatch: orderPriceMatch
-      .nullable()
-      .describe("The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."),
   }),
 })
   .refine(failureFitsStatus, failedSaysWhy)

@@ -32,6 +32,9 @@ export function discounted(before: Money, { points, coupon }: Omit<Discounted, "
   return points || coupon ? { before, points, coupon } : null;
 }
 
+/** Which coupon it is. Those for one booking each have the same name. */
+const couponKey = ({ name, onlyFor }: Pick<OfferCoupon, "name" | "onlyFor">): string => JSON.stringify([name, onlyFor ?? null]);
+
 /** Whether a coupon comes off. One that can't be read does when the points
  *  alone don't make up the difference. */
 function hasCoupon({ before, points, coupon }: Discounted): boolean {
@@ -55,13 +58,13 @@ export function comeOffText(offers: Discounted[]): Ours | null {
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
-  const coupons = new Set(counted.map((o) => o.coupon?.name)).size;
+  const coupons = new Set(counted.map((o) => o.coupon && couponKey(o.coupon))).size;
   // The same off different prices. So is a percentage at its cap, which one order takes once too.
   const fixed = new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
-    ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
-    : ours`The coupon comes off by itself, and each total counts it`;
+    ? ours`${both} come off by themselves, and each total that names them counts them; the user can turn ${them} off on the payment page`
+    : ours`The coupon comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
   const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
@@ -83,7 +86,9 @@ export function comeOffText(offers: Discounted[]): Ours | null {
 export const heldText = (held: readonly HeldByOrder[]): Ours =>
   joined(
     held.map((h) => {
-      const what = joined([h.coupon !== null && ours`the coupon ${theirs(h.coupon)}`, h.points > 0 && pointsText(h.points)], " and ");
+      const only = h.onlyFor == null ? null : ours`(only for ${theirs(h.onlyFor)})`;
+      const coupon = h.coupon !== null && joined([ours`the coupon ${theirs(h.coupon)}`, only], " ");
+      const what = joined([coupon, h.points > 0 && pointsText(h.points)], " and ");
       const end = h.until === null ? ours`unless its payment, now on its way, fails` : ours`until ${when(h.until)}, or until it is cancelled`;
       return ours`Unpaid order ${token("id", h.reference)} holds ${what} ${end}.`;
     }),
@@ -144,9 +149,13 @@ export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)
 /** How a long list of offers names its coupons once: by a number, which a
  *  line above them gives each name. */
 export function couponsOf(offers: { coupon?: OfferCoupon | null }[]): { legend: Ours[]; text: typeof couponText } {
-  const names = [...new Set(offers.flatMap((o) => o.coupon?.name ?? []))];
-  const text = ({ name }: { name: string }) => ours`coupon #${names.indexOf(name) + 1}`;
-  return { legend: names.map((name) => ours`${text({ name })} = ${theirs(name)}.`), text };
+  const coupons = new Map(offers.flatMap(({ coupon }) => (coupon ? [[couponKey(coupon), coupon] as const] : [])));
+  const keys = [...coupons.keys()];
+  const text = (c: OfferCoupon) => ours`coupon #${keys.indexOf(couponKey(c)) + 1}`;
+  return {
+    legend: [...coupons.values()].map((c) => ours`${text(c)} = ${theirs(c.name)}${c.onlyFor == null ? ours`` : ours`, only for ${theirs(c.onlyFor)}`}.`),
+    text,
+  };
 }
 
 /** "USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500

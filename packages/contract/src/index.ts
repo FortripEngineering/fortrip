@@ -152,7 +152,6 @@ export {
   orderEvent,
   orderItemDisplay,
   orderList,
-  orderPriceMatch,
   ORDER_BILLINGS,
   ORDER_STATUSES,
   orderCoupon,
@@ -190,7 +189,6 @@ export {
   type TokenUsageLimits,
 } from "./outputs/order.ts";
 export {
-  matchedOffer,
   PRICE_MATCH_REASONS,
   PRICE_MATCH_STATUSES,
   PRICE_SOURCES,

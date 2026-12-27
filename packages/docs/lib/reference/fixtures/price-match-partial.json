@@ -2,44 +2,71 @@
   "status": "partial",
   "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
   "site": "TravelDeals",
-  "ourTotal": {
-    "amount": "132.40",
-    "currency": "USD"
-  },
   "priceMatchId": "clm_Hk5vN8cR2xTq6Wm9Lp3Z",
   "progressUrl": "https://fortrip.ai/price-check/clm_Hk5vN8cR2xTq6Wm9Lp3Z",
   "checkAgainAfterSeconds": null,
   "step": null,
+  "listed": null,
+  "compared": {
+    "ours": {
+      "amount": "84.81",
+      "currency": "USD"
+    },
+    "theirs": {
+      "amount": "79.00",
+      "currency": "USD"
+    },
+    "difference": {
+      "amount": "5.81",
+      "currency": "USD"
+    },
+    "cheaper": "site",
+    "inPersonFeesCounted": false,
+    "ourInPersonFees": null
+  },
+  "given": {
+    "off": {
+      "amount": "4.00",
+      "currency": "USD"
+    },
+    "couponUntil": "2027-08-28T10:00:00Z",
+    "priceLockedUntil": "2027-08-27T10:30:00Z",
+    "onOrder": null
+  },
   "seen": [
     {
       "site": "TravelDeals",
-      "total": {
-        "amount": "100.00",
+      "name": null,
+      "terms": null,
+      "via": "data",
+      "price": {
+        "amount": "79.00",
         "currency": "USD"
       },
-      "via": "site",
-      "room": "Deluxe King Room",
-      "terms": "Free cancellation until 2027-08-25"
+      "taxes": "included",
+      "addedTaxes": null,
+      "paidInPerson": null,
+      "total": {
+        "amount": "79.00",
+        "currency": "USD"
+      },
+      "same": "same",
+      "why": null
     }
   ],
-  "matchedOffer": {
-    "offerId": "off_Ft8wP3kD6nYc1Ra5Gx9M",
-    "total": {
-      "amount": "119.16",
-      "currency": "USD"
-    },
-    "totalValidUntil": "2027-08-27T10:30:00Z",
-    "saved": {
-      "amount": "13.24",
-      "currency": "USD"
-    }
-  },
-  "otherTotal": {
-    "amount": "100.00",
-    "currency": "USD"
-  },
-  "ourFeesAtProperty": null,
   "reason": null,
   "note": null,
-  "propertyFeeLeftOut": false
+  "coupon": {
+    "name": "Price match",
+    "discount": {
+      "amount": "4.00",
+      "currency": "USD"
+    },
+    "total": {
+      "amount": "80.81",
+      "currency": "USD"
+    },
+    "onlyFor": "Superior King, Novotel Bangkok, Jan 19-21"
+  },
+  "points": null
 }

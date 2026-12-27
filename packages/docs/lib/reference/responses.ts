@@ -476,12 +476,15 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   },
   order: { answer: order, paths: ["orderId", "reference", "status", "total", "payment.url", "payment.expiresAt"] },
   "get-order": { answer: order, paths: ["orderId", "status", "payment.status", "payment.url"] },
-  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds"] },
-  "get-price-match": { answer: priceMatchMatched, paths: ["status", "priceMatchId", "matchedOffer", "seen[].total"] },
+  "price-match": { answer: priceMatchChecking, paths: ["status", "priceMatchId", "progressUrl", "checkAgainAfterSeconds", "listed"] },
+  "get-price-match": {
+    answer: priceMatchMatched,
+    paths: ["status", "offerId", "priceMatchId", "site", "compared", "given", "seen[].price", "seen[].taxes", "seen[].total", "coupon", "points"],
+  },
   "watch-price": { answer: priceWatchStarted, paths: ["outcome", "watch.watchId", "watch.status", "watch.seenTotal", "watch.dropPercent", "limit", "emailTo"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
-  "manage-account": { answer: accountRedeemed, paths: ["redeemed.code", "redeemed.outcome", "redeemed.reason", "coupons[].name", "coupons[].off", "points.balance", "points.worth", "invite.link"] },
+  "manage-account": { answer: accountRedeemed, paths: ["redeemed.code", "redeemed.outcome", "redeemed.reason", "coupons[].name", "coupons[].off", "coupons[].onlyFor", "points.balance", "points.worth", "invite.link"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },
 };
 

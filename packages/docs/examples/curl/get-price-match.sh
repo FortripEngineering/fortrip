@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read a price match: its status, and the new offer once it is matched.
+# Read a price match: its status, and the coupon for this booking if it matched.
 # Needs FORTRIP_TOKEN, a Fortrip API key or access token.
 set -euo pipefail
 

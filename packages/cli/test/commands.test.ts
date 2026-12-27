@@ -1209,7 +1209,7 @@ describe("hotels price-match", () => {
       for (const [, line] of text.matchAll(/`(fortrip orders create [^`]+)`/g)) {
         const [, , , ...argv] = (line as string).split(" ");
         const body = parse("orders create", [...argv, "--guest", "1:John:Smith", ...CONTACT]).body as Record<string, any>;
-        assert.equal(body.items[0].offerId, fixture.data.matchedOffer.offerId, file);
+        assert.equal(body.items[0].offerId, fixture.data.offerId, file);
         found++;
       }
     }

@@ -103,7 +103,7 @@ The answer, abridged:
 
 ## Price match [#price-match]
 
-When the user says they saw an offer's stay cheaper on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `priceMatchId` and `status: "checking"`; a request can also be declined at once, with a `reason`, and such an answer's `priceMatchId` may be `null`. It is not a guarantee: the result can be that no match is available right now. If the offer's price changed since it was made, the request answers [`offer_changed`](/errors#code-offer_changed) with `changes` and the new `offer`, as [Create order](#order) does, and no check is started: show the user the changes and ask for a price match on the new offer.
+When the user says they saw a lower price on another site, send the offer's `offerId` and that site's name. Ask the user for the link to the page where they saw the price and send it as `link`: the check starts from that page, and a link on a comparison site that leads to the booking site counts. Without a link the check still runs. Send the total they saw if they gave one. Fortrip then checks that one site, which can take up to ten minutes, so the answer comes at once with a `priceMatchId` and `status: "checking"`; a request can also be declined at once, with a `reason`, and such an answer's `priceMatchId` may be `null`. It is not a guarantee: the result can be that no match is available right now. If the offer's price changed since it was made, the request answers [`offer_changed`](/errors#code-offer_changed) with `changes` and the new `offer`, as [Create order](#order) does, and no check is started: show the user the changes and ask for a price match on the new offer.
 
 <Example name="price-match" />
 
@@ -111,15 +111,17 @@ The answer, abridged:
 
 <ResponseExample name="price-match" />
 
-Read the price match again after `checkAgainAfterSeconds` for as long as its `status` is `checking`. Say nothing to the user about a match or a lower price until the status is `matched` or `partial`.
+While `status` is `checking`, wait `checkAgainAfterSeconds` before reading the result again. If `listed` has a price, you can tell the user, saying that it comes from price data and Fortrip has yet to confirm it on the site. Until the status is `matched` or `partial`, don't say that a price is matched or will be.
 
 <Example name="get-price-match" />
 
-The answer once the check is over and the price is matched, abridged. A `partial` answer carries a new offer too, at a price below the offer's but short of the other site's; a `declined` answer carries a `reason` and no new offer. With `code_lower`, a coupon in the user's account already takes off at least as much as a match could: order the original offer, and ordering applies the best coupon in the user's account by itself. `coupon` and `points` give the price after what comes off by itself: of the new offer when there is one, else of the original.
+This separate example starts with a Fortrip offer of USD 84.81. TravelDeals charges USD 79.00 including taxes. The user gets a coupon for the USD 5.81 difference, good only for this booking: the same room type, dates and guests, on this offer or a newer one. `compared` shows whether both prices include what is paid at the hotel, which an order's total never does. `seen` shows each price, its taxes and how it compares with the offer.
 
 <ResponseExample name="get-price-match" />
 
-Order the `matchedOffer.offerId` with [Create order](#order) as any offer, by `matchedOffer.totalValidUntil`: after it the offer is ordered at Fortrip's own price, and `create_order` answers [`offer_changed`](/errors#code-offer_changed).
+If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. An order takes one coupon, so another matched booking goes in its own order. When a match's `coupon` is `null` or its `onlyFor` is `null`, an order now would not take the match's coupon: it was used, has ended or is on another order, or another coupon takes more off. Don't promise it then. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
+
+A `partial` match gives the most Fortrip can take off, less than the full difference. A `declined` result gives the `reason` and no new coupon. With `code_lower`, a coupon already in the account took off at least as much as a match could.
 
 ## Watch a price [#watch-price]
 
@@ -144,5 +146,7 @@ Read it too when the user goes back to something you don't know of: `history` ha
 The answer, abridged:
 
 <ResponseExample name="manage-account" />
+
+A coupon's `onlyFor` names the one booking it covers. For other coupons it is `null`.
 
 `redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `held`, `invite` or `history`, or an answer without `points`, means that it couldn't be read just now, not that the user has none.

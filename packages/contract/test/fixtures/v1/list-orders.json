@@ -96,8 +96,7 @@
                 "disclosure": "incomplete",
                 "items": []
               },
-              "confirmationNumber": null,
-              "priceMatch": null
+              "confirmationNumber": null
             }
           }
         ],
@@ -282,8 +281,7 @@
                 "disclosure": "complete",
                 "items": []
               },
-              "confirmationNumber": null,
-              "priceMatch": null
+              "confirmationNumber": null
             }
           }
         ],
@@ -419,8 +417,7 @@
                 "disclosure": "complete",
                 "items": []
               },
-              "confirmationNumber": null,
-              "priceMatch": null
+              "confirmationNumber": null
             }
           }
         ],
@@ -576,8 +573,7 @@
                   }
                 ]
               },
-              "confirmationNumber": "LGR-449120",
-              "priceMatch": null
+              "confirmationNumber": "LGR-449120"
             }
           }
         ],

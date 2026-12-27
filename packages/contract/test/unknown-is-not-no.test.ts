@@ -107,6 +107,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "history.calls.hotels": ["searchResult.history.calls.hotels", "esimSearchResult.history.calls.hotels", "accountSummary.history.calls.hotels"],
   "history.notes": ["searchResult.history.notes", "esimSearchResult.history.notes", "accountSummary.history.notes"],
   "history.notes.places": ["searchResult.history.notes.places", "esimSearchResult.history.notes.places", "accountSummary.history.notes.places"],
+  "compared.inPersonFeesCounted": ["priceMatch.compared.inPersonFeesCounted"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -236,6 +237,7 @@ describe("the exemption list", () => {
       "history.calls.hotels",
       "history.notes",
       "history.notes.places",
+      "compared.inPersonFeesCounted",
     ]);
   });
 
