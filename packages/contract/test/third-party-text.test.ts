@@ -1242,7 +1242,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Progress page, to share with the user: /,
     /^Latest step: /,
     /^Note from the check: /,
-    /^Look again /,
+    /^The check is still running and /,
     /^Price data lists /,
     /^(?:[A-Z]{3} |").+ off: a coupon in the user's account until /,
     /^This check gave a coupon for /,

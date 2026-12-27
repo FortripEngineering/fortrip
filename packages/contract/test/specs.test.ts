@@ -582,12 +582,12 @@ describe("TOOLS", () => {
     assert.equal(jsonOf(getPriceMatchInput).properties?.priceMatchId?.description, "The priceMatchId the price-match request answered with.");
   });
 
-  it("the wait, and to say nothing of a match before one, are said by the text of a check under way", () => {
+  it("when to read it again, where the result goes, and to say nothing of a match before one, are said by the text of a check under way", () => {
     const checking = textOf("price-match-checking");
-    assert.match(checking, /Look again in 10 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
     // A model in a chat cannot wait within its turn.
-    assert.match(checking, /if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\./);
-    assert.match(checking, /The check can take up to ten minutes\./);
+    assert.match(checking, /Read it again when the user next writes, or after 10 seconds if you can wait that long now: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\./);
+    assert.match(checking, /The result shows on the progress page by itself, and goes to "[^"]+" by email if it gives a coupon\./);
+    assert.match(checking, /The check is still running and can take up to ten minutes\./);
     assert.match(checking, /Until the status is matched or partial, don't tell the user that a price is matched or will be\.$/);
   });
 

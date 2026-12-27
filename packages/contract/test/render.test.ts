@@ -3243,29 +3243,20 @@ describe("price match", () => {
     checking.seen = data("price-match-matched").seen;
     const mcp = renderToolResult("request_price_match", checking, "mcp");
     const cli = renderToolResult("request_price_match", checking, "cli");
-    assert.match(mcp, /^Look again in 10 seconds: call get_price_match \{ priceMatchId: "clm_BundCheck00000000000" \}\. /m);
-    assert.match(cli, /^Look again in 10 seconds: run `fortrip hotels price-match-status clm_BundCheck00000000000`\. /m);
-    for (const text of [mcp, cli]) {
-      assert.doesNotMatch(text, /Seen on|with taxes/);
-      assert.match(text, /don't tell the user that a price is matched or will be\.$/);
-      // A model that cannot wait is told what to do instead of looking again at once.
-      assert.match(
-        text,
-        /\. Do not look sooner: if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\. The check can take up to ten minutes\. /,
-      );
-    }
-    checking.checkAgainAfterSeconds = null;
-    // With no wait stated there is nothing to be sooner than.
-    const shortly = renderToolResult("get_price_match", checking);
-    assert.match(shortly, /^Look again shortly: /m);
-    assert.match(shortly, /\. If you cannot wait, give the user the progress page and ask them to ask again in a few minutes\. /);
-    assert.doesNotMatch(shortly, /sooner/);
-    // Without a progress page there is none to give.
-    checking.progressUrl = null;
-    assert.match(
-      renderToolResult("get_price_match", checking),
-      /\. If you cannot wait, ask the user to ask again in a few minutes\. /,
-    );
+    const lines = (call: string) =>
+      `\nThe check is still running and can take up to ten minutes. Read it again when the user next writes, or after 10 seconds if you can wait that long now: ${call}. The result shows on the progress page by itself, and goes to "alex.chen@example.com" by email if it gives a coupon. Until the status is matched or partial, don't tell the user that a price is matched or will be.`;
+    assert.ok(mcp.endsWith(lines('call get_price_match { priceMatchId: "clm_BundCheck00000000000" }')), mcp);
+    assert.ok(cli.endsWith(lines("run `fortrip hotels price-match-status clm_BundCheck00000000000`")), cli);
+    for (const text of [mcp, cli]) assert.doesNotMatch(text, /Seen on|with taxes/);
+  });
+
+  it("while checking, says where the result goes only where it does", () => {
+    const checking = data("price-match-checking");
+    const said = (change: Record<string, unknown>) => renderToolResult("get_price_match", { ...checking, ...change });
+    assert.match(said({ emailTo: null }), / \}\. The result shows on the progress page by itself\. Until /);
+    assert.match(said({ progressUrl: null }), / \}\. The result goes to "alex\.chen@example\.com" by email if it gives a coupon\. Until /);
+    assert.match(said({ emailTo: null, progressUrl: null }), / \}\. Until the status /);
+    assert.match(said({ checkAgainAfterSeconds: null }), /Read it again when the user next writes, or later if you can wait that long now: /);
   });
 
   it("a match says to order the same offer, and until when the coupon lasts", () => {
@@ -3318,7 +3309,7 @@ describe("price match", () => {
     const checking = data("price-match-checking");
     const listed = { site: "TravelDeals", total: { amount: "79.00", currency: "USD" } };
     const text = renderToolResult("get_price_match", { ...checking, listed });
-    assert.match(text, /^Price data lists "TravelDeals" at USD 79\.00 in all\. It is not confirmed on the site yet: tell it only as that\.\nLook again /m);
+    assert.match(text, /^Price data lists "TravelDeals" at USD 79\.00 in all\. It is not confirmed on the site yet: tell it only as that\.\nThe check is still running /m);
     assert.doesNotMatch(renderToolResult("get_price_match", { ...checking, listed: null }), /Price data lists/);
   });
 

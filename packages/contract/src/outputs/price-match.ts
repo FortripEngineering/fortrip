@@ -48,7 +48,7 @@ export const priceSeen = openObject({
   ),
   addedTaxes: money.nullable().describe("Taxes and fees added to the price in the site's currency, or null when none are shown separately."),
   paidInPerson: money.nullable().describe("What is paid in person in addition, such as at the hotel, in the site's currency; 0 when it is known that nothing is, null when unknown."),
-  total: money.nullable().describe("The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price, or how much they are."),
+  total: money.nullable().describe("The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price or how much they are, or when it couldn't be converted."),
   same: openEnum(["same", "other", "worse_terms", "not_open_to_all"]).describe(
     "Whether this is the same as the offer, something else, on worse terms or not open to everyone.",
   ),
@@ -70,7 +70,11 @@ export const readablePriceMatch = openObject({
     .int()
     .nonnegative()
     .nullable()
-    .describe("While checking: how many seconds to wait before reading the price match again. Null otherwise."),
+    .describe("While checking: in how many seconds the next look is worth making. Null otherwise."),
+  emailTo: z
+    .string()
+    .nullable()
+    .describe("While checking: the address the result goes to if the check gives a coupon. Null otherwise, when the account has no verified address, and when this sign-in may not read it."),
   step: z.string().nullable().describe("While checking: the latest step of the check. Null otherwise, or when none is on record."),
   listed: openObject({
     site: z.string().describe("The site named in the price data."),

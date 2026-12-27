@@ -16084,7 +16084,18 @@
             "type": "null"
           }
         ],
-        "description": "While checking: how many seconds to wait before reading the price match again. Null otherwise."
+        "description": "While checking: in how many seconds the next look is worth making. Null otherwise."
+      },
+      "emailTo": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "While checking: the address the result goes to if the check gives a coupon. Null otherwise, when the account has no verified address, and when this sign-in may not read it."
       },
       "step": {
         "anyOf": [
@@ -16504,7 +16515,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price, or how much they are."
+                  "description": "The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price or how much they are, or when it couldn't be converted."
                 },
                 "same": {
                   "anyOf": [
@@ -16741,6 +16752,7 @@
       "priceMatchId",
       "progressUrl",
       "checkAgainAfterSeconds",
+      "emailTo",
       "step",
       "listed",
       "compared",
