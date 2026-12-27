@@ -122,7 +122,7 @@ export function llmsIndex(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. On a merchant account, creating an order books it against credit.`,
+    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. With a merchant account's API key, creating an order books it against credit.`,
     "",
     ...groups,
     "",
