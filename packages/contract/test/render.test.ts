@@ -633,7 +633,7 @@ describe("search results", () => {
     assert.ok(text.includes('"Jing\'an" plc_9100011, 512 hotels overall; "Huangpu"'), text);
     assert.ok(text.includes('{ kind: "locality", placeId }'), text);
     assert.match(text, /never the name/);
-    assert.ok(text.includes('\nMore: 112 more localities: search one by name with destination { kind: "place_name" }.\n'), text);
+    assert.ok(text.includes('\nMore: 112 more localities; name one with place_name.\n'), text);
     assert.match(text, /^Localities: pass one back as .*, never the name\. The number is its matching hotels; "incl\." lists places inside it, each with all its hotels, whatever the filters\.$/m);
     assert.match(text, /351 hotels .*no locality/);
   });
@@ -827,7 +827,7 @@ describe("errors that lead to a next call", () => {
       '{ kind: "locality", placeId: "<id>" }',
       "the same text, filters, stay and sort",
       "show the user these localities and ask which they prefer, unless their request already names one of them",
-      '\nMore: 31 more localities: search one by name with destination { kind: "place_name" }.\n',
+      '\nMore: 31 more localities; name one with place_name.\n',
       '\nEach locality\'s number is its matching hotels; "incl." lists places inside it, each with all its hotels, whatever the filters.\n- Locality: ',
     ]) {
       assert.ok(text.includes(part), `${part}\n---\n${text}`);
@@ -2866,7 +2866,7 @@ describe("the CLI surface", () => {
   it("destinations are --locality, --place, --place-name and --radius-meters", () => {
     const broad = cli(load("error-search-too-broad-bali"));
     assert.ok(broad.includes("then search again with --locality <id> and the same text"), broad);
-    assert.ok(broad.includes("More: 31 more localities: search one by name with --place-name and --country."), broad);
+    assert.ok(broad.includes("More: 31 more localities; name one with --place-name and --country."), broad);
     assert.ok(broad.includes("the same destination with --radius-meters (up to"), broad);
     assert.match(cli(load("error-destination-ambiguous-suzhou")), /search it with --place <id>; otherwise ask the user which one first:/);
     const patong = cli(load("error-not-a-locality-patong"));

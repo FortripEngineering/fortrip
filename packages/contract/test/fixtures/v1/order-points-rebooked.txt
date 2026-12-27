@@ -9,7 +9,7 @@ Earns: 2,700 points (worth USD 27.00 off a later booking) on 2026-11-24
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 540.00 · payment paid
 Points: USD 270.00 off USD 810.00, with 27,000 points
-Cancel: can cancel now: penalty USD 180.00, refund USD 360.00 and 18,000 points; the user loses the 2,700 points this order would still earn (only after the user's yes: call cancel_order { orderId: "ord_LakePointsBack000000", expectedStatus: "confirmed", maximumPenalty: { amount: "180.00", currency: "USD" } })
+Cancel: can cancel now: penalty USD 180.00 and 9,000 points, refund USD 360.00 and 18,000 points; the user loses the 2,700 points this order would still earn (only after the user's yes: call cancel_order { orderId: "ord_LakePointsBack000000", expectedStatus: "confirmed", maximumPenalty: { amount: "180.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_LakePointsBack000000
 
 What happened, oldest first:

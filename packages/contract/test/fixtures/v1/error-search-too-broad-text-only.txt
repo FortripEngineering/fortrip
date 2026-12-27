@@ -5,4 +5,4 @@ Each locality's number is its matching hotels; "incl." lists places inside it, e
 - Locality: "Chengdu" plc_9600001 3,412 (incl. "Wenjiang" plc_9600011, 640 hotels overall)
 - Locality: "Chongqing" plc_9600002 2,980
 - Locality: "Xi'an" plc_9600003 2,511
-More: 2,204 more localities: search one by name with destination { kind: "place_name" }.
+More: 2,204 more localities; name one with place_name.

@@ -423,7 +423,7 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
 
   // The card lays the hotels out. What is true of them however they are shown stays.
   const WORDS =
-    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
   const ESTIMATE = 'Call each "estimate from" price an estimate per room-night. ';
   const ON_CARD = {
     search_hotels: `${ESTIMATE}${WORDS}`,
@@ -670,7 +670,7 @@ describe("a rule that tells the model to copy what the text shows says what the 
   const golden = (name: string) => readFileSync(new URL(`./fixtures/v1/${name}.txt`, import.meta.url), "utf8");
 
   it("the presentation paragraph says a hotel's name is in double quotes, as a JSON string, and is given without them", () => {
-    assert.match(presentationHint("get_hotel"), / A hotel's name is in double quotes, as the hotel's own text, written as a JSON string \(inside it, \\" is a "\): give it to the user without the quotes, otherwise exactly as written\. /);
+    assert.match(presentationHint("get_hotel"), / A hotel's name is in double quotes, as the hotel's own text, written as a JSON string \(inside it, \\" is a "\): give it to the user without the quotes, exactly as written inside them\. /);
     // Of the name alone: a policy is the hotel's own text too, and has none.
     const policies = golden("hotel-json-policy").split("\n").filter((line) => line.startsWith("> "));
     assert.ok(policies.length > 0 && policies.every((line) => !line.startsWith('> "')), policies[0]);

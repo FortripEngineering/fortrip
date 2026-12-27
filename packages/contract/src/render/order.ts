@@ -310,6 +310,18 @@ function pointsToCome(items: readonly Item[]): number {
   return toCome.reduce((total, points) => total + points, 0);
 }
 
+/** How many points those of `items` still standing use; undefined when one
+ *  of them doesn't say. */
+function pointsUsed(items: readonly Item[]): number | undefined {
+  let total = 0;
+  for (const i of items) {
+    if (OVER.has(String(i.status))) continue;
+    if (!isKnown(i) || i.points === undefined) return undefined;
+    total += i.points?.used ?? 0;
+  }
+  return total;
+}
+
 /** Each guest's name in quotes ("Mary Smith", "Tom Smith"), or: none on record. */
 function guestsText(room: Room): Ours {
   const names = (room.guests ?? []).map((g) => theirs(`${g.firstName} ${g.lastName}`));
@@ -533,7 +545,7 @@ function itemBlock(item: Item, index: number, o: Order, surface: RenderSurface):
   if (cancelsByItem(o) && !OVER.has(item.status) && (!ITEM_WAITS.includes(o.status) || item.cancel.blockedBy === null)) {
     // An item's status, not the order's, is why its own cancel is blocked.
     const why = item.cancel.blockedBy === "order_status" ? item.status : o.status;
-    const points = { used: item.points != null, toCome: pointsToCome([item]) };
+    const points = { used: item.points != null, count: pointsUsed([item]), toCome: pointsToCome([item]) };
     lines.push(cancelLine(item.cancel, o.orderId, surface, why, { itemId: item.itemId, payment: o.payment.status, points, notLost: staysOnOthers(item, o) }));
   }
   return lines;
@@ -754,7 +766,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
           everyItem: cancelsByItem(o),
           itemOpen: hasOpenCancel(o),
           payment: p.status,
-          points: { used: o.points != null, toCome: pointsToCome(o.items) },
+          points: { used: o.points != null, count: pointsUsed(o.items), toCome: pointsToCome(o.items) },
         }),
   );
   if (o.manageUrl !== null) lines.push(ours`Manage: ${token("url", o.manageUrl)}`);
@@ -813,22 +825,26 @@ function refundText(refund: NonNullable<OrderCancel["refund"]>, points: PointsBa
   return points === null ? money(refund) : ours`${money(refund)} and ${returnedText(points)}`;
 }
 
-/** "penalty USD 120.00, refund USD 246.00; the coupon does not come back":
- *  what cancelling now keeps and returns. Figures are only ever the order's
- *  own. On a payment only held, the amount is not charged rather than
- *  refunded, and points go back; an error carries no payment, so while an
- *  item still waits it says both. */
+/** "penalty USD 120.00 and 5,000 points, refund USD 246.00 and 10,000
+ *  points; the coupon does not come back": what cancelling now keeps and
+ *  returns. Figures are only ever the order's own. `kept` is how many points
+ *  the penalty keeps, 0 when it keeps none or that isn't known. On a payment
+ *  only held, the amount is not charged rather than refunded, and points go
+ *  back; an error carries no payment, so while an item still waits it says
+ *  both. */
 export function cancelFigures(
   c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon"> & NotLost,
   points: PointsBack,
   status: string,
   payment?: string,
+  kept = 0,
 ): Ours {
-  if (payment === "authorized") return ours`penalty ${money(c.penalty)}, and ${money(c.refund)} will not be charged${goesBack(c, points)}`;
+  const penalty = kept > 0 ? ours`penalty ${money(c.penalty)} and ${pointsText(kept)}` : ours`penalty ${money(c.penalty)}`;
+  if (payment === "authorized") return ours`${penalty}, and ${money(c.refund)} will not be charged${goesBack(c, points)}`;
   if (payment === undefined && ITEM_WAITS.includes(status)) {
-    return ours`penalty ${money(c.penalty)}, and ${money(c.refund)} will not be charged, or is refunded if it was${goesBack(c, points)}`;
+    return ours`${penalty}, and ${money(c.refund)} will not be charged, or is refunded if it was${goesBack(c, points)}`;
   }
-  return ours`penalty ${money(c.penalty)}, refund ${refundText(c.refund, points)}${couponAfter(c)}`;
+  return ours`${penalty}, refund ${refundText(c.refund, points)}${couponAfter(c)}`;
 }
 
 /** What is said in place of the coupon being lost, when a cancel doesn't
@@ -895,9 +911,9 @@ export function cancelCall(
  * with `itemId`, one item of it ("Cancel this item: …"). `everyItem` says
  * the order's items have lines of their own beside it, `itemOpen` that one of
  * those can be cancelled now, and `payment` is the order's payment status;
- * `points`, whether what it cancels `used` any, and how many it would still
- * bring (`toCome`); `notLost`, that other items still use the coupon. An
- * error carries none of these.
+ * `points`, whether what it cancels `used` any, how many when that is known
+ * (`count`), and how many it would still bring (`toCome`); `notLost`, that
+ * other items still use the coupon. An error carries none of these.
  * When it can: the penalty, the refund, the points it loses the user and the
  * call that passes that penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
@@ -912,7 +928,7 @@ export function cancelLine(
   orderId: string,
   surface: RenderSurface,
   status?: string,
-  { itemId, everyItem = false, itemOpen = false, payment, points = { used: false, toCome: 0 }, notLost }: { itemId?: string; everyItem?: boolean; itemOpen?: boolean; payment?: string; points?: { used: boolean; toCome: number } } & NotLost = {},
+  { itemId, everyItem = false, itemOpen = false, payment, points = { used: false, toCome: 0 }, notLost }: { itemId?: string; everyItem?: boolean; itemOpen?: boolean; payment?: string; points?: { used: boolean; count?: number; toCome: number } } & NotLost = {},
 ): Ours {
   // Beside each item's own line, the order's says what it cancels.
   const name = itemId !== undefined ? ours`Cancel this item` : everyItem ? ours`Cancel the whole order` : ours`Cancel`;
@@ -928,6 +944,8 @@ export function cancelLine(
   const open = { ...(c as OpenCancel), notLost };
   const call = cancelCall(orderId, status, open.penalty, surface, itemId === undefined ? [] : [itemId]);
   const back = pointsBack(open.returnsPoints, points.used);
+  // A cancellation free of charge keeps none.
+  const kept = points.count !== undefined && typeof back === "number" && Number(open.penalty.amount) > 0 ? points.count - back : 0;
   const loses = points.toCome
     ? ours`; the user loses the ${pointsText(points.toCome)} this ${itemId === undefined ? ours`order` : ours`item`} would still earn`
     : ours``;
@@ -935,7 +953,7 @@ export function cancelLine(
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
     ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order${goesBack(open, back)} (only after the user says they no longer want it: ${call})`
-    : ours`${name}: ${now}: ${cancelFigures(open, back, status, payment)}${loses} (only after the user's yes: ${call})`;
+    : ours`${name}: ${now}: ${cancelFigures(open, back, status, payment, kept)}${loses} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the

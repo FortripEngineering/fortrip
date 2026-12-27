@@ -168,7 +168,7 @@ export function localitiesLines(
   }
   if (loc.more > 0) {
     lines.push(
-      ours`More: ${num(loc.more)} more localities: search one by name with ${surface === "cli" ? "--place-name and --country" : 'destination { kind: "place_name" }'}.`,
+      ours`More: ${num(loc.more)} more localities; name one with ${surface === "cli" ? "--place-name and --country" : "place_name"}.`,
     );
   }
   return lines;

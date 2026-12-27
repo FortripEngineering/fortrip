@@ -197,7 +197,7 @@ export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
  */
 export function presentationHint(tool: HotelTool, { onCard = false, priced = true }: { onCard?: boolean; priced?: boolean } = {}): string {
   const words =
-    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.';
+    'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
   const layout = {
     search_hotels:
       "show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation.",

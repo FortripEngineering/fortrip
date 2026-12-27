@@ -11,5 +11,5 @@ Each locality's number is its matching hotels; "incl." lists places inside it, e
 - Locality: "Amed" plc_9400007 150
 - Locality: "Nusa Lembongan" plc_9400008 140
 Unassigned: 40 hotels in this search belong to no locality.
-More: 31 more localities: search one by name with destination { kind: "place_name" }.
+More: 31 more localities; name one with place_name.
 Or, to compare prices around "Denpasar", the area's center: the same destination with radiusMeters (up to 80000) prices the hotels nearest to it, up to 3,000.

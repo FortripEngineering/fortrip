@@ -9,7 +9,7 @@ Localities: pass one back as destination { kind: "locality", placeId }, never th
 - Locality: "Minhang" plc_9100031 2,210
 - Locality: "Songjiang" plc_9100041 1,306 (incl. "Sheshan" plc_9100042, 64 hotels overall)
 Unassigned: 351 hotels in this search belong to no locality.
-More: 112 more localities: search one by name with destination { kind: "place_name" }.
+More: 112 more localities; name one with place_name.
 
 1. Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · 5★ · 0.6 km · estimate from USD 182.50/room-night (USD 365.00 per room for the stay) · "88 Zhongshan East 1st Road, Huangpu" · "Shanghai", CN · photo https://fortrip.ai/hotel-photos/hotels/imgs/1/a.webp · htl_BundRiverside0000000
 2. Hotel: "Jing'an Court Hotel" ("静安阁酒店") · 4.5★ · 1.8 km · estimate from USD 96.10/room-night (USD 192.20 per room for the stay) · "1200 Nanjing West Road, Jing'an" · "Shanghai", CN · htl_JinganCourt000000000
@@ -21,6 +21,6 @@ Notes:
 
 Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.
 
-Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate per room-night. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.
+Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate per room-night. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
 When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

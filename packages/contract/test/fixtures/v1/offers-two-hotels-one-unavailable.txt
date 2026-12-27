@@ -13,6 +13,6 @@ Limit: 2 more offers exist and aren't shown: a hotel gets 15 unless limitPerHote
 Unavailable:
 - Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000: sold out
 
-Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.
+Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
 When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

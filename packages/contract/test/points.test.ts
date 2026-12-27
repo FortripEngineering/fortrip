@@ -479,16 +479,64 @@ describe("an order with points", () => {
   it("a cancel says the money and the points it returns, and one that returned them says so", () => {
     const earned = data("order-points-earned");
     const cancelOf = () => line(text("get_order", earned), "Cancel this item: ");
-    assert.match(cancelOf(), /: can cancel now: penalty USD 216\.33, refund USD 432\.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn \(only after the user's yes: /);
+    assert.match(cancelOf(), /: can cancel now: penalty USD 216\.33 and 5,368 points, refund USD 432\.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn \(only after the user's yes: /);
     // The whole total kept: the user is told their points stay kept too.
     Object.assign(earned.items[0].cancel, { penalty: usd("648.98"), refund: usd("0.00"), returnsPoints: 0 });
-    assert.match(cancelOf(), /, refund USD 0\.00 and no points; /);
+    assert.match(cancelOf(), /: penalty USD 648\.98 and 16,102 points, refund USD 0\.00 and no points; /);
     const cancelled = text("cancel_order", data("order-points-cancelled"));
     assert.match(cancelled, /^Cancelled 2026-12-17 08:00 UTC: penalty kept USD 215\.00, refund USD 430\.00 and 11,000 points; the coupon is used$/m);
     assert.match(
       text("cancel_order", data("order-points-cancelled-cny")),
       /^Cancelled 2026-12-17 08:00 UTC: penalty kept CNY 233\.33, refund CNY 466\.67 and 6,666 points$/m,
     );
+  });
+
+  // An assistant tells the user what the Cancel line says, not what the terms above it do.
+  it("a cancel names the points its penalty keeps, those used less those that come back, as the terms do", () => {
+    const o = data("order-points-earned");
+    const terms = /cancelling costs (USD 216\.33 and 5,368 points) /.exec(text("get_order", o))![1]!;
+    const lineOf = (start: string) => line(text("get_order", o), start);
+    const item = () => lineOf("Cancel this item: ");
+    const whole = () => text("get_order", o).split("\n").find((l) => /^Cancel(?: the whole order)?: /.test(l))!;
+    assert.ok(item().includes(`: penalty ${terms}, refund `), item());
+    // The call takes the money alone.
+    assert.match(item(), /maximumPenalty: \{ amount: "216\.33", currency: "USD" \}/);
+    // The whole order's adds up what its items used, those still standing.
+    const open = { blockedBy: null, penalty: usd("216.33"), refund: usd("448.67"), returnsCoupon: null, returnsPoints: 11132 };
+    o.cancel = open;
+    o.items[1].cancel = { ...open, penalty: usd("0.00"), refund: usd("16.02"), returnsPoints: 398 };
+    assert.ok(whole().includes(": penalty USD 216.33 and 5,368 points, refund USD 448.67 and 11,132 points"), whole());
+    // Free of charge, nothing is kept.
+    assert.match(text("get_order", o), /^Cancel this item: can cancel now: penalty USD 0\.00, refund USD 16\.02 and 398 points /m);
+    const esim = structuredClone(o.items[1]);
+    Object.assign(o, { status: "partial", cancel: { ...open, refund: usd("432.65"), returnsPoints: 10734 } });
+    Object.assign(o.items[1], { status: "cancelled", cancel: { ...open, blockedBy: "order_status", penalty: null, refund: null, returnsPoints: null } });
+    parsesBoth(order, o);
+    assert.ok(whole().includes(": penalty USD 216.33 and 5,368 points, refund USD 432.65 and 10,734 points"), whole());
+    // The payment is only held: what is kept is kept all the same.
+    Object.assign(o.payment, { status: "authorized", charged: null });
+    assert.ok(whole().includes(": penalty USD 216.33 and 5,368 points, and USD 432.65 will not be charged; 10,734 points go back to the user's account"), whole());
+    Object.assign(o.cancel, { penalty: usd("0.00"), refund: usd("648.98") });
+    assert.ok(whole().includes(": penalty USD 0.00, and USD 648.98 will not be charged"), whole());
+    Object.assign(o.payment, { status: "paid" });
+    Object.assign(o.cancel, { penalty: usd("216.33"), refund: usd("432.65"), returnsPoints: 16101 });
+    assert.ok(whole().includes(": penalty USD 216.33 and 1 point, refund "), whole());
+    // All of them back.
+    o.cancel.returnsPoints = 16102;
+    assert.ok(whole().includes(": penalty USD 216.33, refund USD 432.65 and 16,102 points"), whole());
+    // How many come back, or were used, isn't known: the line names none.
+    delete o.cancel.returnsPoints;
+    assert.ok(whole().includes(": penalty USD 216.33, refund USD 432.65; how many points come back isn't known now"), whole());
+    o.cancel.returnsPoints = 10734;
+    const unnamed = ": penalty USD 216.33, refund USD 432.65 and 10,734 points";
+    o.items[1] = { ...esim, type: "activity", points: undefined };
+    assert.ok(whole().includes(unnamed), whole());
+    o.items[1] = { ...esim, points: undefined };
+    assert.ok(whole().includes(unnamed), whole());
+    o.items[1] = { ...esim, points: null };
+    assert.ok(whole().includes(": penalty USD 216.33 and 5,368 points, refund "), whole());
+    delete o.items[0].points;
+    assert.ok(whole().includes(unnamed), whole());
   });
 
   it("a cancel says the points it costs the user: those still to come, not those they have", () => {
