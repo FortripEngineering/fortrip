@@ -1075,7 +1075,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
   it("the CLI skill's command table and list_orders' description say what a list of orders leaves out", () => {
     assert.ok(
       renderGuide("cli", "main").split("\n").includes(
-        "| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website, then the user's points, when there are any. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |",
+        "| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |",
       ),
     );
     assert.ok(descriptionOf("list_orders").endsWith("Expired and closed orders older than 7 days are left out; get_order still returns them."));

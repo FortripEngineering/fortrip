@@ -134,33 +134,13 @@ describe("an order's history", () => {
     assert.ok(!/^Payment link/m.test(text));
   });
 
-  it("a price-matched order names the price match, the site and how much less", () => {
-    const text = renderToolResult("get_order", fixture("order-history-price-matched").data);
-    assert.match(
-      text,
-      /^- 2026-10-20 03:12 UTC: ordered by the assistant, at a price matched against "Booking\.com", USD 12\.40 less \(price match clm_LakeMatch0000000000\)$/m,
-    );
-    // On an order of several items, each matched hotel is named: the first hotel
-    // ordered at Fortrip's own price, the second at a matched one, and an eSIM.
-    const order = structuredClone(fixture("order-history-price-matched").data) as Record<string, any>;
-    const first = order.items[0];
-    const own = { ...structuredClone(first), itemId: "itm_OwnPrice00000000000", offerId: "off_OwnPrice00000000000", hotel: { ...structuredClone(first.hotel), priceMatch: null } };
-    order.items = [own, first];
-    const ordered = (o: unknown) => renderToolResult("get_order", o).split("\n").find((l) => l.includes(": ordered by "))!;
-    const title = JSON.stringify(first.display.title);
-    assert.equal(
-      ordered(order),
-      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
-    );
-    // Both matched: both said, each with its own figures.
-    order.items[0] = { ...own, hotel: { ...own.hotel, priceMatch: { priceMatchId: "clm_Other00000000000000", site: "Agoda", saved: { amount: "3.00", currency: "USD" } } } };
-    assert.equal(
-      ordered(order),
-      `- 2026-10-20 03:12 UTC: ordered by the assistant: ${title} (itm_OwnPrice00000000000) at a price matched against "Agoda", USD 3.00 less (price match clm_Other00000000000000); ${title} (${first.itemId}) at a price matched against "Booking.com", USD 12.40 less (price match clm_LakeMatch0000000000)`,
-    );
-    // None matched: the event alone.
-    order.items = [own, { ...own, itemId: "itm_OwnPrice00000000001" }];
-    assert.equal(ordered(order), "- 2026-10-20 03:12 UTC: ordered by the assistant");
+  it("a price match is shown as a coupon and leaves the ordered event alone", () => {
+    const order = fixture("order-coupon").data;
+    const coupon = { ...(order.coupon as object), name: "Price match" };
+    const history = [{ type: "ordered", at: AT, by: "assistant" }];
+    const text = renderToolResult("get_order", { ...order, coupon, history });
+    assert.match(text, /^Coupon: USD 20\.00 off USD 385\.00, named "Price match"$/m);
+    assert.equal(historyBlock(text)!.split("\n")[1], "- 2026-10-20 03:12 UTC: ordered by the assistant");
   });
 
   it("a returned refund says when, and a status not recognized is shown as a code", () => {
@@ -178,7 +158,7 @@ describe("an order's history", () => {
 
   it("the consent rule still ends a result with a payment link", () => {
     const awaiting = fixture("order-awaiting-payment").data;
-    const text = renderToolResult("get_order", { ...awaiting, history: [{ type: "ordered", at: AT, by: "assistant", priceMatch: null }] });
+    const text = renderToolResult("get_order", { ...awaiting, history: [{ type: "ordered", at: AT, by: "assistant" }] });
     assert.ok(historyBlock(text));
     assert.ok(text.endsWith(`\n\n${ORDER_NEXT_STEP}`) || text.includes(`\n\n${ORDER_NEXT_STEP}\n\n`));
     assert.ok(text.indexOf("What happened") < text.indexOf(ORDER_NEXT_STEP));

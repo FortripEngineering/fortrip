@@ -5,7 +5,6 @@ import { money as moneyValue } from "../conventions/money.ts";
 import { instant } from "../conventions/time.ts";
 import { type CancelOrderInput, cancelOrderInput } from "../inputs.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
-import { heldField } from "../outputs/held.ts";
 import {
   ITEM_STATUSES,
   moreThanOffered,
@@ -20,11 +19,11 @@ import {
   priceDropReturned,
   tokenUsageLimits,
 } from "../outputs/order.ts";
-import { itemEarns, orderPoints, pointCount, pointsAndComing } from "../outputs/points.ts";
+import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
-import { accountLines, dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
+import { dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -102,7 +101,6 @@ const REFUSED_COUPON_WORDS: Record<string, string> = {
   below_min_spend: "no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order",
   category_unsupported: "the coupon covers none of the order's items; it is in the user's account for a later order",
   not_first_order: "the coupon is for a first order, and the user has paid for one",
-  price_matched: "an order at a matched price takes no coupon",
   merchant_order: "a merchant account's order takes no coupon",
   unavailable: "the coupon couldn't be applied now",
 };
@@ -288,17 +286,17 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
       ),
     );
   }
-  return [...lines, ...earnsLines(item)];
+  return [...lines, ...earnsLines(item, Boolean(e.addsTo))];
 }
 
 /** The points an item earns: until they are in, with when they come. An item
- *  that is over earns none. */
-function earnsLines({ earns, status }: KnownItem): Ours[] {
+ *  that is over earns none. `topUp`: it adds to an eSIM. */
+function earnsLines({ earns, status }: KnownItem, topUp = false): Ours[] {
   if (!earns) return [];
   if (earns.state === "given") return [ours`Earned: ${earnedText(earns)}`];
   if (OVER.has(status)) return [];
   if (earns.state === "due") return [ours`Earns: ${dueText(earns)}`];
-  return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
+  return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns, topUp)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
 }
 
 /** How many points these items would still bring: cancelling them loses
@@ -1016,11 +1014,6 @@ export function readableOrder(value: unknown): unknown {
   return order;
 }
 
-/** A page of orders without the points and the held that do not parse. Its
- *  orders are read one by one, after. */
-export const readableOrderList = (value: unknown): unknown =>
-  isObject(value) ? withoutUnread(value, { points: pointsAndComing.nullable(), held: heldField }) : value;
-
 /** An order of a list that this build can't read: kept as it came, and
  *  shown as JSON on one line, so the orders around it still show in full. */
 export class UnreadableOrder {
@@ -1057,23 +1050,11 @@ function moneyBackText({ amount, status, succeededAt }: MoneyBack, points: Ours 
   return ours`${money(amount)}, ${where}${points ? ours`; ${points}, back in the user's account` : ours``}`;
 }
 
-/** What one event says, after its time. `o` is its order: the price match
- *  an order was made at is on its hotel item. */
+/** What one event says, after its time. */
 function eventText(e: HistoryEvent, o: Order): Ours {
   switch (e.type) {
-    case "ordered": {
-      const ordered = ours`ordered by ${actorText(e.by)}`;
-      const hotels = o.items.filter((i): i is HotelItem => i.type === "hotel" && isKnown(i));
-      const matched = hotels.flatMap((i) => {
-        const pm = i.hotel.priceMatch;
-        if (!pm) return [];
-        const at = ours`at a price matched against ${theirs(pm.site)}, ${money(pm.saved)} less (price match ${token("id", pm.priceMatchId)})`;
-        // On an order of several items, each match names its hotel, as an event about one item does.
-        return [o.items.length > 1 ? ours`${titleOf(i)} (${token("id", i.itemId)}) ${at}` : at];
-      });
-      if (matched.length === 0) return ordered;
-      return o.items.length > 1 ? ours`${ordered}: ${joined(matched, "; ")}` : ours`${ordered}, ${matched[0]!}`;
-    }
+    case "ordered":
+      return ours`ordered by ${actorText(e.by)}`;
     case "payment_held":
       return ours`payment of ${money((e as Extract<HistoryEvent, { type: "payment_held" }>).amount)} held, not charged yet`;
     case "awaiting_confirmation":
@@ -1327,7 +1308,5 @@ function orderListText(
         : ours`get_order shows an order in full: who it is for, its links, and what cancelling it costs. Read it before you pay or cancel one.`,
     );
   }
-  const account = accountLines(list.points, list.held);
-  if (account.length > 0) lines.push(ours``, ...account);
   return lines.join("\n");
 }

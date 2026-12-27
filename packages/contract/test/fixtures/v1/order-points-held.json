@@ -116,8 +116,7 @@
               }
             ]
           },
-          "confirmationNumber": null,
-          "priceMatch": null
+          "confirmationNumber": null
         },
         "points": {
           "used": 4575,

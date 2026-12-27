@@ -73,6 +73,7 @@ const DOCS: Record<string, { title: string; group: string; output?: string; how?
       ],
     },
     "orders-pay": { title: "Pay order", group: "Orders" },
+    account: { title: "Coupons and points", group: "Account" },
     login: {
       title: "Sign in",
       group: "Account",

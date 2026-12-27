@@ -151,4 +151,5 @@ As for [any paid order](/payments#cancel-paid): read the order's `cancel`, get t
 | [`search_esims`](/reference/search_esims) | No offers |
 | [`request_price_match`](/reference/request_price_match) | `declined`, with `reason: "unsupported"` |
 | [`watch_price`](/reference/watch_price) | `refused`, with `reason: "unsupported"` |
+| [`manage_account`](/reference/manage_account) | No coupons, points or invite link; a code sent as `redeem` is `refused`, with `reason: "merchant_account"` |
 | [`create_order`](/reference/create_order) with a `couponCode` | The order is made and billed at its full price; `couponRefused` has `reason: "merchant_order"` |

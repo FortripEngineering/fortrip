@@ -24,7 +24,7 @@ export const pointsBalance = openObject({
 
 export type PointsBalance = z.infer<typeof pointsBalance>;
 
-/** The same after a list of the user's orders, with what those still bring. */
+/** The same with what the user's bookings still bring. */
 export const pointsAndComing = pointsBalance.extend({
   worth: money.describe("What they take off a price today, in the currency of a search that names none."),
   coming: pointCount.describe("How many the user's bookings are still to bring. They are not the user's yet."),
@@ -55,7 +55,7 @@ export const pointsEarned = openObject({
   worth: money.describe("What they take off the user's next booking, in the currency of the price beside them."),
   on: localDate
     .nullable()
-    .describe("The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install."),
+    .describe("The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."),
 });
 
 export type PointsEarned = z.infer<typeof pointsEarned>;

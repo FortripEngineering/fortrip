@@ -83,7 +83,7 @@ export function readableEsimSearch(value: unknown): unknown {
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
   const { addsTo } = result;
-  const held = uncountedLines(result.held);
+  const held = uncountedLines(result.held, true);
   if (result.offers.length === 0 && addsTo)
     return [
       ours`Nothing can be added to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}), or nothing that lasts the days asked for. A day pass takes more days only when the search gives days. Else order a new eSIM: search by the trip's countries.`,
@@ -94,7 +94,7 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
       ours`No eSIM offers were found for these countries, or none that last the days asked for. If the search gave days, fewer may find some; if it gave several countries, searching them separately may.`,
       ...held,
     ].join("\n");
-  const earnings = earningsOf(result.offers);
+  const earnings = earningsOf(result.offers, addsTo !== null);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
     [

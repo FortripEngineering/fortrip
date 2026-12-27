@@ -10,6 +10,7 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageAccountInput,
   manageEsimInput,
   requestPriceMatchInput,
   searchEsimsInput,
@@ -118,6 +119,7 @@ export interface CommandSpec {
     | "list"
     | "cancel"
     | "pay"
+    | "account"
     | "login"
     | "logout"
     | "whoami"
@@ -440,6 +442,11 @@ const watchFlags = flagsOf(watchPriceInput, [
   localeFlag,
 ]);
 
+const accountFlags = flagsOf(manageAccountInput, [
+  { flag: "redeem", field: "redeem", type: "string", placeholder: "<code>" },
+  localeFlag,
+]);
+
 const createFlags = flagsOf(createOrderInput, [
   {
     flag: "offer",
@@ -618,7 +625,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "hotels",
     name: "price-match-status",
-    summary: "Show how a price match is going, and its new offer once matched",
+    summary: "Show how a price match is going, and the coupon it gives on a match",
     tool: "get_price_match",
     flags: [],
     positionals: [positional(getPriceMatchInput, "priceMatchId")],
@@ -664,7 +671,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "orders",
     name: "list",
-    summary: "List your orders, newest first, then your points",
+    summary: "List your orders, newest first",
     tool: "list_orders",
     flags: ordersListFlags,
   },
@@ -684,6 +691,13 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: "pay_order",
     flags: payFlags,
     positionals: [positional(payOrderInput, "orderId")],
+  },
+  {
+    group: null,
+    name: "account",
+    summary: "Your coupons, points and invite link; redeem a code",
+    tool: "manage_account",
+    flags: accountFlags,
   },
   {
     group: null,

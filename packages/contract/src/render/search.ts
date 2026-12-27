@@ -6,7 +6,8 @@ import { heldField } from "../outputs/held.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
-import { day, km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { couponWords } from "./coupon.ts";
+import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
 import { balanceText, heldLines, POINTS_NOW } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
@@ -204,52 +205,6 @@ type Coupon = NonNullable<SearchResult["coupons"]>[number];
 
 /** How many of the account's coupons the text spells out. */
 const COUPONS_SHOWN = 3;
-
-type Off<K extends string> = Extract<Coupon["off"], { kind: K }>;
-
-/** The items of a type a coupon covers, in words. */
-const COVERED_WORDS: Record<string, string> = { hotel: "hotels", esim: "eSIMs" };
-
-/** "an order's hotels and eSIMs": what a coupon covers. A type this build
- *  has no words for is named by its code. */
-function coveredWords(categories: readonly string[]): Ours {
-  const words = categories.map((t) =>
-    Object.hasOwn(COVERED_WORDS, t) ? label(COVERED_WORDS, t) : ours`items of type ${code(t, ours`unknown`)}`,
-  );
-  const last = words.at(-1)!;
-  return words.length > 1 ? ours`an order's ${joined(words.slice(0, -1), ", ")} and ${last}` : ours`an order's ${last}`;
-}
-
-/** A coupon by its own terms: what it takes off, of what, its name, its end. */
-function couponWords(c: Coupon): Ours {
-  // A kind this build does not know still has a name and an end.
-  let takes = ours`a discount on`;
-  let most: Coupon["minSpend"] = null;
-  // An amount comes off one item, a percentage off each.
-  const one = c.off.kind === "amount";
-  if (one) takes = ours`${money((c.off as Off<"amount">).amount)} off one of`;
-  if (c.off.kind === "percent") {
-    const { percent, max } = c.off as Off<"percent">;
-    takes = ours`${num(percent)}% off`;
-    most = max;
-  }
-  // The minimum spend is on each item alone, not on the whole order.
-  const covered = coveredWords(c.categories);
-  const terms = !c.minSpend
-    ? ours`${takes} ${covered}`
-    : one
-      ? ours`${takes} ${covered}, when it comes to ${money(c.minSpend)} or more`
-      : ours`${takes} ${covered} that each come to ${money(c.minSpend)} or more`;
-  return joined(
-    [
-      // The ceiling is on what the coupon takes off, not on what it needs.
-      most ? ours`${terms} (${money(most)} off at most)` : terms,
-      ours`named ${theirs(c.name)}`,
-      c.expiresAt ? ours`until ${day(c.expiresAt)}` : "",
-    ],
-    ", ",
-  );
-}
 
 /** The account's coupons (`coupons`): what a search's prices, where it has
  *  any (`priced`), don't show yet. */

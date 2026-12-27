@@ -1,0 +1,46 @@
+{
+  "tool": "manage_account",
+  "data": {
+    "redeemed": {
+      "code": "SPRNG15",
+      "outcome": "refused",
+      "reason": "not_found",
+      "coupons": []
+    },
+    "coupons": [
+      {
+        "name": "Member discount",
+        "categories": [
+          "hotel",
+          "esim"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 10,
+          "max": {
+            "amount": "50.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "expiresAt": "2027-06-30T15:59:59Z",
+        "firstOrderOnly": false
+      }
+    ],
+    "points": {
+      "balance": 0,
+      "worth": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "lastDay": null,
+      "coming": 3244
+    },
+    "held": [],
+    "invite": {
+      "link": "https://www.fortrip.ai/redeem/FRIEND7KQ2MX",
+      "friendGets": null,
+      "userGets": null
+    }
+  }
+}

@@ -151,4 +151,5 @@ curl -X POST "$FORTRIP_API/orders" \
 | [`search_esims`](/reference/search_esims) | 没有报价 |
 | [`request_price_match`](/reference/request_price_match) | `declined`，`reason: "unsupported"` |
 | [`watch_price`](/reference/watch_price) | `refused`，`reason: "unsupported"` |
+| [`manage_account`](/reference/manage_account) | 没有优惠券、积分和邀请链接；用 `redeem` 发来的兑换码返回 `refused`，`reason` 为 `"merchant_account"` |
 | [`create_order`](/reference/create_order) 带 `couponCode` | 订单照常创建，按原价出账；`couponRefused` 的 `reason` 为 `"merchant_order"` |

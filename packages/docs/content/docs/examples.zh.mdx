@@ -103,7 +103,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 ## 比价保障 [#price-match]
 
-当用户说在其他网站看到同一住处更便宜时，发送该报价的 `offerId` 和那个网站的名称。向用户要看到该价格的页面链接，作为 `link` 发送：核查会从这个页面开始，比价网站上跳转到预订网站的链接也算数。没有链接也会照常核查。如果用户给了看到的总价，也一并发送。Fortrip 随后只核查这一个网站，最长可能需要十分钟，所以响应会立即返回，带一个 `priceMatchId` 和 `status: "checking"`；请求也可能被立即拒绝，此时带 `reason`，并且 `priceMatchId` 可能是 `null`。这不是保证：结果也可能是目前没有可匹配的价格。如果报价生成后它的价格变了，请求会像[创建订单](#order)一样返回 [`offer_changed`](/errors#code-offer_changed)，附上 `changes` 和新的 `offer`，并且不会开始核查：把变化告诉用户，再针对新报价申请比价。
+当用户说在其他网站看到更低的价格时，发送该报价的 `offerId` 和那个网站的名称。向用户要看到该价格的页面链接，作为 `link` 发送：核查会从这个页面开始，比价网站上跳转到预订网站的链接也算数。没有链接也会照常核查。如果用户给了看到的总价，也一并发送。Fortrip 随后只核查这一个网站，最长可能需要十分钟，所以响应会立即返回，带一个 `priceMatchId` 和 `status: "checking"`；请求也可能被立即拒绝，此时带 `reason`，并且 `priceMatchId` 可能是 `null`。这不是保证：结果也可能是目前没有可匹配的价格。如果报价生成后它的价格变了，请求会像[创建订单](#order)一样返回 [`offer_changed`](/errors#code-offer_changed)，附上 `changes` 和新的 `offer`，并且不会开始核查：把变化告诉用户，再针对新报价申请比价。
 
 <Example name="price-match" />
 
@@ -111,15 +111,17 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <ResponseExample name="price-match" />
 
-只要 `status` 还是 `checking`，就在 `checkAgainAfterSeconds` 之后再次读取。在状态变为 `matched` 或 `partial` 之前，不要向用户提任何匹配或更低价格的事。
+只要 `status` 还是 `checking`，就等 `checkAgainAfterSeconds` 秒后再读取。如果 `listed` 有价格，可以告诉用户，但要说明它来自查价数据，Fortrip 还没在网站上确认。在状态变为 `matched` 或 `partial` 之前，不要说价格已经匹配或会匹配。
 
 <Example name="get-price-match" />
 
-核查结束、价格已匹配时的响应（节选）。`partial` 响应也会带一个新报价，价格低于原报价，但没有低到其他网站的价格；`declined` 响应带 `reason`，没有新报价。`reason` 为 `code_lower` 时，用户账户里的优惠券减掉的已经不少于比价能减的：直接为原报价下单，下单时会自动用上账户里最划算的优惠券。`coupon` 和 `points` 给出自动抵扣后的价格：有新报价时是新报价的，没有时是原报价的。
+这是另一个例子：Fortrip 的报价是 84.81 美元，TravelDeals 的含税价是 79.00 美元。用户得到一张减 5.81 美元的比价优惠，只能用在这次预订上：同一房型、日期和入住人数，用这个报价或更新的报价下单都行。`compared` 说明两边是否都计入到店支付的费用，订单的总价从不包含这部分。`seen` 列出看到的各个价格和税费，并说明产品和条款是否与原报价相同。
 
 <ResponseExample name="get-price-match" />
 
-在 `matchedOffer.totalValidUntil` 之前，像对待任何报价一样，用[创建订单](#order)为 `matchedOffer.offerId` 下单；过了这个时间，该报价按 Fortrip 自己的价格下单，`create_order` 会返回 [`offer_changed`](/errors#code-offer_changed)。
+如果有 `given.onOrder`，说明用户那张未付款的订单已经用上了这张券，把那张订单的付款链接给用户即可。否则用原来的 `offerId` [创建订单](#order)，下单时自动抵扣比价优惠，有效期到 `given.couponUntil`。如果有 `given.priceLockedUntil`，Fortrip 的价格锁定到这个时间。过了以后下单会重新核价：价格变了就返回 [`offer_changed`](/errors#code-offer_changed)，用新报价下单照样能用这张券。一张订单只能用一张券，另一处比价成功的预订要分开下单。比价成功但 `coupon` 是 `null`，或它的 `onlyFor` 是 `null` 时，现在下单不会用这张比价优惠：它已经用掉、过期、在另一张订单上，或者有别的券减得更多。这时不要再向用户承诺。现在下单，使用积分时实付 `points.total`，只用券时实付 `coupon.total`。
+
+`partial` 表示已达到比价优惠的上限，只能抵扣部分差价。`declined` 表示这次没有发放比价优惠，原因见 `reason`。如果是 `code_lower`，用户账户里已有的券能减掉的金额至少和比价优惠一样多。
 
 ## 降价提醒 [#watch-price]
 
@@ -132,3 +134,17 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 <ResponseExample name="watch-price" />
 
 同一房型、日期、入住人数和货币只有一条提醒：再发送该房型的新 `offerId`，提醒就改按新报价的价格和条款比较，返回 `updated`。用 `stop` 传 `watchId` 可以停止一条。两个都不传时列出所有提醒，包括近期已降价的：这类提醒的 `status` 是 `dropped`，查到的总价在 `droppedTotal`，是用券和积分之前的；`afterDiscounts` 是用上用户的券和积分后要付的金额。这个总价不是报价。用提醒里的酒店、入住信息、`roomTypeId` 和 `seenTotal.currency` 重新获取[实时报价](#offers)，再从中预订。没能开始提醒时，返回 `refused` 和 `reason`。
+
+## 优惠券和积分 [#manage-account]
+
+用户问自己有什么优惠券或积分、怎么邀请朋友，或给了一个兑换码时，读取用户的账户。兑换码照用户给的原样放在 `redeem` 里发送；不传时只读取，不改变任何东西。下单时会自动用上最划算的优惠券和积分，不需要再传什么。
+
+<Example name="manage-account" />
+
+响应（节选）：
+
+<ResponseExample name="manage-account" />
+
+比价优惠的 `onlyFor` 写明了这张券只能用于哪次预订。没有这项限制的券，`onlyFor` 为 `null`。
+
+`redeemed.outcome` 说明兑换结果：`redeemed`（已兑换）、`already_redeemed`（之前已兑换过），或 `refused`（没有兑换成），原因在 `reason` 里。兑换不成是正常的返回，不是错误：把原因告诉用户。`coupons`、`points`、`held` 或 `invite` 为 `null` 时，表示这次没能读到，不代表用户没有。

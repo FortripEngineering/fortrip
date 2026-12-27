@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { COMMANDS, commandInvocation } from "../commands.ts";
 import { parseOpen } from "../conventions/open.ts";
+import type { AccountSummary } from "../outputs/account-summary.ts";
 import type { EsimSearchResult } from "../outputs/esim.ts";
 import type { Hotel } from "../outputs/hotel.ts";
 import type { HotelOffersResult } from "../outputs/offer.ts";
@@ -18,11 +19,12 @@ import {
   TOOLS,
   type ToolName,
 } from "../tools.ts";
+import { readableAccountSummary, renderAccountSummary } from "./account-summary.ts";
 import { readableEsimSearch, renderEsimSearch } from "./esim.ts";
 import { inTimeZone, raw } from "./format.ts";
 import { renderHotel } from "./hotel.ts";
 import { readableOffers, renderOffers } from "./offers.ts";
-import { hasOpenCancel, historyLines, orderRules, readableOrder, readableOrderList, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
+import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { readableMatch, renderPriceMatch } from "./price-match.ts";
 import { readablePriceWatches, renderPriceWatches } from "./price-watch.ts";
 import { readableSearch, renderSearch } from "./search.ts";
@@ -157,6 +159,8 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
       return renderEsimSearch(parsed as EsimSearchResult, surface);
     case "watch_price":
       return renderPriceWatches(parsed as PriceWatches, surface);
+    case "manage_account":
+      return renderAccountSummary(parsed as AccountSummary);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;
@@ -192,10 +196,10 @@ const READABLE: Partial<Record<RenderedTool, (data: unknown) => unknown>> = {
   manage_esim: readableOrder,
   create_order: readableOrder,
   get_order: readableOrder,
-  list_orders: readableOrderList,
   watch_price: readablePriceWatches,
   cancel_order: readableOrder,
   pay_order: readableOrder,
+  manage_account: readableAccountSummary,
 };
 
 /** The tools that answer orders: their texts carry the consent rule and the

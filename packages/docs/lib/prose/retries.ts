@@ -51,7 +51,7 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   {
     tools: ["request_price_match"],
     againZh: `用 \`priceMatchId\` 在 \`checkAgainAfterSeconds\` 指定的时间后调用 \`get_price_match\`。重复提交有可能发起新核查并占用次数。`,
-    again: "Answers the same price match, with the same `priceMatchId`, while its check runs, while its matched total is valid, and after a decline that judged the site (`not_lower`, `not_offered`, `site_unreadable`, `site_not_covered`). With a new link, or after any other decline (`unfinished`, `code_lower`, a limit, `unavailable`), the same call can start a new check, and each check counts against the account's checks. After `code_lower` a new check ends the same way until that code is on another order or gone from the account. To follow a check, read it with `get_price_match` after `checkAgainAfterSeconds`; don't send the request again to ask how it is going.",
+    again: "Answers the same price match, with the same `priceMatchId`, while its check runs, while the coupon of a match can be used, and after a decline that judged the site (`not_lower`, `not_offered`, `site_unreadable`, `site_not_covered`). With a new link, or after any other decline (`unfinished`, `code_lower`, a limit, `unavailable`), the same call can start a new check, and each check counts against the account's checks. After `code_lower` a new check ends the same way until that coupon is on another order or gone from the account. To follow a check, read it with `get_price_match` after `checkAgainAfterSeconds`; don't send the request again to ask how it is going.",
   },
   {
     tools: ["watch_price"],
@@ -67,6 +67,11 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
     tools: ["manage_esim"],
     againZh: "可以重试。已暂停的再暂停、在用的再恢复，都不会有变化，返回当前订单。",
     again: "Safe. Pausing a paused eSIM, or resuming one that is on, changes nothing and answers the order as it is now.",
+  },
+  {
+    tools: ["manage_account"],
+    againZh: "可以重试。同一个 `redeem` 再发一次不会有变化，返回 `already_redeemed`；换来的券已经用掉时返回 `refused` 和 `reason: \"already_used\"`。不传 `redeem` 时只读取。",
+    again: "Safe. The same `redeem` again changes nothing and answers `already_redeemed`, or `refused` with `reason: \"already_used\"` once its coupon has been used. Without `redeem`, it only reads.",
   },
   {
     tools: ["search_hotels", "search_esims", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],
