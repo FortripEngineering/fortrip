@@ -21,6 +21,7 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
+  manageAccountInput,
   payOrderInput,
   requestPriceMatchInput,
   searchHotelsInput,
@@ -32,6 +33,7 @@ import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
 import { readFileSync } from "node:fs";
 
 import { hotel } from "../src/outputs/hotel.ts";
+import { accountSummary } from "../src/outputs/account-summary.ts";
 import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { order, orderList } from "../src/outputs/order.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
@@ -265,6 +267,7 @@ const TOOL_NAMES = [
   "list_orders",
   "cancel_order",
   "pay_order",
+  "manage_account",
 ] as const;
 
 describe("TOOLS", () => {
@@ -304,7 +307,7 @@ describe("TOOLS", () => {
     assert.equal(json.properties.text.description, "Hotel name, brand or area, matched word for word; 1 to 128 characters. A first page needs this or `destination`.");
   });
 
-  it("lists the thirteen tools in call order", () => {
+  it("lists the fourteen tools in call order", () => {
     assert.deepEqual(
       TOOLS.map((spec) => spec.name),
       [...TOOL_NAMES],
@@ -329,6 +332,7 @@ describe("TOOLS", () => {
         list_orders: "List orders",
         cancel_order: "Cancel order",
         pay_order: "Pay order",
+        manage_account: "Coupons and points",
       },
     );
   });
@@ -419,6 +423,7 @@ describe("TOOLS", () => {
     assert.equal(tool("list_orders").input, listOrdersInput);
     assert.equal(tool("cancel_order").input, cancelOrderInput);
     assert.equal(tool("pay_order").input, payOrderInput);
+    assert.equal(tool("manage_account").input, manageAccountInput);
   });
 
   it("every tool has an output schema", () => {
@@ -433,6 +438,7 @@ describe("TOOLS", () => {
     assert.equal(tool("list_orders").output, orderList);
     assert.equal(tool("cancel_order").output, order);
     assert.equal(tool("pay_order").output, order);
+    assert.equal(tool("manage_account").output, accountSummary);
   });
 
   // An MCP result is one text block, so no tool answers a schema of
@@ -448,10 +454,11 @@ describe("TOOLS", () => {
   // so the client confirms each call that creates, pays for or cancels one.
   // manage_esim is too: a pause cuts off a phone that may be in use.
   // request_price_match and watch_price write too, a check of a price and a
-  // watch on one, and destroy nothing.
-  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match and watch_price write, and every order write and manage_esim is destructive", () => {
+  // watch on one, and destroy nothing. So does manage_account: a code redeemed
+  // puts a coupon in the user's account and takes nothing.
+  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and manage_account write, and every order write and manage_esim is destructive", () => {
     const destructive = ["manage_esim", "create_order", "cancel_order", "pay_order"];
-    const writes = [...destructive, "request_price_match", "watch_price"];
+    const writes = [...destructive, "request_price_match", "watch_price", "manage_account"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
@@ -485,6 +492,7 @@ describe("TOOLS", () => {
         list_orders: false,
         cancel_order: true,
         pay_order: true,
+        manage_account: false,
       },
     );
   });
@@ -514,8 +522,8 @@ describe("TOOLS", () => {
   });
 
   // It starts a check of another site and answers a price match. The same call
-  // again answers the same price match while its check runs, while its matched
-  // total is valid, and after a decline that judged the site; after any
+  // again answers the same price match while its check runs, while its coupon
+  // is valid, and after a decline that judged the site; after any
   // other decline it can start another check, which counts against the
   // account's checks. Nothing is ordered, paid or cancelled.
   it("request_price_match's hints are a write that destroys nothing, not idempotent, open world; get_price_match reads Fortrip's own records", () => {
@@ -562,24 +570,24 @@ describe("TOOLS", () => {
 
   it("the wait, and to say nothing of a match before one, are said by the text of a check under way", () => {
     const checking = textOf("price-match-checking");
-    assert.match(checking, /Look again in 60 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
+    assert.match(checking, /Look again in 10 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
     // A model in a chat cannot wait within its turn.
     assert.match(checking, /if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\./);
     assert.match(checking, /The check can take up to ten minutes\./);
-    assert.match(checking, /Until the status is matched or partial, say nothing to the user about a match or a lower price\.$/);
+    assert.match(checking, /Until the status is matched or partial, don't tell the user that a price is matched or will be\.$/);
   });
 
   it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
     for (const fixture of ["price-match-matched", "price-match-partial"]) {
       const text = textOf(fixture);
-      assert.match(text, /^New offer: off_\w+ · USD [\d.]+ before any discounts, USD [\d.]+ less than the price of offer off_\w+$/m, fixture);
-      assert.match(text, /^To book at this price: call create_order with offer off_\w+, by \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC; /m, fixture);
+      assert.match(text, /^USD [\d.]+ off: a coupon in the user's account until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, only for this booking \(/m, fixture);
+      assert.match(text, /^To book: call create_order with offer off_BundRiverDeluxe00000\./m, fixture);
     }
-    assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stopped short of it/);
+    assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);
     const declined = textOf("price-match-declined-not-lower");
     assert.match(declined, /^Seen on /m);
     assert.match(declined, /^Why: the site was not lower than Fortrip's price\.$/m);
-    assert.match(declined, /^No new offer: /m);
+    assert.match(declined, /^Offer off_\w+ stays as it was\.$/m);
   });
 
   it("get_price_match says when it is used and the statuses it returns", () => {
@@ -953,7 +961,7 @@ describe("COMMAND_GROUPS", () => {
 });
 
 describe("COMMANDS", () => {
-  it("lists the seventeen commands, as typed, each with the tool it mirrors", () => {
+  it("lists the eighteen commands, as typed, each with the tool it mirrors", () => {
     const tools: Record<string, ToolName | null> = {
       "hotels search": "search_hotels",
       "hotels get": "get_hotel",
@@ -968,6 +976,7 @@ describe("COMMANDS", () => {
       "orders list": "list_orders",
       "orders cancel": "cancel_order",
       "orders pay": "pay_order",
+      account: "manage_account",
       login: null,
       logout: null,
       whoami: null,
@@ -1099,6 +1108,7 @@ describe("COMMANDS", () => {
       "orders list": [],
       "orders cancel": ["<orderId> orderId"],
       "orders pay": ["<orderId> orderId"],
+      account: [],
       login: [],
       logout: [],
       whoami: [],
@@ -1302,6 +1312,7 @@ describe("COMMANDS", () => {
       "orders get --locale",
       "orders list --locale",
       "orders cancel --expected-status",
+      "account --locale",
     ]);
   });
 
@@ -1413,6 +1424,7 @@ describe("CLI-only options", () => {
       "orders list": [],
       "orders cancel": [],
       "orders pay": [],
+      account: [],
       login: ["no-browser"],
       logout: [],
       whoami: [],

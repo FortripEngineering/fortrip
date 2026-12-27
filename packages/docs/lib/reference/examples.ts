@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import cancelBody from "../../examples/bodies/cancel.json" with { type: "json" };
 import manageEsimBody from "../../examples/bodies/manage-esim.json" with { type: "json" };
+import manageAccountBody from "../../examples/bodies/manage-account.json" with { type: "json" };
 import offersBody from "../../examples/bodies/offers.json" with { type: "json" };
 import orderBody from "../../examples/bodies/order.json" with { type: "json" };
 import payTokenBody from "../../examples/bodies/pay-token.json" with { type: "json" };
@@ -50,6 +51,7 @@ export const EXAMPLE_REQUESTS: Record<OperationId, ExampleRequest[]> = {
   list_orders: [{ name: "list-orders", title: "List orders", params: { limit: 10 } }],
   cancel_order: [{ name: "cancel", title: "Cancel order", params: { orderId: EXAMPLE_IDS.orderId }, body: cancelBody }],
   pay_order: [{ name: "pay-token", title: "Link token", params: { orderId: EXAMPLE_IDS.orderId }, body: payTokenBody }],
+  manage_account: [{ name: "manage-account", title: "Redeem a code", body: manageAccountBody }],
   me: [{ name: "me", title: "Account" }],
   auth_config: [{ name: "device-login", title: "OAuth sign-in settings" }],
 };

@@ -11,6 +11,7 @@ import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
+import type { AccountSummary } from "../src/outputs/account-summary.ts";
 import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
@@ -20,6 +21,7 @@ import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
+import { renderAccountSummary } from "../src/render/account-summary.ts";
 import { renderPriceWatches } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
@@ -375,6 +377,8 @@ describe("the helpers", () => {
       "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
+      // Why a code gave nothing, by its reason.
+      "account-summary.ts": 1,
       // What an omitted count is of.
       "offers.ts": 1,
     });
@@ -1143,7 +1147,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   ];
 
   /** A result the output schema refused: one line, the JSON after our words. */
-  const NOT_IN_SHAPE = /^This (?:[a-z_]+|fortrip [a-z]+ [a-z-]+) result is not in the expected shape; as JSON: [[{]/;
+  const NOT_IN_SHAPE = /^This (?:[a-z_]+|fortrip [a-z]+(?: [a-z-]+)?) result is not in the expected shape; as JSON: [[{]/;
 
   /** An order of a list the schema refused: its one line, the others shown in full. */
   const ORDER_NOT_IN_SHAPE = /^This order is not in the expected shape; as JSON: \{/m;
@@ -1206,9 +1210,9 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Live offers · /,
     /^total = the whole stay and every room, /,
     /^total = what an order of one of that offer alone is charged\. /,
-    /^The coupon comes off by itself, and each total counts it: several offers or eSIMs, /,
-    /^The (?:coupon and the )?points come off by themselves, and each total counts them; the user can turn (?:the points|them) off on the payment page\. Several offers or eSIMs, /,
-    /^earns = points the (?:booking|eSIM) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
+    /^The coupon comes off by itself, and each total that names it counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
+    /^The (?:coupon and the )?points come off by themselves, and each total that names them counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
+    /^earns = points the (?:booking|eSIM|top-up) brings the user .+, and what they take off the user's next booking; no price here counts them\.$/,
     /^No hotel has offers for this stay\.$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
@@ -1232,16 +1236,38 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Latest step: /,
     /^Note from the check: /,
     /^Look again /,
-    /^New offer: /,
-    /^Other site's total: /,
-    /^The comparison counts what is paid at the hotel: /,
-    /^Seen on /,
-    /^Every other term of the new offer is as in offer /,
-    /^Fortrip's own fees paid at the hotel for this stay can't all be counted \(one is not known, or is not in the offer's currency\), so this comparison leaves them out\.$/,
-    /^To book at this price: /,
+    /^Price data lists /,
+    /^(?:[A-Z]{3} |").+ off: a coupon in the user's account until /,
+    /^This check gave a coupon for /,
+    /^It is already on the user's unpaid order /,
+    /^The coupon's details are missing /,
+    /^To book: /,
+    /^Fortrip's price is held until /,
+    /^Compared: /,
+    /^Fortrip's limit on a price match /,
+    /^(?:Seen on|Price data for|A price for) /,
     /^Why: /,
-    /^No new offer: /,
+    /^Offer .* stays as it was/,
     /^Status /,
+  ];
+
+  /** How a line of what the user's account has begins. */
+  const MY_ACCOUNT_OWN = [
+    /^$/,
+    NOT_IN_SHAPE,
+    /^Code ".*"(?: is redeemed: the user now has | was redeemed before, and the user still has | gave nothing: |: )/,
+    /^Coupons the user can use now:(?: none\.)?$/,
+    /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's |^- .+ off, only for "/,
+    /^Points the user can use now: /,
+    /^An order takes (?:the one coupon|points for part) .* by itself: no code is needed\.$/,
+    /^Unpaid order /,
+    /^Not all of the user's coupons and points could be read just now: /,
+    /^Invite link, for the user to send to friends: /,
+    /^A friend new to Fortrip who signs up with it gets a coupon: /,
+    /^Once the first hotel stay that friend booked with Fortrip is over, the user gets /,
+    /^Right now it brings neither of them anything\.$/,
+    /^The user's invite link couldn't be read just now\.$/,
+    /^This is a merchant account: /,
   ];
 
   /** How a line of an answer about price watches begins. */
@@ -1504,6 +1530,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
+    manage_account: (data) => renderAccountSummary(data as AccountSummary),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
@@ -1523,6 +1550,8 @@ describe("every string of a result, replaced by a hostile one", () => {
         ? [PRICE_MATCH_OWN, []]
         : tool === "watch_price"
           ? [PRICE_WATCH_OWN, []]
+        : tool === "manage_account"
+          ? [MY_ACCOUNT_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
     const text = renderToolResult(tool, data, surface);
     const refused = NOT_IN_SHAPE.test(text) || (tool === "list_orders" && ORDER_NOT_IN_SHAPE.test(text));
@@ -1545,8 +1574,9 @@ describe("every string of a result, replaced by a hostile one", () => {
 
     it(`${name}: each string in turn, then all at once`, () => {
       const paths = stringsIn(data);
-      // A price match before any check holds few strings of its own.
-      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) ? 5 : 10), name);
+      // A price match before any check holds few strings of its own, and so does an account.
+      if (name === "price-match-declined-before-check") assert.equal(paths.length, 5);
+      else assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
       for (const surface of SURFACES) {
         assert.equal(attack(tool, data, surface, "as it is"), false);
         const refusedPaths = new Set<(string | number)[]>();

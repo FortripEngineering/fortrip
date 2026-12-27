@@ -3,6 +3,7 @@ import {
   hotel,
   hotelOffersResult,
   meResult,
+  accountSummary,
   order,
   orderList,
   priceMatch,
@@ -124,6 +125,13 @@ export const RESPONSE_DOCS: ResponseDoc[] = [
     cliSlugs: ["orders-list"],
     schema: orderList,
     listOf: "order",
+  }),
+  doc({
+    id: "coupons-and-points",
+    title: "Coupons and points",
+    tools: ["manage_account"],
+    cliSlugs: ["account"],
+    schema: accountSummary,
   }),
   doc({
     id: "account",

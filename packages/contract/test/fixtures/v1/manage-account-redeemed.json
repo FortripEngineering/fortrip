@@ -1,0 +1,95 @@
+{
+  "tool": "manage_account",
+  "data": {
+    "redeemed": {
+      "code": "SPRING15",
+      "outcome": "redeemed",
+      "reason": null,
+      "coupons": [
+        {
+          "name": "Spring 15%",
+          "categories": [
+            "hotel"
+          ],
+          "off": {
+            "kind": "percent",
+            "percent": 15,
+            "max": {
+              "amount": "80.00",
+              "currency": "USD"
+            }
+          },
+          "minSpend": null,
+          "expiresAt": "2027-03-31T15:59:59Z",
+          "firstOrderOnly": true
+        }
+      ]
+    },
+    "coupons": [
+      {
+        "name": "Spring 15%",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 15,
+          "max": {
+            "amount": "80.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "expiresAt": "2027-03-31T15:59:59Z",
+        "firstOrderOnly": true
+      },
+      {
+        "name": "Welcome coupon",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "amount",
+          "amount": {
+            "amount": "20.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "expiresAt": "2027-01-31T15:59:59Z",
+        "firstOrderOnly": false
+      }
+    ],
+    "points": null,
+    "held": [],
+    "invite": {
+      "link": "https://www.fortrip.ai/redeem/FRIEND7KQ2MX",
+      "friendGets": {
+        "name": "First stay 10%",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 10,
+          "max": {
+            "amount": "100.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "firstOrderOnly": true
+      },
+      "userGets": {
+        "points": 3000,
+        "worth": {
+          "amount": "30.00",
+          "currency": "USD"
+        }
+      }
+    }
+  }
+}

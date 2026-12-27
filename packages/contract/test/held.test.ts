@@ -20,6 +20,10 @@ const usd = (amount: string) => ({ amount, currency: "USD" });
 
 const KYOTO = { orderId: "ord_KyotoHeld0000000000", reference: "FT-BTK8UDA9", until: "2026-12-10T11:20:00Z", coupon: "First stay 10%", points: 11925 };
 const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
+/** The same while a payment of it is on its way: its time to pay may be over
+ *  by then, and it can't be cancelled. */
+const PAYING = { ...KYOTO, until: null };
+const HOLDS_PAYING = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points unless its payment, now on its way, fails.';
 const UNREAD = "Not all of the user's coupons and points could be read just now: there may be more.";
 
 const SEARCHES: [ToolName, z.ZodType, () => Json][] = [
@@ -35,13 +39,18 @@ function parsesBoth(schema: z.ZodType, value: unknown) {
 
 describe("what an unpaid order holds", () => {
   it("is a coupon, points or both, never neither", () => {
-    for (const held of [KYOTO, { ...KYOTO, coupon: null }, { ...KYOTO, points: 0 }]) parsesBoth(heldByOrder, held);
+    for (const held of [KYOTO, PAYING, { ...KYOTO, coupon: null }, { ...KYOTO, points: 0 }]) parsesBoth(heldByOrder, held);
     assert.equal(heldByOrder.safeParse({ ...KYOTO, coupon: null, points: 0 }).success, false);
   });
 
   for (const [tool, schema, answer] of SEARCHES) {
     // A search's prices are without every coupon and all points: only offers would count these.
-    const UNCOUNTED = tool === "search_hotels" ? " Tell the user once." : " No price here counts them.";
+    const without = (replaced: string) =>
+      tool === "search_hotels"
+        ? " Tell the user once."
+        : // A coupon for hotels never comes off an eSIM: nothing there says that it will.
+          ` No price here counts them, and none can be given with them: ${tool === "search_esims" ? "" : "until they are free again, "}an order of any offer here alone goes without them, and doesn't replace ${replaced}.`;
+    const UNCOUNTED = without("that one");
 
     it(`${tool}: none, held and couldn't be read are three answers`, () => {
       const before = text(tool, answer());
@@ -55,16 +64,30 @@ describe("what an unpaid order holds", () => {
       for (const bad of [{}, [{ ...KYOTO, until: "soon" }], [{ ...KYOTO, coupon: null, points: 0 }], "FT-BTK8UDA9"]) assert.equal(said(bad), before);
     });
 
+    it(`${tool}: a payment on its way gives neither a time nor a cancellation to wait for`, () => {
+      const value = { ...answer(), held: [PAYING] };
+      parsesBoth(schema, value);
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = renderToolResult(tool, value, surface);
+        assert.equal(rendered.split(`\n${HOLDS_PAYING}${UNCOUNTED}`).length, 2, rendered);
+      }
+    });
+
     it(`${tool}: each of several orders says its own`, () => {
       const rendered = text(tool, { ...answer(), held: [{ ...KYOTO, points: 0 }, { ...KYOTO, reference: "FT-7KQ2MX9P", until: "2026-12-10T12:05:00Z", coupon: null, points: 1 }] });
       assert.ok(
         rendered.includes(
-          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + UNCOUNTED,
+          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + without("those orders"),
         ),
         rendered,
       );
     });
   }
+
+  it("a coupon for one booking says which", () => {
+    const held = [{ ...KYOTO, coupon: "Price match", onlyFor: "Deluxe King, Jan 19-21", points: 0 }];
+    assert.match(text("search_esims", { addsTo: null, offers: [], held }), /\nUnpaid order FT-BTK8UDA9 holds the coupon "Price match" \(only for "Deluxe King, Jan 19-21"\) until 2026-12-10 11:20 UTC, or until it is cancelled\./);
+  });
 
   it("an eSIM search that found none says it too", () => {
     assert.match(text("search_esims", { addsTo: null, offers: [], held: [KYOTO] }), /\nUnpaid order FT-BTK8UDA9 holds /);
@@ -85,6 +108,7 @@ describe("an order that came to more than its offer", () => {
     const [held] = o.moreThanOffered.held;
     const alone = (h: Json) => text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [h] } });
     for (const h of [{ ...held, points: 0 }, { ...held, coupon: null, points: 1 }]) assert.match(alone(h), /, or until it is cancelled\. Even then this total stays until the user adds it on this order's payment page\. Tell the user\.$/m);
+    assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held: [PAYING] } }).includes(`\n${MORE} ${HOLDS_PAYING} Even then this total stays until the user adds them on this order's payment page. Tell the user.\n`));
     // What took it is not held any more: it says no more than it knows.
     for (const held of [[], null]) assert.ok(text("create_order", { ...o, moreThanOffered: { ...o.moreThanOffered, held } }).includes(`\n${MORE} Tell the user.\n`), String(held));
     const { moreThanOffered: _gone, ...without } = o;

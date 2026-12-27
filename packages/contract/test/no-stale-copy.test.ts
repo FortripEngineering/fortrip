@@ -107,9 +107,16 @@ const STALE: readonly RegExp[] = [
   // in each of two languages.
   /\bnames\.(?:en|zh)\b/,
   /\bnames: \{/,
+  // Contract 9: a price match gives a coupon for the offer it checked, not a
+  // new offer. "on site" can be read as on the web page.
+  /matchedOffer/,
+  /\b(?:our|other)Total\b/,
+  /ourFeesAtProperty/,
+  /propertyFeeLeftOut/,
+  /\bpaid on[- ]?site\b/i,
+  /onSiteFees/,
   // Contract 8: a price match has a status and a priceMatchId, a reason
-  // site_not_covered, and a matched total that is valid until a time: its
-  // offer does not expire.
+  // site_not_covered, and no offer of its own that expires.
   /\bclaimId\b/,
   /site_not_credible/,
   /the state is (?:matched|partial)/,

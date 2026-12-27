@@ -135,6 +135,7 @@ export interface FakeApi {
   /** Run before the matching request is answered, e.g. to act as another
    *  command. */
   hooks: {
+    onConfig?: () => Promise<unknown>;
     onPoll?: () => Promise<unknown>;
     onDeviceStart?: () => Promise<unknown>;
     onRefresh?: () => Promise<unknown>;
@@ -288,6 +289,7 @@ export async function startFakeApi(): Promise<FakeApi> {
     switch (`${method} ${path}`) {
       case "GET /v1/auth/config": {
         api.counts.config += 1;
+        await api.hooks.onConfig?.();
         const scripted = api.scripts.config.shift();
         if (scripted) return scripted;
         return {

@@ -97,9 +97,9 @@ const PLAIN_ENGLISH = new Set([
   "spec", "status", "topic", "type", "unassigned", "unavailable", "unreadable", "until", "url", "version",
   "website", "window", "worse",
   // A price match.
-  "note", "room", "saved", "seen", "step", "terms", "via",
+  "note", "seen", "step", "terms", "via", "listed", "compared", "ours", "theirs", "difference", "cheaper", "taxes", "same", "why",
   // An order's history.
-  "back", "by", "history",
+  "back", "by", "history", "saved",
   // Whether an order's coupon came back.
   "returned",
   // A merchant account's orders and credit.
@@ -119,6 +119,8 @@ const PLAIN_ENGLISH = new Set([
   "outcome", "watch", "watches",
   // What an unpaid order holds, and an order that came to more than offered.
   "held", "offered",
+  // A code the user redeemed, and their invite link.
+  "redeemed", "invite", "link",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

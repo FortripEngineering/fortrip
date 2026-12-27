@@ -66,11 +66,20 @@ describe("R2 stress: processes that find the token expired together", () => {
   const rounds = ROUNDS ? Math.ceil(ROUNDS / 3) : 5;
   it(`${rounds} rounds of 6 processes spend the rotating refresh token once`, { timeout: 600_000 }, async () => {
     const api = await startFakeApi();
-    // Each process that found the token expired fetches the sign-in config.
-    let refreshers = 0;
     try {
       for (let round = 0; round < rounds; round++) {
         api.reset();
+        // Each process that found the token expired asks for the sign-in
+        // config before it refreshes. The first waits for its answer until a
+        // second has asked, so two always set out on the same refresh.
+        let secondAsked = () => {};
+        const second = new Promise<void>((resolve) => {
+          secondAsked = resolve;
+        });
+        api.hooks.onConfig = () => {
+          if (api.counts.config === 2) secondAsked();
+          return second;
+        };
         const env = {
           ...process.env,
           FORTRIP_API_URL: api.url,
@@ -85,13 +94,11 @@ describe("R2 stress: processes that find the token expired together", () => {
           Array(6).fill(0),
           `round ${round}: ${results.map((result) => result.stderr).join("\n")}`,
         );
+        assert.ok(api.counts.config >= 2, `round ${round}: ${api.counts.config} set out to refresh`);
         assert.equal(api.counts.refreshes, 1, `round ${round}`);
         const saved = await loadSession(api.url, env);
         assert.ok(saved && api.refreshTokens.has(saved.refreshToken), `round ${round}`);
-        refreshers += api.counts.config;
       }
-      // Processes did race: more than one per round set out to refresh.
-      assert.ok(refreshers > rounds, `${refreshers} refreshers in ${rounds} rounds`);
     } finally {
       await api.close();
     }

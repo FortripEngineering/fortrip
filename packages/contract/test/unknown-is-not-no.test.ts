@@ -89,8 +89,20 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "canAdd.countries": ["order.canAdd.countries", "orderList.data.canAdd.countries"],
   "details.items": ["errorEnvelope.error.details.items"],
   "offers.countries": ["esimSearchResult.offers.countries"],
-  "coupons.categories": ["searchResult.coupons.categories"],
+  "coupons.categories": [
+    "searchResult.coupons.categories",
+    "accountSummary.coupons.categories",
+    "accountSummary.redeemed.coupons.categories",
+  ],
+  "coupons.firstOrderOnly": [
+    "searchResult.coupons.firstOrderOnly",
+    "accountSummary.coupons.firstOrderOnly",
+    "accountSummary.redeemed.coupons.firstOrderOnly",
+  ],
+  "friendGets.categories": ["accountSummary.invite.friendGets.categories"],
+  "friendGets.firstOrderOnly": ["accountSummary.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
+  "compared.inPersonFeesCounted": ["priceMatch.compared.inPersonFeesCounted"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -211,7 +223,11 @@ describe("the exemption list", () => {
       "details.items",
       "offers.countries",
       "coupons.categories",
+      "coupons.firstOrderOnly",
+      "friendGets.categories",
+      "friendGets.firstOrderOnly",
       "watches",
+      "compared.inPersonFeesCounted",
     ]);
   });
 

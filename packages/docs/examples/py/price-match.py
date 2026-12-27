@@ -1,4 +1,4 @@
-# Ask for a price match: the user saw this stay cheaper on TravelDeals.
+# Ask for a price match: the user saw this offer for less on TravelDeals.
 # Needs FORTRIP_TOKEN, a Fortrip API key or access token, and httpx.
 import json
 import os
@@ -11,7 +11,7 @@ body = {
   "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
   "site": "TravelDeals",
   "seenTotal": {
-    "amount": "120.00",
+    "amount": "79.00",
     "currency": "USD"
   }
 }

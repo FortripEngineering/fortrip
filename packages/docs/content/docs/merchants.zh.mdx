@@ -21,6 +21,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | `pay_order` | 为订单付款 | `409 order_not_payable` |
 | `request_price_match` | 比对其他网站的价格 | 拒绝：`unsupported` |
 | `watch_price` | 降价时给用户发一封邮件 | 拒绝：`unsupported` |
+| `manage_account` | 用户的优惠券、积分和邀请链接，兑换码也在这里兑换 | 都没有；兑换码会被拒（`merchant_account`） |
 | 优惠券 | 自动用上账户里最划算的一张，或用 `couponCode` 兑换到账户里的那张 | 不用：发来的 `couponCode` 会被拒（`merchant_order`） |
 | [积分](/faq#points) | 自动抵掉一部分价格，每次预订再得新的积分 | 没有：任何返回里都不带 `points` 和 `earns` |
 | 订单邮件 | 发给订单的 `contact` | 发到你的账户邮箱，从不发给你的客户 |
@@ -56,6 +57,7 @@ description: 面向自己向客户收款、再把住宿卖给客户的企业。F
 | [`POST /v1/price-matches`](/reference/request_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：拒绝（`unsupported`） |
 | [`GET /v1/price-matches/{priceMatchId}`](/reference/get_price_match) | ✓ | ✗ | 普通：已开通比价的账户可用；商户：不创建比价记录 |
 | [`POST /v1/price-watches`](/reference/watch_price) | ✓ | ✗ | 商户：拒绝（`unsupported`） |
+| [`POST /v1/account`](/reference/manage_account) | ✓ | ✗ | 商户：没有优惠券、积分和邀请链接 |
 | [`GET /v1/me`](/reference/me) | ✓ | ✓ | 商户：返回 `tier: "merchant"` 与 `merchant.credit` |
 | [`GET /v1/auth/config`](/reference/auth_config) | ✓ | ✓ | 公开接口；商户调用需要 [API key](#api-key) |
 
@@ -237,6 +239,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 - **价格保护。** 商户订单不会以更低价格重新预订。
 - **优惠券。** `create_order` 不会给商户订单用券。发来的 `couponCode` 会在 `couponRefused` 里返回，`reason: "merchant_order"`，订单按完整的 `total` 出账。
 - **积分。** 商户订单不用积分，也不得积分。
+- **兑换码和邀请。** `manage_account` 的返回里没有优惠券、积分和邀请链接，用 `redeem` 发来的兑换码返回 `refused`，`reason: "merchant_account"`。
 
 ## 接入清单 [#checklist]
 

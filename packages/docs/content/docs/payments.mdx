@@ -25,7 +25,7 @@ Send 1 to <Fact path="LIMITS.orderItems" /> items in `items` and pay once for th
 - An eSIM item gives its `offerId`. Use `quantity` for several eSIMs of the same offer. Each unit counts toward the order limit. List each offer once.
 - An item without `quantity` is one of its offer. A hotel item takes none: its rooms are in the offer.
 - `contact` holds a name and email. A phone with its country code is required when the order has a hotel.
-- Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
+- Fortrip redeems `couponCode` into the user's account and applies the coupon it gives to this order. Coupons already in the account need no code: a code the user redeemed earlier with [`manage_account`](/reference/manage_account) is one of them. Without `couponCode`, Fortrip applies the best coupon in the account automatically.
 - If the code can't be used on this order, Fortrip still creates the order and applies the best eligible coupon in the account, if any. `couponRefused` gives the code as sent and the reason. Tell the user why. The same request sent again answers without `couponRefused`.
 - The user's [points](/faq#points) come off the price by themselves too, after any coupon. There is nothing to send.
 - Never collect card details.
@@ -53,13 +53,13 @@ Through HTTP, `error.details.offerId` identifies the original offer that changed
 
 The order's `reference` starts with `FT-`. The user quotes it to support. `total` is the sum of the items' totals. `subtotal` is the amount before the coupon and the points. `coupon` is `{ name, discount, returned }`, the applied coupon's name, the amount it takes off and whether it came back, or `null` when none applies. A coupon has no code. `points` is `{ used, off }`, how many points the order uses and the amount they take off, or `null` when it uses none. Fees paid at the hotel are separate.
 
-Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes whole off the dearest item the coupon covers; a percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room; a penalty in its `cancellation` has `points`, how many of the item's points the cancellation keeps besides the amount. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
+Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes off the item the coupon is for, or otherwise the most expensive item it covers. A percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room; a penalty in its `cancellation` has `points`, how many of the item's points the cancellation keeps besides the amount. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 
 An item's `earns` is `{ points, worth, on, state }`: the points the booking brings the user, what they are worth and where they are.
 
-- **`ahead`**: the user doesn't have them yet. `worth` is what they take off the user's next booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, and its `on` is `null`.
+- **`ahead`**: the user doesn't have them yet. `worth` is what they take off the user's next booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, a top-up's within one day, and their `on` is `null`.
 - **`due`**: that time has come and they are on their way, not in the account yet. Say that, and give no day.
-- **`given`**: they were added to the account, a hotel's on `on`. Don't show `worth` any more: the user may have used them since. A search and the first page of `list_orders` say what the account has.
+- **`given`**: they were added to the account, a hotel's on `on`. Don't show `worth` any more: the user may have used them since. A search and [`manage_account`](/reference/manage_account) say what the account has.
 
 `earns` is `null` when the item earns none, as one that failed or was cancelled does. It is left out while the item is being cancelled or a person at Fortrip looks into it.
 

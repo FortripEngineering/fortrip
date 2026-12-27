@@ -168,6 +168,7 @@ export const ERROR_DETAILS = {
       "orders_pay",
       "price_match",
       "price_watch",
+      "account",
     ]).describe("Which rate limit was hit, by the kind of call it counts."),
   }),
   ordering_paused: null,
