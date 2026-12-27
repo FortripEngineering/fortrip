@@ -31,7 +31,7 @@ export const PRICE_MATCH_REASONS = [
 export type PriceMatchReason = (typeof PRICE_MATCH_REASONS)[number];
 
 /** Where a price seen was read: the site's own page, or price data for
- *  that site when its page could not be read. */
+ *  that site. */
 export const PRICE_SOURCES = ["site", "data"] as const;
 
 /** A price the check saw on the other site. */
@@ -40,7 +40,7 @@ export const priceSeen = openObject({
   name: z.string().nullable().describe("What the site calls it, or null when not shown."),
   terms: z.string().nullable().describe("The terms that price came with, as the site gave them; null when not on record."),
   via: openEnum(PRICE_SOURCES).describe(
-    "site: read from the site's own page. data: from price data for that site, when its page could not be read.",
+    "site: read from the site's own page. data: from price data for that site, not its own page.",
   ),
   price: money.describe("The price as shown, in the site's currency."),
   taxes: openEnum(["included", "added", "not_stated"]).describe(
@@ -48,7 +48,7 @@ export const priceSeen = openObject({
   ),
   addedTaxes: money.nullable().describe("Taxes and fees added to the price in the site's currency, or null when none are shown separately."),
   paidInPerson: money.nullable().describe("What is paid in person in addition, such as at the hotel, in the site's currency; 0 when it is known that nothing is, null when unknown."),
-  total: money.nullable().describe("The total with taxes in the offer's currency, or null when it is unclear whether the price includes taxes."),
+  total: money.nullable().describe("The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price, or how much they are."),
   same: openEnum(["same", "other", "worse_terms", "not_open_to_all"]).describe(
     "Whether this is the same as the offer, something else, on worse terms or not open to everyone.",
   ),
@@ -99,14 +99,14 @@ export const readablePriceMatch = openObject({
   reason: openEnum(PRICE_MATCH_REASONS)
     .nullable()
     .describe(
-      "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
+      "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
     ),
   note: z.string().nullable().describe("One sentence about the check; null when there is none."),
   coupon: offerCoupon
     .nullable()
     .optional()
     .describe(
-      "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none: after a match, the coupon given was used, has ended or is on another order. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+      "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none. After a match, a coupon other than the one given (onlyFor null), or null, says that the one given isn't applied: it was used, has ended or is on another order, or another takes more off. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
     ),
   points: offerPoints
     .nullable()

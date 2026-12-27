@@ -65,7 +65,8 @@
       "total": {
         "amount": "76.33",
         "currency": "USD"
-      }
+      },
+      "onlyFor": null
     },
     "points": {
       "used": 1000,

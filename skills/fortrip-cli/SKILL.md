@@ -58,7 +58,7 @@ Match the request. Stop at search for a list, at details for facts, or at live o
 
 For an existing order or after payment, go directly to `fortrip orders get` with its ID or reference. Without one use `fortrip orders list`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
 
-For a lower price elsewhere, use `fortrip hotels price-match` only if available. Ask for the site and link. Follow the returned interval with `fortrip hotels price-match-status` instead of starting another check. Quote a new price only on a full or partial match.
+For a lower price elsewhere, use `fortrip hotels price-match` only if available. Ask for the site and link. Follow the returned interval with `fortrip hotels price-match-status` instead of starting another check. A full or partial match gives a coupon for the same offer: order that offer, and quote the price the result gives.
 
 1. **Search** with `fortrip hotels search` for candidate hotels: a destination, `--text` or both, and the stay's dates and rooms for indicative prices.
 

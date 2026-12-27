@@ -119,9 +119,9 @@ This separate example starts with a Fortrip offer of USD 84.81. TravelDeals char
 
 <ResponseExample name="get-price-match" />
 
-If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. When a match's `coupon` is `null`, an order now would not take the coupon: it was used, has ended or is on another order, so don't promise it. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
+If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. An order takes one coupon, so another matched booking goes in its own order. When a match's `coupon` is `null` or its `onlyFor` is `null`, an order now would not take the match's coupon: it was used, has ended or is on another order, or another coupon takes more off. Don't promise it then. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
 
-A `partial` match gives the most Fortrip can take off, less than the full difference. A `declined` result gives the `reason` and no new coupon. With `code_lower`, a coupon already in the account takes off at least as much as a match could.
+A `partial` match gives the most Fortrip can take off, less than the full difference. A `declined` result gives the `reason` and no new coupon. With `code_lower`, a coupon already in the account took off at least as much as a match could.
 
 ## Watch a price [#watch-price]
 

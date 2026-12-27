@@ -159,10 +159,10 @@ describe("an offer with points", () => {
   const several = (same: string, off: string) =>
     `Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`;
   const HALF = "Points pay at most half of a price, after any coupon.";
-  const BOTH = "The coupon and the points come off by themselves, and each total counts them; the user can turn the points off on the payment page.";
+  const BOTH = "The coupon and the points come off by themselves, and each total that names them counts them; the user can turn the points off on the payment page.";
   const COME_OFF = `${BOTH} ${HALF} ${several("coupon and points", "that one coupon and no more points than the user has")}`;
-  const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
-  const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
+  const POINTS_COME_OFF = `The points come off by themselves, and each total that names them counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
+  const COUPON_COMES_OFF = `The coupon comes off by itself, and each total that names it counts it. ${several("coupon", "that one coupon")}`;
   const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
   const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
@@ -219,7 +219,7 @@ describe("an offer with points", () => {
     // The same of coupons without points.
     const esims = data("esim-search-coupon");
     esims.offers[2].coupon.name = "Spring 5%";
-    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`));
+    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total that names it counts it: several ${APART}\n`));
   });
 
   it("two coupons of one name, each for its own booking, are two", () => {
@@ -249,7 +249,7 @@ describe("an offer with points", () => {
     assert.match(line(rendered, "1. Offer "), / · USD 360\.00 total after coupon "First booking gift" \(-USD 40\.00\), USD 400\.00 before · /);
     assert.match(line(rendered, "2. Offer "), / · USD 270\.00 total after coupon "First booking gift" \(-USD 30\.00\), USD 300\.00 before · /);
     // One order of both is 10% off 700: 630, as the totals add up to. Less one coupon as an offer shows it, 660.
-    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`), rendered);
+    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total that names it counts it: several ${APART}\n`), rendered);
     // 3,000 points come off once: 600. The totals add up to 570, too low; the prices less one coupon and the points come to 630.
     first.points = { used: 3000, off: usd("30.00"), total: usd("330.00") };
     second.points = { used: 3000, off: usd("30.00"), total: usd("240.00") };
@@ -264,7 +264,7 @@ describe("an offer with points", () => {
       answer.hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
       return text("get_hotel_offers", answer);
     };
-    const unsaid = `\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`;
+    const unsaid = `\nThe coupon comes off by itself, and each total that names it counts it: several ${APART}\n`;
     assert.ok(said(["400.00", "40.00", "360.00"], ["300.00", "40.00", "260.00"]).includes(`\n${COUPON_COMES_OFF}\n`));
     // Each of these can be 10%, off every stay of one order.
     assert.ok(said(["400.00", "40.00", "360.00"]).includes(unsaid));
@@ -796,16 +796,16 @@ describe("a price match and a price watch with a coupon and points", () => {
   it("one declined for the coupon gives the price with it", () => {
     const declined = data("price-match-points-declined");
     const said = text("get_price_match", declined);
-    assert.equal(line(said, "Why: "), "Why: a coupon in the user's account takes at least as much off as a match could.");
+    assert.equal(line(said, "Why: "), "Why: when Fortrip checked, a coupon in the user's account took at least as much off as a match could.");
     assert.ok(said.endsWith('\nOffer off_BundRiverDeluxe00000 stays as it was, USD 66.33 total after coupon "First stay 10%" (-USD 8.48) and 1,000 points (-USD 10.00), USD 84.81 before.'), said);
     assert.match(said, /^Note from the check: "The page on /m);
     // Points take as much off a match, so another reason gives them too.
     const higher = text("get_price_match", { ...declined, reason: "not_lower", coupon: null, points: { ...declined.points, total: usd("74.81") } });
     assert.ok(higher.endsWith("stays as it was, USD 74.81 total after 1,000 points (-USD 10.00), USD 84.81 before."), higher);
-    // A server before 9.0 gives the coupon's price in the note alone.
-    const { coupon: _coupon, points: _points, ...before } = declined;
-    assert.match(text("get_price_match", before), /^Why: .*; the note gives the price with it and how to use it\.\n(?:.*\n)*Note from the check: .*\nOffer off_BundRiverDeluxe00000 stays as it was\.$/m);
-    assert.match(line(text("get_price_match", { ...before, note: null }), "Why: "), /as a match could\.$/);
+    // Not read this time, or used since: the reason points to no price.
+    const { coupon: _coupon, points: _points, ...unread } = declined;
+    for (const answer of [unread, { ...unread, coupon: null, points: null }])
+      assert.ok(text("get_price_match", answer).endsWith("\nOffer off_BundRiverDeluxe00000 stays as it was."));
   });
 
   it("a match being checked says nothing of them", () => {

@@ -565,6 +565,17 @@
                   ],
                   "description": "The name of the coupon it holds; null for none."
                 },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "points": {
                   "type": "integer",
                   "minimum": 0,
@@ -5895,6 +5906,17 @@
                   ],
                   "description": "The name of the coupon it holds; null for none."
                 },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "points": {
                   "type": "integer",
                   "minimum": 0,
@@ -8309,6 +8331,17 @@
                   ],
                   "description": "The name of the coupon it holds; null for none."
                 },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "points": {
                   "type": "integer",
                   "minimum": 0,
@@ -10667,6 +10700,17 @@
                         }
                       ],
                       "description": "The name of the coupon it holds; null for none."
+                    },
+                    "onlyFor": {
+                      "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "points": {
                       "type": "integer",
@@ -14052,6 +14096,17 @@
                             ],
                             "description": "The name of the coupon it holds; null for none."
                           },
+                          "onlyFor": {
+                            "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "points": {
                             "type": "integer",
                             "minimum": 0,
@@ -15644,7 +15699,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "site: read from the site's own page. data: from price data for that site, when its page could not be read."
+                  "description": "site: read from the site's own page. data: from price data for that site, not its own page."
                 },
                 "price": {
                   "type": "object",
@@ -15757,7 +15812,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The total with taxes in the offer's currency, or null when it is unclear whether the price includes taxes."
+                  "description": "The total with taxes in the offer's currency, or null when the site doesn't say whether they are in the price, or how much they are."
                 },
                 "same": {
                   "anyOf": [
@@ -15838,7 +15893,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -15852,7 +15907,7 @@
         "description": "One sentence about the check; null when there is none."
       },
       "coupon": {
-        "description": "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none: after a match, the coupon given was used, has ended or is on another order. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "description": "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none. After a match, a coupon other than the one given (onlyFor null), or null, says that the one given isn't applied: it was used, has ended or is on another order, or another takes more off. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "object",
@@ -18700,6 +18755,17 @@
                     }
                   ],
                   "description": "The name of the coupon it holds; null for none."
+                },
+                "onlyFor": {
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "points": {
                   "type": "integer",

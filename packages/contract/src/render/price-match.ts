@@ -31,7 +31,7 @@ const SAME_WORDS: Record<string, string> = {
 /** Why the check gave no coupon, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
-  code_lower: "a coupon in the user's account takes at least as much off as a match could.",
+  code_lower: "when Fortrip checked, a coupon in the user's account took at least as much off as a match could.",
   not_offered: "that site has no price to match: none for the same thing, on terms as good and open to everyone.",
   site_unreadable: "Fortrip could not see a full price with taxes on that site, so there was nothing to compare.",
   site_not_covered: "price match covers only well-known booking sites and the hotel's own site.",
@@ -41,10 +41,6 @@ const REASON_WORDS: Record<string, string> = {
   unfinished: "the check could not finish in time; the same request again starts a new check.",
   unavailable: "price match is not available right now.",
 };
-
-/** Whether the price with the coupon that made a match pointless is told only
- *  by the note: a server before 9.0 sends no `coupon`. */
-const noteHasPrice = (r: PriceMatch): boolean => r.reason === "code_lower" && !r.coupon && r.note !== null;
 
 /** The call that reads the price match again, as `surface` makes it. Before
  *  an id exists, the same request again answers the same price match. */
@@ -106,7 +102,7 @@ function seenPrice(s: NonNullable<PriceMatch["seen"]>[number]): Ours {
 function seenOn(s: NonNullable<PriceMatch["seen"]>[number]): Ours {
   const site = theirs(s.site);
   if (s.via === "site") return ours`Seen on ${site}`;
-  if (s.via === "data") return ours`Price data for ${site}, whose page could not be read`;
+  if (s.via === "data") return ours`Price data for ${site}, not read on its page`;
   return ours`A price for ${site}, from a source not recognized`;
 }
 
@@ -206,6 +202,13 @@ function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, sur
       ours`This check gave a coupon for ${off} until ${until}, but an order now would not take it: it was used, has ended or is on another order. Don't tell the user that it comes off.`,
     ];
   }
+  // One order takes one coupon, the best of those left. A match's names its booking.
+  if (r.coupon && r.coupon.onlyFor == null) {
+    return [
+      ours`This check gave a coupon for ${off} until ${until}, but an order now would take another of the user's coupons, the one that takes the most off now. Don't tell the user that both come off.`,
+      joined([ours`To book: ${orderCall(r.offerId, surface)}.`, charge && ours`${charge}.`], " "),
+    ];
+  }
   const total = charge
     ? ours`${charge}.`
     : r.coupon === undefined && ours`The total with it couldn't be read this time.`;
@@ -224,7 +227,7 @@ function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, sur
     ];
   }
   return [
-    ours`${covers} A newer offer of that booking takes it too.`,
+    ours`${covers} A newer offer of that booking takes it too. An order takes one coupon: another matched booking goes in its own order.`,
     joined([ours`To book: ${orderCall(r.offerId, surface)}.`, total], " "),
     ...(given.priceLockedUntil === null
       ? []
@@ -245,7 +248,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
     ...couponLines(r, given, surface),
     ...comparedLine(r),
     ...(r.status === "partial"
-      ? [ours`Fortrip's limit on a price match stops short of the other site's total: this is the most it can take off.`]
+      ? [ours`Fortrip's limit on a price match stops short of the other site's total: a match can take no more off.`]
       : []),
     ...seenLines(r),
     ...aboutLines(r),
@@ -253,11 +256,7 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
 }
 
 function declinedLines(r: PriceMatch): Ours[] {
-  const why = noteHasPrice(r)
-    ? ours`a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.`
-    : r.reason === null
-      ? ours`not stated.`
-      : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
+  const why = r.reason === null ? ours`not stated.` : label(REASON_WORDS, r.reason, ours`a reason not recognized.`);
   const charge = chargeText(r);
   return [
     ...comparedLine(r),

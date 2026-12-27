@@ -113,7 +113,8 @@ const STALE: readonly RegExp[] = [
   /\b(?:our|other)Total\b/,
   /ourFeesAtProperty/,
   /propertyFeeLeftOut/,
-  /\bon[- ]?site(?:s)? fees\b/i,
+  /\bpaid on[- ]?site\b/i,
+  /onSiteFees/,
   // Contract 8: a price match has a status and a priceMatchId, a reason
   // site_not_covered, and no offer of its own that expires.
   /\bclaimId\b/,

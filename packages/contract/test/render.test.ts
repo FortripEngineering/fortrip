@@ -1402,7 +1402,7 @@ describe("offers", () => {
 
 describe("an offer's total with the account's coupon", () => {
   const LEGEND =
-    "The coupon comes off by itself, and each total counts it. Don't add totals up: each counts the same coupon. For several offers or eSIMs, in one order or more, add up the prices before that, then take off that one coupon.";
+    "The coupon comes off by itself, and each total that names it counts it. Don't add totals up: each counts the same coupon. For several offers or eSIMs, in one order or more, add up the prices before that, then take off that one coupon.";
 
   it("is the offer's one total, and one line says what several offers together cost", () => {
     const fixture = copy(load("offers-coupon")) as ToolFixture;
@@ -1431,7 +1431,7 @@ describe("an offer's total with the account's coupon", () => {
     const some = render(fixture);
     assert.equal(some.match(/ after coupon "/g)?.length, 1);
     // One offer doesn't show whether the coupon is a fixed amount.
-    assert.ok(some.includes("\nThe coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.\n"));
+    assert.ok(some.includes("\nThe coupon comes off by itself, and each total that names it counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.\n"));
     assertClean(some);
     delete offers[2]!.coupon;
     const plain = load("offers-two-hotels-one-unavailable") as ToolFixture;
@@ -3214,7 +3214,7 @@ describe("price match", () => {
     const matched = data("price-match-matched");
     const text = renderToolResult("get_price_match", matched);
     assert.ok(text.includes(`To book: call create_order with offer ${matched.offerId}.`), text);
-    assert.match(text, /^USD 5\.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. A newer offer of that booking takes it too\.$/m);
+    assert.match(text, /^USD 5\.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. A newer offer of that booking takes it too\. An order takes one coupon: another matched booking goes in its own order\.$/m);
     assert.doesNotMatch(text, /New offer/);
     assert.ok(!text.includes(ORDER_NEXT_STEP));
     assert.ok(renderToolResult("get_price_match", matched, "cli").includes(`To book: run \`fortrip orders create --offer ${matched.offerId}\` with the guests and the contact.`));
@@ -3227,6 +3227,16 @@ describe("price match", () => {
       const text = renderToolResult("get_price_match", matched, surface);
       assert.match(text, /^This check gave a coupon for USD 5\.81 off until .+, but an order now would not take it: .+ Don't tell the user that it comes off\.$/m);
       assert.doesNotMatch(text, /To book|still works|before\./);
+    }
+    // Another coupon, a smaller one left or a better one, comes off alone.
+    for (const discount of ["2.00", "8.48"]) {
+      const [total] = [(84.81 - Number(discount)).toFixed(2)];
+      matched.coupon = { name: "Spring", discount: { amount: discount, currency: "USD" }, total: { amount: total, currency: "USD" }, onlyFor: null };
+      matched.points = null;
+      const text = renderToolResult("get_price_match", matched);
+      assert.match(text, /^This check gave a coupon for USD 5\.81 off until .+, but an order now would take another of the user's coupons, the one that takes the most off now\. Don't tell the user that both come off\.$/m);
+      assert.ok(text.includes(`\nTo book: call create_order with offer off_BundRiverDeluxe00000. USD ${total} total after coupon "Spring" (-USD ${discount}), USD 84.81 before.\n`), text);
+      assert.doesNotMatch(text, /in the user's account until|still works/);
     }
     // Not read is not the same as taking none.
     delete matched.coupon;
@@ -3313,7 +3323,7 @@ describe("price match", () => {
     Object.assign(seen, { taxes: "added", addedTaxes: null, total: null, paidInPerson: null });
     assert.match(line()!, /· USD 79\.00 plus taxes and fees, amount not shown · the same/);
     seen.via = "data";
-    assert.match(line()!, /^Price data for "TravelDeals", whose page could not be read: /);
+    assert.match(line()!, /^Price data for "TravelDeals", not read on its page: /);
     Object.assign(seen, { taxes: "unclear", same: "close" });
     assert.match(line()!, /· USD 79\.00 · close$/);
     seen.via = "guess";
@@ -3330,7 +3340,7 @@ describe("price match", () => {
     const declined = data("price-match-declined-unreadable");
     const why = (reason: string) => renderToolResult("get_price_match", { ...declined, reason }).split("\n").find((l) => l.startsWith("Why: "));
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
-    assert.equal(why("code_lower"), "Why: a coupon in the user's account takes at least as much off as a match could; the note gives the price with it and how to use it.");
+    assert.equal(why("code_lower"), "Why: when Fortrip checked, a coupon in the user's account took at least as much off as a match could.");
     assert.equal(why("not_offered"), "Why: that site has no price to match: none for the same thing, on terms as good and open to everyone.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see a full price with taxes on that site, so there was nothing to compare.");
     assert.equal(why("site_not_covered"), "Why: price match covers only well-known booking sites and the hotel's own site.");

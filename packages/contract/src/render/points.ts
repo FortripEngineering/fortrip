@@ -63,8 +63,8 @@ export function comeOffText(offers: Discounted[]): Ours | null {
   const fixed = new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
-    ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
-    : ours`The coupon comes off by itself, and each total counts it`;
+    ? ours`${both} come off by themselves, and each total that names them counts them; the user can turn ${them} off on the payment page`
+    : ours`The coupon comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
   const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
@@ -86,7 +86,9 @@ export function comeOffText(offers: Discounted[]): Ours | null {
 export const heldText = (held: readonly HeldByOrder[]): Ours =>
   joined(
     held.map((h) => {
-      const what = joined([h.coupon !== null && ours`the coupon ${theirs(h.coupon)}`, h.points > 0 && pointsText(h.points)], " and ");
+      const only = h.onlyFor == null ? null : ours`(only for ${theirs(h.onlyFor)})`;
+      const coupon = h.coupon !== null && joined([ours`the coupon ${theirs(h.coupon)}`, only], " ");
+      const what = joined([coupon, h.points > 0 && pointsText(h.points)], " and ");
       const end = h.until === null ? ours`unless its payment, now on its way, fails` : ours`until ${when(h.until)}, or until it is cancelled`;
       return ours`Unpaid order ${token("id", h.reference)} holds ${what} ${end}.`;
     }),
