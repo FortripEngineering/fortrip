@@ -279,7 +279,7 @@
   "What they had taken off. With amount, it adds up to saved.": "它们之前抵掉的金额，与 amount 相加等于 saved。",
   "The points that came back; null when the stay used none.": "退回的积分；这次住宿没用积分时为 null。",
   "What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server.": "这次降价前一刻这一项的金额，与之后的变化无关。不清楚时为 null，较旧的服务端不返回。",
-  "The item's total then, after its discount and its points. With points.off, it is the price that saved came off.": "这一项当时的总价，已减去它的优惠和积分。加上 points.off，就是 saved 所减的那个价格。",
+  "The item's total then, after its discount and its points, less what had been refunded of it by then. With points.off, it is the price that saved came off.": "这一项当时的总价，已减去它的优惠和积分，以及到那时已退的款。加上 points.off，就是 saved 所减的那个价格。",
   "The points it used then; null for none.": "当时用的积分；没用时为 null。",
   "A note to the user from Fortrip's support, as written.": "Fortrip 客服写给用户的备注，原文。",
   "On the first page: the points in the user's account and those to come. null when there are neither. Absent on a later page, when they couldn't be read this time, for a merchant account and from a server before 9.0.": "在第一页给出：用户账户里的积分和即将到账的积分。都没有时为 null。后面的页、这次没能读到、商户账户以及 9.0 之前的服务端不返回。",

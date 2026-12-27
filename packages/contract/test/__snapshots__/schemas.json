@@ -11216,7 +11216,7 @@
                                 "currency"
                               ],
                               "additionalProperties": {},
-                              "description": "The item's total then, after its discount and its points. With points.off, it is the price that saved came off."
+                              "description": "The item's total then, after its discount and its points, less what had been refunded of it by then. With points.off, it is the price that saved came off."
                             },
                             "points": {
                               "anyOf": [
@@ -14729,7 +14729,7 @@
                                       "currency"
                                     ],
                                     "additionalProperties": {},
-                                    "description": "The item's total then, after its discount and its points. With points.off, it is the price that saved came off."
+                                    "description": "The item's total then, after its discount and its points, less what had been refunded of it by then. With points.off, it is the price that saved came off."
                                   },
                                   "points": {
                                     "anyOf": [

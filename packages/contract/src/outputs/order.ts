@@ -498,7 +498,7 @@ export const priceDropReturned = openObject({
 
 /** What an item came to before a price drop. */
 export const priceDropWas = openObject({
-  total: money.describe("The item's total then, after its discount and its points. With points.off, it is the price that saved came off."),
+  total: money.describe("The item's total then, after its discount and its points, less what had been refunded of it by then. With points.off, it is the price that saved came off."),
   points: orderPoints.nullable().describe("The points it used then; null for none."),
 });
 
