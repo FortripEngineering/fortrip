@@ -43,5 +43,5 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   "friendGets.categories": `${RESULT_LIST} (as a coupon's own, of the one a friend gets).`,
   "friendGets.firstOrderOnly": `${API_DECIDES} (as a coupon's own, of the one a friend gets).`,
   watches: `${RESULT_LIST} (the user's price watches).`,
-  "compared.onSiteFeesCounted": `${API_DECIDES} (whether both prices count fees paid on site).`,
+  "compared.inPersonFeesCounted": `${API_DECIDES} (whether both prices count what is paid in person).`,
 };

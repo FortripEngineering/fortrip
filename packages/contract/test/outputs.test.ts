@@ -991,8 +991,8 @@ const PUBLIC_KEYS = new Set([
   "places",
   // A price match in 9.0.
   "checkAgainAfterSeconds", "note", "priceMatchId", "progressUrl", "seen", "site", "step", "terms", "via",
-  "listed", "compared", "ours", "theirs", "difference", "cheaper", "onSiteFeesCounted", "couponUntil", "priceLockedUntil",
-  "taxes", "addedTaxes", "paidOnSite", "same", "why", "onlyFor",
+  "listed", "compared", "ours", "theirs", "difference", "cheaper", "inPersonFeesCounted", "ourInPersonFees", "couponUntil", "priceLockedUntil",
+  "taxes", "addedTaxes", "paidInPerson", "same", "why", "onlyFor", "onOrder",
   // An order's history in 8.1.
   "by", "history", "saved", "succeededAt",
   // A merchant account: its credit line, and who pays an order.
@@ -1315,6 +1315,8 @@ describe("price match", () => {
       assert.equal(priceMatch.safeParse({ ...matched, status }).success, false, status);
       assert.equal(priceMatch.safeParse({ ...matched, status, given: null }).success, true, status);
     }
+    // One added later says for itself.
+    for (const given of [matched.given, null]) assert.equal(priceMatch.safeParse({ ...matched, status: "queued", given }).success, true);
   });
 
   // Null says "does not apply" or "not on record"; a field left out is a broken answer.
@@ -1332,7 +1334,7 @@ describe("price match", () => {
     for (const key of Object.keys(matched.seen[0])) {
       const { [key]: _, ...seen } = matched.seen[0];
       assert.equal(strict.safeParse({ ...matched, seen: [seen] }).success, false, key);
-      const nullable = ["name", "terms", "addedTaxes", "paidOnSite", "total", "why"].includes(key);
+      const nullable = ["name", "terms", "addedTaxes", "paidInPerson", "total", "why"].includes(key);
       assert.equal(strict.safeParse({ ...matched, seen: [{ ...seen, [key]: null }] }).success, nullable, key);
     }
     const declined = fixture("price-match-declined-before-check");

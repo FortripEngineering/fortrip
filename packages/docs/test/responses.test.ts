@@ -83,8 +83,9 @@ describe("example responses", () => {
     assert.ok(cents(partial.coupon.total) > cents(partial.compared.theirs));
     assert.deepEqual([matched.compared.ours.amount, matched.coupon.total.amount, matched.given.off.amount], ["84.81", "79.00", "5.81"]);
     const seen = declined.seen[0]!;
-    assert.deepEqual([declined.compared.ours.amount, seen.price.amount, seen.addedTaxes.amount, seen.paidOnSite.amount], ["96.38", "149.00", "19.32", "44.08"]);
-    assert.equal(declined.compared.onSiteFeesCounted, false);
+    assert.deepEqual([declined.compared.ours.amount, seen.price.amount, seen.addedTaxes.amount], ["96.38", "149.00", "19.32"]);
+    assert.deepEqual([declined.compared.ourInPersonFees.amount, seen.paidInPerson], ["44.08", null]);
+    assert.equal(declined.compared.inPersonFeesCounted, false);
     assert.equal(cents(seen.price) + cents(seen.addedTaxes), cents(declined.compared.theirs));
     assert.equal(cents(declined.compared.theirs) - cents(declined.compared.ours), cents(declined.compared.difference));
   });

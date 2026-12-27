@@ -21,11 +21,6 @@ const STATUS_WORDS: Record<string, string> = {
   declined: "declined",
 };
 
-const VIA_WORDS: Record<string, string> = {
-  site: "read from the site's own page",
-  data: "from price data for that site",
-};
-
 const SAME_WORDS: Record<string, string> = {
   same: "the same as this offer",
   other: "something else",
@@ -37,9 +32,9 @@ const SAME_WORDS: Record<string, string> = {
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
   code_lower: "a coupon in the user's account takes at least as much off as a match could.",
-  not_offered: "that site does not sell the same thing, so there is no price to match.",
-  site_unreadable: "Fortrip could not see the price on that site, so it could not check it.",
-  site_not_covered: "price match covers only well-known booking sites and the provider's own site.",
+  not_offered: "that site has no price to match: none for the same thing, on terms as good and open to everyone.",
+  site_unreadable: "Fortrip could not see a full price with taxes on that site, so there was nothing to compare.",
+  site_not_covered: "price match covers only well-known booking sites and the hotel's own site.",
   unsupported: "price match does not cover this kind of product, or a merchant account's orders.",
   daily_limit: "no more checks for now; try again later.",
   monthly_limit: "price match is not available for now.",
@@ -48,8 +43,7 @@ const REASON_WORDS: Record<string, string> = {
 };
 
 /** Whether the price with the coupon that made a match pointless is told only
- *  by the note: a server before 9.0 sends no `coupon`. With one, the note
- *  would say it a second time. */
+ *  by the note: a server before 9.0 sends no `coupon`. */
 const noteHasPrice = (r: PriceMatch): boolean => r.reason === "code_lower" && !r.coupon && r.note !== null;
 
 /** The call that reads the price match again, as `surface` makes it. Before
@@ -72,6 +66,13 @@ function orderCall(offerId: string, surface: RenderSurface): Ours {
     : ours`call create_order with offer ${token("id", offerId)}`;
 }
 
+/** The call that reads the user's order, as `surface` makes it. */
+function readOrder(reference: string, surface: RenderSurface): Ours {
+  return surface === "cli"
+    ? ours`run \`fortrip orders get ${token("id", reference)}\``
+    : ours`call get_order { orderId: ${theirs(reference)} }`;
+}
+
 function headLine(r: PriceMatch): Ours {
   return joined(
     [
@@ -87,12 +88,33 @@ function headLine(r: PriceMatch): Ours {
 function seenPrice(s: NonNullable<PriceMatch["seen"]>[number]): Ours {
   const price = money(s.price);
   if (s.taxes === "not_stated") return ours`${price}, and the site doesn't say if taxes are in it`;
+  const added = s.taxes === "added";
   let shown = price;
   if (s.taxes === "included") shown = ours`${price} with taxes`;
-  if (s.taxes === "added" && s.addedTaxes) shown = ours`${price} plus ${money(s.addedTaxes)} in taxes and fees`;
+  if (added) {
+    shown = s.addedTaxes
+      ? ours`${price} plus ${money(s.addedTaxes)} in taxes and fees`
+      : ours`${price} plus taxes and fees, amount not shown`;
+  }
   if (!s.total) return shown;
-  if (s.price.currency !== s.total.currency) return ours`${shown}, ${money(s.total)} in all in this offer's currency`;
-  return s.taxes === "added" ? ours`${shown}, ${money(s.total)} in all` : shown;
+  const total = added ? ours`${money(s.total)} with them` : money(s.total);
+  if (s.price.currency !== s.total.currency) return ours`${shown}, ${total} converted to this offer's currency`;
+  return added ? ours`${shown}, ${total}` : shown;
+}
+
+/** Whose price it is. Price data is not something seen on the site. */
+function seenOn(s: NonNullable<PriceMatch["seen"]>[number]): Ours {
+  const site = theirs(s.site);
+  if (s.via === "site") return ours`Seen on ${site}`;
+  if (s.via === "data") return ours`Price data for ${site}, whose page could not be read`;
+  return ours`A price for ${site}, from a source not recognized`;
+}
+
+function inPerson({ paidInPerson }: NonNullable<PriceMatch["seen"]>[number]): Ours | null {
+  if (!paidInPerson) return null;
+  return Number(paidInPerson.amount) === 0
+    ? ours`nothing more to pay in person`
+    : ours`${money(paidInPerson)} more to pay in person`;
 }
 
 function seenLines(r: PriceMatch): Ours[] {
@@ -103,13 +125,12 @@ function seenLines(r: PriceMatch): Ours[] {
       [
         what,
         seenPrice(s),
-        s.paidOnSite && ours`${money(s.paidOnSite)} more paid on site`,
-        label(VIA_WORDS, s.via, ours`from a source not recognized`),
+        inPerson(s),
         s.why === null ? same : ours`${same}: ${theirs(s.why)}`,
       ],
       " · ",
     );
-    return ours`Seen on ${theirs(s.site)}: ${details}`;
+    return ours`${seenOn(s)}: ${details}`;
   });
 }
 
@@ -117,7 +138,7 @@ const progressLine = (r: PriceMatch): Ours[] =>
   r.progressUrl === null ? [] : [ours`Progress page, to share with the user: ${token("url", r.progressUrl)}`];
 
 const noteLine = (r: PriceMatch): Ours[] =>
-  r.note === null || (r.reason === "code_lower" && r.coupon) ? [] : [ours`Note from the check: ${theirs(r.note)}`];
+  r.note === null ? [] : [ours`Note from the check: ${theirs(r.note)}`];
 
 /** The lines every status but checking ends its data with. */
 const aboutLines = (r: PriceMatch): Ours[] => [...progressLine(r), ...noteLine(r)];
@@ -125,9 +146,11 @@ const aboutLines = (r: PriceMatch): Ours[] => [...progressLine(r), ...noteLine(r
 function comparedLine(r: PriceMatch): Ours[] {
   const c = r.compared;
   if (!c) return [];
-  const fees = c.onSiteFeesCounted
-    ? ours`Both count what is paid on site.`
-    : ours`Neither counts what is paid on site: it is not known for both.`;
+  const some = Number(c.ourInPersonFees?.amount) > 0;
+  const mine = c.ourInPersonFees && ours`${some ? money(c.ourInPersonFees) : ours`nothing`} for Fortrip's offer`;
+  const fees = c.inPersonFeesCounted
+    ? ours`Both count what is paid in person, such as at the hotel${mine ? ours`: ${mine}` : ours``}${some ? ours`, on top of an order's total` : ours``}.`
+    : ours`Neither counts what is paid in person, such as at the hotel: ${mine ? ours`${mine}, not known for ${theirs(r.site)}` : ours`it isn't known for Fortrip's offer`}.`;
   return [
     joined(
       [
@@ -141,8 +164,11 @@ function comparedLine(r: PriceMatch): Ours[] {
   ];
 }
 
-/** The comparison can count costs paid on site, so it can't give the price before discounts. */
+/** The comparison can count what is paid in person, so it can't give the
+ *  price before discounts. Nor can points alone when the coupon couldn't be
+ *  read. */
 function chargeText({ given, compared, coupon, points }: PriceMatch): Ours | null {
+  if (coupon === undefined) return null;
   const before = coupon ? sum([coupon.total, coupon.discount]) : points && sum([points.total, points.off]);
   if (!before || before.currency !== (given?.off ?? compared?.ours ?? before).currency) return null;
   return totalText({ before, coupon, points });
@@ -169,16 +195,54 @@ function checkingLines(r: PriceMatch, surface: RenderSurface): Ours[] {
   ];
 }
 
-function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
-  const { given } = r;
-  if (given === null) return [...seenLines(r), ...aboutLines(r), ours`The coupon details are missing from this completed check.`];
+/** The coupon of a match, and how the user gets its price. */
+function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, surface: RenderSurface): Ours[] {
+  const off = ours`${money(given.off)} off`;
+  const until = when(given.couponUntil);
   const charge = chargeText(r);
+  // Used, ended or held elsewhere since: an order now goes without it.
+  if (r.coupon === null) {
+    return [
+      ours`This check gave a coupon for ${off} until ${until}, but an order now would not take it: it was used, has ended or is on another order. Don't tell the user that it comes off.`,
+    ];
+  }
+  const total = charge
+    ? ours`${charge}.`
+    : r.coupon === undefined && ours`The total with it couldn't be read this time.`;
+  const covers = ours`${off}: a coupon in the user's account until ${until}, only for this booking (for a hotel: the same room type, dates and guests).`;
+  if (given.onOrder) {
+    const { reference } = given.onOrder;
+    return [
+      covers,
+      joined(
+        [
+          ours`It is already on the user's unpaid order ${token("id", reference)}: ${readOrder(reference, surface)} and give the user its payment link. Don't order this offer again.`,
+          total,
+        ],
+        " ",
+      ),
+    ];
+  }
   return [
-    ours`${money(given.off)} off for this booking: a coupon in the user's account, only for this booking, until ${when(given.couponUntil)}.`,
-    joined([ours`To book: ${orderCall(r.offerId, surface)}.`, charge && ours`${charge}.`], " "),
+    ours`${covers} A newer offer of that booking takes it too.`,
+    joined([ours`To book: ${orderCall(r.offerId, surface)}.`, total], " "),
     ...(given.priceLockedUntil === null
       ? []
       : [ours`Fortrip's price is held until ${when(given.priceLockedUntil)}. After that the price is checked again when it is ordered; the coupon still works.`]),
+  ];
+}
+
+function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
+  const { given } = r;
+  if (given === null) {
+    return [
+      ...seenLines(r),
+      ...aboutLines(r),
+      ours`The coupon's details are missing from this answer: don't tell the user that a price was matched.`,
+    ];
+  }
+  return [
+    ...couponLines(r, given, surface),
     ...comparedLine(r),
     ...(r.status === "partial"
       ? [ours`Fortrip's limit on a price match stops short of the other site's total: this is the most it can take off.`]

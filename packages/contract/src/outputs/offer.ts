@@ -89,6 +89,11 @@ export const offerCoupon = openObject({
   name: z.string().describe("What the coupon is called, in the language asked for."),
   discount: money.describe("What the coupon takes off the offer's total, or off an eSIM offer's price."),
   total: money.describe("That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."),
+  onlyFor: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0."),
 });
 
 export type OfferCoupon = z.infer<typeof offerCoupon>;

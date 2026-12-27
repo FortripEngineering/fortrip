@@ -21,7 +21,11 @@
       "currency": "USD"
     },
     "cheaper": "fortrip",
-    "onSiteFeesCounted": false
+    "inPersonFeesCounted": false,
+    "ourInPersonFees": {
+      "amount": "44.08",
+      "currency": "USD"
+    }
   },
   "given": null,
   "seen": [
@@ -39,10 +43,7 @@
         "amount": "19.32",
         "currency": "USD"
       },
-      "paidOnSite": {
-        "amount": "44.08",
-        "currency": "USD"
-      },
+      "paidInPerson": null,
       "total": {
         "amount": "168.32",
         "currency": "USD"

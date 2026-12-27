@@ -32,6 +32,9 @@ export function discounted(before: Money, { points, coupon }: Omit<Discounted, "
   return points || coupon ? { before, points, coupon } : null;
 }
 
+/** Which coupon it is. Those for one booking each have the same name. */
+const couponKey = ({ name, onlyFor }: Pick<OfferCoupon, "name" | "onlyFor">): string => JSON.stringify([name, onlyFor ?? null]);
+
 /** Whether a coupon comes off. One that can't be read does when the points
  *  alone don't make up the difference. */
 function hasCoupon({ before, points, coupon }: Discounted): boolean {
@@ -55,7 +58,7 @@ export function comeOffText(offers: Discounted[]): Ours | null {
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
-  const coupons = new Set(counted.map((o) => o.coupon?.name)).size;
+  const coupons = new Set(counted.map((o) => o.coupon && couponKey(o.coupon))).size;
   // The same off different prices. So is a percentage at its cap, which one order takes once too.
   const fixed = new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
@@ -124,9 +127,13 @@ export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)
 /** How a long list of offers names its coupons once: by a number, which a
  *  line above them gives each name. */
 export function couponsOf(offers: { coupon?: OfferCoupon | null }[]): { legend: Ours[]; text: typeof couponText } {
-  const names = [...new Set(offers.flatMap((o) => o.coupon?.name ?? []))];
-  const text = ({ name }: { name: string }) => ours`coupon #${names.indexOf(name) + 1}`;
-  return { legend: names.map((name) => ours`${text({ name })} = ${theirs(name)}.`), text };
+  const coupons = new Map(offers.flatMap(({ coupon }) => (coupon ? [[couponKey(coupon), coupon] as const] : [])));
+  const keys = [...coupons.keys()];
+  const text = (c: OfferCoupon) => ours`coupon #${keys.indexOf(couponKey(c)) + 1}`;
+  return {
+    legend: [...coupons.values()].map((c) => ours`${text(c)} = ${theirs(c.name)}${c.onlyFor == null ? ours`` : ours`, only for ${theirs(c.onlyFor)}`}.`),
+    text,
+  };
 }
 
 /** "USD 645.00 total after coupon "First stay 10%" (-USD 90.00) and 16,500

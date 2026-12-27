@@ -23,7 +23,11 @@
         "currency": "USD"
       },
       "cheaper": "site",
-      "onSiteFeesCounted": true
+      "inPersonFeesCounted": true,
+      "ourInPersonFees": {
+        "amount": "0.00",
+        "currency": "USD"
+      }
     },
     "given": {
       "off": {
@@ -31,7 +35,8 @@
         "currency": "USD"
       },
       "couponUntil": "2026-11-20T10:00:00Z",
-      "priceLockedUntil": "2026-11-19T10:30:00Z"
+      "priceLockedUntil": "2026-11-19T10:30:00Z",
+      "onOrder": null
     },
     "seen": [
       {
@@ -45,7 +50,10 @@
         },
         "taxes": "included",
         "addedTaxes": null,
-        "paidOnSite": null,
+        "paidInPerson": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
         "total": {
           "amount": "79.00",
           "currency": "USD"

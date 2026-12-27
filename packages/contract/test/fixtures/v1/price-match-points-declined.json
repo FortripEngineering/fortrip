@@ -23,7 +23,11 @@
         "currency": "USD"
       },
       "cheaper": "site",
-      "onSiteFeesCounted": true
+      "inPersonFeesCounted": true,
+      "ourInPersonFees": {
+        "amount": "0.00",
+        "currency": "USD"
+      }
     },
     "given": null,
     "seen": [
@@ -38,7 +42,10 @@
         },
         "taxes": "included",
         "addedTaxes": null,
-        "paidOnSite": null,
+        "paidInPerson": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
         "total": {
           "amount": "79.00",
           "currency": "USD"
@@ -48,7 +55,7 @@
       }
     ],
     "reason": "code_lower",
-    "note": "The First stay 10% coupon in the user's account takes USD 8.48 off, making the price USD 76.33.",
+    "note": "The page on \"TravelDeals\" shows the same room for less.",
     "coupon": {
       "name": "First stay 10%",
       "discount": {

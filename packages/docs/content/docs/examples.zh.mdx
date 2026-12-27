@@ -115,11 +115,11 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 <Example name="get-price-match" />
 
-这是另一个例子：Fortrip 的报价是 84.81 美元，TravelDeals 的含税价是 79.00 美元。用户得到一张减 5.81 美元的比价优惠，只能用在这次预订上。`compared` 说明两边是否都计入现场支付的费用。`seen` 列出看到的各个价格和税费，并说明产品和条款是否与原报价相同。
+这是另一个例子：Fortrip 的报价是 84.81 美元，TravelDeals 的含税价是 79.00 美元。用户得到一张减 5.81 美元的比价优惠，只能用在这次预订上：同一房型、日期和入住人数，用这个报价或更新的报价下单都行。`compared` 说明两边是否都计入到店支付的费用，订单的总价从不包含这部分。`seen` 列出看到的各个价格和税费，并说明产品和条款是否与原报价相同。
 
 <ResponseExample name="get-price-match" />
 
-用原来的 `offerId` [创建订单](#order)。下单时自动抵扣比价优惠，有效期到 `given.couponUntil`。如果有 `given.priceLockedUntil`，Fortrip 的价格锁定到这个时间；过了以后下单会重新核价，比价优惠在有效期内照样能用。现在下单，使用积分时实付 `points.total`，只用券时实付 `coupon.total`。
+如果有 `given.onOrder`，说明用户那张未付款的订单已经用上了这张券，把那张订单的付款链接给用户即可。否则用原来的 `offerId` [创建订单](#order)，下单时自动抵扣比价优惠，有效期到 `given.couponUntil`。如果有 `given.priceLockedUntil`，Fortrip 的价格锁定到这个时间。过了以后下单会重新核价：价格变了就返回 [`offer_changed`](/errors#code-offer_changed)，用新报价下单照样能用这张券。比价成功但 `coupon` 是 `null` 时，说明这张券已经用掉、过期，或在另一张订单上，现在下单不会抵扣，不要再向用户承诺。现在下单，使用积分时实付 `points.total`，只用券时实付 `coupon.total`。
 
 `partial` 表示已达到比价优惠的上限，只能抵扣部分差价。`declined` 表示这次没有发放比价优惠，原因见 `reason`。如果是 `code_lower`，用户账户里已有的券能减掉的金额至少和比价优惠一样多。
 

@@ -115,11 +115,11 @@ While `status` is `checking`, wait `checkAgainAfterSeconds` before reading the r
 
 <Example name="get-price-match" />
 
-This separate example starts with a Fortrip offer of USD 84.81. TravelDeals charges USD 79.00 including taxes. The user gets a coupon for the USD 5.81 difference, good only for this booking. `compared` shows whether both prices include what is paid on site. `seen` shows each price, its taxes and how it compares with the offer.
+This separate example starts with a Fortrip offer of USD 84.81. TravelDeals charges USD 79.00 including taxes. The user gets a coupon for the USD 5.81 difference, good only for this booking: the same room type, dates and guests, on this offer or a newer one. `compared` shows whether both prices include what is paid at the hotel, which an order's total never does. `seen` shows each price, its taxes and how it compares with the offer.
 
 <ResponseExample name="get-price-match" />
 
-Order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again and the coupon still works until it expires. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
+If `given.onOrder` is set, the user's unpaid order already has the coupon: give them that order's payment link. Otherwise order the same `offerId` with [Create order](#order). The coupon applies automatically until `given.couponUntil`. If `given.priceLockedUntil` is set, Fortrip holds its price until then. After that, ordering checks the price again: if it changed, the answer is [`offer_changed`](/errors#code-offer_changed), and the coupon works on the new offer too. When a match's `coupon` is `null`, an order now would not take the coupon: it was used, has ended or is on another order, so don't promise it. The amount to pay now is `points.total` when points apply, otherwise `coupon.total` when a coupon applies.
 
 A `partial` match gives the most Fortrip can take off, less than the full difference. A `declined` result gives the `reason` and no new coupon. With `code_lower`, a coupon already in the account takes off at least as much as a match could.
 

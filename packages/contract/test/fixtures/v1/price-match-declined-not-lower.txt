@@ -1,6 +1,6 @@
 Price match clm_BundNotLower00000000 · declined · site "TravelDeals" · offer off_BundRiverDeluxe00000
-Compared: Fortrip USD 96.38, "TravelDeals" USD 168.32. Neither counts what is paid on site: it is not known for both. Fortrip is lower by USD 71.94.
-Seen on "TravelDeals": "Superior King Room", "free cancellation" · USD 149.00 plus USD 19.32 in taxes and fees, USD 168.32 in all · USD 44.08 more paid on site · read from the site's own page · the same as this offer
+Compared: Fortrip USD 96.38, "TravelDeals" USD 168.32. Neither counts what is paid in person, such as at the hotel: USD 44.08 for Fortrip's offer, not known for "TravelDeals". Fortrip is lower by USD 71.94.
+Seen on "TravelDeals": "Superior King Room", "free cancellation" · USD 149.00 plus USD 19.32 in taxes and fees, USD 168.32 with them · the same as this offer
 Why: the site was not lower than Fortrip's price.
 Progress page, to share with the user: https://fortrip.ai/price-check/clm_BundNotLower00000000
 Note from the check: "The page did not show the price of $80.00."

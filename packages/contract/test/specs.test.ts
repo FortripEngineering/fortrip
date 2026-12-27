@@ -580,7 +580,7 @@ describe("TOOLS", () => {
   it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
     for (const fixture of ["price-match-matched", "price-match-partial"]) {
       const text = textOf(fixture);
-      assert.match(text, /^USD [\d.]+ off for this booking: a coupon in the user's account, only for this booking, until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\.$/m, fixture);
+      assert.match(text, /^USD [\d.]+ off: a coupon in the user's account until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, only for this booking \(/m, fixture);
       assert.match(text, /^To book: call create_order with offer off_BundRiverDeluxe00000\./m, fixture);
     }
     assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);
