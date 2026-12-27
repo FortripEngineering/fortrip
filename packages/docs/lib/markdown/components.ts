@@ -507,7 +507,7 @@ echo "$hotel"`)];
               row.operations
                 .map((name) => translate(langOf(lang), OPERATION_NAMES[name]))
                 .join(lang === "zh" ? "、" : ", ")
-                .replace(/^./, (c) => c.toUpperCase()),
+                .replace(/^(?!eSIM)./, (c) => c.toUpperCase()),
             ),
           ],
           [text(String(row.perMinute))],

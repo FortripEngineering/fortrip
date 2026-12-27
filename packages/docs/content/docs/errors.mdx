@@ -47,6 +47,8 @@ Per account and per minute, shared by the HTTP API, the MCP tools and the CLI. O
 
 <RateLimitsTable />
 
+**Daily limits.** Each account also has a daily limit on hotel searches, on hotels it gets offers for and on orders it creates. They reset at 00:00 UTC. Over one, the answer is the same `429 rate_limited`: `message` says how much is left, and `retryAfterSeconds` is the time to the reset, which can be hours. A merchant account using its API key has no daily limits.
+
 ## Limits [#limits]
 
 <LimitsTable />
