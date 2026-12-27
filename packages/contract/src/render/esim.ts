@@ -101,7 +101,7 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
       ...history,
     ].join("\n");
   const earnings = earningsOf(result.offers, addsTo !== null);
-  const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
+  const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []), true);
   return [
     [
       addsTo

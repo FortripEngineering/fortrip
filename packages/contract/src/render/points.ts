@@ -48,9 +48,11 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  those that count a percentage: one order's totals do add up. So a coupon
  *  alone has to show that it is a fixed amount. With points it says how all
  *  the same, since the totals then come to too little, which is worse than
- *  too much: by the fixed amount, unless the offers show a percentage. Points
- *  are the user's to keep, so it says where to turn them off. */
-export function comeOffText(offers: Discounted[]): Ours | null {
+ *  too much: by the fixed amount, unless the offers show a percentage. No
+ *  offer says the most a percentage takes off. A hotel search does, of the
+ *  coupons that cover hotels: under eSIMs (`esims`) it can be another one.
+ *  Points are the user's to keep, so it says where to turn them off. */
+export function comeOffText(offers: Discounted[], esims = false): Ours | null {
   if (offers.length === 0) return null;
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
@@ -70,16 +72,16 @@ export function comeOffText(offers: Discounted[]): Ours | null {
   // One order takes a percentage off each, up to its cap in all; a second order takes none.
   const several = percentage ? ours`offers or eSIMs in one order` : ours`offers or eSIMs, in one order or more`;
   const same = joined([coupons > 0 && !percentage && ours`coupon`, points && ours`points`], " and ");
-  const off = joined(
-    [coupons > 0 && (percentage ? ours`each one's coupon amount` : ours`that one coupon`), points && ours`no more points than the user has`],
-    " and ",
-  );
+  const stated = esims ? ours`if there is one and the coupon covers hotels` : ours`if there is one`;
+  const off = percentage
+    ? ours`each one's coupon amount, together no more than the most the coupon takes off (a hotel search says it, ${stated}), and no more points than the user has`
+    : joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
   return joined(
     [
       ours`${lead}.`,
       points && ours`Points pay at most half of a price, after any coupon.`,
       ours`Don't add totals up: each counts the same ${same}. For several ${several}, add up the prices before that, then take off ${off}.`,
-      percentage && ours`In separate orders, or past the most the coupon takes off, they can cost more.`,
+      percentage && ours`In separate orders they can cost more.`,
     ],
     " ",
   );

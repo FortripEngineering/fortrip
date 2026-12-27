@@ -116,9 +116,10 @@ describe("the shapes of points", () => {
     assert.match(offerPoints.shape.total.description!, /^What an order of one of this offer alone is charged: /);
     assert.match(pointsEarned.shape.worth.description!, /, in the currency of the price beside them\.$/);
     assert.match(pointsEarned.shape.on.description!, /null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day\.$/);
+    // Money that staff gave back before the drop is no part of what the item came to. What an earlier drop gave back
+    // must not be taken off again: the lower price has it.
+    assert.match(priceDropWas.shape.total.description!, /, less any refund of it by then \(an earlier price drop isn't one: the total has it already\)\. /);
     // Data added to an eSIM is installed by nobody and has no installBy.
-    // Money that staff gave back before the drop is no part of what the item came to.
-    assert.match(priceDropWas.shape.total.description!, /, less what had been refunded of it by then\./);
     assert.match(itemEarns.shape.state.description!, /for data added to an eSIM once that item is confirmed\)/);
     for (const schema of [offer, esimOffer]) {
       const { points } = (schema as unknown as { shape: Record<string, z.ZodType> }).shape;
@@ -169,7 +170,9 @@ describe("an offer with points", () => {
   const COME_OFF = `${BOTH} ${HALF} ${several("coupon and points", "that one coupon and no more points than the user has")}`;
   const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
   const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
-  const PERCENTAGE_COMES_OFF = `${BOTH} ${HALF} Don't add totals up: each counts the same points. For several offers or eSIMs in one order, add up the prices before that, then take off each one's coupon amount and no more points than the user has. In separate orders, or past the most the coupon takes off, they can cost more.`;
+  const percentageComesOff = (says: string) =>
+    `${BOTH} ${HALF} Don't add totals up: each counts the same points. For several offers or eSIMs in one order, add up the prices before that, then take off each one's coupon amount, together no more than the most the coupon takes off (${says}), and no more points than the user has. In separate orders they can cost more.`;
+  const PERCENTAGE_COMES_OFF = percentageComesOff("a hotel search says it, if there is one");
   const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
   const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
@@ -242,30 +245,69 @@ describe("an offer with points", () => {
     assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`), rendered);
   });
 
-  it("a percentage with points: the coupon comes off every stay of one order, the points once", () => {
+  describe("a percentage with points: the coupon comes off every item of one order up to its cap, the points once", () => {
     const stays = data("offers-coupon");
     const { offers } = stays.hotels[0];
-    /** Offers of one coupon and 3,000 points, each its price and what the coupon takes off; and the text's lines on them. */
-    const shown = (...prices: [number, number][]) => {
+    const amountIn = (currency: string) => (n: number) => ({ amount: currency === "JPY" ? String(n) : n.toFixed(2), currency });
+    /** Offers of one coupon and 3,000 points, each its price and what the coupon takes off. */
+    const shown = (prices: readonly (readonly [number, number])[], currency = "USD", surface: RenderSurface = "mcp") => {
+      const amount = amountIn(currency);
+      const points = currency === "JPY" ? 4800 : 30;
       stays.hotels[0].offers = prices.map(([price, off], i) => ({
         ...offers[i],
-        total: usd(price.toFixed(2)),
-        coupon: { name: "First booking gift", discount: usd(off.toFixed(2)), total: usd((price - off).toFixed(2)) },
-        points: { used: 3000, off: usd("30.00"), total: usd((price - off - 30).toFixed(2)) },
+        total: amount(price),
+        coupon: { name: "First booking gift", discount: amount(off), total: amount(price - off) },
+        points: { used: 3000, off: amount(points), total: amount(price - off - points) },
       }));
-      return text("get_hotel_offers", stays);
+      return text("get_hotel_offers", stays, surface);
     };
-    const rendered = shown([400, 40], [300, 30]);
-    assert.ok(rendered.includes(`\n${PERCENTAGE_COMES_OFF}\n`), rendered);
-    // What the rule adds up stands on each offer's line, and comes to what one order of both is charged: 90% of 700, less 30.
-    // The totals add up to 570.
-    const read = (l: string) => / total after coupon "[^"]+" \(-USD ([\d.]+)\) and 3,000 points \(-USD ([\d.]+)\), USD ([\d.]+) before /.exec(l)!.slice(1).map(Number);
-    const lines = [1, 2].map((n) => read(line(rendered, `${n}. Offer `)));
-    assert.equal(lines.reduce((sum, [coupon, , before]) => sum + before! - coupon!, 0) - lines[0]![1]!, 600);
-    // Nothing shows a percentage: one offer, two at one price, or a fixed amount.
-    for (const prices of [[[400, 40]], [[300, 30], [300, 30]], [[400, 40], [300, 40]]] as [number, number][][]) {
-      assert.ok(shown(...prices).includes(`\n${COME_OFF}\n`), JSON.stringify(prices));
+    /** The most the coupon takes off, as a hotel search says it; none when it says none. */
+    const mostOf = (max: number | null, currency: string, surface: RenderSurface) => {
+      const search = data("search-coupons");
+      const [, percentage] = search.coupons;
+      search.coupons = [{ ...percentage, name: "First booking gift", off: { kind: "percent", percent: 10, max: max === null ? null : amountIn(currency)(max) } }];
+      const said = line(text("search_hotels", search, surface), "Coupons in the user's account");
+      assert.match(said, /: 10% off an order's hotels and eSIMs\b.*, named "First booking gift"\. /);
+      const most = /\([A-Z]{3} ([\d.]+) off at most\)/.exec(said);
+      return most ? Number(most[1]) : Infinity;
+    };
+
+    // What one order costs: 90% of the prices, or the prices less the cap, and the points off that once.
+    for (const [currency, max, prices, costs] of [
+      ["USD", 100, [[400, 40], [300, 30]], 600],
+      ["USD", 100, [[800, 80], [600, 60]], 1270],
+      ["USD", null, [[800, 80], [600, 60]], 1230],
+      ["JPY", 16000, [[120000, 12000], [90000, 9000]], 189200],
+    ] as const) {
+      for (const surface of ["mcp", "cli"] as const) {
+        it(`${currency} ${prices.map(([price]) => price).join(" + ")}, at most ${max} off, on ${surface}`, () => {
+          const rendered = shown(prices, currency, surface);
+          assert.ok(rendered.includes(`\n${PERCENTAGE_COMES_OFF}\n`), rendered);
+          // The rule, followed with the figures that stand on the offers' lines and in the search.
+          const lines = prices.map((_, i) =>
+            / total after coupon "[^"]+" \(-[A-Z]{3} ([\d.]+)\) and 3,000 points \(-[A-Z]{3} ([\d.]+)\), [A-Z]{3} ([\d.]+) before /.exec(line(rendered, `${i + 1}. Offer `))!.slice(1).map(Number),
+          );
+          const coupon = Math.min(mostOf(max, currency, surface), lines.reduce((sum, [off]) => sum + off!, 0));
+          assert.equal(lines.reduce((sum, [, , before]) => sum + before!, 0) - coupon - lines[0]![1]!, costs);
+        });
+      }
     }
+
+    it("on eSIMs, says that a hotel search names no coupon for eSIMs alone", () => {
+      const esims = data("esim-search-points");
+      esims.offers[1].coupon.discount = usd("1.30");
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = text("search_esims", esims, surface);
+        const rule = percentageComesOff("a hotel search says it, if there is one and the coupon covers hotels");
+        assert.ok(rendered.includes(`\n${ESIM_TOTAL} ${rule}\n`), rendered);
+      }
+    });
+
+    it("is not said where nothing shows a percentage: one offer, two at one price, or a fixed amount", () => {
+      for (const prices of [[[400, 40]], [[300, 30], [300, 30]], [[400, 40], [300, 40]]] as [number, number][][]) {
+        assert.ok(shown(prices).includes(`\n${COME_OFF}\n`), JSON.stringify(prices));
+      }
+    });
   });
 
   it("a coupon alone: how to add up is said only where the offers show that it is a fixed amount", () => {
