@@ -33,6 +33,10 @@ export const accountCoupon = openObject({
       "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon.",
     ),
   expiresAt: instant.nullable().describe("Until when it can be used; null when it doesn't expire."),
+  firstOrderOnly: z
+    .boolean()
+    .optional()
+    .describe("Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0."),
 });
 
 export type AccountCoupon = z.infer<typeof accountCoupon>;

@@ -11,6 +11,7 @@ import {
   hotelOffersInput,
   listOrdersInput,
   manageEsimInput,
+  myAccountInput,
   requestPriceMatchInput,
   searchEsimsInput,
   searchHotelsInput,
@@ -118,6 +119,7 @@ export interface CommandSpec {
     | "list"
     | "cancel"
     | "pay"
+    | "account"
     | "login"
     | "logout"
     | "whoami"
@@ -444,6 +446,11 @@ const watchFlags = flagsOf(watchPriceInput, [
   noteFlag,
 ]);
 
+const accountFlags = flagsOf(myAccountInput, [
+  { flag: "redeem", field: "redeem", type: "string", placeholder: "<code>" },
+  localeFlag,
+]);
+
 const createFlags = flagsOf(createOrderInput, [
   {
     flag: "offer",
@@ -670,7 +677,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "orders",
     name: "list",
-    summary: "List your orders, newest first, then your points",
+    summary: "List your orders, newest first",
     tool: "list_orders",
     flags: ordersListFlags,
   },
@@ -690,6 +697,13 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: "pay_order",
     flags: payFlags,
     positionals: [positional(payOrderInput, "orderId")],
+  },
+  {
+    group: null,
+    name: "account",
+    summary: "Your coupons, points and invite link; redeem a code",
+    tool: "my_account",
+    flags: accountFlags,
   },
   {
     group: null,

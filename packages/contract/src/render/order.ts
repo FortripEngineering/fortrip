@@ -5,7 +5,6 @@ import { money as moneyValue } from "../conventions/money.ts";
 import { instant } from "../conventions/time.ts";
 import { type CancelOrderInput, cancelOrderInput } from "../inputs.ts";
 import { SUPPORT_EMAIL } from "../limits.ts";
-import { heldField } from "../outputs/held.ts";
 import {
   ITEM_STATUSES,
   moreThanOffered,
@@ -21,11 +20,11 @@ import {
   priceDropWas,
   tokenUsageLimits,
 } from "../outputs/order.ts";
-import { itemEarns, orderPoints, pointCount, pointsAndComing } from "../outputs/points.ts";
+import { itemEarns, orderPoints, pointCount } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, sum, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
-import { accountLines, dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
+import { dueText, earnedText, earnsText, heldText, pointsText } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -1017,11 +1016,6 @@ export function readableOrder(value: unknown): unknown {
   return order;
 }
 
-/** A page of orders without the points and the held that do not parse. Its
- *  orders are read one by one, after. */
-export const readableOrderList = (value: unknown): unknown =>
-  isObject(value) ? withoutUnread(value, { points: pointsAndComing.nullable(), held: heldField }) : value;
-
 /** An order of a list that this build can't read: kept as it came, and
  *  shown as JSON on one line, so the orders around it still show in full. */
 export class UnreadableOrder {
@@ -1335,7 +1329,5 @@ function orderListText(
         : ours`get_order shows an order in full: who it is for, its links, and what cancelling it costs. Read it before you pay or cancel one.`,
     );
   }
-  const account = accountLines(list.points, list.held);
-  if (account.length > 0) lines.push(ours``, ...account);
   return lines.join("\n");
 }

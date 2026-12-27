@@ -151,6 +151,7 @@ const RATE_LIMIT_WORDS: Record<string, string> = {
   orders_pay: "payments",
   price_match: "price-match requests and reads",
   price_watch: "price-watch calls",
+  account: "reads of the user's coupons and points, and codes redeemed",
 };
 
 type DetailSchemas = typeof ERROR_DETAILS;

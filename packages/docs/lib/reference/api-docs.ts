@@ -46,6 +46,7 @@ const TOOL_ENDPOINTS: Record<ToolName, Docs> = {
   request_price_match: { title: "Request price match", group: "price_match", cliSlug: "hotels-price-match", input: "body", auth: true },
   get_price_match: { title: "Get price match", group: "price_match", cliSlug: "hotels-price-match-status", input: "query", auth: true },
   watch_price: { title: "Watch a price", group: "price_watch", cliSlug: "prices-watch", input: "body", auth: true },
+  my_account: { title: "Coupons and points", group: "account", cliSlug: "account", input: "body", auth: true },
 };
 
 const ACCOUNT_ENDPOINTS: Record<keyof typeof ACCOUNT_ROUTES, Omit<Docs, "group">> = {

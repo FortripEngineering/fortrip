@@ -108,6 +108,7 @@ test("a command's page slug and invocation come from its group and name", () => 
     "/reference/get_price_match#mcp",
     "/reference/list_orders#mcp",
     "/reference/manage_esim#mcp",
+    "/reference/my_account#mcp",
     "/reference/pay_order#mcp",
     "/reference/request_price_match#mcp",
     "/reference/search_esims#mcp",

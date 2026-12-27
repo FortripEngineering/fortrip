@@ -409,9 +409,24 @@ const CASES: {
     body: { sharedPaymentToken: "spt_1TestToken0123456789", total: { amount: "125.00", currency: "USD" } },
     inPath: { orderId: ORDER },
   },
+  {
+    name: "account",
+    argv: ["--redeem", "SPRING15", "--locale", "zh"],
+    method: "POST",
+    path: "/v1/account",
+    body: { redeem: "SPRING15", locale: "zh" },
+  },
+  // With no code, the account is only read.
+  {
+    name: "account",
+    argv: [],
+    method: "POST",
+    path: "/v1/account",
+    body: {},
+  },
 ];
 
-const SENDING = COMMANDS.filter((spec) => spec.group !== null);
+const SENDING = COMMANDS.filter((spec) => spec.tool);
 
 describe("every command builds the request the contract accepts", () => {
   it("a search cursor takes --note even with a default currency, but refuses an explicit currency", () => {
@@ -449,6 +464,7 @@ describe("every command builds the request the contract accepts", () => {
       "orders list",
       "orders cancel",
       "orders pay",
+      "account",
     ]);
     for (const spec of SENDING) {
       const argvs = CASES.filter((c) => c.name === typed(spec)).map((c) => c.argv);

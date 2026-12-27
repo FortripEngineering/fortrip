@@ -5,6 +5,7 @@ import * as errorDetails from "../src/outputs/error-details.ts";
 import * as esim from "../src/outputs/esim.ts";
 import * as history from "../src/outputs/history.ts";
 import * as hotel from "../src/outputs/hotel.ts";
+import * as myAccount from "../src/outputs/my-account.ts";
 import * as offer from "../src/outputs/offer.ts";
 import * as order from "../src/outputs/order.ts";
 import * as place from "../src/outputs/place.ts";
@@ -26,6 +27,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   esim,
   history,
   hotel,
+  "my-account": myAccount,
   offer,
   order,
   place,
@@ -66,6 +68,7 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   orderList: order.orderList,
   priceMatch: priceMatch.priceMatch,
   priceWatches: priceWatch.priceWatches,
+  myAccount: myAccount.myAccount,
   meResult: account.meResult,
   authConfig: account.authConfig,
   errorEnvelope: errorDetails.errorEnvelope,

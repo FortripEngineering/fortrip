@@ -690,13 +690,6 @@ export const orderList = openObject({
     .string()
     .nullable()
     .describe("Pass it back as cursor for the next page; null on the last page."),
-  points: pointsAndComing
-    .nullable()
-    .optional()
-    .describe(
-      "On the first page: the points in the user's account and those to come. null when there are neither. Absent on a later page, when they couldn't be read this time, for a merchant account and from a server before 9.0.",
-    ),
-  held: heldField,
 });
 
 export type OrderList = z.infer<typeof orderList>;

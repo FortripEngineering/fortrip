@@ -111,6 +111,9 @@ const GOLDENS = [
   "price-watch-points-listed",
   "price-watch-stopped",
   "price-watch-refused-limit",
+  "my-account",
+  "my-account-redeemed",
+  "my-account-refused",
 ] as const;
 type Golden = (typeof GOLDENS)[number];
 
@@ -249,7 +252,8 @@ describe("render fixtures", () => {
         // A page of orders lists each item on one line: only the orders' ids are on it.
         const listed = "tool" in fixture && fixture.tool === "list_orders";
         const ids = idsIn(value).filter((id) => !leftOut.has(id) && (!listed || id.startsWith("ord_")));
-        assert.ok(ids.length > 0);
+        // What an account has is used without an id.
+        assert.ok(ids.length > 0 || ("tool" in fixture && fixture.tool === "my_account"));
         for (const id of ids) assert.ok(text.includes(id), `${id} missing`);
         assertClean(text);
       });

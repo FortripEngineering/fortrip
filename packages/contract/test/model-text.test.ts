@@ -121,6 +121,8 @@ const PLAIN_ENGLISH = new Set([
   // What an unpaid order holds, and an order that came to more than offered.
   "held", "offered",
   "assistant", "calls", "children", "order",
+  // A code the user redeemed, and their invite link.
+  "redeemed", "invite", "link",
 ]);
 
 const outputKeys = new Set(outputPaths.flat());

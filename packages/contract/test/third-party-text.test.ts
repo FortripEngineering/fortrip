@@ -11,6 +11,7 @@ import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
+import type { MyAccount } from "../src/outputs/my-account.ts";
 import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
@@ -21,6 +22,7 @@ import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
+import { renderMyAccount } from "../src/render/my-account.ts";
 import { renderPriceWatches } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
@@ -376,6 +378,8 @@ describe("the helpers", () => {
       "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
+      // Why a code gave nothing, by its reason.
+      "my-account.ts": 1,
       // What an omitted count is of.
       "offers.ts": 1,
     });
@@ -1144,7 +1148,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   ];
 
   /** A result the output schema refused: one line, the JSON after our words. */
-  const NOT_IN_SHAPE = /^This (?:[a-z_]+|fortrip [a-z]+ [a-z-]+) result is not in the expected shape; as JSON: [[{]/;
+  const NOT_IN_SHAPE = /^This (?:[a-z_]+|fortrip [a-z]+(?: [a-z-]+)?) result is not in the expected shape; as JSON: [[{]/;
 
   /** An order of a list the schema refused: its one line, the others shown in full. */
   const ORDER_NOT_IN_SHAPE = /^This order is not in the expected shape; as JSON: \{/m;
@@ -1243,6 +1247,25 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Why: /,
     /^No new offer: /,
     /^Status /,
+  ];
+
+  /** How a line of what the user's account has begins. */
+  const MY_ACCOUNT_OWN = [
+    /^$/,
+    NOT_IN_SHAPE,
+    /^Code ".*"(?: is redeemed: the user now has | was redeemed before, and the user still has | gave nothing: |: )/,
+    /^Coupons the user can use now:(?: none\.)?$/,
+    /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's /,
+    /^Points the user can use now: /,
+    /^An order takes (?:the one coupon|points for part) .* by itself: no code is needed\.$/,
+    /^Unpaid order /,
+    /^Not all of the user's coupons and points could be read just now: /,
+    /^Invite link, for the user to send to friends: /,
+    /^A friend new to Fortrip who signs up with it gets a coupon: /,
+    /^Once the first hotel stay that friend booked with Fortrip is over, the user gets /,
+    /^Right now it brings neither of them anything\.$/,
+    /^The user's invite link couldn't be read just now\.$/,
+    /^This is a merchant account: /,
   ];
 
   /** How a line of an answer about price watches begins. */
@@ -1505,6 +1528,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
+    my_account: (data) => renderMyAccount(data as MyAccount),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
@@ -1524,6 +1548,8 @@ describe("every string of a result, replaced by a hostile one", () => {
         ? [PRICE_MATCH_OWN, []]
         : tool === "watch_price"
           ? [PRICE_WATCH_OWN, []]
+        : tool === "my_account"
+          ? [MY_ACCOUNT_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
     const rendered = renderToolResult(tool, data, surface);
     const reminder = tool === "search_hotels" || tool === "get_hotel_offers" ? `\n\n${noteHint(surface)}` : "";
@@ -1549,8 +1575,8 @@ describe("every string of a result, replaced by a hostile one", () => {
 
     it(`${name}: each string in turn, then all at once`, () => {
       const paths = stringsIn(data);
-      // A price match before any check holds few strings of its own.
-      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) ? 5 : 10), name);
+      // A price match before any check holds few strings of its own, and so does an account.
+      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "my_account" ? 5 : 10), name);
       for (const surface of SURFACES) {
         assert.equal(attack(tool, data, surface, "as it is"), false);
         const refusedPaths = new Set<(string | number)[]>();

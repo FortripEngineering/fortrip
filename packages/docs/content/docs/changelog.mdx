@@ -90,7 +90,6 @@ What changed, and what to do:
 - **An answer says what an unpaid order holds.** `held`, on a hotel search, an offers answer and an eSIM search, lists the user's unpaid orders that hold a coupon or points, each `{ orderId, reference, until, coupon, points }`: until then no other order can use them. `until` is `null` while a payment of that order is on its way: only if it fails can the user use them again. A search has it on its first page. It is `[]` when none does, and `null` when the coupons, the points or what is held couldn't be read. The text has a line for either.
 - **An order that can't have the coupon and points its offers counted says so.** `moreThanOffered`, on `create_order`'s answer, is `{ by, offered, held }`: how much more, what it would have come to with the coupon and points its offers counted, and the orders that hold them now. Its total doesn't drop by itself when those end: the user adds the coupon and the points on its payment page.
 - **A price match and a price watch give the price after the user's coupon and points.** A price match has `coupon` and `points`, as an offer does: of the new offer when there is one, else of the original. The text gives the new offer in the form offers use, and says that no coupon comes off a matched price; an offer that stays as it was has its own price. With `code_lower` that is the price with the coupon, so the text leaves out the `note`, which says the same. A watch has `afterDiscounts`, what an order at `droppedTotal`, or before a drop at `seenTotal`, would be charged with the coupon and points the user can use now. The price it compares stays the one before them.
-- **A page of orders ends with the user's points.** On its first page `list_orders` has `points`, `{ balance, worth, lastDay, coming }`, where `worth` is in the currency of a search that names none and `coming` is how many the user's bookings are still to bring, and `held`. In text it is one last line, left out when the user has none of them.
 - **`offer_changed` can list a change of `points`**, and its new `offer` has its own.
 - **The rules at the end of an order's text name the points.** Before the payment link or a payment by token: what the coupon and the points each took off. Before a cancellation: any coupon or points on the Cancel line.
 - Every one of these fields can be absent: from a server before 9.0, for a merchant account, and when the points couldn't be read. Without them, the figures in every text read as before.
@@ -120,6 +119,12 @@ What changed, and what to do:
 
 - **An email when a price drops.** `watch_price` (`POST /v1/price-watches`, `fortrip prices watch`) watches the price of an offer the user has seen. Fortrip looks once a day and emails the user once, when the same room for the same stay is clearly cheaper on terms no worse. The same call lists the watches, with the drops found lately, and stops one. It books and holds nothing: to book after a drop, get live offers again. Its calls share one rate limit, `price_watch`.
 
+### Account
+
+- **The user's coupons, points and invite link in one answer.** `my_account` (`POST /v1/account`, `fortrip account`) has `coupons`, every coupon the user can use now, each with its terms; `points`, `{ balance, worth, lastDay, coming }`, where `coming` is how many the user's bookings are still to bring; `held`, the unpaid orders that hold a coupon or points; and `invite`, the user's own link with what it gives a friend who signs up with it (`friendGets`) and what the user gets for it (`userGets`). Every one of them is `null` when it couldn't be read. Its calls share one rate limit, `account`.
+- **A code can be redeemed at any time.** Send it as `redeem`. `redeemed.outcome` is `redeemed`, `already_redeemed` or `refused`, with a `reason` when it is refused, and `redeemed.coupons` is what the user has from it. `couponCode` on `create_order` still redeems a code with an order.
+- **A coupon for a first order says so.** `firstOrderOnly`, on the coupons of `my_account` and of a hotel search, is `true` when only an account's first paid order can use it. The text says "on a first order only". It is absent from a server before 9.0.
+
 ### Payments
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
@@ -135,6 +140,7 @@ What changed, and what to do:
 
 ### CLI
 
+- **`fortrip account`** shows your coupons, points and invite link. `--redeem` redeems a code first.
 - **`fortrip prices watch`.** `--offer` starts a watch, `--stop` ends one, and neither lists them.
 - **`fortrip esims search` and `fortrip esims manage`.** A search repeats `--country`, or takes `--add-to`, and optionally `--days` and `--currency`. `FORTRIP_CURRENCY` is its default too.
 - **`fortrip hotels search --cursor` works with `FORTRIP_CURRENCY` set.** The CLI sent the currency with the cursor, which a next page refuses.
@@ -152,6 +158,7 @@ What changed, and what to do:
 - **New eSIM schemas.** `searchEsimsInput`, `esimSearchResult` and `esimOffer` define the request and result. `ESIM_STATES`, `ESIM_DAYS_FROM` and `ESIM_DATA_PER` describe activation state, when validity starts and what an offer's data is for. `manageEsimInput` and `ESIM_ACTIONS` define a change to an eSIM.
 - **New request fields and limits.** `createOrderInput` accepts several items and `quantity`. `cancelOrderInput` accepts item IDs. `LIMITS` includes `orderItems`, `esimCountries` and `esimDays`; `RATE_LIMITS` includes `esims_search` and `esims_manage`.
 - **Price-watch schemas.** `watchPriceInput`, `priceWatches` and `priceWatch` define the request and result; `priceWatchId` defines a watch's id; `PRICE_WATCH_OUTCOMES`, `PRICE_WATCH_REFUSALS` and `PRICE_WATCH_STATUSES` list their values. Each has its type (`PriceWatches`, `HotelPriceWatch`, `PriceWatchOutcome` and so on).
+- **Account schemas.** `myAccountInput` and `myAccount` define the request and result of `my_account`; `REDEEM_OUTCOMES` and `REDEEM_REFUSALS` list what can come of a code. Each has its type (`MyAccount`, `RedeemOutcome` and so on).
 - **Currencies.** `CURRENCIES` and `Currency` gain `EUR`, `GBP`, `AUD`, `CAD`, `CHF`, `SGD`, `HKD`, `TWD`, `JPY`, `KRW`, `INR`, `AED` and `SAR`.
 - **Wider types.** `Currency`, `ToolName`, `RateLimitName` and `CommandGroupSpec.name` gain values, so a `Record` keyed by one of them needs the new keys. In `CreateOrderInput`, `items[].hotel` and `contact.phone` are optional.
 - **`toolsFor({ esim })`.** With `esim: false`, `search_esims` is left out and the order tools don't mention eSIMs.

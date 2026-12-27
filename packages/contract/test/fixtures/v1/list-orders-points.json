@@ -266,24 +266,6 @@
         }
       }
     ],
-    "nextCursor": null,
-    "points": {
-      "balance": 4575,
-      "worth": {
-        "amount": "45.75",
-        "currency": "USD"
-      },
-      "lastDay": "2027-12-26",
-      "coming": 3244
-    },
-    "held": [
-      {
-        "orderId": "ord_KyotoHeld0000000000",
-        "reference": "FT-BTK8UDA9",
-        "until": "2026-12-10T11:20:00Z",
-        "coupon": "First stay 10%",
-        "points": 11925
-      }
-    ]
+    "nextCursor": null
   }
 }

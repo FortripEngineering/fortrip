@@ -11,7 +11,6 @@ import {
   offerPoints,
   order,
   orderCancel,
-  orderList,
   orderPoints,
   pointsBalance,
   pointsEarned,
@@ -80,7 +79,6 @@ describe("the shapes of points", () => {
       [offer, hotelOffer, ["points", "earns"]],
       [esimOffer, esim, ["coupon", "points", "earns"]],
       [searchResult, data("search-points"), ["points"]],
-      [orderList, data("list-orders-points"), ["points", "held"]],
       [priceMatch, data("price-match-points-declined"), ["coupon", "points"]],
       [priceWatch, data("price-watch-points-listed").watches[0], ["afterDiscounts"]],
       [order, paid, ["points"]],
@@ -852,9 +850,7 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   }
   if (has("orderId", "items", "payment") || has("coverage", "pricing")) out.points = put("points");
   if (has("orderId", "items", "payment")) out.moreThanOffered = put("moreThanOffered");
-  const isOrders = has("data", "nextCursor") && !has("coverage");
-  if (isOrders) out.points = put("points");
-  if (isOrders || has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
+  if (has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points");
@@ -862,39 +858,6 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   if (has("watchId", "seenTotal")) out.afterDiscounts = put("afterDiscounts");
   return out;
 }
-
-describe("the user's points after a page of their orders", () => {
-  const page = () => data("list-orders-points");
-  const HAS = "Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26";
-  const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
-  const end = (value: Json) => text("list_orders", value).split("\n\n").at(-1)!;
-
-  it("are one line: what there is, what is to come and what an unpaid order holds", () => {
-    assert.equal(end(page()), `${HAS}; 3,244 more to come from their bookings. ${HOLDS}`);
-    assert.equal(
-      end({ ...page(), held: [{ ...page().held[0], until: null }] }),
-      `${HAS}; 3,244 more to come from their bookings. Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points unless its payment, now on its way, fails.`,
-    );
-    assert.equal(end({ ...page(), held: [] }), `${HAS}; 3,244 more to come from their bookings.`);
-    assert.equal(end({ ...page(), held: [], points: { ...page().points, coming: 0 } }), `${HAS}.`);
-    const none = { balance: 0, worth: usd("0.00"), lastDay: null };
-    assert.equal(end({ ...page(), held: [], points: { ...none, coming: 1 } }), "Points the user can use now: none; 1 to come from their bookings.");
-    assert.equal(end({ ...page(), points: { ...none, coming: 0 } }), HOLDS);
-    // The user has none in any way: the page ends as before, orders or not.
-    const { points: _points, held: _held, ...before } = page();
-    for (const data of [before.data, []]) {
-      const plain = text("list_orders", { ...before, data });
-      assert.doesNotMatch(plain, /Points the user|Unpaid order/);
-      assert.equal(text("list_orders", { ...before, data, held: [], points: { ...none, coming: 0 } }), plain);
-      assert.ok(text("list_orders", { ...page(), data }).startsWith(`${plain}\n\n${HAS}`));
-    }
-  });
-
-  it("couldn't be read is said, not left out", () => {
-    const { points: _points, ...unread } = page();
-    assert.equal(end({ ...unread, held: null }), "Not all of the user's coupons and points could be read just now: there may be more.");
-  });
-});
 
 describe("a price match and a price watch with a coupon and points", () => {
   it("a match gives the new offer as offers do: what it is charged, what comes off and the price before", () => {
@@ -1007,8 +970,9 @@ describe("without points, nothing changes", () => {
 describe("what the tools say of points before a call", () => {
   const description = (name: string) => toolsFor({ tokenPay: false }).find((t) => t.name === name)!.description;
 
-  it("ordering uses them by itself, as it does the coupon; the user's orders are where to ask how many there are", () => {
+  it("ordering uses them by itself, as it does the coupon; their account is where to ask how many there are", () => {
     assert.match(description("create_order"), /\. The best coupon and the points in the user's account come off by themselves; a coupon code they give goes in couponCode\./);
-    assert.match(description("list_orders"), /^Use this when the user asks what they have booked or how many points they have \(said last, when there are any\), or about an order /);
+    assert.match(description("my_account"), /^Use this when the user asks what coupons or points they have, /);
+    assert.doesNotMatch(description("list_orders"), /point|coupon/);
   });
 });
