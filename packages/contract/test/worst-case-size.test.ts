@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { strictOutput } from "../src/conventions/open.ts";
 import { offersPerHotel } from "../src/inputs.ts";
 import { LIMITS } from "../src/limits.ts";
+import { type MyAccount, myAccount } from "../src/outputs/my-account.ts";
 import { type HotelOffersResult, hotelOffersResult, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import { type ItemStatus, ORDER_STATUSES, type Order, type OrderStatus, orderList, type PaymentStatus } from "../src/outputs/order.ts";
 import { type SearchResult, searchResult } from "../src/outputs/search.ts";
@@ -14,18 +15,18 @@ import { BUDGET_CHARS, offerLine, renderOffers } from "../src/render/offers.ts";
 import { PRESENTATION_HINT } from "../src/tools.ts";
 
 /*
- * The largest results a call can answer, measured as the text a model
- * reads: the whole MCP text, with the rules and hints that end it. In
- * characters, since tokens cannot be counted offline. Three results: offers
- * (hotels with offers, each also saying what it left out, alone and with the
- * call's other hotels unavailable), a page of orders, and a page of search
- * results. The pages repeat the fixtures' longest item, not a bound of the
- * schema: a real item can be longer than any fixture's. An answer of offers
- * is shortened until it fits (`renderOffers`), so its offers are as long as
- * they get, a hotel's differing in what they leave unknown, with every
+ * The largest results a call can answer, measured as the text a model reads:
+ * the whole MCP text, with the rules and hints that end it. In characters,
+ * since tokens cannot be counted offline. Four results: offers (hotels with
+ * offers, each also saying what it left out, alone and with the call's other
+ * hotels unavailable), a page of orders, a page of search results, and the
+ * user's account. The pages repeat the fixtures' longest item, not a bound of
+ * the schema: a real item can be longer than any fixture's. An answer of
+ * offers is shortened until it fits (`renderOffers`), so its offers are as
+ * long as they get, a hotel's differing in what they leave unknown, with every
  * combination of what an account's coupons and points add to them, and once
- * far longer than any. The counts come from `offersPerHotel` and `LIMITS`,
- * so a change of a limit is measured too.
+ * far longer than any. The counts come from `offersPerHotel` and `LIMITS`, so
+ * a change of a limit is measured too.
  */
 
 const fixture = (
@@ -662,5 +663,36 @@ describe("the largest page of search results", () => {
     const text = renderToolResult("search_hotels", page);
     assert.ok(text.length > most.text.length + 12 * 15 * 63 + 3000);
     assert.ok(text.length < BUDGET_CHARS, `with what other assistants did: ${text.length} characters`);
+  });
+});
+
+describe("the largest answer on the user's account", () => {
+  // The most the service sends of what the user's assistants did, thirty calls
+  // and 10,000 characters of notes, with as many coupons as the text spells out.
+  it(`is under ${BUDGET_CHARS} characters`, () => {
+    const { data } = JSON.parse(
+      readFileSync(new URL("./fixtures/v1/my-account.json", import.meta.url), "utf8"),
+    ) as { data: MyAccount };
+    const at = "2026-12-26T10:00:00Z";
+    const places = [{ placeId: "plc_1", name: "N".repeat(63) }];
+    const call = {
+      at, assistant: "Claude", action: "get_hotel_offers" as const, places, text: null,
+      hotels: Array.from({ length: 5 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
+      stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
+      from: usd(900), order: null,
+    };
+    const account: MyAccount = {
+      ...data,
+      coupons: Array.from({ length: 20 }, () => ({ ...data.coupons![0]!, name: "N".repeat(63), firstOrderOnly: true })),
+      history: {
+        calls: Array.from({ length: 30 }, () => call),
+        // Quotes: each is two characters in the text.
+        notes: Array.from({ length: 10 }, () => ({ at, assistant: "Claude", places, text: '"'.repeat(1000) })),
+      },
+    };
+    strictOutput(myAccount).parse(account);
+    const text = renderToolResult("my_account", account);
+    assert.ok(text.length > 30 * 5 * 63 + 10 * 2000 + 20 * 63, `all of it is in the text: ${text.length} characters`);
+    assert.ok(text.length < BUDGET_CHARS, `${text.length} characters`);
   });
 });

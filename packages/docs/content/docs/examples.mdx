@@ -135,7 +135,7 @@ A room and stay has one watch for each currency: a newer `offerId` of the same r
 
 ## Coupons and points [#my-account]
 
-When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it; without one, nothing changes. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it. Without it and a `note`, the call only reads. An order takes the best coupon and the points by itself, so there is nothing to pass on.
 
 <Example name="my-account" />
 
@@ -143,4 +143,4 @@ The answer, abridged:
 
 <ResponseExample name="my-account" />
 
-`redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `points`, `held` or `invite` means that it couldn't be read just now, not that the user has none.
+`redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `held`, `invite` or `history`, or an answer without `points`, means that it couldn't be read just now, not that the user has none.

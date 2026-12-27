@@ -13,6 +13,7 @@ import {
   getOrderInput,
   hotelOffersInput,
   listOrdersInput,
+  myAccountInput,
   offersPerHotel,
   payOrderInput,
   manageEsimInput,
@@ -83,6 +84,8 @@ describe("a note for the next assistant", () => {
     ["search_esims", searchEsimsInput, { countries: ["JP"] }],
     ["create_order", createOrderInput, order],
     ["watch_price", watchPriceInput, { offerId: offer }],
+    ["my_account", myAccountInput, {}],
+    ["my_account with a code", myAccountInput, { redeem: "SPRING15" }],
   ] as const) {
     it(`${name} accepts no note, an empty one or the whole text for the service to cut`, () => {
       assertAccepted(schema, input);

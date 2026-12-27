@@ -102,11 +102,11 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "friendGets.categories": ["myAccount.invite.friendGets.categories"],
   "friendGets.firstOrderOnly": ["myAccount.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
-  "history.calls": ["searchResult.history.calls", "esimSearchResult.history.calls"],
-  "history.calls.places": ["searchResult.history.calls.places", "esimSearchResult.history.calls.places"],
-  "history.calls.hotels": ["searchResult.history.calls.hotels", "esimSearchResult.history.calls.hotels"],
-  "history.notes": ["searchResult.history.notes", "esimSearchResult.history.notes"],
-  "history.notes.places": ["searchResult.history.notes.places", "esimSearchResult.history.notes.places"],
+  "history.calls": ["searchResult.history.calls", "esimSearchResult.history.calls", "myAccount.history.calls"],
+  "history.calls.places": ["searchResult.history.calls.places", "esimSearchResult.history.calls.places", "myAccount.history.calls.places"],
+  "history.calls.hotels": ["searchResult.history.calls.hotels", "esimSearchResult.history.calls.hotels", "myAccount.history.calls.hotels"],
+  "history.notes": ["searchResult.history.notes", "esimSearchResult.history.notes", "myAccount.history.notes"],
+  "history.notes.places": ["searchResult.history.notes.places", "esimSearchResult.history.notes.places", "myAccount.history.notes.places"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());

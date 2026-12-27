@@ -416,6 +416,20 @@ const CASES: {
     path: "/v1/account",
     body: { redeem: "SPRING15", locale: "zh" },
   },
+  {
+    name: "account",
+    argv: ["--note", "怕吵，不要花村。"],
+    method: "POST",
+    path: "/v1/account",
+    body: { note: "怕吵，不要花村。" },
+  },
+  {
+    name: "account",
+    argv: ["--redeem", "SPRING15", "--note", "Waiting for their mother to agree."],
+    method: "POST",
+    path: "/v1/account",
+    body: { redeem: "SPRING15", note: "Waiting for their mother to agree." },
+  },
   // With no code, the account is only read.
   {
     name: "account",

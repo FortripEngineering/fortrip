@@ -70,8 +70,8 @@ export const RETRY_DOCS: readonly RetryDoc[] = [
   },
   {
     tools: ["my_account"],
-    againZh: "可以重试。同一个 `redeem` 再发一次不会有变化，返回 `already_redeemed`；换来的券已经用掉时返回 `refused` 和 `reason: \"already_used\"`。不传 `redeem` 时只读取。",
-    again: "Safe. The same `redeem` again changes nothing and answers `already_redeemed`, or `refused` with `reason: \"already_used\"` once its coupon has been used. Without `redeem`, it only reads.",
+    againZh: "可以重试。同一个 `redeem` 再发一次不会有变化，返回 `already_redeemed`；换来的券已经用掉时返回 `refused` 和 `reason: \"already_used\"`。同一条 `note` 再发一次也只显示一条。两个都不传时只读取。",
+    again: "Safe. The same `redeem` again changes nothing and answers `already_redeemed`, or `refused` with `reason: \"already_used\"` once its coupon has been used. The same `note` again is shown once. With neither, it only reads.",
   },
   {
     tools: ["search_hotels", "search_esims", "get_hotel", "get_hotel_offers", "get_price_match", "get_order", "list_orders"],

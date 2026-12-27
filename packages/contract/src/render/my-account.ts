@@ -1,16 +1,20 @@
 import type { AccountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
+import { historyField } from "../outputs/history.ts";
 import type { MyAccount } from "../outputs/my-account.ts";
 import { pointsAndComing } from "../outputs/points.ts";
+import type { RenderSurface } from "../tools.ts";
 import { couponTerms, couponWords } from "./coupon.ts";
 import { money, num } from "./format.ts";
+import { sharedHistoryLines } from "./history.ts";
 import { balanceText, heldText, pointsText, POINTS_NOW, UNREAD } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /*
  * What the user has to take off a price, as `my_account` answers it: what
- * came of a code first, then their coupons and points, then what brings more.
+ * came of a code first, then their coupons and points, then what brings more,
+ * and last what their assistants did and noted.
  */
 
 /** How many of the user's coupons the text spells out. */
@@ -81,20 +85,41 @@ function inviteLines(invite: NonNullable<MyAccount["invite"]>): Ours[] {
   ];
 }
 
+/** What the user's assistants did and noted, after an empty line. The model
+ *  came for it: unlike beside a search, that there is none, or that it couldn't
+ *  be read, is said. Absent, the caller has no such record, or the server is
+ *  older. */
+function historyBlock(history: MyAccount["history"], surface: RenderSurface): Ours[] {
+  if (history === undefined) return [];
+  if (history === null) return [ours``, ours`What the user's assistants did with Fortrip before couldn't be read just now.`];
+  const lines = sharedHistoryLines(history, surface);
+  return [ours``, ...(lines.length ? lines : [ours`No assistant has anything on record for the user yet.`])];
+}
+
 /** The account without the points that do not parse, which reads as points
- *  that couldn't be read. So does what is held: left out, it would say that
- *  this is a merchant account. */
+ *  that couldn't be read. So do what is held and the history: left out, one
+ *  would say that this is a merchant account, and the other nothing at all. */
 export const readableMyAccount = (value: unknown): unknown => {
   if (!isObject(value)) return value;
   const account = withoutUnread(value, { points: pointsAndComing.nullable() });
-  return heldField.safeParse(account.held).success ? account : { ...account, held: null };
+  return {
+    ...account,
+    ...(heldField.safeParse(account.held).success ? {} : { held: null }),
+    ...(historyField.safeParse(account.history).success ? {} : { history: null }),
+  };
 };
 
-export function renderMyAccount(account: MyAccount): string {
+export function renderMyAccount(account: MyAccount, surface: RenderSurface): string {
   const { redeemed, coupons, points, held, invite } = account;
+  const history = historyBlock(account.history, surface);
   const lines = redeemed ? [redeemedText(redeemed, account), ours``] : [];
   // Only a merchant account has no `held` at all.
-  if (held === undefined) return [...lines, ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`].join("\n");
+  if (held === undefined)
+    return [
+      ...lines,
+      ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`,
+      ...history,
+    ].join("\n");
   if (coupons !== null) lines.push(...couponLines(coupons));
   if (points !== undefined) lines.push(pointsLine(points));
   const hasCoupon = Boolean(coupons?.length);
@@ -109,6 +134,6 @@ export function renderMyAccount(account: MyAccount): string {
   if (held?.length) lines.push(heldText(held));
   if (coupons === null || points === undefined || held === null)
     lines.push(UNREAD);
-  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]));
+  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]), ...history);
   return lines.join("\n");
 }

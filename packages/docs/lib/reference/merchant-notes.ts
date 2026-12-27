@@ -86,8 +86,8 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     href: "/merchants#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Not available: a merchant account has no coupons, points or invite link, and a code is `refused` with `reason: \"merchant_account\"`.",
-      zh: "不使用此接口：商户账户没有优惠券、积分和邀请链接，兑换码会返回 `refused` 和 `reason: \"merchant_account\"`。",
+      en: "Not available: a merchant account has no coupons, points, invite link or history, a note is not kept, and a code is `refused` with `reason: \"merchant_account\"`.",
+      zh: "不使用此接口：商户账户没有优惠券、积分、邀请链接和历史记录，笔记不会保存，兑换码会返回 `refused` 和 `reason: \"merchant_account\"`。",
     },
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },

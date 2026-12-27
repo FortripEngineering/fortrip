@@ -128,7 +128,7 @@ export const RESPONSE_DOCS: ResponseDoc[] = [
   }),
   doc({
     id: "coupons-and-points",
-    title: "Coupons and points",
+    title: "Coupons, points and notes",
     tools: ["my_account"],
     cliSlugs: ["account"],
     schema: myAccount,

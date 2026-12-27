@@ -156,7 +156,7 @@ export const OPERATION_NAMES: Record<ToolName, string> = {
   list_orders: "order lists",
   cancel_order: "order cancellations",
   pay_order: "order payments",
-  my_account: "coupons, points and codes",
+  my_account: "coupons, points and notes",
 };
 
 /** The rate limits the contract names (its type also admits any other string). */

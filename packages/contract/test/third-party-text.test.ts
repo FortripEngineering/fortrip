@@ -1266,6 +1266,11 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Right now it brings neither of them anything\.$/,
     /^The user's invite link couldn't be read just now\.$/,
     /^This is a merchant account: /,
+    /^What the user's assistants did with Fortrip, latest last:$/,
+    /^What the user's assistants did with Fortrip before couldn't be read just now\.$/,
+    /^What those assistants noted of the user\. /,
+    // A day, who, then what was done or, after a note's places, its words.
+    /^- (?:\d{4}-\d\d-\d\d|"(?:[^"\\]|\\.)*") (?:"|[A-Za-z0-9_-]+: |another assistant: )/,
   ];
 
   /** How a line of an answer about price watches begins. */
@@ -1528,7 +1533,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
-    my_account: (data) => renderMyAccount(data as MyAccount),
+    my_account: (data, surface) => renderMyAccount(data as MyAccount, surface),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);

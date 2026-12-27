@@ -1,0 +1,130 @@
+{
+  "tool": "my_account",
+  "data": {
+    "redeemed": null,
+    "coupons": [
+      {
+        "name": "Welcome coupon",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "amount",
+          "amount": {
+            "amount": "20.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "expiresAt": "2027-01-31T15:59:59Z",
+        "firstOrderOnly": false
+      }
+    ],
+    "points": null,
+    "held": [],
+    "invite": {
+      "link": "https://www.fortrip.ai/redeem/FRIEND7KQ2MX",
+      "friendGets": null,
+      "userGets": null
+    },
+    "history": {
+      "calls": [
+        {
+          "at": "2026-12-26T10:02:00Z",
+          "assistant": "ChatGPT",
+          "action": "search_hotels",
+          "places": [
+            {
+              "placeId": "plc_9300001",
+              "name": "京都"
+            }
+          ],
+          "text": null,
+          "hotels": [],
+          "stay": {
+            "checkIn": "2027-01-23",
+            "checkOut": "2027-01-25",
+            "adults": 2,
+            "children": 0
+          },
+          "from": null,
+          "order": null
+        },
+        {
+          "at": "2026-12-26T10:05:00Z",
+          "assistant": "ChatGPT",
+          "action": "get_hotel_offers",
+          "places": [
+            {
+              "placeId": "plc_9300001",
+              "name": "京都"
+            }
+          ],
+          "text": null,
+          "hotels": [
+            {
+              "hotelId": "htl_KawaramachiInn000000",
+              "name": "Kawaramachi Inn"
+            }
+          ],
+          "stay": {
+            "checkIn": "2027-01-23",
+            "checkOut": "2027-01-25",
+            "adults": 2,
+            "children": 0
+          },
+          "from": {
+            "amount": "177.40",
+            "currency": "USD"
+          },
+          "order": null
+        },
+        {
+          "at": "2026-12-27T08:30:00Z",
+          "assistant": "Claude",
+          "action": "create_order",
+          "places": [
+            {
+              "placeId": "plc_9300001",
+              "name": "京都"
+            }
+          ],
+          "text": null,
+          "hotels": [
+            {
+              "hotelId": "htl_KawaramachiInn000000",
+              "name": "Kawaramachi Inn"
+            }
+          ],
+          "stay": {
+            "checkIn": "2027-01-23",
+            "checkOut": "2027-01-25",
+            "adults": 2,
+            "children": 0
+          },
+          "from": null,
+          "order": {
+            "orderId": "ord_ShinjukuBooked000000",
+            "reference": "FT-7KQ2MX9P"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-26T10:05:00Z",
+          "assistant": "ChatGPT",
+          "places": [
+            {
+              "placeId": "plc_9300001",
+              "name": "京都"
+            }
+          ],
+          "text": "和妈妈一起，妈妈膝盖不好，要有电梯。不要花村：在大马路边，怕吵。"
+        }
+      ]
+    }
+  }
+}

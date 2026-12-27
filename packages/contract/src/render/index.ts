@@ -167,7 +167,7 @@ function resultText(tool: RenderedTool, data: unknown, surface: RenderSurface, a
     case "watch_price":
       return renderPriceWatches(parsed as PriceWatches, surface);
     case "my_account":
-      return renderMyAccount(parsed as MyAccount);
+      return renderMyAccount(parsed as MyAccount, surface);
     case "get_order": {
       // Only get_order shows what happened to the order, after its facts.
       const order = parsed as Order;

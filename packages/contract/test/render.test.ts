@@ -112,6 +112,7 @@ const GOLDENS = [
   "price-watch-stopped",
   "price-watch-refused-limit",
   "my-account",
+  "my-account-history",
   "my-account-redeemed",
   "my-account-refused",
 ] as const;
@@ -201,6 +202,9 @@ function idsLeftOut(value: unknown): Set<string> {
     // names the offer and its room type alone.
     const { changes, offer } = v as { changes?: unknown; offer?: { hotelId?: unknown } | null };
     if (changes && typeof offer?.hotelId === "string") out.add(offer.hotelId);
+    // What the user's assistants did names its places, hotels and orders.
+    const { calls } = v as { calls?: unknown };
+    if (Array.isArray(calls)) for (const id of idsIn(v)) out.add(id);
     Object.values(v).forEach(walk);
   };
   walk(value);

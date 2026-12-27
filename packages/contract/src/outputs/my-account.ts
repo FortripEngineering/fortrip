@@ -4,9 +4,11 @@ import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { accountCoupon } from "./coupon.ts";
 import { heldField } from "./held.ts";
+import { historyField } from "./history.ts";
 import { pointCount, pointsAndComing } from "./points.ts";
 
-/* What the user has to take off a price, and what brings more (`my_account`). */
+/* What the user has to take off a price, what brings more, and what their
+ * assistants did and noted (`my_account`). */
 
 export const REDEEM_OUTCOMES = ["redeemed", "already_redeemed", "refused"] as const;
 
@@ -82,6 +84,7 @@ export const myAccount = openObject({
     ),
   held: heldField,
   invite: invite.nullable().describe("The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."),
+  history: historyField,
 });
 
 export type MyAccount = z.infer<typeof myAccount>;

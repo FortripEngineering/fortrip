@@ -620,6 +620,7 @@
   "order lists": "订单列表",
   "order cancellations": "取消订单",
   "order payments": "支付订单",
+  "coupons, points and notes": "优惠券、积分和笔记",
   "or any other string: values can be added": "或任何其他字符串：以后可能增加新值",
   "other branches can be added": "以后可能增加其他分支",
   "Show help for the command or group, or for the CLI when no command is given.": "显示命令或命令组的帮助；没有给命令时显示 CLI 的帮助。",
@@ -637,9 +638,9 @@
   "The coupon a friend new to Fortrip gets by signing up with the link; null when there is none now.": "第一次用 Fortrip 的朋友通过该链接注册后得到的优惠券；目前没有时为 null。",
   "The points the user gets for each such friend, once the first hotel stay that friend booked with Fortrip is over. They are not the user's yet. null when there are none to get now.": "每有一位这样的朋友，用户能得到的积分：在朋友通过 Fortrip 订的第一次酒店入住结束后到账。现在还不是用户的。目前没有时为 null。",
   "How many points.": "积分数量。",
-  "A code the user asks to redeem. Left out, nothing changes.": "用户要兑换的码。不传时什么都不会改变。",
-  "Coupons and points": "优惠券和积分",
-  "Shows the coupons and points the user can use now and their invite link, and puts what a code gives into their account.": "显示用户现在能用的优惠券和积分，以及用户的邀请链接；也可以把兑换码给的东西放进用户账户。",
-  "Redeems a code": "使用兑换码",
+  "A code the user asks to redeem.": "用户要兑换的码。",
+  "Coupons, points and notes": "优惠券、积分和笔记",
+  "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and keeps a note for their next assistant.": "显示用户现在能用的优惠券和积分、用户的邀请链接，以及用户的助手做过什么、记下了什么。也可以把兑换码给的东西放进用户账户，或给用户的下一个助手留一条笔记。",
+  "Redeems a code or keeps a note": "使用兑换码或保存笔记",
   "Redeem a code": "使用兑换码"
 }

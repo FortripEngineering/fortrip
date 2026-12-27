@@ -879,12 +879,13 @@ export const watchPriceInput = strictInput({
 export type WatchPriceInput = z.input<typeof watchPriceInput>;
 
 /** `POST /v1/account` and the MCP `my_account` arguments: a code to redeem
- *  first, or none, to only read. */
+ *  first, a note to pass on, both, or neither, to only read. */
 export const myAccountInput = strictInput({
   redeem: text("redeem", 1, LIMITS.couponCode)
     .optional()
-    .describe("A code the user asks to redeem. Left out, nothing changes."),
+    .describe("A code the user asks to redeem."),
   locale: locale.optional(),
+  note,
 });
 
 export type MyAccountInput = z.input<typeof myAccountInput>;

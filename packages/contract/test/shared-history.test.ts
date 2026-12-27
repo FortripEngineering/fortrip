@@ -64,6 +64,7 @@ describe("a note for the next assistant", () => {
       assert.ok(!order.includes(reminder));
       assert.ok(!renderToolResult("get_hotel", data("hotel-json-policy"), surface).includes(reminder));
       assert.ok(!renderToolResult("search_esims", data("esim-search"), surface).includes(reminder));
+      assert.ok(!renderToolResult("my_account", data("my-account-history"), surface).includes(reminder));
     });
   }
 });

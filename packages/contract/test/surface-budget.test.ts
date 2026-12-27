@@ -22,10 +22,12 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * new tool of 728 characters, and for adding data to an eSIM the user has, on search_esims: 25,194.
  * Raised 2026-12-27 for my_account, a new tool of 605 characters: 25,738. Until then the user's coupons
  * were said only beside a search, and their invite link nowhere. Raised 2026-12-27 for note, which
- * says in full on each of the five tools that take it what to pass on: 28,672.
+ * says in full on each of the five tools that take it what to pass on: 28,672. Raised 2026-12-27 for
+ * note on my_account too, for what no other call would carry, and for what it answers of the user's
+ * assistants, when to read it and where the user deletes it: 29,578.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 28_700;
+const CEILING = 29_600;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

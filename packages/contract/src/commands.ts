@@ -449,6 +449,7 @@ const watchFlags = flagsOf(watchPriceInput, [
 const accountFlags = flagsOf(myAccountInput, [
   { flag: "redeem", field: "redeem", type: "string", placeholder: "<code>" },
   localeFlag,
+  noteFlag,
 ]);
 
 const createFlags = flagsOf(createOrderInput, [
@@ -701,7 +702,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: null,
     name: "account",
-    summary: "Your coupons, points and invite link; redeem a code",
+    summary: "Your coupons, points, invite link and what your assistants did; redeem a code or leave a note",
     tool: "my_account",
     flags: accountFlags,
   },
