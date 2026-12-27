@@ -11,7 +11,7 @@ export interface MerchantNoteSpec {
  *  disabled for merchant accounts, linking to the full guide section. */
 export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
   search_hotels: {
-    href: "/merchants#prices",
+    href: "/merchants/integration#quote",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Returns your own billed rates (USD only); the other `currency` values answer `422 currency_unavailable`.",
@@ -20,7 +20,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },
   get_hotel_offers: {
-    href: "/merchants#prices",
+    href: "/merchants/integration#quote",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Returns your own billed rates (USD only); the other `currency` values answer `422 currency_unavailable`.",
@@ -28,17 +28,26 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     },
     linkText: { en: "Merchant prices", zh: "查看商户价格说明" },
   },
-  create_order: {
-    href: "/merchants#create",
+  search_esims: {
+    href: "/merchants/integration#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
-      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link and no coupon.",
-      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接，也不使用优惠券。",
+      en: "Not available: a merchant account's API key finds no eSIM offers.",
+      zh: "没有 eSIM：用商户账户的 API key 搜索，不会返回报价。",
+    },
+    linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
+  },
+  create_order: {
+    href: "/merchants/integration#create",
+    label: { en: "Merchant accounts", zh: "商户账户" },
+    text: {
+      en: "Reserves the order's total on your credit line (billed on confirmation) and books with the hotel in the same call, with no payment link and no coupon. An order holds one hotel stay.",
+      zh: "在同一次调用中预占授信额度（酒店确认后出账）并向酒店提交预订，不生成支付链接，也不使用优惠券。一张订单只放一次酒店入住。",
     },
     linkText: { en: "Create a merchant order", zh: "查看商户下单说明" },
   },
   get_order: {
-    href: "/merchants#follow",
+    href: "/merchants/integration#follow",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Merchant orders carry `billing: \"merchant\"` with `payment.url: null`, and `payment.status` reflects your credit line.",
@@ -47,7 +56,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "Follow a merchant order", zh: "查看商户订单状态说明" },
   },
   cancel_order: {
-    href: "/merchants#cancel",
+    href: "/merchants/integration#cancel",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Refunds from a cancellation return to your credit line (`payment.status: \"refunded\"`), never to your customer.",
@@ -56,7 +65,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "Cancel a merchant order", zh: "查看商户取消说明" },
   },
   pay_order: {
-    href: "/merchants#not-available",
+    href: "/merchants/integration#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Not used: merchant orders use your credit line on creation and answer `409 order_not_payable`.",
@@ -65,7 +74,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
   request_price_match: {
-    href: "/merchants#not-available",
+    href: "/merchants/integration#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Not available: merchant offers are declined with `reason: \"unsupported\"`.",
@@ -74,7 +83,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
   watch_price: {
-    href: "/merchants#not-available",
+    href: "/merchants/integration#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Not available: a merchant offer's price is not watched, and the answer is `refused` with `reason: \"unsupported\"`.",
@@ -83,7 +92,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
   manage_account: {
-    href: "/merchants#not-available",
+    href: "/merchants/integration#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Not available: a merchant account has no coupons, points, invite link or history, a note is not kept, and a code is `refused` with `reason: \"merchant_account\"`.",
@@ -92,7 +101,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
   me: {
-    href: "/merchants#check",
+    href: "/merchants/integration#check",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {
       en: "Returns `tier: \"merchant\"` and `merchant` with the credit line (`limit`, `used`, `available`).",

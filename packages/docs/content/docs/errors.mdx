@@ -30,7 +30,7 @@ Every failure answers the same envelope:
 ### On each surface [#surfaces]
 
 - **HTTP API:** the envelope is the response body, with the code's HTTP status.
-- **MCP:** the result has `isError: true` and one text block; `_meta["ai.fortrip/error"]` carries the envelope. See [MCP errors](/mcp#errors).
+- **MCP:** the result has `isError: true` and one text block; `_meta["ai.fortrip/error"]` carries the envelope. See [MCP errors](/mcp/results#errors).
 - **CLI:** the error goes to stderr, as text or, with `--json`, as the envelope, and the command exits with a code below.
 
 ## Error codes [#codes]
@@ -46,6 +46,8 @@ Every failure answers the same envelope:
 Per account and per minute, shared by the HTTP API, the MCP tools and the CLI. Over a limit, the answer is `429 rate_limited`, and `details.rateLimit` names the limit.
 
 <RateLimitsTable />
+
+**Daily limits.** Each account also has a daily limit on hotel searches, on hotels it gets offers for and on orders it creates. They reset at 00:00 UTC. Over one, the answer is the same `429 rate_limited`: `message` says how much is left, and `retryAfterSeconds` is the time to the reset, which can be hours. A merchant account using its API key has no daily limits.
 
 ## Limits [#limits]
 

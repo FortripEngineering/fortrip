@@ -1,5 +1,5 @@
 ---
-title: HTTP API
+title: Authentication and conventions
 description: Fortrip API v1 is the HTTP API behind the MCP tools and the CLI. HTTP returns JSON. MCP presents tool results as text.
 ---
 
@@ -11,27 +11,34 @@ JSON over HTTPS. Reads are `GET` with query parameters; everything else is `POST
 
 ## Authentication [#authentication]
 
-Every endpoint except <code><Fact path="ROUTES.authConfig" /></code> needs an API key or an OAuth access token, sent as `Authorization: Bearer <token>`. Cookies are not accepted.
+There are two kinds of account. Both use this API, and the kind decides how you authenticate:
 
-| For | Use | It lasts |
+| Account | Who pays for an order | Authenticate with |
 | --- | --- | --- |
-| Your own scripts and server | An [API key](#api-keys) | Until you revoke it |
-| A CLI or script that signs a user in, or before you have a key | The [device flow](#device-flow) | A short-lived access token, renewed with a refresh token |
+| **Standard**: every Fortrip account, by default | The guest, on a payment link or with a token | [OAuth](#device-flow): the user signs in |
+| **[Merchant](/merchants)**: set up by Fortrip for a business that collects payment itself | The business, from its credit line | An [API key](#api-keys) |
 
-A key or a token acts as one Fortrip account: the orders, payment links and rate limits are that account's. An API key is for your own account only: never share it with other people. There are no service accounts.
+A merchant account signed in with OAuth, over [MCP](/mcp) or with `fortrip login`, acts as a standard one: public prices, and orders the guest pays for.
+
+Every endpoint except <code><Fact path="ROUTES.authConfig" /></code> needs the access token or the key, sent as `Authorization: Bearer <token>`. Cookies are not accepted.
+
+A token or a key acts as one Fortrip account: the orders, payment links and rate limits are that account's. There are no service accounts.
 
 ### API keys [#api-keys]
 
-An API key starts with `ak_`. To get API keys, or to build an app that other people use with their own Fortrip accounts, email <Fact path="SUPPORT_EMAIL" /> from your Fortrip account's address. Once they are on, your account's profile on the Fortrip website (Manage account) has an **API keys** tab, where you create and revoke keys.
+A [merchant account](/merchants) calls the API with an API key, which starts with `ak_`. Once Fortrip has turned keys on, the account's profile on the Fortrip website (Manage account) has an **API keys** tab, where you create and revoke them.
 
-- A key has the scopes `profile email`, and needs no refresh.
+A standard account doesn't need a key. Your own scripts and servers sign in with the [device flow](#device-flow), and the users of an app you build each sign in to their own Fortrip account with OAuth. To build such an app, or to ask for a key because your server can't sign in, email <Fact path="SUPPORT_EMAIL" /> from your account's address. A standard account's key does what signing in does, at the same prices.
+
+- A key has the scopes `profile email`. It works until you revoke it, with no refresh.
+- A key is for your own account only: never share it with other people.
 - A key can do everything the account can, cancelling and paying orders included. Keep it on a server, never in a web page or an app you ship.
 - A revoked key, or any key of an account whose API keys were turned off, answers `401 unauthenticated`. Turning an account's API keys back on makes its keys that weren't revoked work again.
 - Keys work on the HTTP API only. The [MCP server](/mcp) doesn't take them: MCP clients sign in with OAuth.
 
 ### Device flow [#device-flow]
 
-The standard OAuth device authorization flow (RFC 8628). The [sign-in example](/examples#sign-in) runs it in curl, TypeScript and Python.
+The standard OAuth device authorization flow (RFC 8628), for a script, a server or a CLI: the user approves in a browser, and a refresh token renews the access after that. The [sign-in example](/examples#sign-in) runs it in curl, TypeScript and Python.
 
 1. <code><Fact path="ROUTES.authConfig" /></code> returns `clientId`, `scopes`, `deviceAuthorizationEndpoint`, `tokenEndpoint` and `revocationEndpoint`.
 2. Post `client_id` and `scope` to `deviceAuthorizationEndpoint`, show the user its `verification_uri_complete`, then poll `tokenEndpoint` every `interval` seconds until the user approves. Request `offline_access`, which `scopes` includes, to get a refresh token.
@@ -50,7 +57,7 @@ Its `tier` is `standard`, or `merchant` only with an API key for a [merchant acc
 
 <EndpointTable />
 
-[Each operation's page](/reference/search_hotels) has its parameters, body and answers, then its MCP tool and its CLI command; there is also an [OpenAPI 3.1 document](/openapi.json) and a [Postman collection](/postman.json) with every example request. Successful answers are the object itself, with no envelope; failures are the [error envelope](/errors). For which endpoints differ on a merchant account, see [Merchant accounts: API access](/merchants#api-access).
+[Each operation's page](/reference/search_hotels) has its parameters, body and answers, then its MCP tool and its CLI command; there is also an [OpenAPI 3.1 document](/openapi.json) and a [Postman collection](/postman.json) with every example request. Successful answers are the object itself, with no envelope; failures are the [error envelope](/errors). For what differs on a merchant account, see [Merchant integration](/merchants/integration).
 
 ## Conventions [#conventions]
 

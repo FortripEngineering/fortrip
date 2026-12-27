@@ -1,0 +1,40 @@
+---
+title: MCP server
+description: Search hotels, compare live offers and create orders with a payment link from any MCP client.
+---
+
+## Endpoint [#endpoint]
+
+<pre><code><Fact path="MCP_SERVER_URL" /></code></pre>
+
+Use Streamable HTTP. Each user [signs in](/mcp/sign-in) to their own Fortrip account. For a client you already have, see [client setup](/install#clients); one that only speaks stdio uses the [local bridge](/install#local-mcp).
+
+After sign-in, discover available tools with `tools/list`. [Test the connection](/quickstart#ask) with `search_hotels` and stop before creating an order.
+
+## Tools [#tools]
+
+<ToolList />
+
+Each tool takes the same input as its [HTTP endpoint](/api#endpoints), and answers in [text](/mcp/results).
+
+A [merchant account](/merchants) acts as a standard one here: merchant prices and orders billed to the credit line need an [API key](/merchants/integration#api-key), which the MCP server doesn't take.
+
+`pay_order` is offered through the CLI's [`fortrip mcp`](/cli#mcp) alone; every other client's list leaves it out, and the user pays on the page the order's payment link opens. The other tools are in every account's list at all times: one that can't be used now says so in its answer.
+
+### Annotations [#annotations]
+
+<ToolAnnotations />
+
+`create_order`, `cancel_order` and `pay_order` are marked destructive: a client that confirms destructive calls asks the user before each one. Each tool's annotations also carry its title, as `annotations.title`.
+
+## Server instructions [#instructions]
+
+On connect the server returns `instructions`: keep them in your agent's system prompt. What to show the user before they pay or cancel is not in them: [those rules end the result](/mcp/results#rules) they apply to. `serverInfo` carries the server's `name`, `title`, `description`, `websiteUrl` and `icons`.
+
+## Timeouts and retries [#retries]
+
+- Creating an order or paying can take a couple of minutes. Give `create_order` and `pay_order` a timeout of at least three minutes.
+- After a `create_order` timeout, call it again with the same details.
+- After a `pay_order` timeout, <PayAfterTimeout />
+
+What each call answers when sent again, and which errors to retry, are in [Retries and idempotency](/api#retries).

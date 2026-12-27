@@ -15,7 +15,7 @@ To collect payment from your own customers instead, see [Merchant accounts](/mer
 
 1. Email info@fortrip.ai with [what we need](#what-to-send). We agree on a rate with you.
 2. We recognize your orders by your OAuth client, and register one for you if you have none.
-3. [Connect your agent](/mcp#own-agent) with that client, if it isn't connected yet.
+3. [Connect your agent](/mcp/sign-in) with that client, if it isn't connected yet.
 
 ### What to send us [#what-to-send]
 
@@ -24,7 +24,7 @@ To collect payment from your own customers instead, see [Merchant accounts](/mer
 - **How your users sign in to Fortrip**, one of:
   - You have an OAuth client: its client ID. With a client ID metadata document, that is the document's URL.
   - You need one: every redirect URI, each `https`, or `http` on localhost, and whether the client runs on your servers or on the user's device.
-- **The IP addresses your servers call from**, only if you want [optional sign-in](/mcp#optional-sign-in). A request before sign-in has no token, so its address is how we know it is yours.
+- **The IP addresses your servers call from**, only if you want [optional sign-in](/mcp/sign-in#optional-sign-in). A request before sign-in has no token, so its address is how we know it is yours.
 
 All your users have to sign in through the same client ID. If your product registers a new client for each user, we can't tell that their orders are yours.
 

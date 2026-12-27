@@ -54,7 +54,6 @@ export async function pageMarkdown(page: Page): Promise<string> {
   const lang = isLang(page.locale ?? "") ? (page.locale as Lang) : i18n.defaultLanguage;
   let body: string;
   if (page.type === "docs") body = await page.data.getText("processed");
-  else if (page.type === "reference") body = page.data.markdown();
   else body = operationMarkdown(page.slugs.at(-1) ?? "", lang);
   const description = page.data.description ? [`> ${page.data.description}`] : [];
   const unreleased = UNRELEASED ? [UI[lang].unreleased.replace("{version}", UNRELEASED)] : [];
@@ -87,7 +86,7 @@ export const docsLlms = llms(source);
 
 type TreeNode = ReturnType<typeof source.getPageTree>["children"][number];
 
-/** The pages in sidebar order: a folder's index, then its children. */
+/** The pages in sidebar order, tab by tab: a folder's index, then its children. */
 export function sidebarPages(nodes: TreeNode[] = source.getPageTree().children): Page[] {
   return nodes.flatMap((node): Page[] => {
     if (node.type === "separator") return [];
@@ -108,7 +107,8 @@ export async function llmsFull(): Promise<string> {
  * origin; last, the OpenAPI document.
  */
 export function llmsIndex(): string {
-  const groups = source.getPageTree().children.map((node) =>
+  const nodes = source.getPageTree().children.flatMap((tab) => (tab.type === "folder" ? tab.children : [tab]));
+  const groups = nodes.map((node) =>
     node.type === "separator"
       ? `\n## ${node.name}\n`
       : Object.keys(LOOKUP_PAGES).reduce(
@@ -122,7 +122,7 @@ export function llmsIndex(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. Merchant API keys book against credit on order creation.`,
+    `Contract ${CONTRACT_VERSION}. ${UNRELEASED ? `${UI.en.unreleased.replace("{version}", UNRELEASED)} ` : ""}Reuse existing tools or prefer the official plugin and remote MCP. Verify with a read-only hotel search. Stop at offers. With a merchant account's API key, creating an order books it against credit.`,
     "",
     ...groups,
     "",

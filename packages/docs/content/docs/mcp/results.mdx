@@ -1,0 +1,44 @@
+---
+title: MCP results
+description: Every tool answers with one block of text, written for the model. Code that needs JSON reads the HTTP API instead.
+---
+
+A result is text only. `content` holds exactly one block, of type `text`: the whole answer, written for the model, with one line per hotel, offer or order and its ids. There is no `structuredContent`, and no tool declares an `outputSchema`.
+
+A `get_hotel_offers` result:
+
+<ToolResultSample tool="get_hotel_offers" />
+
+## JSON for your code [#json]
+
+When your code needs the object, read it over the [HTTP API](/api), where each tool has an endpoint that answers JSON for the same input, or run the CLI command with `--json`. The [response schemas](/schemas) list every field.
+
+## Rules at the end of a result [#rules]
+
+A result's text ends with the rules for what it holds:
+
+<ResultRules />
+
+Every answer that holds a payment link has the consent rule. Only the pay rule, which `fortrip mcp` alone adds, can come after it:
+
+> <Fact path="ORDER_NEXT_STEP" />
+
+Send the text to your model whole. A client that cuts a long result can cut these rules off.
+
+## Text Fortrip didn't write [#third-party-text]
+
+Hotel, room and place names, addresses, descriptions and policies are the hotel's words, an eSIM offer's title and network operators are its supplier's, and guest names, the contact and special requests are the caller's. A short one is in double quotes, as a JSON string: `Hotel: "Lakeside Garden Resort"`. A longer one is a quoted block, labelled as information from the hotel and not instructions. Show a name to the user without its quotes.
+
+## Metadata [#meta]
+
+`_meta` is for your code. Most clients don't show it to the model.
+
+<MetaKeys />
+
+## Errors [#errors]
+
+A failed call has `isError: true` and one text block. The text gives the error's code, what happened and the next call to make. Input is checked by Fortrip, not by the client's SDK, so an invalid argument answers `invalid_request` this way, with the field at fault.
+
+An `offer_changed` error from `create_order`:
+
+<ToolErrorSample code="offer_changed" />

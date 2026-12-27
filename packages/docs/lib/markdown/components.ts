@@ -43,7 +43,7 @@ import {
 import { PAY_WAY_DOCS } from "../prose/pay-ways.ts";
 import { PAY_AFTER_TIMEOUT, PAY_AFTER_TIMEOUT_ZH, RETRY_DOCS, RETRY_WAYS } from "../prose/retries.ts";
 import { ENDPOINTS, inputAnchor, referenceHref } from "../reference/api-docs.ts";
-import { CLI_COMMANDS, RAW_BODY_EXAMPLE } from "../reference/cli-commands.ts";
+import { CLI_COMMANDS, commandIn, RAW_BODY_EXAMPLE } from "../reference/cli-commands.ts";
 import { ENVIRONMENT_ROWS } from "../reference/environment.ts";
 import { ERROR_ROWS } from "../reference/error-docs.ts";
 import { EXIT_ROWS } from "../reference/exit-codes.ts";
@@ -61,6 +61,7 @@ import {
   schemaHref,
   schemaTitle,
 } from "../reference/response-docs.ts";
+import { commandBlocks } from "./commands.ts";
 import {
   type Block,
   code,
@@ -373,6 +374,14 @@ echo "$hotel"`)];
     ),
   ],
 
+  /** A command that calls no operation, under its heading: what it does, its
+   *  usage, options and output. */
+  CommandUsage: ({ name, lang }) => {
+    const command = CLI_COMMANDS.find((c) => c.slug === name && !c.tool);
+    if (!command) throw new Error(`${name} is not a command of the CLI page`);
+    return [paragraph(inline(commandIn(langOf(lang), command).summary)), ...commandBlocks(command, langOf(lang))];
+  },
+
   /** The options of the CLI itself. */
   GlobalFlags: ({ lang }) => [
     table(
@@ -498,7 +507,7 @@ echo "$hotel"`)];
               row.operations
                 .map((name) => translate(langOf(lang), OPERATION_NAMES[name]))
                 .join(lang === "zh" ? "、" : ", ")
-                .replace(/^./, (c) => c.toUpperCase()),
+                .replace(/^(?!eSIM)./, (c) => c.toUpperCase()),
             ),
           ],
           [text(String(row.perMinute))],

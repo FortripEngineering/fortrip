@@ -7,11 +7,11 @@ description: 用三次请求验证凭证、查找京都酒店并获取实时报�
 
 ## 1. 检查当前凭证 [#sign-in]
 
-在本地安全设置环境变量 `FORTRIP_TOKEN`，使用 [API key](/api#api-keys) 或 [OAuth 访问令牌](/examples#sign-in)。全程使用同一凭证，不要把密钥贴进聊天。
+在本地安全设置环境变量 `FORTRIP_TOKEN`，使用 [OAuth 访问令牌](/examples#sign-in)；商户账户用自己的 [API key](/merchants/integration#api-key)。全程使用同一凭证，不要把密钥贴进聊天。
 
 <ReadOnlyCall step="me" />
 
-应看到 `standard` 或 `merchant`。失败时先[检查认证](/api#authentication)。[商户 API key](/merchants#api-key) 创建订单时就会预占授信并发起真实预订。同一账号通过 OAuth 登录时按普通账户处理。
+应看到 `standard`；[商户账户](/merchants/integration#api-key)用 API key 时看到 `merchant`，创建订单就会预占授信并发起真实预订。失败时先[检查认证](/api#authentication)。
 
 ## 2. 查找酒店 [#search]
 
@@ -25,4 +25,4 @@ description: 用三次请求验证凭证、查找京都酒店并获取实时报�
 
 <ReadOnlyCall step="offers" />
 
-**验证到此结束。** 无需住客信息，也无需建单。查看 [curl、TypeScript 和 Python 示例](/examples#search)。确需预订时，先了解[普通订单](/payments#flow)或[商户授信](/merchants#api-key)流程，再请用户确认。
+**验证到此结束。** 无需住客信息，也无需建单。查看 [curl、TypeScript 和 Python 示例](/examples#search)。确需预订时，先了解[普通订单](/payments#flow)或[商户订单](/merchants/integration#api-key)的流程，再请用户确认。

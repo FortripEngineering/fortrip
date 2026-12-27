@@ -1,15 +1,15 @@
 ---
-title: HTTP code examples
+title: Code examples
 description: Look up a single operation in curl, TypeScript or Python. These requests act on a real account.
 ---
 
 Start with the [read-only tutorial](/api-quickstart). Each example stands alone. Replace sample IDs, dates and contact details. The shell examples use Bash, curl and jq. TypeScript uses Node.js `fetch` and Python uses `httpx`.
 
-**The transaction examples are for standard credentials only.** [Check the same credential](/api#check) first. Create a real order only for `tier: standard` after the user selects an offer and requests a booking. A merchant API key reserves credit and starts booking immediately. Follow the [merchant flow](/merchants#api-key) instead. Stop if the tier is unknown. Confirm amounts and terms separately before payment or cancellation.
+**The transaction examples are for `tier: standard` only.** [Check the same credential](/api#check) first. Create a real order only after the user selects an offer and requests a booking. For `merchant`, a merchant account with its API key, creating the order reserves credit and starts booking immediately. Follow the [merchant flow](/merchants/integration#api-key) instead. Stop if the tier is unknown. Confirm amounts and terms separately before payment or cancellation.
 
-## Sign in without a key [#sign-in]
+## Sign in [#sign-in]
 
-Until you have an API key, sign in instead. This script runs the OAuth device flow and prints the access token and the refresh token: set `FORTRIP_TOKEN` to the access token. [Authentication](/api#authentication) explains the flow and when to use another.
+This script runs the OAuth device flow and prints the access token and the refresh token: set `FORTRIP_TOKEN` to the access token. On a merchant account, skip this and set it to your [API key](/merchants/integration#api-key). [Authentication](/api#authentication) explains both.
 
 <Example name="device-login" />
 

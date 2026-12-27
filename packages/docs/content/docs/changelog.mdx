@@ -137,6 +137,10 @@ What changed, and what to do:
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
+### Rate limits
+
+- **One account can make more calls a minute.** Hotel searches go from 10 to 30, hotel details from 30 to 60, offers from 20 to 30 and order reads from 60 to 120. [Rate limits](/errors#rate-limits) lists them all.
+
 ### MCP
 
 - **Every account's tool list is the same.** `request_price_match`, `get_price_match` and `search_esims` are always listed, and one that can't be used now says so in its answer. Before, the price-match tools were listed only for an account that price match is open to.
@@ -543,7 +547,7 @@ Released 2026-11-14.
 
 A major release, with no compatibility with earlier versions. Update the CLI with `npm install -g fortrip@latest`.
 
-- **MCP results are text only.** A result's `content` is one text block, written for the model, and an error's envelope is in `_meta["ai.fortrip/error"]`. Code that needs the object calls the HTTP API or runs the CLI with `--json`. See [What a tool returns](/mcp#results).
+- **MCP results are text only.** A result's `content` is one text block, written for the model, and an error's envelope is in `_meta["ai.fortrip/error"]`. Code that needs the object calls the HTTP API or runs the CLI with `--json`. See [What a tool returns](/mcp/results).
 - **Orders are created with `create_order`** (`fortrip orders create`), and the contact has one `name`.
 - **Cancelling names its mode.** `cancel_order` takes exactly one of `maximumPenalty`, to cancel a paid order, and `close: true`, to close an unpaid one. A closed order has its own status, `closed`.
 - **Paying takes a token and the total.** `pay_order` takes `sharedPaymentToken` and `total`. An agent no longer opens an Alipay or WeChat Pay payment: the user pays that way on the order's payment page.
