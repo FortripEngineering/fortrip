@@ -132,3 +132,15 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 <ResponseExample name="watch-price" />
 
 同一房型、日期、入住人数和货币只有一条提醒：再发送该房型的新 `offerId`，提醒就改按新报价的价格和条款比较，返回 `updated`。用 `stop` 传 `watchId` 可以停止一条。两个都不传时列出所有提醒，包括近期已降价的：这类提醒的 `status` 是 `dropped`，查到的总价在 `droppedTotal`，是用券和积分之前的；`afterDiscounts` 是用上用户的券和积分后要付的金额。这个总价不是报价。用提醒里的酒店、入住信息、`roomTypeId` 和 `seenTotal.currency` 重新获取[实时报价](#offers)，再从中预订。没能开始提醒时，返回 `refused` 和 `reason`。
+
+## 优惠券和积分 [#my-account]
+
+用户问自己有什么优惠券或积分、怎么邀请朋友，或给了一个兑换码时，读取用户的账户。兑换码照用户给的原样放在 `redeem` 里发送；不传时只读取，不改变任何东西。下单时会自动用上最划算的优惠券和积分，不需要再传什么。
+
+<Example name="my-account" />
+
+响应（节选）：
+
+<ResponseExample name="my-account" />
+
+`redeemed.outcome` 说明兑换结果：`redeemed`（已兑换）、`already_redeemed`（之前已兑换过），或 `refused`（没有兑换成），原因在 `reason` 里。兑换不成是正常的返回，不是错误：把原因告诉用户。`coupons`、`points`、`held` 或 `invite` 为 `null` 时，表示这次没能读到，不代表用户没有。

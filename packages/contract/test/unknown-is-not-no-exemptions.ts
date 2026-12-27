@@ -39,5 +39,8 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   "details.items": `${RESULT_LIST} (each item of an order that still stands).`,
   "offers.countries": `${RESULT_LIST} (the countries an eSIM offer covers).`,
   "coupons.categories": `${RESULT_LIST} (the item types a coupon covers: its own rule, never empty).`,
+  "coupons.firstOrderOnly": `${API_DECIDES} (whether a coupon is for a first order: its own rule).`,
+  "friendGets.categories": `${RESULT_LIST} (as a coupon's own, of the one a friend gets).`,
+  "friendGets.firstOrderOnly": `${API_DECIDES} (as a coupon's own, of the one a friend gets).`,
   watches: `${RESULT_LIST} (the user's price watches).`,
 };

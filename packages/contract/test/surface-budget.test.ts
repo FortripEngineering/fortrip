@@ -20,9 +20,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * 24,082. Raised 2026-12-25 for CHF, HKD, TWD, KRW, INR, AED and SAR in each currency enum,
  * the list leaving the three `currency` descriptions: 24,159. Raised 2026-12-26 for manage_esim, a
  * new tool of 728 characters, and for adding data to an eSIM the user has, on search_esims: 25,194.
+ * Raised 2026-12-27 for my_account, a new tool of 605 characters: 25,738. Until then the user's coupons
+ * were said only beside a search, and their invite link nowhere.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 25_200;
+const CEILING = 25_800;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

@@ -10,6 +10,7 @@ import {
   hotelOffersInput,
   listOrdersInput,
   manageEsimInput,
+  myAccountInput,
   payOrderInput,
   requestPriceMatchInput,
   searchEsimsInput,
@@ -19,6 +20,7 @@ import {
 import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 import { esimSearchResult } from "./outputs/esim.ts";
 import { hotel } from "./outputs/hotel.ts";
+import { myAccount } from "./outputs/my-account.ts";
 import { hotelOffersResult } from "./outputs/offer.ts";
 import { order, orderList } from "./outputs/order.ts";
 import { priceMatch } from "./outputs/price-match.ts";
@@ -49,7 +51,8 @@ export type ToolName =
   | "get_order"
   | "list_orders"
   | "cancel_order"
-  | "pay_order";
+  | "pay_order"
+  | "my_account";
 
 export interface ToolSpec {
   name: ToolName;
@@ -352,7 +355,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "list_orders",
     title: "List orders",
     description:
-      "Use this when the user asks what they have booked or how many points they have (said last, when there are any), or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
+      "Use this when the user asks what they have booked, or about an order whose orderId you do not have. It returns the user's orders, newest first, including those made on the Fortrip website, each with one line per item; get_order shows an order in full. Expired and closed orders older than 7 days are left out; get_order still returns them.",
     annotations: READ_OWN,
     input: listOrdersInput,
     output: orderList,
@@ -385,6 +388,22 @@ const SPECS: readonly WrittenSpec[] = [
     },
     input: payOrderInput,
     output: order,
+  },
+  {
+    name: "my_account",
+    title: "Coupons and points",
+    description:
+      "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. It answers with the coupons and points they can use now and their invite link. redeem puts what a code gives in their account first.",
+    // A write that destroys nothing: a code redeemed gives a coupon and takes
+    // nothing. The same call again changes nothing.
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: false,
+    },
+    input: myAccountInput,
+    output: myAccount,
   },
 ];
 

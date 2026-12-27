@@ -1,0 +1,89 @@
+{
+  "tool": "my_account",
+  "data": {
+    "redeemed": null,
+    "coupons": [
+      {
+        "name": "Welcome coupon",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "amount",
+          "amount": {
+            "amount": "20.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "expiresAt": "2027-01-31T15:59:59Z",
+        "firstOrderOnly": false
+      },
+      {
+        "name": "Member discount",
+        "categories": [
+          "hotel",
+          "esim"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 10,
+          "max": {
+            "amount": "50.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "expiresAt": null,
+        "firstOrderOnly": false
+      }
+    ],
+    "points": {
+      "balance": 4575,
+      "worth": {
+        "amount": "45.75",
+        "currency": "USD"
+      },
+      "lastDay": "2027-12-26",
+      "coming": 3244
+    },
+    "held": [
+      {
+        "orderId": "ord_KyotoHeld0000000000",
+        "reference": "FT-BTK8UDA9",
+        "until": "2026-12-10T11:20:00Z",
+        "coupon": "First stay 10%",
+        "points": 11925
+      }
+    ],
+    "invite": {
+      "link": "https://www.fortrip.ai/redeem/FRIEND7KQ2MX",
+      "friendGets": {
+        "name": "First stay 10%",
+        "categories": [
+          "hotel"
+        ],
+        "off": {
+          "kind": "percent",
+          "percent": 10,
+          "max": {
+            "amount": "100.00",
+            "currency": "USD"
+          }
+        },
+        "minSpend": null,
+        "firstOrderOnly": true
+      },
+      "userGets": {
+        "points": 3000,
+        "worth": {
+          "amount": "30.00",
+          "currency": "USD"
+        }
+      }
+    }
+  }
+}

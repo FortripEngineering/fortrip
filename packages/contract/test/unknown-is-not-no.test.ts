@@ -89,7 +89,18 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "canAdd.countries": ["order.canAdd.countries", "orderList.data.canAdd.countries"],
   "details.items": ["errorEnvelope.error.details.items"],
   "offers.countries": ["esimSearchResult.offers.countries"],
-  "coupons.categories": ["searchResult.coupons.categories"],
+  "coupons.categories": [
+    "searchResult.coupons.categories",
+    "myAccount.coupons.categories",
+    "myAccount.redeemed.coupons.categories",
+  ],
+  "coupons.firstOrderOnly": [
+    "searchResult.coupons.firstOrderOnly",
+    "myAccount.coupons.firstOrderOnly",
+    "myAccount.redeemed.coupons.firstOrderOnly",
+  ],
+  "friendGets.categories": ["myAccount.invite.friendGets.categories"],
+  "friendGets.firstOrderOnly": ["myAccount.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
 };
 
@@ -211,6 +222,9 @@ describe("the exemption list", () => {
       "details.items",
       "offers.countries",
       "coupons.categories",
+      "coupons.firstOrderOnly",
+      "friendGets.categories",
+      "friendGets.firstOrderOnly",
       "watches",
     ]);
   });

@@ -1,0 +1,26 @@
+// Redeem a code the user gave, and read their coupons, points and invite link.
+// Needs FORTRIP_TOKEN, a Fortrip API key or access token.
+import process from "node:process";
+
+const token = process.env.FORTRIP_TOKEN;
+if (!token) throw new Error("Set FORTRIP_TOKEN to a Fortrip API key or access token");
+
+const body = {
+  "redeem": "SPRING15"
+};
+
+const response = await fetch("https://api.fortrip.ai/v1/account", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(body),
+  signal: AbortSignal.timeout(60_000),
+});
+if (!response.ok) {
+  console.error(response.status, await response.text());
+  process.exit(1);
+}
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
