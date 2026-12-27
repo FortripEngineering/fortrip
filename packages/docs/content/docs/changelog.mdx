@@ -132,6 +132,10 @@ What changed, and what to do:
 
 - **After a declined card, the user pays by the link.** `payment_declined` no longer suggests another card for a new token: for a while the account takes no token, so `payment.tokenRequest` is `null` and `pay_order` answers `payment_method_unavailable` with `token_not_offered`. A new account's orders offer no token either.
 
+### Rate limits
+
+- **One account can make more calls a minute.** Hotel searches go from 10 to 30, hotel details from 30 to 60, offers from 20 to 30 and order reads from 60 to 120. [Rate limits](/errors#rate-limits) lists them all.
+
 ### MCP
 
 - **Every account's tool list is the same.** `request_price_match`, `get_price_match` and `search_esims` are always listed, and one that can't be used now says so in its answer. Before, the price-match tools were listed only for an account that price match is open to.
