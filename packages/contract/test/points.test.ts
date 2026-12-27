@@ -170,7 +170,7 @@ describe("an offer with points", () => {
   const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
   const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
-  const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
+  const earnsLegend = (what: string) => `earns = points ${what}, and what they will take off a later booking. They are not off any price here.`;
   const earnsOn = (day: string) => earnsLegend(`the booking brings the user on ${day}`);
 
   /** The first amount of money on a line. */
@@ -398,21 +398,21 @@ describe("an offer with points", () => {
 });
 
 describe("a search with points", () => {
-  const LINE =
-    "Points the user can use now, not in the prices above: 16,500, worth USD 165.00, until 2027-12-22. Ordering takes them off part of the price by itself, after any coupon; live offers give each total with them. Tell the user once.";
+  const LINE = "Points the user can use now, not taken off the prices above: 16,500, worth USD 165.00, until 2027-12-22.";
+  const TELL = "Mention these to the user once, not at every search.";
 
   it("says what the user has after the coupons, and nothing for none", () => {
     const search = data("search-points");
     const rendered = text("search_hotels", search);
-    // The two lines are told together, once: only the last says so.
-    assert.match(rendered, /\n\nCoupons in the user's account, .* Live offers give each total with it\.\nPoints the user can use now, .* Tell the user once\.(?:\n|$)/);
-    assert.equal(rendered.split("Tell the user once.").length, 2);
+    // What an order does with the two is said once, after both.
+    assert.match(rendered, /\n\nCoupons in the user's account, .*\nPoints the user can use now, .*\nAn order takes the one coupon that takes the most off, then points for at most half of the rest, by itself; live offers show each total with them off\. Mention these to the user once, not at every search\.\n/);
+    assert.equal(rendered.split(TELL).length, 2);
     assert.equal(line(rendered, "Points "), LINE);
     assert.equal(line(text("search_hotels", search, "cli"), "Points "), LINE);
     const { coupons: _none, ...alone } = search;
-    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, /);
+    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, .*\nAn order takes points for at most half of its price by itself; live offers show each total with them off\. Mention /);
     search.points.lastDay = null;
-    assert.match(text("search_hotels", search), /: 16,500, worth USD 165\.00\. Ordering /);
+    assert.match(text("search_hotels", search), /: 16,500, worth USD 165\.00\.$/m);
     for (const h of search.data) h.indicativePrice = null;
     assert.match(text("search_hotels", search), /^Points the user can use now: 16,500, /m);
     search.points = { balance: 0, worth: usd("0.00"), lastDay: null };
@@ -422,9 +422,9 @@ describe("a search with points", () => {
   it("says their worth in the search's currency", () => {
     const search = data("search-points");
     search.points = { balance: 16500, worth: { amount: "26400", currency: "JPY" }, lastDay: null };
-    assert.match(text("search_hotels", search), /: 16,500, worth JPY 26400\. /);
+    assert.match(text("search_hotels", search), /: 16,500, worth JPY 26400\.$/m);
     search.points.worth = { amount: "1155.00", currency: "CNY" };
-    assert.match(text("search_hotels", search), /: 16,500, worth CNY 1155\.00\. /);
+    assert.match(text("search_hotels", search), /: 16,500, worth CNY 1155\.00\.$/m);
   });
 });
 
@@ -467,9 +467,9 @@ describe("an order with points", () => {
     // A refund since may have taken some back: these are what it left.
     const given = data("order-points-earned");
     assert.match(text("get_order", given), /^Earns: 3,244 points /m);
-    assert.match(text("get_order", given), /^Earned: 80 points after any refund, added to the user's account$/m);
+    assert.match(text("get_order", given), /^Earned: 80 points, added to the user's account \(any a refund took back are already off this number\)$/m);
     given.items[0].earns.state = "given";
-    assert.match(text("get_order", given), /^Earned: 3,244 points after any refund, added to the user's account on 2026-12-22$/m);
+    assert.match(text("get_order", given), /^Earned: 3,244 points, added to the user's account on 2026-12-22 \(any a refund took back are already off this number\)$/m);
     // What is over earns nothing, whatever the answer still says of it.
     const cancelled = data("order-points-cancelled");
     cancelled.items[0].earns = { points: 3225, worth: usd("32.25"), on: "2026-12-22", state: "ahead" };
@@ -494,7 +494,8 @@ describe("an order with points", () => {
   it("a cancel says the points it costs the user: those still to come, not those they have", () => {
     const o = data("order-points-earned");
     const whole = { blockedBy: null, penalty: usd("216.33"), refund: usd("448.67"), returnsCoupon: false, returnsPoints: 11132 };
-    const cancelOf = () => line(text("get_order", o), "Cancel: ");
+    // One item left standing is the whole of the order's line.
+    const cancelOf = () => text("get_order", o).split("\n").find((l) => /^Cancel(?: the whole order)?: /.test(l))!;
     // Beside points that came back to the account and stay there.
     o.cancel = whole;
     o.items[1].cancel = { ...whole, penalty: usd("0.00"), refund: usd("16.02"), returnsCoupon: null, returnsPoints: 398 };
@@ -530,7 +531,7 @@ describe("an order with points", () => {
     o.items[0].earns = null;
     const cancelOf = (start: string) => line(text("get_order", o), start);
     assert.ok(cancelOf("Cancel this item: ").includes(`refund USD 432.65; ${UNKNOWN}; the coupon does not come back (only `), cancelOf("Cancel this item: "));
-    assert.ok(cancelOf("Cancel: ").includes(`refund USD 448.67; ${UNKNOWN}; the coupon does not come back (only `), cancelOf("Cancel: "));
+    assert.ok(cancelOf("Cancel the whole order: ").includes(`refund USD 448.67; ${UNKNOWN}; the coupon does not come back (only `), cancelOf("Cancel the whole order: "));
     // One that can't be read is as one that isn't there.
     o.items[0].cancel.returnsPoints = "10734";
     assert.ok(cancelOf("Cancel this item: ").includes(UNKNOWN));
@@ -907,7 +908,7 @@ describe("what the tools say of points before a call", () => {
   const description = (name: string) => toolsFor({ tokenPay: false }).find((t) => t.name === name)!.description;
 
   it("ordering uses them by itself, as it does the coupon; their account is where to ask how many there are", () => {
-    assert.match(description("create_order"), /\. The best coupon and the points in the user's account come off by themselves; a coupon code they give goes in couponCode\./);
+    assert.match(description("create_order"), /\. The best coupon and the points in the user's account come off by themselves\. The answer is the order/);
     assert.match(description("my_account"), /^Use this when the user asks what coupons or points they have, /);
     assert.doesNotMatch(description("list_orders"), /point|coupon/);
   });

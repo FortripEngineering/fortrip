@@ -5,19 +5,28 @@ import { getOrder } from "./order.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 const names = (items: { name: string }[]) => joined(items.map(({ name }) => theirs(name)), ", ");
-const who = (assistant: string | null) => assistant ? token("id", assistant) : ours`another assistant`;
+/** One without a name can be the reader itself. */
+const who = (assistant: string | null) => assistant ? token("id", assistant) : ours`an assistant`;
+
+/** The hotels a line names, at most. */
+const NAMED = 5;
+
+function hotelNames(hotels: { name: string }[]): Ours {
+  const first = names(hotels.slice(0, NAMED));
+  return hotels.length > NAMED ? ours`${first} and ${hotels.length - NAMED} more` : first;
+}
 
 function what(call: History["calls"][number], surface: RenderSurface): Ours {
   const { action, text, stay, from, order } = call;
   const places = names(call.places);
-  const hotels = names(call.hotels);
+  const hotels = hotelNames(call.hotels);
   const where = places && ours`in ${places}`;
   const dates = stay && ours`${token("date", stay.checkIn)} to ${token("date", stay.checkOut)}`;
   if (action === "search_hotels") {
     const search = joined([ours`searched hotels`, where, text && ours`for ${theirs(text)}`], " ");
     return joined([search, dates, stay && plural(stay.adults, "adult"), stay && stay.children > 0 && plural(stay.children, "child", "children")], ", ");
   }
-  if (action === "get_hotel") return joined([ours`opened`, hotels || ours`a hotel`, where], " ");
+  if (action === "get_hotel") return joined([ours`looked up`, hotels || ours`a hotel`, where], " ");
   if (action === "get_hotel_offers") {
     const rooms = hotels ? ours`looked at the rooms of ${hotels}` : joined([ours`looked at rooms`, where], " ");
     return joined([from ? ours`${rooms} (from ${money(from)})` : rooms, dates], ", ");

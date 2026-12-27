@@ -44,11 +44,11 @@ It exports:
   `renderError(envelope, status?, surface?)`, the whole text of a result or
   an error, naming tools (`"mcp"`, the default) or commands and flags
   (`"cli"`): an MCP result is this one text block, with nothing added. The
-  rules a result ends with are exported too (`ORDER_NEXT_STEP`,
-  `CANCEL_NEXT_STEP`, `PAY_NEXT_STEP`, `PRESENTATION_HINT`, and
-  `cancelNextStep(surface)` and `payNextStep(surface)`, which word two of
-  them for `"mcp"` or `"cli"`), and `renderGuide(surface, topic)`, the agent
-  guide as Markdown for `"mcp"`, `"claude-skill"` or `"cli"`;
+  rules an order's result ends with are exported too (`ORDER_NEXT_STEP`,
+  `CANCEL_NEXT_STEP`, `PAY_NEXT_STEP`, and `cancelNextStep(surface)` and
+  `payNextStep(surface)`, which word two of them for `"mcp"` or `"cli"`),
+  and `renderGuide(surface, topic)`, the agent guide as Markdown for
+  `"mcp"`, `"claude-skill"` or `"cli"`;
 - the guest-name rule (`guestNameRe`, `normalizeGuestName` and
   `GUEST_NAME_MESSAGE`), and `CONTRACT_VERSION`.
 

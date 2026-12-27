@@ -12,7 +12,7 @@ import { type SearchResult, searchResult } from "../src/outputs/search.ts";
 import { noteHint } from "../src/render/history.ts";
 import { renderToolResult } from "../src/render/index.ts";
 import { BUDGET_CHARS, offerLine, renderOffers } from "../src/render/offers.ts";
-import { PRESENTATION_HINT } from "../src/tools.ts";
+import { presentationHint } from "../src/tools.ts";
 
 /*
  * The largest results a call can answer, measured as the text a model reads:
@@ -167,7 +167,7 @@ function size(data: HotelOffersResult): number {
     }
   });
   assert.equal(text.split("\n").filter((line) => line.startsWith("- Hotel ")).length, data.unavailable.length);
-  assert.ok(text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`));
+  assert.ok(text.endsWith(`\n\n${presentationHint("get_hotel_offers")}\n\n${noteHint("mcp")}`));
   return text.length;
 }
 
@@ -251,12 +251,12 @@ describe("the largest offers result", () => {
   });
 
   it("says less only when the text would not fit: what several offers share once, then nothing of what a booking earns", () => {
-    const text = (hotels: number, extras: Extras) => renderToolResult("get_hotel_offers", full(hotels, extras, CURRENCY[1]));
+    const text = (hotels: number, extras: Extras, length = LONG) => renderToolResult("get_hotel_offers", full(hotels, extras, CURRENCY[1], length));
     const times = (whole: string, part: string) => whole.split(part).length - 1;
     const names = NAMES.slice(0, 2);
     const COUPONS = `\ncoupon #1 = "${names[0]}".\ncoupon #2 = "${names[1]}".\n`;
     const UNKNOWN =
-      "\nUnknown under a hotel = some of its offers don't state that term. A statement about every one of its offers (that none includes breakfast, that all are room only, that none is free to cancel, that all are refundable) is not known to be true: make it only about the offers that state the term.\n";
+      "\nUnknown under a hotel = some of its offers don't state that term: don't say of all its offers that none includes breakfast, that all are room only, that none is free to cancel or that all are refundable.\n";
     const EARNS = "\nLeft out to fit: the points each booking earns.\n";
     const every = { names, points: true, earns: true };
 
@@ -264,17 +264,17 @@ describe("the largest offers result", () => {
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(whole, line), 0);
     assert.equal(times(whole, ` · INR 40500.00 total after coupon "${names[0]}" (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · `), 15);
     assert.equal(times(whole, " · earns 2,025 points (INR 2025.00)"), 30);
-    assert.match(whole, /\nUnknown: the meals of 10 of these 30 offers\. A statement about the meals of every one of them /);
+    assert.match(whole, /\nUnknown: the meals of 10 of these 30 offers, so don't say of all of them /);
 
     // 15 hotels, 3 offers each: every offer is there, and what is paid and its terms on each.
-    const long = text(15, every);
+    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 20 });
     assert.equal(offersShown(long).flat().length, 45);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
     assert.equal(times(long, "lists every room type with an offer"), 15);
     for (const name of names) assert.equal(times(long, name), 1);
     assert.equal(times(long, " · INR 40500.00 total after coupon #1 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 30);
     assert.equal(times(long, " · INR 40500.00 total after coupon #2 (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · "), 15);
-    assert.equal(times(long, " · meals not stated by the supplier — not known to be room only, may include breakfast; ask or check at booking · "), 15);
+    assert.equal(times(long, " · meals not stated by the supplier: breakfast may or may not be included, so don't call it room only · "), 15);
     assert.equal(times(long, " · cancellation terms unknown · "), 15);
     assert.equal(times(long, "\nUnknown: the meals of 1 of these 3 offers.\nUnknown: the cancellation terms of 1 of these 3 offers.\n"), 15);
     assert.equal(times(long, "earns 2,025"), 0);
@@ -360,7 +360,7 @@ describe("the largest offers result of a call for one hotel", () => {
           assert.ok(withPoints.length < BUDGET_CHARS, `${surface}, with points: ${withPoints.length} characters`);
           const text = textWith(longest);
           // An answer whose one hotel is unavailable shows no hotel to present.
-          if (surface === "mcp") assert.equal(text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`), !unavailable);
+          if (surface === "mcp") assert.equal(text.endsWith(`\n\n${presentationHint("get_hotel_offers")}\n\n${noteHint("mcp")}`), !unavailable);
           assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
           const lines = listLines(text);
           if (count === 50) {
@@ -378,19 +378,17 @@ describe("the largest offers result of a call for one hotel", () => {
             assert.deepEqual(lines.map((l) => /rmt_\d+/.exec(l)![0]), Array.from({ length: count }, (_, r) => id("rmt", r)));
             assert.ok(lines.every((l) => !l.includes("beds: ") && !l.includes("photos")));
             assert.match(text, /from it\. This list is shortened to fit: each line leaves out the room type's beds, size, occupancy and window, which its offers show, and its photos\. To get a room type's offers, /);
-            assert.doesNotMatch(text, /Not listed here/);
+            assert.doesNotMatch(text, /listed here/);
           } else {
             // Still does not fit: the cheapest that fit, then the count of the rest.
             assert.ok(lines.length > 0 && lines.length < 400);
             assert.deepEqual(lines.map((l) => /rmt_\d+/.exec(l)![0]), Array.from({ length: lines.length }, (_, r) => id("rmt", r)));
             assert.ok(lines.every((l) => !l.includes("beds: ")));
             assert.match(text, /This list is shortened to fit/);
-            const last = text.split("\n").find((l) => l.startsWith("- Not listed here: "))!;
-            const rest = 400 - lines.length;
-            assert.ok(last.startsWith(`- Not listed here: ${rest} more room types with an offer, the dearer ones`), last);
-            assert.match(last, /still exist and have offers/);
-            assert.doesNotMatch(last, /filter|require/i);
-            assert.equal(lines.length + rest, 400);
+            const last = text.split("\n").find((l) => l.endsWith(" listed here."));
+            assert.equal(last, `- ${400 - lines.length} more room types with an offer, the dearer ones, exist and aren't listed here.`);
+            const oneMore = renderToolResult("get_hotel_offers", oneHotel(lines.length + 1, nameLength, unavailable, longest), surface);
+            if (unavailable) assert.match(oneMore, /^- 1 more room type with an offer, the dearer one, exists and isn't listed here\.$/m);
           }
         });
       }
@@ -634,14 +632,15 @@ describe("the largest page of search results", () => {
       LIMITS.pageSizeMax,
       most.text.slice(0, 600),
     );
-    assert.ok(most.text.endsWith(`\n\n${PRESENTATION_HINT}\n\n${noteHint("mcp")}`));
+    assert.ok(most.text.endsWith(`\n\n${presentationHint("search_hotels")}\n\n${noteHint("mcp")}`));
     assert.ok(
       most.text.length < BUDGET_CHARS,
       `${LIMITS.pageSizeMax} of ${most.hotelId} (${most.name}): ${most.text.length} characters`,
     );
 
     // Beside it, more than the service sends of what other assistants did:
-    // twelve calls of fifteen hotels each, and 3,000 characters of notes.
+    // twelve calls of fifteen hotels each, five of them named, and 3,000
+    // characters of notes.
     const at = "2026-12-26T10:00:00Z";
     const places = [{ placeId: "plc_1", name: "Kyoto" }];
     const call = {
@@ -661,7 +660,7 @@ describe("the largest page of search results", () => {
     };
     strictOutput(searchResult).parse(page);
     const text = renderToolResult("search_hotels", page);
-    assert.ok(text.length > most.text.length + 12 * 15 * 63 + 3000);
+    assert.ok(text.length > most.text.length + 12 * 5 * 63 + 3000);
     assert.ok(text.length < BUDGET_CHARS, `with what other assistants did: ${text.length} characters`);
   });
 });
@@ -677,7 +676,7 @@ describe("the largest answer on the user's account", () => {
     const places = [{ placeId: "plc_1", name: "N".repeat(63) }];
     const call = {
       at, assistant: "Claude", action: "get_hotel_offers" as const, places, text: null,
-      hotels: Array.from({ length: 5 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
+      hotels: Array.from({ length: 15 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
       stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
       from: usd(900), order: null,
     };

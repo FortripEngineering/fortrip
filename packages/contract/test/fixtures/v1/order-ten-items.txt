@@ -41,7 +41,7 @@ Install link: https://fortrip.ai/esims/itm_TenEsims090000000000?k=Lk99
 Cancel this item: can cancel now: penalty USD 0.00, refund USD 48.99 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", items: ["itm_TenEsims090000000000"], maximumPenalty: { amount: "0.00", currency: "USD" } })
 Contact: "Ana Costa" · "ana.costa@example.com" · no phone on record
 Total: USD 489.90 · payment paid
-Cancel: can cancel now, every item still standing: penalty USD 0.00, refund USD 489.90 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } })
+Cancel the whole order: can cancel now, every item still standing: penalty USD 0.00, refund USD 489.90 (only after the user's yes: call cancel_order { orderId: "ord_TenEsims000000000000", expectedStatus: "confirmed", maximumPenalty: { amount: "0.00", currency: "USD" } })
 Manage: https://fortrip.ai/orders/ord_TenEsims000000000000
 
 What happened, oldest first:

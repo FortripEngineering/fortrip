@@ -708,7 +708,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
     lines.push(
       joined(
         [
-          ours`That is ${money(by)} more than with the coupon and points its offers counted (${money(offered)}).`,
+          ours`That is ${money(by)} more than the ${money(offered)} its offers showed with the coupon and points.`,
           held.length > 0 && ours`${heldText(held)} Even then this total stays until the user adds ${it ? ours`it` : ours`them`} on this order's payment page.`,
           ours`Tell the user.`,
         ],
@@ -754,6 +754,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
       ? ours`Cancel: not available: ${NOTHING_STANDS}`
       : cancelLine(o.cancel, o.orderId, surface, o.status, {
           everyItem: cancelsByItem(o),
+          itemOpen: hasOpenCancel(o),
           payment: p.status,
           points: { used: o.points != null, toCome: pointsToCome(o.items) },
         }),
@@ -894,10 +895,11 @@ export function cancelCall(
 /**
  * The "Cancel: …" line: whether `cancel_order` can cancel an order now, or,
  * with `itemId`, one item of it ("Cancel this item: …"). `everyItem` says
- * the order's items have lines of their own beside it, and `payment` is the
- * order's payment status; `points`, whether what it cancels `used` any, and
- * how many it would still bring (`toCome`); `notLost`, that other items
- * still use the coupon. An error carries none of these.
+ * the order's items have lines of their own beside it, `itemOpen` that one of
+ * those can be cancelled now, and `payment` is the order's payment status;
+ * `points`, whether what it cancels `used` any, and how many it would still
+ * bring (`toCome`); `notLost`, that other items still use the coupon. An
+ * error carries none of these.
  * When it can: the penalty, the refund, the points it loses the user and the
  * call that passes that penalty, or, of an order not paid (`status` is `awaiting_payment`), that
  * cancelling costs nothing and closes it, with the same call, its penalty 0.
@@ -912,15 +914,16 @@ export function cancelLine(
   orderId: string,
   surface: RenderSurface,
   status?: string,
-  { itemId, everyItem = false, payment, points = { used: false, toCome: 0 }, notLost }: { itemId?: string; everyItem?: boolean; payment?: string; points?: { used: boolean; toCome: number } } & NotLost = {},
+  { itemId, everyItem = false, itemOpen = false, payment, points = { used: false, toCome: 0 }, notLost }: { itemId?: string; everyItem?: boolean; itemOpen?: boolean; payment?: string; points?: { used: boolean; toCome: number } } & NotLost = {},
 ): Ours {
-  const name = itemId === undefined ? ours`Cancel` : ours`Cancel this item`;
   // Beside each item's own line, the order's says what it cancels.
+  const name = itemId !== undefined ? ours`Cancel this item` : everyItem ? ours`Cancel the whole order` : ours`Cancel`;
   const now = everyItem ? ours`can cancel now, every item still standing` : ours`can cancel now`;
   if (c.blockedBy !== null) {
     // Beside an item that can be cancelled, "it" would read as that item.
     const why = everyItem && status === "confirming" && c.blockedBy === "order_status" ? ours`${ITEM_STILL_CONFIRMING}` : blockerText(c, status);
-    return ours`${name}: not available: ${why}`;
+    const line = ours`${name}: not available: ${why}`;
+    return everyItem && itemOpen ? ours`${line}; an item whose own line says it can be cancelled still can be.` : line;
   }
   if (status === undefined || !isCancelStatus(status))
     return ours`${name}: read the order again before cancelling; its status does not support this command.`;

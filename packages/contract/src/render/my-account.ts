@@ -7,7 +7,7 @@ import type { RenderSurface } from "../tools.ts";
 import { couponTerms, couponWords } from "./coupon.ts";
 import { money, num } from "./format.ts";
 import { sharedHistoryLines } from "./history.ts";
-import { balanceText, heldText, pointsText, POINTS_NOW, UNREAD } from "./points.ts";
+import { balanceText, heldText, pointsText, POINTS_NOW, takesText, UNREAD } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
@@ -122,15 +122,8 @@ export function renderMyAccount(account: MyAccount, surface: RenderSurface): str
     ].join("\n");
   if (coupons !== null) lines.push(...couponLines(coupons));
   if (points !== undefined) lines.push(pointsLine(points));
-  const hasCoupon = Boolean(coupons?.length);
-  const takes = joined(
-    [
-      hasCoupon && ours`the one coupon that takes the most off`,
-      Boolean(points?.balance) && (hasCoupon ? ours`then points for part of the rest,` : ours`points for part of its price`),
-    ],
-    ", ",
-  );
-  if (takes) lines.push(ours`An order takes ${takes} by itself: no code is needed.`);
+  const takes = takesText(Boolean(coupons?.length), Boolean(points?.balance));
+  if (takes) lines.push(ours`${takes}: no code is needed.`);
   if (held?.length) lines.push(heldText(held));
   if (coupons === null || points === undefined || held === null)
     lines.push(UNREAD);

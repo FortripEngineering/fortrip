@@ -266,7 +266,7 @@ describe("requests", () => {
     } } }];
     const result = await cli(["orders", "cancel", ORDER, "--max-penalty", "0.00", "--expected-status", "awaiting_payment"]);
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /ask them again before cancelling/);
+    assert.match(result.stderr, /The user's earlier yes no longer counts: ask again\./);
     assert.deepEqual(requests[1]?.body, { expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } });
   });
 

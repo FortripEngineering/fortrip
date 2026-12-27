@@ -1092,7 +1092,7 @@ describe("every command an order's text gives parses as typed", () => {
       const orders = (fixture.tool === "list_orders" ? [] : [fixture.data]) as Record<string, any>[];
       const lines = renderToolResult(fixture.tool as RenderedTool, fixture.data, "cli")
         .split("\n")
-        .filter((line) => line.startsWith("Cancel: ") || line.startsWith("Pay without the link: "));
+        .filter((line) => /^(?:Cancel(?: the whole order)?|Pay without the link): /.test(line));
       const typed = lines.flatMap((line) => [...line.matchAll(/`(fortrip orders (cancel|pay) [^`]+)`/g)].map((m) => m[1] as string));
       const expected = orders.flatMap((o) => [
         ...(o.payment.tokenRequest ? [`fortrip orders pay ${o.orderId} --token <spt_…> --total ${o.total.amount}`] : []),

@@ -1,13 +1,10 @@
 Place: "Niseko" (settlement, within 8.0 km, the default radius) · plc_9300002 · "Hokkaido" plc_9300001, JP · text "Ritz Carlton" (exact words)
-Stay 2027-01-10 → 2027-01-14 (4 nights), 1 room: 1 adult · indicative prices per room-night for these dates: estimates from a price floor, not for this party, possibly a bed in a shared room, the price possibly read days ago; not bookable (only offers are) · sort: nearest first
+Stay 2027-01-10 → 2027-01-14 (4 nights), 1 room: 1 adult · prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked · sort: nearest first
 Distances from "Niseko" plc_9300002 (its location).
-Counts: 0 matched, 0 priced, 0 with a price, 0 within 80 km, 2 match the text anywhere in JP.
-
-No hotels on this page.
+Counts: 0 matched, 0 checked for a price, 0 have one, 0 match within 80 km, 2 match the text anywhere in JP.
 
 Notes:
-- Note few_hotels_in_scope: no hotel matches here.
-- Note more_elsewhere: 2 hotels in JP match the text (0 here): the words may also name places elsewhere.
+- Note more_elsewhere: 2 hotels in JP match the text, none of them here.
 - Note no_results: no hotels to show. Next: check the text's words (exact words only) or drop it; search the text without the destination.
 
 Last page.

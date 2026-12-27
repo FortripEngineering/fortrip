@@ -24,10 +24,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * were said only beside a search, and their invite link nowhere. Raised 2026-12-27 for note, which
  * says in full on each of the five tools that take it what to pass on: 28,672. Raised 2026-12-27 for
  * note on my_account too, for what no other call would carry, and for what it answers of the user's
- * assistants, when to read it and where the user deletes it: 29,578.
+ * assistants, when to read it and where the user deletes it: 29,578. Lowered 2026-12-27 to 29,162:
+ * what the descriptions said twice is said once.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 29_600;
+const CEILING = 29_200;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

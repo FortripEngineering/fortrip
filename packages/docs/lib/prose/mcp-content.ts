@@ -20,7 +20,7 @@ export const META_KEY_DOCS: Record<keyof typeof META_KEYS, { on: string; value: 
 /** A paragraph of rules that ends a tool's result text, after the data it
  *  governs (the contract's `renderToolResult` adds each). */
 type Rule =
-  /** The contract's `PRESENTATION_HINT`: how to show hotels to the user. */
+  /** The contract's `presentationHint`: how to show the answer's hotels to the user. */
   | "presentation"
   | "note"
   | "esimReadiness"

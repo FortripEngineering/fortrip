@@ -16,7 +16,7 @@ eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" �
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 385.98 · payment authorized (held, not yet charged)
 Coupon: USD 20.00 off USD 405.98, named "Spring coupon", all on item 1; it goes back to the user's account if that item fails or is cancelled free of charge
-Cancel: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks
+Cancel the whole order: not available: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks; an item whose own line says it can be cancelled still can be.
 Manage: https://fortrip.ai/orders/ord_TokyoBundle000000000
 
 What happened, oldest first:

@@ -270,7 +270,6 @@ export {
   PAY_NEXT_STEP,
   payNextStep,
   META_KEYS,
-  PRESENTATION_HINT,
   type RenderSurface,
   SERVER_INFO,
   TOOLS,

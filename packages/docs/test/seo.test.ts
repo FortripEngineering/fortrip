@@ -19,7 +19,6 @@ import {
   PAY_WAYS,
   PAYMENT_STATUSES,
   payNextStep,
-  PRESENTATION_HINT,
   renderToolResult,
   TOOLS,
 } from "@fortrip/agent-contract";
@@ -278,7 +277,6 @@ describe("Markdown pages", () => {
       cancel: cancelNextStep("mcp"),
       consent: ORDER_NEXT_STEP,
       pay: payNextStep("mcp"),
-      presentation: PRESENTATION_HINT,
     };
     const rulesOf = (text: string) => text.split("\n\n").flatMap((block) => Object.keys(paragraphs).filter((rule) => paragraphs[rule] === block));
     // A page of orders gives no way to pay or cancel: no rule.

@@ -47,10 +47,10 @@ describe("what an unpaid order holds", () => {
     // A search's prices are without every coupon and all points: only offers would count these.
     const without = (replaced: string) =>
       tool === "search_hotels"
-        ? " Tell the user once."
+        ? " Mention these to the user once, not at every search."
         : // A coupon for hotels never comes off an eSIM: nothing there says that it will.
-          ` No price here counts them, and none can be given with them: ${tool === "search_esims" ? "" : "until they are free again, "}an order of any offer here alone goes without them, and doesn't replace ${replaced}.`;
-    const UNCOUNTED = without("that one");
+          ` No price here has them off${tool === "search_esims" ? ". Ordering only these eSIMs" : ", and until they are free again an order of these offers can't use them. Ordering only these offers"} leaves ${replaced}.`;
+    const UNCOUNTED = without("that order as it is");
 
     it(`${tool}: none, held and couldn't be read are three answers`, () => {
       const before = text(tool, answer());
@@ -77,7 +77,7 @@ describe("what an unpaid order holds", () => {
       const rendered = text(tool, { ...answer(), held: [{ ...KYOTO, points: 0 }, { ...KYOTO, reference: "FT-7KQ2MX9P", until: "2026-12-10T12:05:00Z", coupon: null, points: 1 }] });
       assert.ok(
         rendered.includes(
-          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + without("those orders"),
+          '\nUnpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" until 2026-12-10 11:20 UTC, or until it is cancelled. Unpaid order FT-7KQ2MX9P holds 1 point until 2026-12-10 12:05 UTC, or until it is cancelled.' + without("those orders as they are"),
         ),
         rendered,
       );
@@ -90,7 +90,7 @@ describe("what an unpaid order holds", () => {
 });
 
 describe("an order that came to more than its offer", () => {
-  const MORE = "That is USD 209.25 more than with the coupon and points its offers counted (USD 645.00).";
+  const MORE = "That is USD 209.25 more than the USD 645.00 its offers showed with the coupon and points.";
 
   it("says by how much, and which order holds what, under its total", () => {
     const o = data("order-points-held");

@@ -28,6 +28,7 @@ import { readableOffers, renderOffers } from "./offers.ts";
 import { hasOpenCancel, historyLines, orderRules, readableOrder, renderOrder, renderOrderList, UnreadableOrder } from "./order.ts";
 import { readableMatch, renderPriceMatch } from "./price-match.ts";
 import { readablePriceWatches, renderPriceWatches } from "./price-watch.ts";
+import { isObject } from "./readable.ts";
 import { readableSearch, renderSearch } from "./search.ts";
 import { ours, own } from "./third-party.ts";
 
@@ -42,15 +43,18 @@ export { renderError } from "./errors.ts";
 
 export type RenderedTool = ToolName;
 
-/** Whether `data`, the answer of `tool`, shows at least one hotel: a search
- *  with hotels in its `data`, an offers answer with hotels in its `hotels`,
- *  and every `get_hotel` answer. Read from the data as it came, as the other
- *  rules are, so a result that does not parse still gets what it holds. */
-function showsHotel(tool: RenderedTool, data: unknown): boolean {
-  if (tool === "get_hotel") return true;
-  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return false;
+/** How to present the hotels `data`, the answer of `tool`, shows; null when
+ *  it shows none. A search has them in its `data`, an offers answer in its
+ *  `hotels`, and every `get_hotel` answer is one. Read from the data as it
+ *  came, as the other rules are, so a result that does not parse still gets
+ *  what it holds. */
+function howToPresent(tool: RenderedTool, data: unknown, onCard?: boolean): string | null {
+  if (tool === "get_hotel") return presentationHint(tool, { onCard });
+  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return null;
   const hotels = (data as Record<string, unknown> | null)?.[tool === "search_hotels" ? "data" : "hotels"];
-  return Array.isArray(hotels) && hotels.length > 0;
+  if (!Array.isArray(hotels) || hotels.length === 0) return null;
+  const priced = tool !== "search_hotels" || hotels.some((h) => isObject(h) && h.indicativePrice != null);
+  return presentationHint(tool, { onCard, priced });
 }
 
 /**
@@ -79,7 +83,7 @@ function showsHotel(tool: RenderedTool, data: unknown): boolean {
  *   without the link" line, and that one repeats it;
  * - on MCP, how to present hotels (`presentationHint`) for `search_hotels`,
  *   `get_hotel` and `get_hotel_offers`, when the result shows at least one
- *   hotel (`showsHotel`): a search that matched none, and an offers answer
+ *   hotel (`howToPresent`): a search that matched none, and an offers answer
  *   with no hotel, have nothing to present. The CLI's text carries none:
  *   there the rule is the skill's, as before;
  * - on every answer of `search_hotels` and `get_hotel_offers`, to pass on what
@@ -107,7 +111,8 @@ export function renderToolResult(
   surface: RenderSurface = "mcp",
   options: RenderOptions = {},
 ): string {
-  let hint = surface === "mcp" && showsHotel(tool, data) ? `\n\n${presentationHint(options.onCard)}` : "";
+  const present = surface === "mcp" ? howToPresent(tool, data, options.onCard) : null;
+  let hint = present ? `\n\n${present}` : "";
   if (options.keepsNotes !== false && (tool === "search_hotels" || tool === "get_hotel_offers")) hint += `\n\n${noteHint(surface)}`;
   const read = options.tokenPay === false ? withoutTokenRequest(data) : data;
   return inTimeZone(options.timeZone, () => resultText(tool, read, surface, hint.length, !options.onCard)) + hint;

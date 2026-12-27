@@ -106,7 +106,7 @@ const countryCode = z
 const radiusMeters = wholeNumber("radiusMeters", 1, LIMITS.radiusMetersMax)
   .optional()
   .describe(
-    `Search radius around the destination in meters, 1 to ${LIMITS.radiusMetersMax}. Left out, the service picks one.`,
+    `Radius in meters, 1 to ${LIMITS.radiusMetersMax}. Left out, the service picks one.`,
   );
 
 function bounded(name: string, min: number, max: number) {
@@ -252,11 +252,11 @@ const NEXT_PAGE_KEYS = new Set(["cursor", "limit", "note"]);
 export const searchHotelsInput = strictInput({
   destination: destination
     .optional()
-    .describe("Where to search. A first page needs this or `text`."),
+    .describe("Where to search. A first page needs this, `text`, or both."),
   text: textQuery
     .optional()
     .describe(
-      `Hotel name, brand or area, matched word for word; 1 to ${LIMITS.textLength} characters. A first page needs this or \`destination\`.`,
+      `Hotel name, brand or area, matched word for word; 1 to ${LIMITS.textLength} characters.`,
     ),
   stay: stay
     .optional()
@@ -505,7 +505,7 @@ function createOrderInputOf(esim: boolean) {
       .array(
         strictInput({
           offerId: offerId.describe(
-            "The offer to order: an offerId from an offers response. It goes here, inside the item, and nowhere else in the request.",
+            "The offer to order: an offerId from an offers response.",
           ),
           hotel: strictInput({
             rooms: z
@@ -674,12 +674,12 @@ export const cancelOrderInput = strictInput({
     .describe("To cancel only some items of a paid order: their itemIds. Leave it out to cancel every item that still stands."),
   expectedStatus: z.enum(["awaiting_payment", "confirming", "confirmed", "partial", "needs_attention"], {
     error: "Read the order and use the status shown to the user when they agreed to cancel. Refresh the tool or upgrade the CLI if this field is missing.",
-  }).describe("The order status shown when the user agreed to cancel. Send the same status on retries."),
+  }).describe("The order status shown when the user agreed to cancel."),
   maximumPenalty: echoedMoney(
     "maximumPenalty",
     "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency",
   ).describe(
-    "The penalty the user agreed to, as a ceiling. It is the penalty the order says a cancellation now keeps, exactly as the order gives it (cancel.penalty; with items, the sum of theirs): 0 in the order's currency for an order not paid.",
+    "The most the user agreed to lose: the penalty on the Cancel line, exactly as it is there (cancel.penalty; with items, the sum of theirs), 0 in the order's currency for an unpaid order.",
   ),
 }).superRefine((input, ctx) => {
   if (!input.items) return;
