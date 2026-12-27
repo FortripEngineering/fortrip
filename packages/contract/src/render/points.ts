@@ -42,37 +42,44 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
 /** What a result says once of what comes off its totals: each offer is priced
  *  as if it were the only one ordered. How much comes off several together,
  *  no offer says: a fixed amount comes off one of them, a percentage off each,
- *  points off a second one only as far as they reach. So where the offers show
- *  that their coupon is a fixed amount, or there are only points, it says how
- *  to add them up from the prices before. A percentage would then count too
- *  little off, and offers that count different coupons, each the best for it,
- *  can take their own when ordered apart: of those it says only that several
- *  can cost more. Points are the user's to keep, so it says where to turn them
- *  off. */
+ *  points off a second one only as far as they reach. So it says how to add
+ *  them up from the prices before. Offers that count different coupons, each
+ *  the best for it, can't be: ordered apart, each takes its own. Nor can
+ *  those that count a percentage: one order's totals do add up. So a coupon
+ *  alone has to show that it is a fixed amount. With points it says how all
+ *  the same, since the totals then come to too little, which is worse than
+ *  too much: by the fixed amount, unless the offers show a percentage. Points
+ *  are the user's to keep, so it says where to turn them off. */
 export function comeOffText(offers: Discounted[]): Ours | null {
   if (offers.length === 0) return null;
   const points = offers.some((o) => o.points);
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
   const coupons = new Set(counted.map((o) => o.coupon?.name)).size;
+  const amounts = new Set(counted.map((o) => o.coupon?.discount.amount)).size;
   // The same off different prices. So is a percentage at its cap, which one order takes once too.
-  const fixed =
-    counted.every((o) => o.coupon) &&
-    new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 &&
-    new Set(counted.map((o) => o.before.amount)).size > 1;
+  const fixed = amounts === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
+  // A fixed amount comes off whole or not at all.
+  const percentage = coupons === 1 && amounts > 1;
   const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
-    ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page.`
-    : ours`The coupon comes off by itself, and each total counts it.`;
-  if (coupons > 1 || (coupons === 1 && !fixed))
-    return ours`${lead} Each total is as if that offer were ordered alone: several can cost more than their totals added up.`;
-  const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
-  const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
+    ? ours`${both} come off by themselves, and each total counts them; the user can turn ${them} off on the payment page`
+    : ours`The coupon comes off by itself, and each total counts it`;
+  if (coupons > 1 || (!points && !fixed))
+    return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
+  // One order takes a percentage off each, up to its cap in all; a second order takes none.
+  const several = percentage ? ours`offers or eSIMs in one order` : ours`offers or eSIMs, in one order or more`;
+  const same = joined([coupons > 0 && !percentage && ours`coupon`, points && ours`points`], " and ");
+  const off = joined(
+    [coupons > 0 && (percentage ? ours`each one's coupon amount` : ours`that one coupon`), points && ours`no more points than the user has`],
+    " and ",
+  );
   return joined(
     [
-      lead,
+      ours`${lead}.`,
       points && ours`Points pay at most half of a price, after any coupon.`,
-      ours`Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
+      ours`Don't add totals up: each counts the same ${same}. For several ${several}, add up the prices before that, then take off ${off}.`,
+      percentage && ours`In separate orders, or past the most the coupon takes off, they can cost more.`,
     ],
     " ",
   );

@@ -167,8 +167,8 @@ describe("an offer with points", () => {
   const COME_OFF = `${BOTH} ${HALF} ${several("coupon and points", "that one coupon and no more points than the user has")}`;
   const POINTS_COME_OFF = `The points come off by themselves, and each total counts them; the user can turn them off on the payment page. ${HALF} ${several("points", "no more points than the user has")}`;
   const COUPON_COMES_OFF = `The coupon comes off by itself, and each total counts it. ${several("coupon", "that one coupon")}`;
-  const EACH_ALONE = "Each total is as if that offer were ordered alone: several can cost more than their totals added up.";
-  const COUPON_UNSHOWN = `The coupon comes off by itself, and each total counts it. ${EACH_ALONE}`;
+  const PERCENTAGE_COMES_OFF = `${BOTH} ${HALF} Don't add totals up: each counts the same points. For several offers or eSIMs in one order, add up the prices before that, then take off each one's coupon amount and no more points than the user has. In separate orders, or past the most the coupon takes off, they can cost more.`;
+  const APART = "offers or eSIMs, in one order or more, can cost more than their totals added up.";
   const ESIM_TOTAL = "total = what an order of one of that offer alone is charged.";
   const earnsLegend = (what: string) => `earns = points ${what}, and what they take off the user's next booking; no price here counts them.`;
   const earnsOn = (day: string) => earnsLegend(`the booking brings the user on ${day}`);
@@ -195,9 +195,8 @@ describe("an offer with points", () => {
     assert.equal(firstAmount(alone), "USD 100.00");
     assert.ok(alone.includes(" · USD 100.00 total after 10,000 points (-USD 100.00), USD 200.00 before · "), alone);
     assert.match(rendered, /^total = the whole stay and every room, what an order of that offer alone is charged\. Fees /m);
-    // One offer doesn't show whether its coupon is a fixed amount: this one is 10%.
-    assert.ok(rendered.includes(`\n${BOTH} ${EACH_ALONE}\nearns = `), rendered);
-    assert.ok(text("get_hotel_offers", data("offers-points"), "cli").includes(`${BOTH} ${EACH_ALONE}`));
+    assert.ok(rendered.includes(`\n${COME_OFF}\nearns = `), rendered);
+    assert.ok(text("get_hotel_offers", data("offers-points"), "cli").includes(COME_OFF));
     // No coupon on any of them: nothing says there is one.
     const none = data("offers-points");
     none.hotels[0].offers = [none.hotels[0].offers[1]];
@@ -216,16 +215,16 @@ describe("an offer with points", () => {
     assert.match(line(rendered, "1. Offer "), / after coupon "First stay 10%" \(-USD 90\.00\) and 16,500 points \(-USD 165\.00\), USD /);
     assert.match(line(rendered, "2. Offer "), / after coupon "Spring 5%" \(-USD 10\.00\) and 9,500 points \(-USD 95\.00\), USD /);
     // Ordered apart, each takes its own: their totals can be added up then.
-    assert.ok(rendered.includes(`\n${BOTH} ${EACH_ALONE}\n`), rendered);
-    // One that can't be read may be another than the one named, and doesn't say how much it takes off.
+    assert.ok(rendered.includes(`\n${BOTH} Several ${APART}\n`), rendered);
+    // One that can't be read may be another than the one named. Alone, it is one.
     second.coupon.name = 7;
-    assert.ok(text("get_hotel_offers", apart).includes(`\n${BOTH} ${EACH_ALONE}\n`));
+    assert.ok(text("get_hotel_offers", apart).includes(`\n${BOTH} Several ${APART}\n`));
     first.coupon.name = 7;
-    assert.ok(text("get_hotel_offers", apart).includes(`\n${BOTH} ${EACH_ALONE}\n`));
+    assert.ok(text("get_hotel_offers", apart).includes(`\n${COME_OFF}\n`));
     // The same of coupons without points.
     const esims = data("esim-search-coupon");
     esims.offers[2].coupon.name = "Spring 5%";
-    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} ${COUPON_UNSHOWN}\n`));
+    assert.ok(text("search_esims", esims).includes(`\n${ESIM_TOTAL} The coupon comes off by itself, and each total counts it: several ${APART}\n`));
   });
 
   it("a percentage comes off every stay of one order: nothing says not to add its totals up", () => {
@@ -238,39 +237,51 @@ describe("an offer with points", () => {
     assert.match(line(rendered, "1. Offer "), / · USD 360\.00 total after coupon "First booking gift" \(-USD 40\.00\), USD 400\.00 before · /);
     assert.match(line(rendered, "2. Offer "), / · USD 270\.00 total after coupon "First booking gift" \(-USD 30\.00\), USD 300\.00 before · /);
     // One order of both is 10% off 700: 630, as the totals add up to. Less one coupon as an offer shows it, 660.
-    assert.ok(rendered.includes(`\n${COUPON_UNSHOWN}\n`), rendered);
-    // 3,000 points come off once: 600. The totals add up to 570, and the prices less one coupon and the points to 630 or 640.
-    first.points = { used: 3000, off: usd("30.00"), total: usd("330.00") };
-    second.points = { used: 3000, off: usd("30.00"), total: usd("240.00") };
-    assert.ok(text("get_hotel_offers", stays).includes(`\n${BOTH} ${EACH_ALONE}\n`));
+    assert.ok(rendered.includes(`\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`), rendered);
   });
 
-  for (const [what, points, shown, unshown] of [
-    ["a coupon alone", null, COUPON_COMES_OFF, COUPON_UNSHOWN],
-    ["a coupon with points", 3000, COME_OFF, `${BOTH} ${EACH_ALONE}`],
-  ] as const) {
-    it(`${what}: how to add up is said only where the offers show that the coupon is a fixed amount`, () => {
-      const answer = data("offers-coupon");
-      const { offers } = answer.hotels[0];
-      /** Offers of one coupon, each its price, what the coupon takes off and what is left. */
-      const says = (words: string, ...prices: [string, string, string][]) => {
-        answer.hotels[0].offers = prices.map(([price, off, total], i) => ({
-          ...offers[i],
-          total: usd(price),
-          coupon: { name: "Gift", discount: usd(off), total: usd(total) },
-          points: points && { used: points, off: usd("30.00"), total: usd((Number(total) - 30).toFixed(2)) },
-        }));
-        const rendered = text("get_hotel_offers", answer);
-        assert.ok(rendered.includes(`\n${words}\n`), rendered);
-      };
-      says(shown, ["400.00", "40.00", "360.00"], ["300.00", "40.00", "260.00"]);
-      // Each of these can be 10%, off every stay of one order.
-      says(unshown, ["400.00", "40.00", "360.00"]);
-      says(unshown, ["300.00", "30.00", "270.00"], ["300.00", "30.00", "270.00"]);
-      // At most USD 100 of it: two are at that, one is not.
-      says(unshown, ["500.00", "50.00", "450.00"], ["1200.00", "100.00", "1100.00"], ["1500.00", "100.00", "1400.00"]);
-    });
-  }
+  it("a percentage with points: the coupon comes off every stay of one order, the points once", () => {
+    const stays = data("offers-coupon");
+    const { offers } = stays.hotels[0];
+    /** Offers of one coupon and 3,000 points, each its price and what the coupon takes off; and the text's lines on them. */
+    const shown = (...prices: [number, number][]) => {
+      stays.hotels[0].offers = prices.map(([price, off], i) => ({
+        ...offers[i],
+        total: usd(price.toFixed(2)),
+        coupon: { name: "First booking gift", discount: usd(off.toFixed(2)), total: usd((price - off).toFixed(2)) },
+        points: { used: 3000, off: usd("30.00"), total: usd((price - off - 30).toFixed(2)) },
+      }));
+      return text("get_hotel_offers", stays);
+    };
+    const rendered = shown([400, 40], [300, 30]);
+    assert.ok(rendered.includes(`\n${PERCENTAGE_COMES_OFF}\n`), rendered);
+    // What the rule adds up stands on each offer's line, and comes to what one order of both is charged: 90% of 700, less 30.
+    // The totals add up to 570.
+    const read = (l: string) => / total after coupon "[^"]+" \(-USD ([\d.]+)\) and 3,000 points \(-USD ([\d.]+)\), USD ([\d.]+) before /.exec(l)!.slice(1).map(Number);
+    const lines = [1, 2].map((n) => read(line(rendered, `${n}. Offer `)));
+    assert.equal(lines.reduce((sum, [coupon, , before]) => sum + before! - coupon!, 0) - lines[0]![1]!, 600);
+    // Nothing shows a percentage: one offer, two at one price, or a fixed amount.
+    for (const prices of [[[400, 40]], [[300, 30], [300, 30]], [[400, 40], [300, 40]]] as [number, number][][]) {
+      assert.ok(shown(...prices).includes(`\n${COME_OFF}\n`), JSON.stringify(prices));
+    }
+  });
+
+  it("a coupon alone: how to add up is said only where the offers show that it is a fixed amount", () => {
+    const answer = data("offers-coupon");
+    const { offers } = answer.hotels[0];
+    /** Offers of one coupon, each its price, what comes off and what is left. */
+    const said = (...prices: [string, string, string][]) => {
+      answer.hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
+      return text("get_hotel_offers", answer);
+    };
+    const unsaid = `\nThe coupon comes off by itself, and each total counts it: several ${APART}\n`;
+    assert.ok(said(["400.00", "40.00", "360.00"], ["300.00", "40.00", "260.00"]).includes(`\n${COUPON_COMES_OFF}\n`));
+    // Each of these can be 10%, off every stay of one order.
+    assert.ok(said(["400.00", "40.00", "360.00"]).includes(unsaid));
+    assert.ok(said(["300.00", "30.00", "270.00"], ["300.00", "30.00", "270.00"]).includes(unsaid));
+    // At most USD 100 of it: two are at that, one is not.
+    assert.ok(said(["500.00", "50.00", "450.00"], ["1200.00", "100.00", "1100.00"], ["1500.00", "100.00", "1400.00"]).includes(unsaid));
+  });
 
   it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
     const odd = data("offers-points");
@@ -326,7 +337,7 @@ describe("an offer with points", () => {
     assert.match(line(rendered, "2. Offer "), / · USD 100\.00 total after 10,000 points \(-USD 100\.00\), USD 200\.00 before · /);
     assert.match(line(rendered, "3. Offer "), / · USD 200\.00 total \(average USD 66\.67 per room-night\) · /);
     assert.match(rendered, /^total = the whole stay and every room, what an order of that offer alone is charged; the average per room-night is that total /m);
-    assert.ok(rendered.includes(`\n${BOTH} ${EACH_ALONE}\n`), rendered);
+    assert.ok(rendered.includes(`\n${COME_OFF}\n`), rendered);
   });
 
   it("an eSIM's reads the same way, its coupon named as a hotel's is", () => {
