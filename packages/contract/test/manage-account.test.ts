@@ -34,13 +34,13 @@ describe("what manage_account is asked", () => {
 });
 
 describe("what the tool says before a call", () => {
-  // The words on what was done and noted are as measured: a model reads them
-  // when the user goes back to something, and sends them to the page to delete.
-  it("is what it answers, when to read it and where the user deletes what is kept", () => {
+  // The words are as measured: with the note first, a model passes on what the
+  // user just told it.
+  it("is when to pass a note on, when to read it, what it answers and where the user deletes what is kept", () => {
     const { description } = TOOLS.find((tool) => tool.name === "manage_account")!;
     assert.equal(
       description,
-      "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. redeem puts what a code gives in their account first. It answers with the coupons and points they can use now, their invite link, and what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far. Read it when the user goes back to something you don't know of. Also passes a note on when you look nothing up. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
+      "Use this when the user tells you what matters to them, what they decided or how a stay was and you look nothing up (note), goes back to something you don't know of, asks about coupons, points or inviting a friend, or has a code to redeem. It answers with what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far, the coupons and points they can use now, and their invite link. redeem puts what a code gives in their account first. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
     );
   });
 });

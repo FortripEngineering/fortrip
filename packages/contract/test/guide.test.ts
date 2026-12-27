@@ -708,7 +708,7 @@ describe("the CLI guide", () => {
     const row = renderGuide("cli", "main").split("\n").find((line) => line.startsWith("| `fortrip account` |")) ?? "";
     const command = COMMANDS.find((spec) => spec.tool === "manage_account")!;
     const tool = TOOLS.find(({ name }) => name === "manage_account")!;
-    for (const said of [/[Rr]ead it when the user goes back to something you don't know of/, /passes a note on when you look nothing up/, /Only the user can delete .+, at https:\/\/fortrip\.ai\/memory/]) {
+    for (const said of [/goes back to something you don't know of/, /you look nothing up/, /Only the user can delete .+, at https:\/\/fortrip\.ai\/memory/]) {
       assert.match(tool.description, said);
       assert.match(row, said);
     }

@@ -403,7 +403,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "manage_account",
     title: "Coupons, points and notes",
     description:
-      "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. redeem puts what a code gives in their account first. It answers with the coupons and points they can use now, their invite link, and what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far. Read it when the user goes back to something you don't know of. Also passes a note on when you look nothing up. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
+      "Use this when the user tells you what matters to them, what they decided or how a stay was and you look nothing up (note), goes back to something you don't know of, asks about coupons, points or inviting a friend, or has a code to redeem. It answers with what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far, the coupons and points they can use now, and their invite link. redeem puts what a code gives in their account first. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
     // A write that destroys nothing: a code redeemed gives a coupon and takes
     // nothing, and a note is added to those before it. The same call again
     // changes nothing: the same note twice is shown once.
