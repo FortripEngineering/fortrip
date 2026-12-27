@@ -66,7 +66,7 @@ test("the rate limits are the contract's, one row per scope, per minute", () => 
   assert.deepEqual(operations.orders_pay, ["pay_order"]);
   assert.deepEqual(operations.price_match, ["request_price_match", "get_price_match"]);
   assert.deepEqual(operations.price_watch, ["watch_price"]);
-  assert.deepEqual(operations.account, ["my_account"]);
+  assert.deepEqual(operations.account, ["manage_account"]);
 });
 
 test("every HTTP tool counts against exactly one scope", () => {
@@ -82,8 +82,8 @@ test("every HTTP tool counts against exactly one scope", () => {
       "get_order",
       "get_price_match",
       "list_orders",
+      "manage_account",
       "manage_esim",
-      "my_account",
       "pay_order",
       "request_price_match",
       "search_esims",

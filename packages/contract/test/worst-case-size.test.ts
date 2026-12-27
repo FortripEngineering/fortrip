@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { strictOutput } from "../src/conventions/open.ts";
 import { offersPerHotel } from "../src/inputs.ts";
 import { LIMITS } from "../src/limits.ts";
-import { type MyAccount, myAccount } from "../src/outputs/my-account.ts";
+import { type AccountSummary, accountSummary } from "../src/outputs/account-summary.ts";
 import { type HotelOffersResult, hotelOffersResult, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import { type ItemStatus, ORDER_STATUSES, type Order, type OrderStatus, orderList, type PaymentStatus } from "../src/outputs/order.ts";
 import { type SearchResult, searchResult } from "../src/outputs/search.ts";
@@ -670,8 +670,8 @@ describe("the largest answer on the user's account", () => {
   // and 10,000 characters of notes, with as many coupons as the text spells out.
   it(`is under ${BUDGET_CHARS} characters`, () => {
     const { data } = JSON.parse(
-      readFileSync(new URL("./fixtures/v1/my-account.json", import.meta.url), "utf8"),
-    ) as { data: MyAccount };
+      readFileSync(new URL("./fixtures/v1/manage-account.json", import.meta.url), "utf8"),
+    ) as { data: AccountSummary };
     const at = "2026-12-26T10:00:00Z";
     const places = [{ placeId: "plc_1", name: "N".repeat(63) }];
     const call = {
@@ -680,7 +680,7 @@ describe("the largest answer on the user's account", () => {
       stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
       from: usd(900), order: null,
     };
-    const account: MyAccount = {
+    const account: AccountSummary = {
       ...data,
       coupons: Array.from({ length: 20 }, () => ({ ...data.coupons![0]!, name: "N".repeat(63), firstOrderOnly: true })),
       history: {
@@ -689,8 +689,8 @@ describe("the largest answer on the user's account", () => {
         notes: Array.from({ length: 10 }, () => ({ at, assistant: "Claude", places, text: '"'.repeat(1000) })),
       },
     };
-    strictOutput(myAccount).parse(account);
-    const text = renderToolResult("my_account", account);
+    strictOutput(accountSummary).parse(account);
+    const text = renderToolResult("manage_account", account);
     assert.ok(text.length > 30 * 5 * 63 + 10 * 2000 + 20 * 63, `all of it is in the text: ${text.length} characters`);
     assert.ok(text.length < BUDGET_CHARS, `${text.length} characters`);
   });

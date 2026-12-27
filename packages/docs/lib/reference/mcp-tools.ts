@@ -113,7 +113,7 @@ const DOCS: Record<
     human:
       "Pays a USD order with a Link token, a shared payment token the user approves in their Stripe Link wallet. Paying by the order's payment link needs no call.",
   },
-  my_account: {
+  manage_account: {
     group: "Account",
     access: "Redeems a code or keeps a note",
     human:

@@ -1,7 +1,7 @@
 import type { AccountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
 import { historyField } from "../outputs/history.ts";
-import type { MyAccount } from "../outputs/my-account.ts";
+import type { AccountSummary } from "../outputs/account-summary.ts";
 import { pointsAndComing } from "../outputs/points.ts";
 import type { RenderSurface } from "../tools.ts";
 import { couponTerms, couponWords } from "./coupon.ts";
@@ -12,7 +12,7 @@ import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /*
- * What the user has to take off a price, as `my_account` answers it: what
+ * What the user has to take off a price, as `manage_account` answers it: what
  * came of a code first, then their coupons and points, then what brings more,
  * and last what their assistants did and noted.
  */
@@ -42,7 +42,7 @@ function named(coupons: readonly AccountCoupon[]): Ours {
   return ours`${names.length === 1 ? ours`the coupon` : ours`the coupons`} ${joined([joined(names.slice(0, -1), ", "), names.at(-1)!], " and ")}`;
 }
 
-function redeemedText({ code: sent, outcome, reason, coupons }: NonNullable<MyAccount["redeemed"]>, { coupons: usable, held }: MyAccount): Ours {
+function redeemedText({ code: sent, outcome, reason, coupons }: NonNullable<AccountSummary["redeemed"]>, { coupons: usable, held }: AccountSummary): Ours {
   const which = ours`Code ${theirs(sent)}`;
   const gave = coupons?.length ? named(coupons) : ours`what it gives`;
   // One of a paused promotion is in neither list.
@@ -65,13 +65,13 @@ function couponLines(coupons: readonly AccountCoupon[]): Ours[] {
   ];
 }
 
-function pointsLine(points: NonNullable<MyAccount["points"]> | null): Ours {
+function pointsLine(points: NonNullable<AccountSummary["points"]> | null): Ours {
   const has = points !== null && points.balance > 0;
   const coming = points !== null && points.coming > 0 && ours`${num(points.coming)} ${has ? ours`more to come` : ours`to come`} from what they already booked`;
   return ours`${POINTS_NOW}: ${joined([has ? balanceText(points) : ours`none`, coming], "; ")}.`;
 }
 
-function inviteLines(invite: NonNullable<MyAccount["invite"]>): Ours[] {
+function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
   const { link, friendGets, userGets } = invite;
   return [
     ours`Invite link, for the user to send to friends: ${token("url", link)}`,
@@ -89,7 +89,7 @@ function inviteLines(invite: NonNullable<MyAccount["invite"]>): Ours[] {
  *  came for it: unlike beside a search, that there is none, or that it couldn't
  *  be read, is said. Absent, the caller has no such record, or the server is
  *  older. */
-function historyBlock(history: MyAccount["history"], surface: RenderSurface): Ours[] {
+function historyBlock(history: AccountSummary["history"], surface: RenderSurface): Ours[] {
   if (history === undefined) return [];
   if (history === null) return [ours``, ours`What the user's assistants did with Fortrip before couldn't be read just now.`];
   const lines = sharedHistoryLines(history, surface);
@@ -99,7 +99,7 @@ function historyBlock(history: MyAccount["history"], surface: RenderSurface): Ou
 /** The account without the points that do not parse, which reads as points
  *  that couldn't be read. So do what is held and the history: left out, one
  *  would say that this is a merchant account, and the other nothing at all. */
-export const readableMyAccount = (value: unknown): unknown => {
+export const readableAccountSummary = (value: unknown): unknown => {
   if (!isObject(value)) return value;
   const account = withoutUnread(value, { points: pointsAndComing.nullable() });
   return {
@@ -109,7 +109,7 @@ export const readableMyAccount = (value: unknown): unknown => {
   };
 };
 
-export function renderMyAccount(account: MyAccount, surface: RenderSurface): string {
+export function renderAccountSummary(account: AccountSummary, surface: RenderSurface): string {
   const { redeemed, coupons, points, held, invite } = account;
   const history = historyBlock(account.history, surface);
   const lines = redeemed ? [redeemedText(redeemed, account), ours``] : [];

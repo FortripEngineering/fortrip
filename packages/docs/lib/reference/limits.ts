@@ -156,7 +156,7 @@ export const OPERATION_NAMES: Record<ToolName, string> = {
   list_orders: "order lists",
   cancel_order: "order cancellations",
   pay_order: "order payments",
-  my_account: "coupons, points and notes",
+  manage_account: "coupons, points and notes",
 };
 
 /** The rate limits the contract names (its type also admits any other string). */
@@ -177,7 +177,7 @@ const SCOPES: Record<Scope, { operations: ToolName[] }> = {
   orders_pay: { operations: ["pay_order"] },
   price_match: { operations: ["request_price_match", "get_price_match"] },
   price_watch: { operations: ["watch_price"] },
-  account: { operations: ["my_account"] },
+  account: { operations: ["manage_account"] },
 };
 
 export interface RateLimitRow {

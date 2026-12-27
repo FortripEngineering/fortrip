@@ -54,7 +54,7 @@ export const MCP_TEXT_RULES: Record<ToolName, readonly Rule[]> = {
   list_orders: [],
   cancel_order: ["cancel", "consent", "pay"],
   pay_order: ["cancel", "consent", "pay"],
-  my_account: [],
+  manage_account: [],
 };
 
 /** What each rule is, and when the text carries it. */

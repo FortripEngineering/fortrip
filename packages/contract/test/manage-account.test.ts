@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { strictOutput } from "../src/conventions/open.ts";
-import { myAccount, myAccountInput, REDEEM_OUTCOMES, REDEEM_REFUSALS, renderToolResult, TOOLS } from "../src/index.ts";
+import { accountSummary, manageAccountInput, REDEEM_OUTCOMES, REDEEM_REFUSALS, renderToolResult, TOOLS } from "../src/index.ts";
 import { sharedHistoryLines } from "../src/render/history.ts";
 
 /*
@@ -14,22 +14,22 @@ import { sharedHistoryLines } from "../src/render/history.ts";
 
 type Json = Record<string, any>;
 
-const data = (name = "my-account") => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
-const text = (value: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("my_account", value, surface);
+const data = (name = "manage-account") => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
+const text = (value: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("manage_account", value, surface);
 const usd = (amount: string) => ({ amount, currency: "USD" });
 const parses = (value: unknown) => {
-  assert.deepEqual(myAccount.parse(value), value);
-  assert.deepEqual(strictOutput(myAccount).parse(value), value);
+  assert.deepEqual(accountSummary.parse(value), value);
+  assert.deepEqual(strictOutput(accountSummary).parse(value), value);
 };
 
 const UNREAD = "Not all of the user's coupons and points could be read just now: there may be more.";
 const NO_CODE = "no code is needed";
 
-describe("what my_account is asked", () => {
+describe("what manage_account is asked", () => {
   it("nothing, one code to redeem, a note, or both", () => {
     for (const asked of [{}, { redeem: "SPRING15", locale: "zh" }, { note: "怕吵。" }, { redeem: "SPRING15", note: "怕吵。" }])
-      assert.deepEqual(myAccountInput.parse(asked), asked);
-    for (const bad of [{ redeem: "" }, { redeem: "x".repeat(65) }, { redeem: "", note: "怕吵。" }, { code: "SPRING15" }]) assert.equal(myAccountInput.safeParse(bad).success, false, JSON.stringify(bad));
+      assert.deepEqual(manageAccountInput.parse(asked), asked);
+    for (const bad of [{ redeem: "" }, { redeem: "x".repeat(65) }, { redeem: "", note: "怕吵。" }, { code: "SPRING15" }]) assert.equal(manageAccountInput.safeParse(bad).success, false, JSON.stringify(bad));
   });
 });
 
@@ -37,7 +37,7 @@ describe("what the tool says before a call", () => {
   // The words on what was done and noted are as measured: a model reads them
   // when the user goes back to something, and sends them to the page to delete.
   it("is what it answers, when to read it and where the user deletes what is kept", () => {
-    const { description } = TOOLS.find((tool) => tool.name === "my_account")!;
+    const { description } = TOOLS.find((tool) => tool.name === "manage_account")!;
     assert.equal(
       description,
       "Use this when the user asks what coupons or points they have, how to invite a friend, or to redeem a code. redeem puts what a code gives in their account first. It answers with the coupons and points they can use now, their invite link, and what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far. Read it when the user goes back to something you don't know of. Also passes a note on when you look nothing up. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
@@ -141,23 +141,23 @@ describe("the invite link", () => {
 
 describe("a code the user asked to redeem", () => {
   const said = (redeemed: Json) => {
-    const value = { ...data("my-account-redeemed"), redeemed: { ...data("my-account-redeemed").redeemed, ...redeemed } };
+    const value = { ...data("manage-account-redeemed"), redeemed: { ...data("manage-account-redeemed").redeemed, ...redeemed } };
     parses(value);
     return text(value).split("\n\n")[0];
   };
-  const [coupon] = data("my-account-redeemed").redeemed.coupons;
+  const [coupon] = data("manage-account-redeemed").redeemed.coupons;
 
   it("is said first, by the name of what it gave: its terms are in the list", () => {
     assert.equal(said({}), 'Code "SPRING15" is redeemed: the user now has the coupon "Spring 15%".');
-    assert.match(text(data("my-account-redeemed")), /^- 15% off .*, named "Spring 15%", until 2027-03-31$/m);
+    assert.match(text(data("manage-account-redeemed")), /^- 15% off .*, named "Spring 15%", until 2027-03-31$/m);
     assert.equal(said({ coupons: [coupon, { ...coupon, name: "B" }, { ...coupon, name: "C" }] }), 'Code "SPRING15" is redeemed: the user now has the coupons "Spring 15%", "B" and "C".');
     assert.equal(said({ coupons: null }), 'Code "SPRING15" is redeemed: the user now has what it gives.');
     assert.equal(said({ outcome: "already_redeemed" }), 'Code "SPRING15" was redeemed before, and the user still has the coupon "Spring 15%". Nothing changed.');
   });
 
   it("whose coupon is in neither list says that it can't be used now", () => {
-    const { redeemed, held } = data("my-account-redeemed");
-    const now = (change: Json) => text({ ...data("my-account-redeemed"), redeemed, held, ...change }).split("\n\n")[0];
+    const { redeemed, held } = data("manage-account-redeemed");
+    const now = (change: Json) => text({ ...data("manage-account-redeemed"), redeemed, held, ...change }).split("\n\n")[0];
     const paused = 'Code "SPRING15" is redeemed: the user now has the coupon "Spring 15%". It can\'t be used at the moment.';
     assert.equal(now({ coupons: [] }), paused);
     // Not where that isn't known, or an order holds it.
@@ -203,7 +203,7 @@ describe("a merchant account", () => {
 });
 
 describe("what the user's assistants did and noted", () => {
-  const { history } = data("my-account-history");
+  const { history } = data("manage-account-history");
   const UNREADABLE = "What the user's assistants did with Fortrip before couldn't be read just now.";
   const NOTHING = "No assistant has anything on record for the user yet.";
   const merchant = { redeemed: null, coupons: [], invite: null };
@@ -226,7 +226,7 @@ describe("what the user's assistants did and noted", () => {
           assert.equal(text({ ...account, history: value }, surface), `${before}\n\n${said}`);
         }
         for (const bad of ["none", {}, { ...history, calls: [{ ...history.calls[0], at: "today" }] }]) {
-          assert.equal(myAccount.safeParse({ ...account, history: bad }).success, false);
+          assert.equal(accountSummary.safeParse({ ...account, history: bad }).success, false);
           assert.equal(text({ ...account, history: bad }, surface), `${before}\n\n${UNREADABLE}`);
         }
       }

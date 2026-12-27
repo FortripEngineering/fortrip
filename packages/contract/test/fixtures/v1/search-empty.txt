@@ -9,4 +9,4 @@ Notes:
 
 Last page.
 
-When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with my_account (note).
+When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

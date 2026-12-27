@@ -9,4 +9,4 @@ Room types with an offer for this stay at hotel htl_BundRiverside0000000: all of
 - Room type rmt_BundDeluxeKing000000 · "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · from USD 340.00 · 2 offers · photos: https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-1.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-2.webp, https://fortrip.ai/hotel-photos/hotels/imgs/7/deluxe-king-3.webp
 - Room type rmt_BundRiverTwin0000000 · "江景双床房", beds: "2 张单人床", 30–38 m², max 3 guests, window in some rooms · from USD 410.00 · 1 offer · photos: https://fortrip.ai/hotel-photos/hotels/imgs/7/river-twin-1.webp
 
-When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with my_account (note).
+When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

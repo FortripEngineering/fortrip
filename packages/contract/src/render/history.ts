@@ -69,6 +69,6 @@ export function sharedHistoryLines(history: History | null | undefined, surface:
 
 /** Asks for what the user says when no other call would carry it. */
 export function noteHint(surface: RenderSurface): string {
-  const how = surface === "cli" ? "`fortrip account --note <text>`" : "my_account (note)";
+  const how = surface === "cli" ? "`fortrip account --note <text>`" : "manage_account (note)";
   return `When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with ${how}.`;
 }

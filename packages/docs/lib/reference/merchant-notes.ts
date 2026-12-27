@@ -82,7 +82,7 @@ export const MERCHANT_NOTES: Record<string, MerchantNoteSpec> = {
     },
     linkText: { en: "What merchant accounts don't use", zh: "查看商户不使用的功能" },
   },
-  my_account: {
+  manage_account: {
     href: "/merchants#not-available",
     label: { en: "Merchant accounts", zh: "商户账户" },
     text: {

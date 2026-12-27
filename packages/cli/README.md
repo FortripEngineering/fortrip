@@ -138,7 +138,7 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `manage_esim`,
 `request_price_match`, `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders`,
-`cancel_order` and `my_account`, the same for every account: one that can't be used now says so
+`cancel_order` and `manage_account`, the same for every account: one that can't be used now says so
 in its answer. The user pays on the page an order's payment link opens. Through
 the CLI's bridge, below, there is also `pay_order`, which pays an order with a
 token the user approved.

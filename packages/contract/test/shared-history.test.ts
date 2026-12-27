@@ -9,7 +9,7 @@ import { presentationHint } from "../src/tools.ts";
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data;
 const reminders = Object.fromEntries(
-  Object.entries({ mcp: "my_account (note)", cli: "`fortrip account --note <text>`" }).map(([surface, how]) => [
+  Object.entries({ mcp: "manage_account (note)", cli: "`fortrip account --note <text>`" }).map(([surface, how]) => [
     surface,
     `When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with ${how}.`,
   ]),
@@ -64,7 +64,7 @@ describe("a note for the next assistant", () => {
       assert.ok(!order.includes(reminder));
       assert.ok(!renderToolResult("get_hotel", data("hotel-json-policy"), surface).includes(reminder));
       assert.ok(!renderToolResult("search_esims", data("esim-search"), surface).includes(reminder));
-      assert.ok(!renderToolResult("my_account", data("my-account-history"), surface).includes(reminder));
+      assert.ok(!renderToolResult("manage_account", data("manage-account-history"), surface).includes(reminder));
     });
   }
 });

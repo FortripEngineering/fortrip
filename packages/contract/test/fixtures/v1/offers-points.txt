@@ -10,4 +10,4 @@ Unknown: the meals of 1 of these 2 offers, so don't say of all of them that none
 
 Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. An offer's total is the whole stay for all rooms, in its currency. A hotel's own text is in double quotes, written as a JSON string (inside it, \" is a "): give a name to the user without the quotes, otherwise exactly as written. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
-When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with my_account (note).
+When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

@@ -21,7 +21,7 @@ import {
   getPriceMatchInput,
   hotelOffersInput,
   listOrdersInput,
-  myAccountInput,
+  manageAccountInput,
   payOrderInput,
   requestPriceMatchInput,
   searchHotelsInput,
@@ -33,7 +33,7 @@ import { LIMITS, SUPPORT_EMAIL } from "../src/limits.ts";
 import { readFileSync } from "node:fs";
 
 import { hotel } from "../src/outputs/hotel.ts";
-import { myAccount } from "../src/outputs/my-account.ts";
+import { accountSummary } from "../src/outputs/account-summary.ts";
 import { hotelOffersResult } from "../src/outputs/offer.ts";
 import { order, orderList } from "../src/outputs/order.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
@@ -267,19 +267,19 @@ const TOOL_NAMES = [
   "list_orders",
   "cancel_order",
   "pay_order",
-  "my_account",
+  "manage_account",
 ] as const;
 
 describe("TOOLS", () => {
   it("the six tools give the measured instructions and keep searches and prices read-only", () => {
     const withNote = TOOLS.filter((t) => "note" in (jsonOf(t.input).properties ?? {}));
-    assert.deepEqual(withNote.map((t) => t.name).sort(), ["create_order", "get_hotel_offers", "my_account", "search_esims", "search_hotels", "watch_price"]);
+    assert.deepEqual(withNote.map((t) => t.name).sort(), ["create_order", "get_hotel_offers", "manage_account", "search_esims", "search_hotels", "watch_price"]);
     for (const tool of withNote) {
       const schema = jsonOf(tool.input);
       assert.equal(schema.properties?.note?.description,
         `What the user's next assistant needs to go on from here, in the user's language: what they want of the stay and why, who comes along, what they chose or ruled out and the reason, what they looked for and didn't find, a price they saw elsewhere, how a place they stayed at was, what they still wait for. The whole of it each time, not only what is new; say where something is your guess. Not the place, dates or prices: those are on record. Empty when they have said nothing of the kind. They read it too: hotels by name, not id, and not "the user".`);
       assert.ok(!schema.required?.includes("note"));
-      assert.equal(tool.annotations.readOnlyHint, tool.name !== "create_order" && tool.name !== "watch_price" && tool.name !== "my_account");
+      assert.equal(tool.annotations.readOnlyHint, tool.name !== "create_order" && tool.name !== "watch_price" && tool.name !== "manage_account");
     }
   });
 
@@ -345,7 +345,7 @@ describe("TOOLS", () => {
         list_orders: "List orders",
         cancel_order: "Cancel order",
         pay_order: "Pay order",
-        my_account: "Coupons, points and notes",
+        manage_account: "Coupons, points and notes",
       },
     );
   });
@@ -436,7 +436,7 @@ describe("TOOLS", () => {
     assert.equal(tool("list_orders").input, listOrdersInput);
     assert.equal(tool("cancel_order").input, cancelOrderInput);
     assert.equal(tool("pay_order").input, payOrderInput);
-    assert.equal(tool("my_account").input, myAccountInput);
+    assert.equal(tool("manage_account").input, manageAccountInput);
   });
 
   it("every tool has an output schema", () => {
@@ -451,7 +451,7 @@ describe("TOOLS", () => {
     assert.equal(tool("list_orders").output, orderList);
     assert.equal(tool("cancel_order").output, order);
     assert.equal(tool("pay_order").output, order);
-    assert.equal(tool("my_account").output, myAccount);
+    assert.equal(tool("manage_account").output, accountSummary);
   });
 
   // An MCP result is one text block, so no tool answers a schema of
@@ -467,12 +467,12 @@ describe("TOOLS", () => {
   // so the client confirms each call that creates, pays for or cancels one.
   // manage_esim is too: a pause cuts off a phone that may be in use.
   // request_price_match and watch_price write too, a check of a price and a
-  // watch on one, and destroy nothing. So does my_account: a code redeemed
+  // watch on one, and destroy nothing. So does manage_account: a code redeemed
   // puts a coupon in the user's account and takes nothing, and a note adds to
   // what their assistants know.
-  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and my_account write, and every order write and manage_esim is destructive", () => {
+  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and manage_account write, and every order write and manage_esim is destructive", () => {
     const destructive = ["manage_esim", "create_order", "cancel_order", "pay_order"];
-    const writes = [...destructive, "request_price_match", "watch_price", "my_account"];
+    const writes = [...destructive, "request_price_match", "watch_price", "manage_account"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
@@ -506,7 +506,7 @@ describe("TOOLS", () => {
         list_orders: false,
         cancel_order: true,
         pay_order: true,
-        my_account: false,
+        manage_account: false,
       },
     );
   });
@@ -987,7 +987,7 @@ describe("COMMANDS", () => {
       "orders list": "list_orders",
       "orders cancel": "cancel_order",
       "orders pay": "pay_order",
-      account: "my_account",
+      account: "manage_account",
       login: null,
       logout: null,
       whoami: null,

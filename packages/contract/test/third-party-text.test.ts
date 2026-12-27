@@ -11,7 +11,7 @@ import type { EsimSearchResult } from "../src/outputs/esim.ts";
 import type { HotelOffersResult } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
-import type { MyAccount } from "../src/outputs/my-account.ts";
+import type { AccountSummary } from "../src/outputs/account-summary.ts";
 import type { PriceWatches } from "../src/outputs/price-watch.ts";
 import type { SearchResult } from "../src/outputs/search.ts";
 import { raw, when } from "../src/render/format.ts";
@@ -22,7 +22,7 @@ import { renderEsimSearch } from "../src/render/esim.ts";
 import { renderOffers } from "../src/render/offers.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { renderPriceMatch } from "../src/render/price-match.ts";
-import { renderMyAccount } from "../src/render/my-account.ts";
+import { renderAccountSummary } from "../src/render/account-summary.ts";
 import { renderPriceWatches } from "../src/render/price-watch.ts";
 import { renderSearch } from "../src/render/search.ts";
 import { code, oneLine, type Ours, ours, own, quoted, theirs, token } from "../src/render/third-party.ts";
@@ -376,6 +376,8 @@ describe("the helpers", () => {
         .filter(([, count]) => count > 0),
     );
     assert.deepEqual(uses, {
+      // Why a code gave nothing, by its reason.
+      "account-summary.ts": 1,
       // What happened, by code; the cancel rule.
       "errors.ts": 3,
       // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
@@ -383,8 +385,6 @@ describe("the helpers", () => {
       "format.ts": 8,
       // The tool's or the command's name.
       "index.ts": 1,
-      // Why a code gave nothing, by its reason.
-      "my-account.ts": 1,
       // What an omitted count is of.
       "offers.ts": 1,
     });
@@ -1256,7 +1256,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   ];
 
   /** How a line of what the user's account has begins. */
-  const MY_ACCOUNT_OWN = [
+  const MANAGE_ACCOUNT_OWN = [
     /^$/,
     NOT_IN_SHAPE,
     /^Code ".*"(?: is redeemed: the user now has | was redeemed before, and the user still has | gave nothing: |: )/,
@@ -1540,7 +1540,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     request_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     get_price_match: (data, surface) => renderPriceMatch(data as PriceMatch, surface),
     watch_price: (data, surface) => renderPriceWatches(data as PriceWatches, surface),
-    my_account: (data, surface) => renderMyAccount(data as MyAccount, surface),
+    manage_account: (data, surface) => renderAccountSummary(data as AccountSummary, surface),
   };
 
   const ORDER_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "get_order", "cancel_order", "pay_order", "list_orders"]);
@@ -1560,8 +1560,8 @@ describe("every string of a result, replaced by a hostile one", () => {
         ? [PRICE_MATCH_OWN, []]
         : tool === "watch_price"
           ? [PRICE_WATCH_OWN, []]
-        : tool === "my_account"
-          ? [MY_ACCOUNT_OWN, []]
+        : tool === "manage_account"
+          ? [MANAGE_ACCOUNT_OWN, []]
         : [OWN, PRESENTATION_WHOLE];
     const rendered = renderToolResult(tool, data, surface);
     const reminder = tool === "search_hotels" || tool === "get_hotel_offers" ? `\n\n${noteHint(surface)}` : "";
@@ -1588,7 +1588,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     it(`${name}: each string in turn, then all at once`, () => {
       const paths = stringsIn(data);
       // A price match before any check holds few strings of its own, and so does an account.
-      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "my_account" ? 5 : 10), name);
+      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
       for (const surface of SURFACES) {
         assert.equal(attack(tool, data, surface, "as it is"), false);
         const refusedPaths = new Set<(string | number)[]>();

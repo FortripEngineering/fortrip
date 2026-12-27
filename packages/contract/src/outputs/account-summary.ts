@@ -8,7 +8,7 @@ import { historyField } from "./history.ts";
 import { pointCount, pointsAndComing } from "./points.ts";
 
 /* What the user has to take off a price, what brings more, and what their
- * assistants did and noted (`my_account`). */
+ * assistants did and noted (`manage_account`). */
 
 export const REDEEM_OUTCOMES = ["redeemed", "already_redeemed", "refused"] as const;
 
@@ -68,7 +68,7 @@ export const invite = openObject({
 export type Invite = z.infer<typeof invite>;
 
 /** `POST /v1/account`. */
-export const myAccount = openObject({
+export const accountSummary = openObject({
   redeemed: redeemed.nullable().describe("What came of the code sent in redeem; null when none was sent."),
   coupons: z
     .array(accountCoupon)
@@ -87,4 +87,4 @@ export const myAccount = openObject({
   history: historyField,
 });
 
-export type MyAccount = z.infer<typeof myAccount>;
+export type AccountSummary = z.infer<typeof accountSummary>;
