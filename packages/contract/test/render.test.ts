@@ -1411,7 +1411,7 @@ describe("an offer's total with the account's coupon", () => {
     const some = render(fixture);
     assert.equal(some.match(/ after coupon "/g)?.length, 1);
     // One offer doesn't show whether the coupon is a fixed amount.
-    assert.ok(some.includes("\nThe coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.\n"));
+    assert.ok(some.includes("\nThe coupon comes off by itself, and each total counts it. Each total is as if that offer were ordered alone: several can cost more than their totals added up.\n"));
     assertClean(some);
     delete offers[2]!.coupon;
     const plain = load("offers-two-hotels-one-unavailable") as ToolFixture;
