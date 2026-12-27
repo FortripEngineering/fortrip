@@ -1,0 +1,9 @@
+Code "SPRNG15" gave nothing: there is no such code. Have the user check it.
+
+Coupons the user can use now:
+- 10% off an order's hotels and eSIMs (USD 50.00 off at most), named "Member discount", until 2027-06-30
+Points the user can use now: none; 3,244 to come from what they already booked.
+An order takes the one coupon that takes the most off by itself: no code is needed.
+
+Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX
+Right now it brings neither of them anything.

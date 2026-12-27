@@ -21,9 +21,10 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels price-match-status` | The progress or result of that check |
 | `fortrip orders create` | A real order. A merchant API key reserves credit and books immediately |
 | `fortrip orders get` | One order: each item's status and terms |
-| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website, then the user's points, when there are any. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
+| `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
 | `fortrip orders pay` | Pays an order without its link, by a shared payment token from the user's wallet |
+| `fortrip account` | The user's coupons and points, what their unpaid orders hold, and their invite link; `--redeem` redeems a code first |
 
 In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.
 
@@ -37,7 +38,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.27 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.28 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 

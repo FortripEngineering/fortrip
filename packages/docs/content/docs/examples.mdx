@@ -132,3 +132,15 @@ The answer, abridged:
 <ResponseExample name="watch-price" />
 
 A room and stay has one watch for each currency: a newer `offerId` of the same room replaces the price and terms the watch goes by, and answers `updated`. Send `stop` with a `watchId` to end one. Send neither to list the watches, those whose price dropped lately included: such a watch is `dropped`, with the total found in `droppedTotal`, before a coupon and points; `afterDiscounts` is what the user would be charged with theirs. That total is not an offer. Get [live offers](#offers) again with the watch's hotel, stay, `roomTypeId` and `seenTotal.currency`, and book from those. When no watch could be started, the answer is `refused` with a `reason`.
+
+## Coupons and points [#my-account]
+
+When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it; without one, nothing changes. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+
+<Example name="my-account" />
+
+The answer, abridged:
+
+<ResponseExample name="my-account" />
+
+`redeemed.outcome` says what came of the code: `redeemed`, `already_redeemed`, or `refused` with the `reason`. A code that is refused is an answer, not an error: tell the user why. `null` in place of `coupons`, `points`, `held` or `invite` means that it couldn't be read just now, not that the user has none.

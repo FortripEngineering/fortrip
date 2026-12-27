@@ -28,6 +28,7 @@ export {
   ESIM_ACTIONS,
   listOrdersInput,
   manageEsimInput,
+  myAccountInput,
   offersPerHotel,
   PAY_WAYS,
   payOrderInput,
@@ -51,6 +52,7 @@ export {
   type SearchEsimsInput,
   type SearchHotelsInput,
   type Stay,
+  type MyAccountInput,
   type WatchPriceInput,
 } from "./inputs.ts";
 export { CURRENCIES, type Currency, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
@@ -197,6 +199,16 @@ export {
   type PriceMatchReason,
   type PriceMatchStatus,
 } from "./outputs/price-match.ts";
+export {
+  invite,
+  myAccount,
+  REDEEM_OUTCOMES,
+  REDEEM_REFUSALS,
+  type Invite,
+  type MyAccount,
+  type RedeemOutcome,
+  type RedeemRefusal,
+} from "./outputs/my-account.ts";
 export {
   PRICE_WATCH_OUTCOMES,
   PRICE_WATCH_REFUSALS,

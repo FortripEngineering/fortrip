@@ -1,7 +1,7 @@
 import type { Money } from "../conventions/money.ts";
 import type { HeldByOrder } from "../outputs/held.ts";
 import type { OfferCoupon } from "../outputs/offer.ts";
-import type { OfferPoints, PointsAndComing, PointsBalance, PointsEarned } from "../outputs/points.ts";
+import type { OfferPoints, PointsBalance, PointsEarned } from "../outputs/points.ts";
 import { money, num, plural, sum, when } from "./format.ts";
 import { joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
@@ -90,7 +90,8 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
     " ",
   );
 
-const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
+/** Said when any of it couldn't be read: not that there is none. */
+export const UNREAD = ours`Not all of the user's coupons and points could be read just now: there may be more.`;
 
 type Held = readonly HeldByOrder[] | null | undefined;
 
@@ -116,19 +117,6 @@ export const POINTS_NOW = ours`Points the user can use now`;
 /** "16,500, worth USD 165.00, until 2027-12-22": how many those are. */
 export const balanceText = (p: PointsBalance): Ours =>
   joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
-
-/** What the user has, has to come and has held, in the one line after a page
- *  of their orders; none when all of it is nothing. */
-export function accountLines(points: PointsAndComing | null | undefined, held: Held): Ours[] {
-  const parts = [
-    points &&
-      (points.balance > 0
-        ? ours`${POINTS_NOW}: ${joined([balanceText(points), points.coming > 0 && ours`${num(points.coming)} more to come from their bookings`], "; ")}.`
-        : points.coming > 0 && ours`${POINTS_NOW}: none; ${num(points.coming)} to come from their bookings.`),
-    ...heldLines(held),
-  ].filter((part): part is Ours => Boolean(part));
-  return parts.length ? [joined(parts, " ")] : [];
-}
 
 /** "coupon "First stay 10%"" */
 export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)}`;

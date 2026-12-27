@@ -71,9 +71,10 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `prices watch` | Email the user once if the price of an offer drops; list or stop the watches |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |
 | `orders get <orderId>` | Show an order and its status |
-| `orders list` | List your orders, newest first, then your points |
+| `orders list` | List your orders, newest first |
 | `orders cancel <orderId>` | Cancel an order: a paid one under its terms, an unpaid one for nothing (--max-penalty) |
 | `orders pay <orderId>` | Pay an order with a Link token (US and Canada), instead of its payment link |
+| `account` | Your coupons, points and invite link; redeem a code |
 | `login` | Sign in through the browser |
 | `logout` | Revoke and forget the saved token |
 | `whoami` | Show the signed-in account |
@@ -136,8 +137,8 @@ npx skills add https://github.com/FortripEngineering/fortrip/tree/stable/skills/
 
 Fortrip's hosted MCP server is `https://mcp.fortrip.ai/`. Its tools are
 `search_hotels`, `get_hotel`, `get_hotel_offers`, `search_esims`, `manage_esim`,
-`request_price_match`, `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders` and
-`cancel_order`, the same for every account: one that can't be used now says so
+`request_price_match`, `get_price_match`, `watch_price`, `create_order`, `get_order`, `list_orders`,
+`cancel_order` and `my_account`, the same for every account: one that can't be used now says so
 in its answer. The user pays on the page an order's payment link opens. Through
 the CLI's bridge, below, there is also `pay_order`, which pays an order with a
 token the user approved.

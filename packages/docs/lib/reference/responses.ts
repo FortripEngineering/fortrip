@@ -1,6 +1,7 @@
 import offerChanged from "./fixtures/error-offer-changed.json" with { type: "json" };
 import authConfig from "./fixtures/auth-config.json" with { type: "json" };
 import hotel from "./fixtures/get-hotel.json" with { type: "json" };
+import accountRedeemed from "./fixtures/my-account-redeemed.json" with { type: "json" };
 import offers from "./fixtures/get-hotel-offers.json" with { type: "json" };
 import me from "./fixtures/me.json" with { type: "json" };
 import order from "./fixtures/order-awaiting-payment.json" with { type: "json" };
@@ -50,6 +51,7 @@ export const RESPONSES = {
   list_orders: { data: [order], nextCursor: null },
   cancel_order: cancelling,
   pay_order: paidByToken,
+  my_account: accountRedeemed,
   me,
   auth_config: authConfig,
 } as const;
@@ -479,6 +481,7 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   "watch-price": { answer: priceWatchStarted, paths: ["outcome", "watch.watchId", "watch.status", "watch.seenTotal", "watch.dropPercent", "limit", "emailTo"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
+  "my-account": { answer: accountRedeemed, paths: ["redeemed.code", "redeemed.outcome", "redeemed.reason", "coupons[].name", "coupons[].off", "points.balance", "points.worth", "invite.link"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },
 };
 
