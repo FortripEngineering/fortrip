@@ -87,7 +87,7 @@ export const docsLlms = llms(source);
 
 type TreeNode = ReturnType<typeof source.getPageTree>["children"][number];
 
-/** The pages in sidebar order: a folder's index, then its children. */
+/** The pages in sidebar order, tab by tab: a folder's index, then its children. */
 export function sidebarPages(nodes: TreeNode[] = source.getPageTree().children): Page[] {
   return nodes.flatMap((node): Page[] => {
     if (node.type === "separator") return [];
@@ -108,7 +108,8 @@ export async function llmsFull(): Promise<string> {
  * origin; last, the OpenAPI document.
  */
 export function llmsIndex(): string {
-  const groups = source.getPageTree().children.map((node) =>
+  const nodes = source.getPageTree().children.flatMap((tab) => (tab.type === "folder" ? tab.children : [tab]));
+  const groups = nodes.map((node) =>
     node.type === "separator"
       ? `\n## ${node.name}\n`
       : Object.keys(LOOKUP_PAGES).reduce(

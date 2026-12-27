@@ -13,18 +13,20 @@ import { referenceSource } from "./reference/pages.tsx";
 import { translate } from "./reference/translate.ts";
 
 const ENDPOINT_GROUP_LABELS: Record<Lang, Record<EndpointGroup, string>> = {
-  en: { hotels: "Hotels", esims: "eSIMs", orders: "Orders", price_match: "Price match", price_watch: "Price watch", account: "Account" },
-  zh: { hotels: "酒店", esims: "eSIM", orders: "订单", price_match: "比价保障", price_watch: "降价提醒", account: "账户与认证" },
+  en: { hotels: "Hotels", esims: "eSIMs", orders: "Orders", price_match: "Price match and watch", price_watch: "Price match and watch", account: "Account" },
+  zh: { hotels: "酒店", esims: "eSIM", orders: "订单", price_match: "比价和降价提醒", price_watch: "比价和降价提醒", account: "账户与认证" },
 };
 
-/** Sidebar entries for the APIs folder: operations grouped under section labels. */
-function apiFolderPages(lang: Lang): string[] {
+/** The operations grouped under section labels, which the API reference's
+ *  sidebar lists after its written pages (`(api)/meta.json`). */
+function operationPages(lang: Lang): string[] {
   const pages: string[] = [];
-  let current: EndpointGroup | undefined;
+  let current: string | undefined;
   for (const op of OPERATIONS) {
-    if (op.endpoint.group !== current) {
-      current = op.endpoint.group;
-      pages.push(`---${ENDPOINT_GROUP_LABELS[lang][current]}---`);
+    const label = ENDPOINT_GROUP_LABELS[lang][op.endpoint.group];
+    if (label !== current) {
+      current = label;
+      pages.push(`---${label}---`);
     }
     pages.push(op.id);
   }
@@ -113,12 +115,12 @@ export const source = loader(
         {
           type: "meta",
           path: `${REFERENCE_DIR}/meta.json`,
-          data: { title: "APIs", pages: apiFolderPages("en") },
+          data: { pages: operationPages("en") },
         },
         {
           type: "meta",
           path: `${REFERENCE_DIR}/meta.zh.json`,
-          data: { title: "接口", pages: apiFolderPages("zh") },
+          data: { pages: operationPages("zh") },
         },
       ],
     },

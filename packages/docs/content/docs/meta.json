@@ -1,26 +1,6 @@
 {
   "pages": [
-    "---Get started---",
-    "index",
-    "quickstart",
-    "api-quickstart",
-    "install",
-    "---Guides---",
-    "search",
-    "payments",
-    "merchants",
-    "developer-program",
-    "---Reference---",
-    "mcp",
-    "cli",
-    "api",
-    "examples",
-    "reference",
-    "schemas",
-    "errors",
-    "regions",
-    "---Resources---",
-    "faq",
-    "changelog"
+    "(guide)",
+    "(api)"
   ]
 }

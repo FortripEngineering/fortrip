@@ -1,0 +1,23 @@
+{
+  "title": "指南",
+  "root": true,
+  "pages": [
+    "---开始---",
+    "../index",
+    "../quickstart",
+    "../install",
+    "---搜索和预订---",
+    "../search",
+    "../regions",
+    "../payments",
+    "---接入工具---",
+    "../mcp",
+    "../cli",
+    "---账户与合作---",
+    "../merchants",
+    "../developer-program",
+    "---帮助---",
+    "../faq",
+    "[更新日志](/zh/changelog)"
+  ]
+}

@@ -77,7 +77,7 @@ describe("reference pages", () => {
   });
 
   it("lists every operation and command page in the sidebar", () => {
-    // Collapsed folders render no links, so read each folder's sidebar from a page inside it.
+    // A tab lists its own pages, and a collapsed folder renders no links, so read each list from a page inside it.
     const index = html("/");
     assert.ok(index.includes('href="/mcp"') && index.includes('href="/cli"'));
     const inMcp = html(toolRoutes[0]?.route ?? "");

@@ -1,0 +1,13 @@
+{
+  "title": "API 参考",
+  "root": true,
+  "pages": [
+    "---基础---",
+    "../api-quickstart",
+    "../api",
+    "../examples",
+    "../errors",
+    "../schemas",
+    "...../reference"
+  ]
+}

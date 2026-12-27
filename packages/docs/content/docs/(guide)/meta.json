@@ -1,0 +1,23 @@
+{
+  "title": "Guide",
+  "root": true,
+  "pages": [
+    "---Get started---",
+    "../index",
+    "../quickstart",
+    "../install",
+    "---Search and book---",
+    "../search",
+    "../regions",
+    "../payments",
+    "---Connect---",
+    "../mcp",
+    "../cli",
+    "---Accounts and partners---",
+    "../merchants",
+    "../developer-program",
+    "---Help---",
+    "../faq",
+    "../changelog"
+  ]
+}

@@ -24,6 +24,7 @@ export const contentOnGitHub = (repositoryUrl: string, source: string) =>
 
 /** The footer on every page, in order. */
 export const FOOTER_LINKS = [
+  { key: "forAgents", text: "Fortrip for agents", url: "https://fortrip.ai/agents" },
   { key: "terms", text: "Terms", url: POLICIES.terms },
   { key: "privacy", text: "Privacy", url: POLICIES.privacy },
   { key: "bookingConditions", text: "Booking conditions", url: POLICIES.bookingConditions },

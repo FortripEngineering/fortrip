@@ -104,16 +104,18 @@ describe("built site", () => {
       }
     }
     assert.deepEqual(cards, []);
-    // On /quickstart, the next card is the API quickstart's: its title, not its description.
+    // On /quickstart, the next card is /install's: its title, not its description.
     const quickstart = pageHtml("/quickstart");
-    const next = /<a\b[^>]*class="flex flex-col gap-2 rounded-lg border[^"]*text-end"[^>]*href="\/api-quickstart">([\s\S]*?)<\/a>/.exec(quickstart)?.[1] ?? "";
-    const target = pageHtml("/api-quickstart");
+    const next = /<a\b[^>]*class="flex flex-col gap-2 rounded-lg border[^"]*text-end"[^>]*href="\/install">([\s\S]*?)<\/a>/.exec(quickstart)?.[1] ?? "";
+    const target = pageHtml("/install");
     const title = /<h1[^>]*>([^<]+)<\/h1>/.exec(target)?.[1] ?? "";
     const description = /<meta name="description" content="([^"]+)"/.exec(target)?.[1] ?? "";
     assert.ok(title && description);
     assert.ok(next.includes(`<p>${title}</p>`), next);
     assert.ok(next.includes("Next Page"));
     assert.ok(!next.includes(description));
+    // They stay in the page's tab: the last page of one has no next, the first of the other no previous.
+    assert.ok(!pageHtml("/changelog").includes(">Next Page<") && !pageHtml("/api-quickstart").includes(">Previous Page<"));
   });
 
   it("an API reference page shows what the tool does for a person, then the tool description the model reads under its label", () => {

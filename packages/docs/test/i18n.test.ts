@@ -111,13 +111,15 @@ describe("built Chinese site", () => {
     assert.deepEqual(left, []);
   });
 
-  it("puts the sections, the theme, the language and GitHub in the header, not in the sidebar", () => {
-    for (const [route, lang, current] of [
-      ["/quickstart", "en", "/"],
-      ["/zh/quickstart", "zh", "/zh"],
-      ["/errors", "en", "/api"],
-      ["/zh/reference/me", "zh", "/zh/api"],
-      ["/cli/login", "en", "/cli"],
+  it("puts the tabs, the theme, the language and GitHub in the header, and the page's own tab in the sidebar", () => {
+    for (const [route, lang, current, listed, unlisted] of [
+      ["/quickstart", "en", "/", "/payments", "/errors"],
+      ["/zh/quickstart", "zh", "/zh", "/zh/payments", "/zh/errors"],
+      ["/errors", "en", "/api-quickstart", "/reference/search_hotels", "/payments"],
+      ["/zh/reference/me", "zh", "/zh/api-quickstart", "/zh/reference/search_hotels", "/zh/payments"],
+      ["/cli/login", "en", "/", "/payments", "/errors"],
+      ["/changelog", "en", "/changelog", "/payments", "/errors"],
+      ["/zh/changelog", "zh", "/zh/changelog", "/zh/payments", "/zh/errors"],
     ] as const) {
       const html = pageHtml(route);
       const header = /<header id="nd-subnav"[\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
@@ -127,7 +129,8 @@ describe("built Chinese site", () => {
       assert.ok(header.includes("data-theme-toggle"), `${route}: theme`);
       assert.ok(header.includes(`href="${REPOSITORY_URL}"`) && header.includes('aria-label="GitHub"'), `${route}: GitHub`);
       const active = [...header.matchAll(/<a\b[^>]*data-active="true"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
-      assert.deepEqual(active, [current], `${route}: section`);
+      assert.deepEqual(active, [current], `${route}: tab`);
+      assert.ok(sidebar.includes(`href="${listed}"`) && !sidebar.includes(`href="${unlisted}"`), `${route}: sidebar`);
     }
   });
 });

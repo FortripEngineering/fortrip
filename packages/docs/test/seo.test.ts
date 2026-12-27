@@ -97,11 +97,13 @@ describe("llms.txt", () => {
   });
 
   it("groups the pages like the sidebar", () => {
-    const meta = JSON.parse(readFileSync(new URL("../content/docs/meta.json", import.meta.url), "utf8")) as {
-      pages: string[];
-    };
-    const sections = meta.pages.flatMap((entry) => /^---(.+)---$/.exec(entry)?.[1] ?? []);
-    assert.ok(sections.length > 0);
+    const sections = ["(guide)", "(api)"].flatMap((tab) => {
+      const meta = JSON.parse(readFileSync(new URL(`../content/docs/${tab}/meta.json`, import.meta.url), "utf8")) as {
+        pages: string[];
+      };
+      return meta.pages.flatMap((entry) => /^---(.+)---$/.exec(entry)?.[1] ?? []);
+    });
+    assert.ok(sections.length > 1);
     includesAll(text, sections.map((name) => `\n## ${name}\n`), "llms.txt");
   });
 });
@@ -140,7 +142,7 @@ describe("Markdown pages", () => {
     assert.deepEqual(new Set(listed), new Set(routes));
     assert.equal(listed[0], "/");
     // /regions keeps its prose and links its Markdown for the list.
-    const regionsList = `The list: [Enabled regions](${DOCS_ORIGIN}/regions.md).`;
+    const regionsList = `The list: [Regions you can search](${DOCS_ORIGIN}/regions.md).`;
     const pages = listed.map((route) => {
       const markdown = pageMarkdown(route);
       if (route !== "/regions") return markdown;
@@ -159,9 +161,9 @@ describe("Markdown pages", () => {
       assert.ok(regions.includes(`\`${region.placeId}\``), region.placeId);
       assert.ok(!full.includes(region.placeId), region.placeId);
     }
-    assert.ok(full.includes("# Enabled regions"));
+    assert.ok(full.includes("# Regions you can search"));
     const line = routeBody("/llms.txt").split("\n").find((l) => l.includes(`(${DOCS_ORIGIN}/regions.md)`));
-    assert.match(line ?? "", /^- \[Enabled regions\]\(https:\/\/[^)]+\/regions\.md\)$/);
+    assert.match(line ?? "", /^- \[Regions you can search\]\(https:\/\/[^)]+\/regions\.md\)$/);
   });
 
   it("replaces MDX heading markers with link targets and makes links absolute", () => {
