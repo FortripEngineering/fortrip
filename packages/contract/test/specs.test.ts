@@ -522,8 +522,8 @@ describe("TOOLS", () => {
   });
 
   // It starts a check of another site and answers a price match. The same call
-  // again answers the same price match while its check runs, while its matched
-  // total is valid, and after a decline that judged the site; after any
+  // again answers the same price match while its check runs, while its coupon
+  // is valid, and after a decline that judged the site; after any
   // other decline it can start another check, which counts against the
   // account's checks. Nothing is ordered, paid or cancelled.
   it("request_price_match's hints are a write that destroys nothing, not idempotent, open world; get_price_match reads Fortrip's own records", () => {
@@ -570,24 +570,24 @@ describe("TOOLS", () => {
 
   it("the wait, and to say nothing of a match before one, are said by the text of a check under way", () => {
     const checking = textOf("price-match-checking");
-    assert.match(checking, /Look again in 60 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
+    assert.match(checking, /Look again in 10 seconds: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\. Do not look sooner: /);
     // A model in a chat cannot wait within its turn.
     assert.match(checking, /if you cannot wait, give the user the progress page and ask them to ask again in a few minutes\./);
     assert.match(checking, /The check can take up to ten minutes\./);
-    assert.match(checking, /Until the status is matched or partial, say nothing to the user about a match or a lower price\.$/);
+    assert.match(checking, /Until the status is matched or partial, don't tell the user that a price is matched or will be\.$/);
   });
 
   it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
     for (const fixture of ["price-match-matched", "price-match-partial"]) {
       const text = textOf(fixture);
-      assert.match(text, /^New offer: off_\w+ · USD [\d.]+ before any discounts, USD [\d.]+ less than the price of offer off_\w+$/m, fixture);
-      assert.match(text, /^To book at this price: call create_order with offer off_\w+, by \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC; /m, fixture);
+      assert.match(text, /^USD [\d.]+ off for this booking: a coupon in the user's account, only for this booking, until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\.$/m, fixture);
+      assert.match(text, /^To book: call create_order with offer off_BundRiverDeluxe00000\./m, fixture);
     }
-    assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stopped short of it/);
+    assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);
     const declined = textOf("price-match-declined-not-lower");
     assert.match(declined, /^Seen on /m);
     assert.match(declined, /^Why: the site was not lower than Fortrip's price\.$/m);
-    assert.match(declined, /^No new offer: /m);
+    assert.match(declined, /^Offer off_\w+ stays as it was\.$/m);
   });
 
   it("get_price_match says when it is used and the statuses it returns", () => {

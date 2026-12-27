@@ -20,6 +20,9 @@ function coveredWords(categories: readonly string[]): Ours {
   return words.length > 1 ? ours`an order's ${joined(words.slice(0, -1), ", ")} and ${last}` : ours`an order's ${last}`;
 }
 
+export const bookingRestriction = ({ onlyFor }: Pick<AccountCoupon, "onlyFor">): Ours | null =>
+  onlyFor == null ? null : ours`only for ${theirs(onlyFor)}`;
+
 /** What a coupon takes off, of what, and what it needs. */
 export function couponTerms(c: Omit<AccountCoupon, "expiresAt">): Ours {
   // A kind this build does not know still has a name and an end.
@@ -44,6 +47,7 @@ export function couponTerms(c: Omit<AccountCoupon, "expiresAt">): Ours {
     [
       // The ceiling is on what the coupon takes off, not on what it needs.
       most ? ours`${terms} (${money(most)} off at most)` : terms,
+      bookingRestriction(c),
       c.firstOrderOnly && ours`on a first order only`,
     ],
     ", ",

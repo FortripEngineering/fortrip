@@ -26,7 +26,7 @@ import {
   orderList,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
-import { matchedOffer, priceMatch } from "../src/outputs/price-match.ts";
+import { priceMatch } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
@@ -273,7 +273,6 @@ const orderFixture = {
         confirmation,
         payAtProperty,
         confirmationNumber: null,
-        priceMatch: null,
       },
     },
   ],
@@ -990,11 +989,12 @@ const PUBLIC_KEYS = new Set([
   "at", "blockedBy", "cancelled", "expires_at", "failure", "limitPerHotel", "max_amount", "tokenRequest", "usageLimits",
   // A search note's details.
   "places",
-  // A price match in 6.5.
-  "checkAgainAfterSeconds", "matchedOffer", "note", "otherTotal", "ourFeesAtProperty", "ourTotal", "priceMatchId",
-  "progressUrl", "propertyFeeLeftOut", "room", "saved", "seen", "site", "step", "terms", "totalValidUntil", "via",
+  // A price match in 9.0.
+  "checkAgainAfterSeconds", "note", "priceMatchId", "progressUrl", "seen", "site", "step", "terms", "via",
+  "listed", "compared", "ours", "theirs", "difference", "cheaper", "onSiteFeesCounted", "couponUntil", "priceLockedUntil",
+  "taxes", "addedTaxes", "paidOnSite", "same", "why", "onlyFor",
   // An order's history in 8.1.
-  "by", "history", "priceMatch", "succeededAt",
+  "by", "history", "saved", "succeededAt",
   // A merchant account: its credit line, and who pays an order.
   "available", "billing", "credit", "limit", "merchant", "tier", "used",
   // A coupon on an order in 8.2.
@@ -1303,30 +1303,39 @@ describe("an offer has no expiry", () => {
       assert.equal(strictOutput(ERROR_DETAILS.offer_unavailable).safeParse(details(reason)).success, true, reason);
     }
   });
+});
 
-  it("a matched offer says until when its total can be ordered, and has no expiry", () => {
-    assert.equal("totalValidUntil" in matchedOffer.shape, true);
-    assert.equal("expiresAt" in matchedOffer.shape, false);
+describe("price match", () => {
+  it("a match without what it gives is not a match", () => {
+    const matched = fixture("price-match-matched");
+    for (const status of ["matched", "partial"]) {
+      assert.equal(priceMatch.safeParse({ ...matched, status, given: null }).success, false, status);
+    }
+    for (const status of ["checking", "declined"]) {
+      assert.equal(priceMatch.safeParse({ ...matched, status }).success, false, status);
+      assert.equal(priceMatch.safeParse({ ...matched, status, given: null }).success, true, status);
+    }
   });
 
   // Null says "does not apply" or "not on record"; a field left out is a broken answer.
   it("a price match and a price seen always have every field, but for the two a server before 9.0 doesn't send", () => {
     const strict = strictOutput(priceMatch);
-    const matched = JSON.parse(fixtureText("price-match-matched")).data as Record<string, any>;
+    const matched = fixture("price-match-matched");
     assert.equal(strict.safeParse(matched).success, true);
     for (const status of ["matched", "partial"])
-      assert.equal(strict.safeParse({ ...matched, status, matchedOffer: null }).success, false);
+      assert.equal(strict.safeParse({ ...matched, status, given: null }).success, false);
     for (const key of Object.keys(priceMatch.shape)) {
       if (key === "coupon" || key === "points") continue;
       const { [key]: _, ...rest } = matched;
       assert.equal(strict.safeParse(rest).success, false, key);
     }
-    for (const key of ["room", "terms"]) {
+    for (const key of Object.keys(matched.seen[0])) {
       const { [key]: _, ...seen } = matched.seen[0];
       assert.equal(strict.safeParse({ ...matched, seen: [seen] }).success, false, key);
-      assert.equal(strict.safeParse({ ...matched, seen: [{ ...seen, [key]: null }] }).success, true, key);
+      const nullable = ["name", "terms", "addedTaxes", "paidOnSite", "total", "why"].includes(key);
+      assert.equal(strict.safeParse({ ...matched, seen: [{ ...seen, [key]: null }] }).success, nullable, key);
     }
-    const declined = JSON.parse(fixtureText("price-match-declined-before-check")).data as Record<string, any>;
+    const declined = fixture("price-match-declined-before-check");
     assert.equal(strict.safeParse(declined).success, true);
     assert.equal(declined.priceMatchId, null);
   });
@@ -1445,8 +1454,10 @@ describe("the 9.0 order", () => {
     assert.ok(order.safeParse({ ...orderFixture, status: "confirmed", items: many }).success);
   });
 
-  it("puts price match on the hotel item, not on the ordered event", () => {
-    assert.ok(strictOutput(order).safeParse(withHotel(orderFixture, { priceMatch: priceMatchFixture })).success);
+  it("has no separate price match on the item or ordered event and no price_matched refusal", () => {
+    assert.ok(strictOutput(order).safeParse(orderFixture).success);
+    assert.equal(strictOutput(order).safeParse(withHotel(orderFixture, { priceMatch: priceMatchFixture })).success, false);
+    assert.equal((COUPON_REFUSALS as readonly string[]).includes("price_matched"), false);
     const ordered = { type: "ordered", at: "2026-12-10T08:00:00Z", by: "assistant", priceMatch: priceMatchFixture };
     assert.equal(strictOutput(orderEvent).safeParse(ordered).success, false);
   });
@@ -1483,6 +1494,12 @@ describe("an account's coupon", () => {
     minSpend: { amount: "100.00", currency: "USD" },
     expiresAt: null,
   };
+
+  it("onlyFor can name one booking, be null or be absent", () => {
+    for (const onlyFor of ["Superior King, Novotel Bangkok, Jan 19-21", null, undefined])
+      assert.ok(strictOutput(accountCoupon).safeParse({ ...coupon, onlyFor }).success);
+    assert.equal(accountCoupon.safeParse({ ...coupon, onlyFor: true }).success, false);
+  });
 
   it("says what it covers, by item type, and takes a type a later version adds", () => {
     assert.ok(strictOutput(accountCoupon).safeParse(coupon).success);

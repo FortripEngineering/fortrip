@@ -7711,7 +7711,7 @@
                                     "currency"
                                   ],
                                   "additionalProperties": {},
-                                  "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
+                                  "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
                                 }
                               },
                               "required": [
@@ -7818,6 +7818,17 @@
                           ],
                           "description": "Until when it can be used; null when it doesn't expire."
                         },
+                        "onlyFor": {
+                          "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "firstOrderOnly": {
                           "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
                           "type": "boolean"
@@ -7910,7 +7921,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
+                          "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
                         }
                       },
                       "required": [
@@ -8016,6 +8027,17 @@
                     }
                   ],
                   "description": "Until when it can be used; null when it doesn't expire."
+                },
+                "onlyFor": {
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "firstOrderOnly": {
                   "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
@@ -8224,7 +8246,7 @@
                                   "currency"
                                 ],
                                 "additionalProperties": {},
-                                "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
+                                "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
                               }
                             },
                             "required": [
@@ -8318,6 +8340,17 @@
                           }
                         ],
                         "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
+                      },
+                      "onlyFor": {
+                        "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "firstOrderOnly": {
                         "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
@@ -9612,53 +9645,6 @@
                           "type": "null"
                         }
                       ]
-                    },
-                    "priceMatch": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "priceMatchId": {
-                              "type": "string",
-                              "pattern": "^clm_[0-9A-Za-z]+$",
-                              "description": "The price match the order was made from; get_price_match shows it."
-                            },
-                            "site": {
-                              "type": "string",
-                              "description": "The name of the site the price was matched against."
-                            },
-                            "saved": {
-                              "type": "object",
-                              "properties": {
-                                "amount": {
-                                  "type": "string",
-                                  "pattern": "^\\d+(\\.\\d+)?$"
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "pattern": "^[A-Z]{3}$"
-                                }
-                              },
-                              "required": [
-                                "amount",
-                                "currency"
-                              ],
-                              "additionalProperties": {},
-                              "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                            }
-                          },
-                          "required": [
-                            "priceMatchId",
-                            "site",
-                            "saved"
-                          ],
-                          "additionalProperties": {}
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                     }
                   },
                   "required": [
@@ -9673,8 +9659,7 @@
                     "cancellation",
                     "confirmation",
                     "payAtProperty",
-                    "confirmationNumber",
-                    "priceMatch"
+                    "confirmationNumber"
                   ],
                   "additionalProperties": {}
                 }
@@ -10531,7 +10516,6 @@
                   "below_min_spend",
                   "category_unsupported",
                   "not_first_order",
-                  "price_matched",
                   "merchant_order",
                   "unavailable"
                 ]
@@ -10540,7 +10524,7 @@
                 "type": "string"
               }
             ],
-            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+            "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
           }
         },
         "required": [
@@ -13045,53 +13029,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "priceMatch": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "priceMatchId": {
-                                    "type": "string",
-                                    "pattern": "^clm_[0-9A-Za-z]+$",
-                                    "description": "The price match the order was made from; get_price_match shows it."
-                                  },
-                                  "site": {
-                                    "type": "string",
-                                    "description": "The name of the site the price was matched against."
-                                  },
-                                  "saved": {
-                                    "type": "object",
-                                    "properties": {
-                                      "amount": {
-                                        "type": "string",
-                                        "pattern": "^\\d+(\\.\\d+)?$"
-                                      },
-                                      "currency": {
-                                        "type": "string",
-                                        "pattern": "^[A-Z]{3}$"
-                                      }
-                                    },
-                                    "required": [
-                                      "amount",
-                                      "currency"
-                                    ],
-                                    "additionalProperties": {},
-                                    "description": "How much less the order is than Fortrip's price before the match, in the total's currency."
-                                  }
-                                },
-                                "required": [
-                                  "priceMatchId",
-                                  "site",
-                                  "saved"
-                                ],
-                                "additionalProperties": {}
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "The price match this hotel was ordered at; null when it was ordered at Fortrip's own price."
                           }
                         },
                         "required": [
@@ -13106,8 +13043,7 @@
                           "cancellation",
                           "confirmation",
                           "payAtProperty",
-                          "confirmationNumber",
-                          "priceMatch"
+                          "confirmationNumber"
                         ],
                         "additionalProperties": {}
                       }
@@ -13964,7 +13900,6 @@
                         "below_min_spend",
                         "category_unsupported",
                         "not_first_order",
-                        "price_matched",
                         "merchant_order",
                         "unavailable"
                       ]
@@ -13973,7 +13908,7 @@
                       "type": "string"
                     }
                   ],
-                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. price_matched: an order at a matched price takes no coupon. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
+                  "description": "not_found: no code like this exists. expired: the code's last day to redeem has passed, or its coupon has expired. inactive: the code is no longer offered. used_up: the code has been redeemed as many times as it can be. already_used: the user redeemed this code before, and has used its coupon. held: another unpaid order of the user's holds its coupon; the user can remove it on that order's payment page. below_min_spend: no single item the coupon covers reaches its minimum spend; the coupon is in the user's account for a later order. category_unsupported: the coupon covers none of the order's items; it is in the user's account for a later order. not_first_order: the coupon is for a first order, and the user has paid for one. merchant_order: a merchant account's order takes no coupon. unavailable: the coupon couldn't be applied now."
                 }
               },
               "required": [
@@ -15302,35 +15237,16 @@
             "type": "string"
           }
         ],
-        "description": "checking: the other site is being checked. matched: a new offer whose total, with ourFeesAtProperty when it is not null, is the other site's total. partial: a new offer below the original, short of the other site's total. declined: no new offer; reason says why."
+        "description": "checking: Fortrip is checking the site. matched: a coupon covers the difference. partial: a coupon covers part of it. declined: no coupon from this check. See reason."
       },
       "offerId": {
         "type": "string",
         "pattern": "^off_[0-9A-Za-z]+$",
-        "description": "The offer the price match is about."
+        "description": "The offer checked. Order this same offerId after a match."
       },
       "site": {
         "type": "string",
-        "description": "The other site, as the request named it."
-      },
-      "ourTotal": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "string",
-            "pattern": "^\\d+(\\.\\d+)?$"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ],
-        "additionalProperties": {},
-        "description": "That offer's total, before any discounts."
+        "description": "While checking, the site the user named. Afterwards, the site that decided the result."
       },
       "priceMatchId": {
         "anyOf": [
@@ -15379,99 +15295,14 @@
         ],
         "description": "While checking: the latest step of the check. Null otherwise, or when none is on record."
       },
-      "seen": {
-        "anyOf": [
-          {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "site": {
-                  "type": "string",
-                  "description": "The site the price was seen on."
-                },
-                "total": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "string",
-                      "pattern": "^\\d+(\\.\\d+)?$"
-                    },
-                    "currency": {
-                      "type": "string",
-                      "pattern": "^[A-Z]{3}$"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "currency"
-                  ],
-                  "additionalProperties": {},
-                  "description": "The total seen there for the stay."
-                },
-                "via": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "site",
-                        "data"
-                      ]
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "description": "site: read from the site's own page. data: from price data for that site, when its page could not be read."
-                },
-                "room": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The room the price was for, as the site named it; null when not on record."
-                },
-                "terms": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The terms that price came with, as the site gave them; null when not on record."
-                }
-              },
-              "required": [
-                "site",
-                "total",
-                "via",
-                "room",
-                "terms"
-              ],
-              "additionalProperties": {}
-            }
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "The prices the check saw on the other site; null when none is on record."
-      },
-      "matchedOffer": {
+      "listed": {
         "anyOf": [
           {
             "type": "object",
             "properties": {
-              "offerId": {
+              "site": {
                 "type": "string",
-                "pattern": "^off_[0-9A-Za-z]+$",
-                "description": "The new offer's offerId, to order as any offer."
+                "description": "The site named in the price data."
               },
               "total": {
                 "type": "object",
@@ -15490,14 +15321,27 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "The new offer's total, before any discounts."
-              },
-              "totalValidUntil": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
-                "description": "Until when the matched total can be ordered. After it the offer is ordered at Fortrip's own price, and `create_order` says so with `offer_changed`."
-              },
-              "saved": {
+                "description": "The total in the price data, still to be confirmed on the site."
+              }
+            },
+            "required": [
+              "site",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "While checking, the price listed for the site if available. Null otherwise."
+      },
+      "compared": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ours": {
                 "type": "object",
                 "properties": {
                   "amount": {
@@ -15514,14 +15358,73 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "How much less than the original offer's total it is."
+                "description": "Fortrip's price before any coupon or points."
+              },
+              "theirs": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "The other site's price on the same basis."
+              },
+              "difference": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "How much the higher price exceeds the lower one."
+              },
+              "cheaper": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "fortrip",
+                      "site",
+                      "same"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Which price is lower, or same if they are equal."
+              },
+              "onSiteFeesCounted": {
+                "type": "boolean",
+                "description": "Whether both prices count what is paid on site. If it is unknown for either, neither counts it."
               }
             },
             "required": [
-              "offerId",
-              "total",
-              "totalValidUntil",
-              "saved"
+              "ours",
+              "theirs",
+              "difference",
+              "cheaper",
+              "onSiteFeesCounted"
             ],
             "additionalProperties": {}
           },
@@ -15529,25 +15432,54 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial: the new offer. Null otherwise."
+        "description": "The two prices compared in the offer's currency, or null when there was no comparison."
       },
-      "otherTotal": {
+      "given": {
         "anyOf": [
           {
             "type": "object",
             "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
+              "off": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": {},
+                "description": "What the price match coupon takes off this booking."
               },
-              "currency": {
+              "couponUntil": {
                 "type": "string",
-                "pattern": "^[A-Z]{3}$"
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$",
+                "description": "Until when the coupon can be used."
+              },
+              "priceLockedUntil": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Until when Fortrip holds this offer's price, or null if it is not held. After that the price is checked again when ordered. The coupon still works until couponUntil."
               }
             },
             "required": [
-              "amount",
-              "currency"
+              "off",
+              "couponUntil",
+              "priceLockedUntil"
             ],
             "additionalProperties": {}
           },
@@ -15555,33 +15487,219 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial: what the other site charges for the stay, with its taxes and fees. Null otherwise."
+        "description": "The coupon for this booking only when matched or partial. Null otherwise."
       },
-      "ourFeesAtProperty": {
+      "seen": {
         "anyOf": [
           {
-            "type": "object",
-            "properties": {
-              "amount": {
-                "type": "string",
-                "pattern": "^\\d+(\\.\\d+)?$"
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "site": {
+                  "type": "string",
+                  "description": "The site the price was seen on."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the site calls it, or null when not shown."
+                },
+                "terms": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The terms that price came with, as the site gave them; null when not on record."
+                },
+                "via": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "site",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "site: read from the site's own page. data: from price data for that site, when its page could not be read."
+                },
+                "price": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(\\.\\d+)?$"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": {},
+                  "description": "The price as shown, in the site's currency."
+                },
+                "taxes": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "included",
+                        "added",
+                        "not_stated"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "included: the price includes taxes. added: taxes and fees come on top. not_stated: the site does not say."
+                },
+                "addedTaxes": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Taxes and fees added to the price in the site's currency, or null when none are shown separately."
+                },
+                "paidOnSite": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What is paid on site in addition, in the site's currency, or null when unknown."
+                },
+                "total": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The total with taxes in the offer's currency, or null when it is unclear whether the price includes taxes."
+                },
+                "same": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "same",
+                        "other",
+                        "worse_terms",
+                        "not_open_to_all"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Whether this is the same as the offer, something else, on worse terms or not open to everyone."
+                },
+                "why": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Why the price counts or does not count for this offer, or null when no reason is given."
+                }
               },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "amount",
-              "currency"
-            ],
-            "additionalProperties": {}
+              "required": [
+                "site",
+                "name",
+                "terms",
+                "via",
+                "price",
+                "taxes",
+                "addedTaxes",
+                "paidOnSite",
+                "total",
+                "same",
+                "why"
+              ],
+              "additionalProperties": {}
+            }
           },
           {
             "type": "null"
           }
         ],
-        "description": "Fortrip's own fees for this stay paid at the hotel, known and counted in the comparison; null when there are none or they can't all be counted (propertyFeeLeftOut says so on a matched or partial answer)."
+        "description": "The prices the check saw on the other site; null when none is on record."
       },
       "reason": {
         "anyOf": [
@@ -15611,7 +15729,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site does not sell this room for these dates. site_unreadable: this stay's price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: an offer price match does not cover. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account takes at least as much off as this match could; coupon gives the price with it, or note from a server before 9.0. not_offered: the site does not sell the same thing. site_unreadable: the price could not be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [
@@ -15625,7 +15743,7 @@
         "description": "One sentence about the check; null when there is none."
       },
       "coupon": {
-        "description": "The coupon create_order applies by itself now to an order of matchedOffer, or, without one, of offerId; its total is that offer's less the coupon. null when it applies none: an order at a matched price takes no coupon. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "description": "The coupon create_order applies by itself now to an order of offerId, and the total with it. Null when it applies none. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
         "anyOf": [
           {
             "type": "object",
@@ -15747,35 +15865,22 @@
             "type": "null"
           }
         ]
-      },
-      "propertyFeeLeftOut": {
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "When matched or partial: true when Fortrip's own fees paid at the hotel for this stay can't all be counted (one is not known, or is not in the offer's currency), so the comparison leaves them out; false when they are counted or there are none. Null otherwise."
       }
     },
     "required": [
       "status",
       "offerId",
       "site",
-      "ourTotal",
       "priceMatchId",
       "progressUrl",
       "checkAgainAfterSeconds",
       "step",
+      "listed",
+      "compared",
+      "given",
       "seen",
-      "matchedOffer",
-      "otherTotal",
-      "ourFeesAtProperty",
       "reason",
-      "note",
-      "propertyFeeLeftOut"
+      "note"
     ],
     "additionalProperties": {}
   },
@@ -18244,7 +18349,7 @@
                             "currency"
                           ],
                           "additionalProperties": {},
-                          "description": "What it takes off the dearest item it covers, converted when the order is in another currency."
+                          "description": "What it takes off the item it is for, or else the dearest it covers, converted when the order is in another currency."
                         }
                       },
                       "required": [
@@ -18350,6 +18455,17 @@
                     }
                   ],
                   "description": "Until when it can be used; null when it doesn't expire."
+                },
+                "onlyFor": {
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "firstOrderOnly": {
                   "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",

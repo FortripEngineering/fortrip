@@ -102,6 +102,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   "friendGets.categories": ["accountSummary.invite.friendGets.categories"],
   "friendGets.firstOrderOnly": ["accountSummary.invite.friendGets.firstOrderOnly"],
   watches: ["priceWatches.watches"],
+  "compared.onSiteFeesCounted": ["priceMatch.compared.onSiteFeesCounted"],
 };
 
 const ALL_EXEMPT = new Set(Object.values(EXEMPT_PATHS).flat());
@@ -226,6 +227,7 @@ describe("the exemption list", () => {
       "friendGets.categories",
       "friendGets.firstOrderOnly",
       "watches",
+      "compared.onSiteFeesCounted",
     ]);
   });
 

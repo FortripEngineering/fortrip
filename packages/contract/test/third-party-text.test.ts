@@ -1236,15 +1236,15 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Latest step: /,
     /^Note from the check: /,
     /^Look again /,
-    /^New offer: /,
-    /^Other site's total: /,
-    /^The comparison counts what is paid at the hotel: /,
+    /^Price data lists /,
+    /^(?:[A-Z]{3} |").+ off for this booking: /,
+    /^To book: /,
+    /^Fortrip's price is held until /,
+    /^Compared: /,
+    /^Fortrip's limit on a price match /,
     /^Seen on /,
-    /^Every other term of the new offer is as in offer /,
-    /^Fortrip's own fees paid at the hotel for this stay can't all be counted \(one is not known, or is not in the offer's currency\), so this comparison leaves them out\.$/,
-    /^To book at this price: /,
     /^Why: /,
-    /^No new offer: /,
+    /^Offer .* stays as it was/,
     /^Status /,
   ];
 
@@ -1572,7 +1572,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     it(`${name}: each string in turn, then all at once`, () => {
       const paths = stringsIn(data);
       // A price match before any check holds few strings of its own, and so does an account.
-      assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
+      if (name === "price-match-declined-before-check") assert.equal(paths.length, 5);
+      else assert.ok(paths.length > (PRICE_MATCH_TOOLS.has(tool) || tool === "manage_account" ? 5 : 10), name);
       for (const surface of SURFACES) {
         assert.equal(attack(tool, data, surface, "as it is"), false);
         const refusedPaths = new Set<(string | number)[]>();

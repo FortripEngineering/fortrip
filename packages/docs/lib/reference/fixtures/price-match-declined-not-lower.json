@@ -2,30 +2,55 @@
   "status": "declined",
   "offerId": "off_Bz6yN1cD5fGh8JkM2pQs",
   "site": "TravelDeals",
-  "ourTotal": {
-    "amount": "132.40",
-    "currency": "USD"
-  },
   "priceMatchId": "clm_Hk5vN8cR2xTq6Wm9Lp3Z",
   "progressUrl": "https://fortrip.ai/price-check/clm_Hk5vN8cR2xTq6Wm9Lp3Z",
   "checkAgainAfterSeconds": null,
   "step": null,
+  "listed": null,
+  "compared": {
+    "ours": {
+      "amount": "96.38",
+      "currency": "USD"
+    },
+    "theirs": {
+      "amount": "168.32",
+      "currency": "USD"
+    },
+    "difference": {
+      "amount": "71.94",
+      "currency": "USD"
+    },
+    "cheaper": "fortrip",
+    "onSiteFeesCounted": false
+  },
+  "given": null,
   "seen": [
     {
       "site": "TravelDeals",
-      "total": {
-        "amount": "140.00",
+      "name": "Superior King Room",
+      "terms": "free cancellation",
+      "via": "site",
+      "price": {
+        "amount": "149.00",
         "currency": "USD"
       },
-      "via": "site",
-      "room": "Deluxe King Room",
-      "terms": null
+      "taxes": "added",
+      "addedTaxes": {
+        "amount": "19.32",
+        "currency": "USD"
+      },
+      "paidOnSite": {
+        "amount": "44.08",
+        "currency": "USD"
+      },
+      "total": {
+        "amount": "168.32",
+        "currency": "USD"
+      },
+      "same": "same",
+      "why": null
     }
   ],
-  "matchedOffer": null,
-  "otherTotal": null,
-  "ourFeesAtProperty": null,
   "reason": "not_lower",
-  "note": null,
-  "propertyFeeLeftOut": null
+  "note": null
 }

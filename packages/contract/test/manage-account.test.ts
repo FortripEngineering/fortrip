@@ -32,6 +32,13 @@ describe("what manage_account is asked", () => {
 });
 
 describe("what the user has", () => {
+  it("keeps a booking restriction with a coupon named on the redemption line", () => {
+    const account = data("manage-account-redeemed");
+    account.redeemed.coupons[0].onlyFor = 'Booking "A"\nSecond line';
+    account.coupons = null;
+    assert.ok(text(account).split("\n")[0]!.includes("only for " + JSON.stringify('Booking "A" Second line')));
+  });
+
   it("is each coupon with its terms, the points, what an unpaid order holds, and that they need no code", () => {
     parses(data());
     assert.equal(
