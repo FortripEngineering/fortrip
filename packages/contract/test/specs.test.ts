@@ -600,7 +600,7 @@ describe("TOOLS", () => {
     assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);
     const declined = textOf("price-match-declined-not-lower");
     assert.match(declined, /^Seen on /m);
-    assert.match(declined, /^Why: the site was not lower than Fortrip's price\.$/m);
+    assert.match(declined, /^Compared: .* Fortrip is lower by USD [\d.]+\.$/m);
     assert.match(declined, /^Offer off_\w+ stays as it was\.$/m);
   });
 
