@@ -703,6 +703,18 @@ describe("the CLI guide", () => {
     }
   });
 
+  it("says of the account what the tool's description says over MCP: when to read what was done and noted, when to add to it, and who deletes it and where", () => {
+    const row = renderGuide("cli", "main").split("\n").find((line) => line.startsWith("| `fortrip account` |")) ?? "";
+    const command = COMMANDS.find((spec) => spec.tool === "manage_account")!;
+    const tool = TOOLS.find(({ name }) => name === "manage_account")!;
+    for (const said of [/[Rr]ead it when the user goes back to something you don't know of/, /passes a note on when you look nothing up/, /Only the user can delete .+, at https:\/\/fortrip\.ai\/memory/]) {
+      assert.match(tool.description, said);
+      assert.match(row, said);
+    }
+    assert.match(row, /`--note` passes a note on/);
+    assert.match(command.summary, /did and noted, .+ https:\/\/fortrip\.ai\/memory/);
+  });
+
   it("names no API path, token or flag the CLI doesn't have", () => {
     for (const text of [main, planning]) {
       assert.doesNotMatch(text, /fortrip skill|fth_|\/api\//);

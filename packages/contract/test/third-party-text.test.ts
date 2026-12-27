@@ -1274,7 +1274,8 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^This is a merchant account: /,
     /^What the user's assistants did with Fortrip, latest last:$/,
     /^What the user's assistants did with Fortrip before couldn't be read just now\.$/,
-    /^What those assistants noted of the user\. /,
+    /^Before this call, there was nothing recent from the user's assistants to go on from\. /,
+    /^What (?:those|the user's) assistants noted of the user\. /,
     // A day, who, then what was done or, after a note's places, its words.
     /^- (?:\d{4}-\d\d-\d\d|"(?:[^"\\]|\\.)*") (?:"|[A-Za-z0-9_-]+: |an assistant: )/,
   ];

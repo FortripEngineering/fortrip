@@ -87,13 +87,16 @@ function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
 
 /** What the user's assistants did and noted, after an empty line. The model
  *  came for it: unlike beside a search, that there is none, or that it couldn't
- *  be read, is said. Absent, the caller has no such record, or the server is
- *  older. */
+ *  be read, is said. An empty one can still have orders behind it, since a stay
+ *  that is over is left out. Absent, the caller has no such record, or the
+ *  server is older. */
 function historyBlock(history: AccountSummary["history"], surface: RenderSurface): Ours[] {
   if (history === undefined) return [];
   if (history === null) return [ours``, ours`What the user's assistants did with Fortrip before couldn't be read just now.`];
   const lines = sharedHistoryLines(history, surface);
-  return [ours``, ...(lines.length ? lines : [ours`No assistant has anything on record for the user yet.`])];
+  if (lines.length) return [ours``, ...lines];
+  const orders = surface === "cli" ? ours`\`fortrip orders list\`` : ours`list_orders`;
+  return [ours``, ours`Before this call, there was nothing recent from the user's assistants to go on from. Their orders are in ${orders}.`];
 }
 
 /** The account without the points that do not parse, which reads as points
@@ -111,15 +114,10 @@ export const readableAccountSummary = (value: unknown): unknown => {
 
 export function renderAccountSummary(account: AccountSummary, surface: RenderSurface): string {
   const { redeemed, coupons, points, held, invite } = account;
-  const history = historyBlock(account.history, surface);
   const lines = redeemed ? [redeemedText(redeemed, account), ours``] : [];
   // Only a merchant account has no `held` at all.
   if (held === undefined)
-    return [
-      ...lines,
-      ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`,
-      ...history,
-    ].join("\n");
+    return [...lines, ours`This is a merchant account: its orders take no coupons and no points, and it has no invite link.`].join("\n");
   if (coupons !== null) lines.push(...couponLines(coupons));
   if (points !== undefined) lines.push(pointsLine(points));
   const takes = takesText(Boolean(coupons?.length), Boolean(points?.balance));
@@ -127,6 +125,6 @@ export function renderAccountSummary(account: AccountSummary, surface: RenderSur
   if (held?.length) lines.push(heldText(held));
   if (coupons === null || points === undefined || held === null)
     lines.push(UNREAD);
-  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]), ...history);
+  lines.push(ours``, ...(invite ? inviteLines(invite) : [ours`The user's invite link couldn't be read just now.`]), ...historyBlock(account.history, surface));
   return lines.join("\n");
 }

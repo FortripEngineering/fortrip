@@ -39,7 +39,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 {{#if token-pay}}
 | `{{tool:orders pay}}` | Pays an order without its link, by a shared payment token from the user's wallet |
 {{/if}}
-| `{{tool:account}}` | The user's coupons and points, what their unpaid orders hold, and their invite link; `{{arg:redeem}}` redeems a code first |
+| `{{tool:account}}` | The user's coupons and points, what their unpaid orders hold, their invite link, and what their assistants did and noted: read it when the user goes back to something you don't know of. Only the user can delete that, at https://fortrip.ai/memory. `{{arg:redeem}}` redeems a code first, and `{{arg:note}}` passes a note on when you look nothing up |
 {{/if}}
 {{#if claude-skill cli}}
 

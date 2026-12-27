@@ -668,6 +668,8 @@ describe("the largest page of search results", () => {
 describe("the largest answer on the user's account", () => {
   // The most the service sends of what the user's assistants did, thirty calls
   // and 10,000 characters of notes, with as many coupons as the text spells out.
+  // The service limits the notes' characters and not how many there are. Assumed
+  // here: a hundred of them, each about one place with an ordinary name.
   it(`is under ${BUDGET_CHARS} characters`, () => {
     const { data } = JSON.parse(
       readFileSync(new URL("./fixtures/v1/manage-account.json", import.meta.url), "utf8"),
@@ -686,12 +688,12 @@ describe("the largest answer on the user's account", () => {
       history: {
         calls: Array.from({ length: 30 }, () => call),
         // Quotes: each is two characters in the text.
-        notes: Array.from({ length: 10 }, () => ({ at, assistant: "Claude", places, text: '"'.repeat(1000) })),
+        notes: Array.from({ length: 100 }, () => ({ at, assistant: "Claude", places: [{ placeId: "plc_1", name: "Kyoto" }], text: '"'.repeat(100) })),
       },
     };
     strictOutput(accountSummary).parse(account);
     const text = renderToolResult("manage_account", account);
-    assert.ok(text.length > 30 * 5 * 63 + 10 * 2000 + 20 * 63, `all of it is in the text: ${text.length} characters`);
+    assert.ok(text.length > 30 * 5 * 63 + 100 * 200 + 20 * 63, `all of it is in the text: ${text.length} characters`);
     assert.ok(text.length < BUDGET_CHARS, `${text.length} characters`);
   });
 });

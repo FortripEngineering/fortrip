@@ -702,7 +702,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: null,
     name: "account",
-    summary: "Your coupons, points, invite link and what your assistants did; redeem a code or leave a note",
+    summary: "Your coupons, points, invite link, and what your assistants did and noted, which can be deleted only at https://fortrip.ai/memory; redeem a code or leave a note",
     tool: "manage_account",
     flags: accountFlags,
   },

@@ -135,7 +135,9 @@ A room and stay has one watch for each currency: a newer `offerId` of the same r
 
 ## Coupons and points [#manage-account]
 
-When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it. Without it and a `note`, the call only reads. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+When the user asks what coupons or points they have, how to invite a friend, or gives a code to redeem, read their account. Send a code as `redeem`, as the user gave it. With neither `redeem` nor `note`, the call only reads. An order takes the best coupon and the points by itself, so there is nothing to pass on.
+
+Read it too when the user goes back to something you don't know of: `history` has what their assistants did and noted. When the user says what matters to them and no other call would carry it, send a `note`. An API key gets no `history`, and its notes aren't kept.
 
 <Example name="manage-account" />
 

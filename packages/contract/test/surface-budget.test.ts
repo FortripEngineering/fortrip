@@ -23,9 +23,10 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * Raised 2026-12-27 for manage_account, a new tool of 605 characters: 25,738. Until then the user's coupons
  * were said only beside a search, and their invite link nowhere. Raised 2026-12-27 for note, which
  * says in full on each of the five tools that take it what to pass on: 28,672. Raised 2026-12-27 for
- * note on manage_account too, for what no other call would carry, and for what it answers of the user's
- * assistants, when to read it and where the user deletes it: 29,578. Lowered 2026-12-27 to 29,162:
- * what the descriptions said twice is said once.
+ * note on manage_account too, for what no other call would carry: 592 characters for the field, in
+ * the words it has on the other five, and 341 for the tool's description, which says when to read what
+ * the user's assistants did and noted, and where the user deletes it; redeem's lost 27: 29,578.
+ * Lowered 2026-12-27 to 29,162: what the descriptions said twice is said once.
  * The ceiling is that, rounded up to the next 100.
  */
 const CEILING = 29_200;

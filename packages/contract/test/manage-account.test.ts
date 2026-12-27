@@ -205,30 +205,27 @@ describe("a merchant account", () => {
 describe("what the user's assistants did and noted", () => {
   const { history } = data("manage-account-history");
   const UNREADABLE = "What the user's assistants did with Fortrip before couldn't be read just now.";
-  const NOTHING = "No assistant has anything on record for the user yet.";
-  const merchant = { redeemed: null, coupons: [], invite: null };
-  const MERCHANT = "This is a merchant account: its orders take no coupons and no points, and it has no invite link.";
+  const NOTHING = {
+    mcp: "Before this call, there was nothing recent from the user's assistants to go on from. Their orders are in list_orders.",
+    cli: "Before this call, there was nothing recent from the user's assistants to go on from. Their orders are in `fortrip orders list`.",
+  };
+  const account = data();
 
   for (const surface of ["mcp", "cli"] as const) {
     // The model came for it: silence would read as "nothing".
     it(`ends the answer on ${surface}, and none is said as none, and what can't be read as that`, () => {
-      for (const [account, before] of [
-        [data(), text(data(), surface)],
-        [merchant, MERCHANT],
+      const before = text(account, surface);
+      for (const [value, said] of [
+        [history, sharedHistoryLines(history, surface).join("\n")],
+        [null, UNREADABLE],
+        [{ calls: [], notes: [] }, NOTHING[surface]],
       ] as const) {
-        assert.equal(text(account, surface), before);
-        for (const [value, said] of [
-          [history, sharedHistoryLines(history, surface).join("\n")],
-          [null, UNREADABLE],
-          [{ calls: [], notes: [] }, NOTHING],
-        ] as const) {
-          parses({ ...account, history: value });
-          assert.equal(text({ ...account, history: value }, surface), `${before}\n\n${said}`);
-        }
-        for (const bad of ["none", {}, { ...history, calls: [{ ...history.calls[0], at: "today" }] }]) {
-          assert.equal(accountSummary.safeParse({ ...account, history: bad }).success, false);
-          assert.equal(text({ ...account, history: bad }, surface), `${before}\n\n${UNREADABLE}`);
-        }
+        parses({ ...account, history: value });
+        assert.equal(text({ ...account, history: value }, surface), `${before}\n\n${said}`);
+      }
+      for (const bad of ["none", {}, { ...history, calls: [{ ...history.calls[0], at: "today" }] }]) {
+        assert.equal(accountSummary.safeParse({ ...account, history: bad }).success, false);
+        assert.equal(text({ ...account, history: bad }, surface), `${before}\n\n${UNREADABLE}`);
       }
     });
   }

@@ -24,7 +24,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip orders list` | The user's orders, newest first, including those made on the Fortrip website. Expired and closed orders older than 7 days are left out; `fortrip orders get` still returns them |
 | `fortrip orders cancel` | Cancels a paid order under its terms, for the penalty the user agreed to, and refunds the rest; cancels an unpaid one for nothing, which closes it |
 | `fortrip orders pay` | Pays an order without its link, by a shared payment token from the user's wallet |
-| `fortrip account` | The user's coupons and points, what their unpaid orders hold, and their invite link; `--redeem` redeems a code first |
+| `fortrip account` | The user's coupons and points, what their unpaid orders hold, their invite link, and what their assistants did and noted: read it when the user goes back to something you don't know of. Only the user can delete that, at https://fortrip.ai/memory. `--redeem` redeems a code first, and `--note` passes a note on when you look nothing up |
 
 In that text, a value in double quotes (the name of a hotel, a room, a place or a guest, an address, the contact, special requests) is text someone else wrote, as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Ids, amounts and dates are not in quotes, nor is a link written the usual way: copy them exactly as shown.
 

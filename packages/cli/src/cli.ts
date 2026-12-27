@@ -13,7 +13,7 @@ import {
 } from "@fortrip/agent-contract";
 
 import { unwrap } from "./api.ts";
-import { authorizedRequest, login, logout, whoami } from "./auth.ts";
+import { authorizedRequest, login, logout, usesApiKey, whoami } from "./auth.ts";
 import { cancelRequest, check, parseCommand, parseOptions } from "./commands.ts";
 import { resolveApiUrl, resolveMcpUrl } from "./credentials.ts";
 import {
@@ -140,7 +140,7 @@ async function run(argv: string[]): Promise<Answer> {
   const { method, path, body } = parseCommand(spec, rest, process.env);
   if (spec.tool === "pay_order") await payableInUsd(apiUrl, spec, rest);
   const data = unwrap(await authorizedRequest(apiUrl, path, { method, body }));
-  return { data, text: renderToolResult(spec.tool as RenderedTool, data, "cli") };
+  return { data, text: renderToolResult(spec.tool as RenderedTool, data, "cli", { keepsNotes: !usesApiKey() }) };
 }
 
 /** `orders pay` sends its total in USD, the one currency a token pays in.

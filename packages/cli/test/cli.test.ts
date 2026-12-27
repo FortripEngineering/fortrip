@@ -505,6 +505,21 @@ describe("output", () => {
     }
   });
 
+  it("with an API key, nothing asks for a note: Fortrip keeps none made with one", async () => {
+    for (const [args, name] of [
+      [SEARCH, "search-shanghai-area"],
+      [OFFERS, "offers-two-hotels-one-unavailable"],
+    ] as const) {
+      const { tool, data } = await fixture(name);
+      reply = { status: 200, body: data };
+      // Sent without the space around it, which the command doesn't mind.
+      const { code, stdout, stderr } = await cli([...args], { FORTRIP_TOKEN: " ak_0123456789abcdef\n" });
+      assert.equal(code, 0, stderr);
+      assert.equal(stdout, `${renderToolResult(tool, data, "cli", { keepsNotes: false })}\n`, name);
+      assert.doesNotMatch(stdout, /fortrip account --note/);
+    }
+  });
+
   it("an order with a payment link ends with the consent rule", async () => {
     const { data } = await fixture("order-awaiting-payment");
     reply = { status: 201, body: data };
