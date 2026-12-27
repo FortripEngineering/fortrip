@@ -118,7 +118,7 @@ A failed item's `failure.reason` says why. It is `unknown` when the reason is un
 
 [Cancel order](/reference/cancel_order) takes the order ID, `expectedStatus` shown to the user, and `maximumPenalty` they agreed to. For selected items of a paid order, send their IDs in `items` (repeat `--item` on the CLI) and sum their penalties. Leave `items` out to cancel the whole order.
 
-Show the user the penalty, the refund, the points that come back, the points they lose and what happens to the coupon, and wait for their agreement. They lose what the cancelled items would still have earned: each one's `earns` whose `state` is `ahead` or `due`. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
+Show the user the penalty, the refund, the points that come back, the points they lose and what happens to the coupon, and wait for their agreement. They lose the points the penalty keeps, each cancelled item's `points.used` less its `cancel.returnsPoints`, and what the items would still have earned: each one's `earns` whose `state` is `ahead` or `due`. Close an unpaid order only once the user says they no longer want it: it is closed whole, with a zero penalty. If a whole-order cancellation is blocked, `order_not_cancellable` gives the current status and each remaining item's cancellation terms. The request changes nothing.
 
 ### What `cancel` shows [#cancel-state]
 

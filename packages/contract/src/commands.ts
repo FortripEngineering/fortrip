@@ -555,7 +555,7 @@ const cancelFlags = flagsOf(cancelOrderInput, [
     placeholder: "<amount>",
     required: "always",
     description:
-      "The most the user agreed to lose: the penalty on the Cancel line, exactly as `orders get` shows it, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
+      "The most the user agreed to lose: the money of the penalty on the Cancel line, as the command there has it, in the order's currency, e.g. `12.50`; with --item, the sum of those items' penalties; `0` for an unpaid order, only once the user says they no longer want it: it is closed and never charged.",
   },
 ]);
 

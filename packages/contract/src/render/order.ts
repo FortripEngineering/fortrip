@@ -452,22 +452,15 @@ function endLines(item: KnownItem, o: Order, among?: { sameAs?: number }): Ours[
     lines.push(
       c === null
         ? ours`Cancelled: the penalty kept and the refund are not on record`
-        : held === false
-          ? ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, refund ${refundText(c.refund, points || null)}${usedUp(item, c)}`
-          : ours`Cancelled ${when(c.at)}: penalty kept ${money(c.penalty)}, and ${money(c.refund)} was never charged${held === null ? ours`, or is refunded` : ours``}${goesBack({ returnsCoupon: null }, points)}`,
+        : ours`Cancelled ${when(c.at)}: penalty kept ${penaltyText(c.penalty, points, item.points?.used ?? 0)}, ${
+            held === false
+              ? // A coupon never comes back from a cancellation that kept a penalty.
+                ours`refund ${refundText(c.refund, points || null)}${item.discount && Number(c.penalty.amount) > 0 ? ours`; the coupon is used` : ours``}`
+              : ours`and ${money(c.refund)} was never charged${held === null ? ours`, or is refunded` : ours``}${goesBack({ returnsCoupon: null }, points)}`
+          }`,
     );
   }
   return lines;
-}
-
-/** "; the coupon and 16,500 points are used": what a cancellation that kept a
- *  penalty gives none of back. A coupon never comes back from one. */
-function usedUp(item: KnownItem, { penalty, returnedPoints }: NonNullable<KnownItem["cancelled"]>): Ours {
-  if (Number(penalty.amount) === 0) return ours``;
-  const count = returnedPoints === 0 && item.points ? item.points.used : 0;
-  const what = joined([item.discount && ours`the coupon`, count > 0 && pointsText(count)], " and ");
-  if (!what) return ours``;
-  return ours`; ${what} ${(item.discount && count > 0) || count > 1 ? ours`are` : ours`is`} used`;
 }
 
 /** Whether an item was cancelled, at `at`, while the payment was only held:
@@ -824,21 +817,29 @@ function refundText(refund: NonNullable<OrderCancel["refund"]>, points: PointsBa
   return points === null ? money(refund) : ours`${money(refund)} and ${returnedText(points)}`;
 }
 
+/** "USD 215.00 and 5,500 points": what a penalty keeps, with those of the
+ *  points `used` that don't come back (`points`). How many were used isn't
+ *  known in an error: it says then that some may not. */
+function penaltyText(penalty: NonNullable<OrderCancel["penalty"]>, points: PointsBack, used: number | undefined): Ours {
+  if (typeof points !== "number" || Number(penalty.amount) === 0) return money(penalty);
+  if (used === undefined) return ours`${money(penalty)} and any points that don't come back`;
+  return used > points ? ours`${money(penalty)} and ${pointsText(used - points)}` : money(penalty);
+}
+
 /** "penalty USD 120.00 and 5,000 points, refund USD 246.00 and 10,000
  *  points; the coupon does not come back": what cancelling now keeps and
- *  returns. Figures are only ever the order's own. `kept` is how many points
- *  the penalty keeps, 0 when it keeps none or that isn't known. On a payment
- *  only held, the amount is not charged rather than refunded, and points go
- *  back; an error carries no payment, so while an item still waits it says
- *  both. */
+ *  returns. Figures are only ever the order's own. `used` is how many points
+ *  what it cancels used, when that is known. On a payment only held, the
+ *  amount is not charged rather than refunded, and points go back; an error
+ *  carries no payment, so while an item still waits it says both. */
 export function cancelFigures(
   c: Pick<OpenCancel, "penalty" | "refund" | "returnsCoupon"> & NotLost,
   points: PointsBack,
   status: string,
   payment?: string,
-  kept = 0,
+  used?: number,
 ): Ours {
-  const penalty = kept > 0 ? ours`penalty ${money(c.penalty)} and ${pointsText(kept)}` : ours`penalty ${money(c.penalty)}`;
+  const penalty = ours`penalty ${penaltyText(c.penalty, points, used)}`;
   if (payment === "authorized") return ours`${penalty}, and ${money(c.refund)} will not be charged${goesBack(c, points)}`;
   if (payment === undefined && ITEM_WAITS.includes(status)) {
     return ours`${penalty}, and ${money(c.refund)} will not be charged, or is refunded if it was${goesBack(c, points)}`;
@@ -943,8 +944,6 @@ export function cancelLine(
   const open = { ...(c as OpenCancel), notLost };
   const call = cancelCall(orderId, status, open.penalty, surface, itemId === undefined ? [] : [itemId]);
   const back = pointsBack(open.returnsPoints, points.used);
-  // A cancellation free of charge keeps none.
-  const kept = points.count !== undefined && typeof back === "number" && Number(open.penalty.amount) > 0 ? points.count - back : 0;
   const loses = points.toCome
     ? ours`; the user loses the ${pointsText(points.toCome)} this ${itemId === undefined ? ours`order` : ours`item`} would still earn`
     : ours``;
@@ -952,7 +951,7 @@ export function cancelLine(
   // Cancel line asks for other words than a paid order's.
   return status === "awaiting_payment"
     ? ours`${name}: ${now}: nothing was paid, so cancelling costs nothing and closes the order${goesBack(open, back)} (only after the user says they no longer want it: ${call})`
-    : ours`${name}: ${now}: ${cancelFigures(open, back, status, payment, kept)}${loses} (only after the user's yes: ${call})`;
+    : ours`${name}: ${now}: ${cancelFigures(open, back, status, payment, points.count)}${loses} (only after the user's yes: ${call})`;
 }
 
 /** What blocks a cancellation, in words. `status` is the order's: the

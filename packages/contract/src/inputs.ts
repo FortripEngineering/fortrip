@@ -679,7 +679,7 @@ export const cancelOrderInput = strictInput({
     "maximumPenalty",
     "the penalty on the order's Cancel line (cancel.penalty), as returned; for an unpaid order, 0 in the order's currency",
   ).describe(
-    "The most the user agreed to lose: the penalty on the Cancel line, exactly as it is there (cancel.penalty; with items, the sum of theirs), 0 in the order's currency for an unpaid order.",
+    "The most the user agreed to lose: the money of the penalty on the Cancel line, as the call there has it (cancel.penalty; with items, the sum of theirs), 0 in the order's currency for an unpaid order.",
   ),
 }).superRefine((input, ctx) => {
   if (!input.items) return;

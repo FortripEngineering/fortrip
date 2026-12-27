@@ -481,7 +481,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   const hotels = r.hotels.map((h) => ({ ...h, ...cutTo(form.keep, h.offers, guests) }));
   const offers = hotels.flatMap((h) => h.shown);
   const less = offers.flatMap((o) => discounted(o.total, o) ?? []);
-  const comeOff = comeOffText(less);
+  const comeOff = comeOffText(less, offers.length);
   const averages = less.length === 0 || less.length < offers.length;
   const above = form.once ? couponsOf(offers) : { legend: [], text: couponText };
   const earnings = earningsOf(offers);

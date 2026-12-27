@@ -1241,7 +1241,7 @@ describe("cancelOrderInput", () => {
       json.properties?.maximumPenalty?.description,
       // The concept first, for a model that reads the order as text; the
       // path in parentheses, for a reader of the JSON.
-      "The most the user agreed to lose: the penalty on the Cancel line, exactly as it is there (cancel.penalty; with items, the sum of theirs), 0 in the order's currency for an unpaid order.",
+      "The most the user agreed to lose: the money of the penalty on the Cancel line, as the call there has it (cancel.penalty; with items, the sum of theirs), 0 in the order's currency for an unpaid order.",
     );
     assert.deepEqual(json.required, ["orderId", "expectedStatus", "maximumPenalty"]);
   });

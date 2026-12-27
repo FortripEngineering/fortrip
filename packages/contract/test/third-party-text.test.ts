@@ -1195,7 +1195,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Currency: /,
     /^Coupons in the user's account(?:, not taken off the prices above)?: /,
     /^Points the user can use now(?:, not taken off the prices above)?: /,
-    /^By itself, an order takes (?:the one coupon that takes the most off|points for at most half).*; live offers show each total after what comes off it\.(?: Mention these to the user once, not at every search\.)?$/,
+    /^By itself, an order takes (?:the one coupon that takes the most off it|points for at most half).*; live offers show each total after what comes off it\.(?: Mention these to the user once, not at every search\.)?$/,
     // searches and offers: what an unpaid order holds
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,

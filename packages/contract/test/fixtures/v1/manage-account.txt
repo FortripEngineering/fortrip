@@ -2,7 +2,7 @@ Coupons the user can use now:
 - USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named "Welcome coupon", until 2027-01-31
 - 10% off an order's hotels and eSIMs (USD 50.00 off at most), named "Member discount"
 Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26; 3,244 more to come from what they already booked.
-By itself, an order takes the one coupon that takes the most off, then points for at most half of the rest: no code is needed.
+By itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest: no code is needed.
 Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.
 
 Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX

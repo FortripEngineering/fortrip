@@ -62,7 +62,7 @@ describe("what the user has", () => {
         "- USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named \"Welcome coupon\", until 2027-01-31",
         "- 10% off an order's hotels and eSIMs (USD 50.00 off at most), named \"Member discount\"",
         "Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26; 3,244 more to come from what they already booked.",
-        "By itself, an order takes the one coupon that takes the most off, then points for at most half of the rest: no code is needed.",
+        "By itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest: no code is needed.",
         'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.',
       ].join("\n"),
     );
@@ -73,7 +73,7 @@ describe("what the user has", () => {
 
   it("only what they have is said to come off by itself", () => {
     const says = (change: Json) => text({ ...data(), ...change }).split("\n").filter((line) => line.includes(NO_CODE));
-    assert.deepEqual(says({ points: null }), ["By itself, an order takes the one coupon that takes the most off: no code is needed."]);
+    assert.deepEqual(says({ points: null }), ["By itself, an order takes the one coupon that takes the most off it: no code is needed."]);
     assert.deepEqual(says({ coupons: [] }), ["By itself, an order takes points for at most half of its price: no code is needed."]);
     assert.deepEqual(says({ coupons: [], points: null }), []);
   });

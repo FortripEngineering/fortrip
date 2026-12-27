@@ -102,6 +102,22 @@ describe("what an unpaid order holds", () => {
     assert.match(text("search_esims", { addsTo: null, offers: [], held }), /\nUnpaid order FT-BTK8UDA9 holds the coupon "Price match" \(only for "Deluxe King, Jan 19-21"\) until 2026-12-10 11:20 UTC, or until it is cancelled\./);
   });
 
+  // Free again, it still comes off no other booking: a user who cancels for it loses that order and gains nothing.
+  it("offers don't say that an order of them could use a coupon for one booking once it is free", () => {
+    const matched = { ...KYOTO, coupon: "Price match", onlyFor: "Deluxe King, Jan 19-21", points: 0 };
+    const said = (...held: Json[]) => {
+      const answer = { ...data("offers-one-hotel-room-types"), held };
+      parsesBoth(hotelOffersResult, answer);
+      return text("get_hotel_offers", answer).split("\n").find((l) => l.startsWith("Unpaid order "))!.replace(/^.*or until it is cancelled\. /, "");
+    };
+    assert.equal(said(matched), "No price here has it off. Ordering only these offers leaves that order as it is.");
+    assert.equal(said({ ...matched, points: 500 }), "No price here has them off. Ordering only these offers leaves that order as it is.");
+    // Beside one that any order can use, in either place.
+    const other = { ...KYOTO, reference: "FT-7KQ2MX9P" };
+    for (const both of [[matched, other], [other, matched]]) assert.equal(said(...both), "No price here has them off. Ordering only these offers leaves those orders as they are.");
+    for (const onlyFor of [null, undefined]) assert.match(said({ ...matched, onlyFor }), /^No price here has it off, and until it is free again an order of these offers can't use it\. /);
+  });
+
   it("an eSIM search that found none says it too", () => {
     assert.match(text("search_esims", { addsTo: null, offers: [], held: [KYOTO] }), /\nUnpaid order FT-BTK8UDA9 holds /);
   });

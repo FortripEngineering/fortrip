@@ -51,11 +51,13 @@ function hasCoupon({ before, points, coupon }: Discounted): boolean {
  *  those that count a percentage: one order's totals do add up. So a coupon
  *  alone has to show that it is a fixed amount. With points it says how all
  *  the same, since the totals then come to too little, which is worse than
- *  too much. Points are the user's to keep, so it says where to turn them
- *  off. */
-export function comeOffText(offers: Discounted[]): Ours | null {
+ *  too much. Of `listed` offers some may not name the coupon, one for another
+ *  booking say: it then comes off only with one that does. Points are the
+ *  user's to keep, so it says where to turn them off. */
+export function comeOffText(offers: Discounted[], listed: number): Ours | null {
   if (offers.length === 0) return null;
-  const points = offers.some((o) => o.points);
+  const pointed = offers.filter((o) => o.points).length;
+  const points = pointed > 0;
   const counted = offers.filter(hasCoupon);
   // One that can't be read is one more.
   const coupons = new Set(counted.map((o) => o.coupon && couponKey(o.coupon))).size;
@@ -67,13 +69,19 @@ export function comeOffText(offers: Discounted[]): Ours | null {
     : ours`The coupon comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
-  const same = joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ");
-  const off = joined([coupons > 0 && ours`that one coupon`, points && ours`no more points than the user has`], " and ");
+  const every = [counted.length, pointed].every((n) => n === 0 || n === listed);
+  const each = every
+    ? ours`each counts the same ${joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ")}`
+    : ours`those that name ${joined([coupons > 0 && ours`a coupon`, points && ours`points`], " or ")} count the same ${points ? ours`ones` : ours`one`}`;
+  const off = joined(
+    [coupons > 0 && (every ? ours`that one coupon` : ours`that coupon once, if one of them names it`), points && ours`no more points than the user has`],
+    every ? " and " : ", and ",
+  );
   return joined(
     [
       ours`${lead}.`,
       points && ours`Points pay at most half of a price, after any coupon.`,
-      ours`Don't add totals up: each counts the same ${same}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
+      ours`Don't add totals up: ${each}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
     ],
     " ",
   );
@@ -110,15 +118,15 @@ export const heldLines = (held: Held): Ours[] => (held === null ? [UNREAD] : hel
 
 /** The same under offers, which count what the user can use: not this. An
  *  order of one of them with that order's own offers does replace it, and
- *  then has what it held. Under eSIMs it doesn't say "until they are free
- *  again": a coupon for hotels never comes off one, and only its name is
- *  known here. */
+ *  then has what it held. "Until they are free again" would say that these
+ *  can use them then. Not under eSIMs: a coupon for hotels never comes off
+ *  one, and only its name is known here. Nor with a coupon for one booking,
+ *  which comes off no other. */
 export const uncountedLines = (held: Held, esims = false): Ours[] => {
   if (!held?.length) return heldLines(held);
   const [them, are] = holdsOne(held) ? [ours`it`, ours`it is`] : [ours`them`, ours`they are`];
-  const here = esims
-    ? ours`No price here has ${them} off. Ordering only these eSIMs leaves`
-    : ours`No price here has ${them} off, and until ${are} free again an order of these offers can't use ${them}. Ordering only these offers leaves`;
+  const later = esims || held.some((h) => h.onlyFor != null) ? ours`` : ours`, and until ${are} free again an order of these offers can't use ${them}`;
+  const here = ours`No price here has ${them} off${later}. Ordering only these ${esims ? ours`eSIMs` : ours`offers`} leaves`;
   return [ours`${heldText(held)} ${here} ${held.length === 1 ? ours`that order as it is` : ours`those orders as they are`}.`];
 };
 
@@ -129,13 +137,13 @@ export const POINTS_NOW = ours`Points the user can use now`;
 export const balanceText = (p: PointsBalance): Ours =>
   joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
 
-/** "By itself, an order takes the one coupon that takes the most off, then
+/** "By itself, an order takes the one coupon that takes the most off it, then
  *  points for at most half of the rest": what an order does with the coupons
  *  and the points an account has. Null when it has neither. */
 export function takesText(coupon: boolean, points: boolean): Ours | null {
   const takes = joined(
     [
-      coupon && ours`the one coupon that takes the most off`,
+      coupon && ours`the one coupon that takes the most off it`,
       points && (coupon ? ours`then points for at most half of the rest` : ours`points for at most half of its price`),
     ],
     ", ",
