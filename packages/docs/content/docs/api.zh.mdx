@@ -11,27 +11,32 @@ description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。HTTP 返�
 
 ## 认证 [#authentication]
 
-除 <code><Fact path="ROUTES.authConfig" /></code> 外，每个端点都需要 API key 或 OAuth 访问令牌，以 `Authorization: Bearer <token>` 发送。不接受 Cookie。
+账户只有两种，用的是同一套 API，区别在于怎么认证：
 
-| 用途 | 使用 | 有效期 |
+| 账户 | 谁为订单付款 | 认证方式 |
 | --- | --- | --- |
-| 你自己的脚本和服务器 | [API key](#api-keys) | 直到你撤销它 |
-| 需要让用户登录的 CLI 或脚本，或还没有 key 时 | [设备授权流程](#device-flow) | 短期访问令牌，用刷新令牌续期 |
+| **普通账户**：每个 Fortrip 账户默认都是 | 住客，通过支付链接或令牌 | [OAuth](#device-flow)：用户登录 |
+| **[商户账户](/merchants)**：给自己向客户收款的企业，由 Fortrip 开通 | 企业，计入授信额度 | [API key](#api-keys) |
 
-一个 key 或令牌代表一个 Fortrip 账号：订单、支付链接和速率限制都归属于该账号。API key 只能用于你自己的账号：绝不要分享给他人。没有服务账号。
+除 <code><Fact path="ROUTES.authConfig" /></code> 外，每个端点都需要访问令牌或 key，以 `Authorization: Bearer <token>` 发送。不接受 Cookie。
+
+一个令牌或 key 代表一个 Fortrip 账号：订单、支付链接和速率限制都归属于该账号。没有服务账号。
 
 ### API key [#api-keys]
 
-API key 以 `ak_` 开头。如需获取 API key，或要开发供他人使用自己 Fortrip 账号的应用，请用你 Fortrip 账号的邮箱发邮件到 <Fact path="SUPPORT_EMAIL" />。开通后，Fortrip 网站上你的账号资料（Manage account）中会出现 **API keys** 标签页，你可以在那里创建和撤销 key。
+[商户账户](/merchants)用 API key 调用 API，key 以 `ak_` 开头。Fortrip 开通后，网站上的账号资料（Manage account）中会出现 **API keys** 标签页，你可以在那里创建和撤销 key。
 
-- key 的权限范围为 `profile email`，无需刷新。
+普通账户不需要 key。自己的脚本和服务器用[设备授权流程](#device-flow)登录；你开发给别人用的应用，由每个用户通过 OAuth 登录自己的 Fortrip 账号。要开发这样的应用，或者服务器没法登录、需要申请 key，请用账号邮箱发邮件到 <Fact path="SUPPORT_EMAIL" />。普通账户的 key 和登录效果一样，价格也相同。
+
+- key 的权限范围为 `profile email`，在你撤销之前一直有效，无需刷新。
+- key 只能用于你自己的账号，绝不要分享给他人。
 - key 能做账号能做的一切，包括取消和支付订单。请把它放在服务器上，绝不要放进网页或你发布的应用里。
 - 已撤销的 key，或 API key 已被关闭的账号的任何 key，都会返回 `401 unauthenticated`。重新开启账号的 API key 后，其中未被撤销的 key 会恢复可用。
 - key 只能用于 HTTP API。[MCP 服务器](/mcp)不接受 key：MCP 客户端通过 OAuth 登录。
 
 ### 设备授权流程 [#device-flow]
 
-标准的 OAuth 设备授权流程（RFC 8628）。[登录示例](/examples#sign-in)分别用 curl、TypeScript 和 Python 演示了它。
+标准的 OAuth 设备授权流程（RFC 8628），适用于脚本、服务器和 CLI：用户在浏览器里批准，之后用刷新令牌续期。[登录示例](/examples#sign-in)分别用 curl、TypeScript 和 Python 演示了它。
 
 1. <code><Fact path="ROUTES.authConfig" /></code> 返回 `clientId`、`scopes`、`deviceAuthorizationEndpoint`、`tokenEndpoint` 和 `revocationEndpoint`。
 2. 把 `client_id` 和 `scope` POST 到 `deviceAuthorizationEndpoint`，把返回的 `verification_uri_complete` 展示给用户，然后每隔 `interval` 秒轮询一次 `tokenEndpoint`，直到用户批准。申请 `offline_access`（`scopes` 中已包含）以获得刷新令牌。

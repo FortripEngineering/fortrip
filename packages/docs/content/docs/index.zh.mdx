@@ -10,7 +10,7 @@ description: Fortrip 为 AI 智能体提供酒店搜索、实时报价、旅行 
 - [通过 HTTP API 开发](/api-quickstart)：检查凭证、搜索酒店并获取实时报价。全程只读。
 
 <Note>
-使用商户 API key？先读[商户预订与授信](/merchants#api-key)。自己实现 MCP 客户端请看 [MCP 服务器](/mcp)。
+有[商户账户](/merchants)？它的订单会直接预订并计入授信额度，请先读[怎么认证](/merchants#api-key)。自己实现 MCP 客户端请看 [MCP 服务器](/mcp)。
 </Note>
 
 ## 能做什么 [#what-you-can-do]
@@ -28,7 +28,8 @@ description: Fortrip 为 AI 智能体提供酒店搜索、实时报价、旅行 
 ## 关键术语 [#key-terms]
 
 - **报价（Offer）**：一个可实时预订的房间，带总价和条款；或一个 eSIM 套餐及其价格。酒店搜索结果里的**参考价**只大致反映酒店的价格水平，不能直接预订。
-- **订单（Order）**：为一个或多个报价下单后生成。普通订单等待付款。商户 API key 会直接发起预订并预占授信。
+- **账户（Account）**：分两种。普通账户，每个用户都有；[商户账户](/merchants)，给自己向客户收款的企业，由 Fortrip 开通。参见[各自怎么认证](/api#authentication)。
+- **订单（Order）**：为一个或多个报价下单后生成。普通账户的订单等待付款。商户账户的订单会直接发起预订并预占授信。
 - **支付链接**：订单的 `payment.url`，是用户付款用的 Fortrip 页面。
 - **Link token**：来自用户 Stripe Link 钱包的共享支付令牌。部分智能体在用户批准后，可以用它直接支付订单。
 - **订单号（Reference）**：订单编号，以 `FT-` 开头。用户联系客服时报这个编号。

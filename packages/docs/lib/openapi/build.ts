@@ -288,7 +288,7 @@ export function buildOpenApi(): OpenAPIV3_1.Document {
         bearerAuth: {
           type: "http",
           scheme: "bearer",
-          description: `A Fortrip API key (\`ak_…\`), or an OAuth access token of the signed-in user. How to get one: [Authentication](${DOCS_ORIGIN}/api#authentication).`,
+          description: `An OAuth access token of the signed-in user, or a merchant account's API key (\`ak_…\`). How to get one: [Authentication](${DOCS_ORIGIN}/api#authentication).`,
         },
       },
     },
