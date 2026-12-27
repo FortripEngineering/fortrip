@@ -288,17 +288,17 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
       ),
     );
   }
-  return [...lines, ...earnsLines(item)];
+  return [...lines, ...earnsLines(item, Boolean(e.addsTo))];
 }
 
 /** The points an item earns: until they are in, with when they come. An item
- *  that is over earns none. */
-function earnsLines({ earns, status }: KnownItem): Ours[] {
+ *  that is over earns none. `topUp`: it adds to an eSIM. */
+function earnsLines({ earns, status }: KnownItem, topUp = false): Ours[] {
   if (!earns) return [];
   if (earns.state === "given") return [ours`Earned: ${earnedText(earns)}`];
   if (OVER.has(status)) return [];
   if (earns.state === "due") return [ours`Earns: ${dueText(earns)}`];
-  return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
+  return [earns.state === "ahead" ? ours`Earns: ${earnsText(earns, topUp)}` : ours`Earns: ${pointsText(earns.points)}, state not recognized`];
 }
 
 /** How many points these items would still bring: cancelling them loses

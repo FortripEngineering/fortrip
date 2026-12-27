@@ -1381,9 +1381,10 @@ describe("offers", () => {
 });
 
 describe("an offer's total with the account's coupon", () => {
-  const LEGEND = "The coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.";
+  const LEGEND =
+    "The coupon comes off by itself, and each total counts it. Don't add totals up: each counts the same coupon. For several offers or eSIMs, in one order or more, add up the prices before that, then take off that one coupon.";
 
-  it("is the offer's one total, and one line says that several offers together can cost more", () => {
+  it("is the offer's one total, and one line says what several offers together cost", () => {
     const fixture = copy(load("offers-coupon")) as ToolFixture;
     const text = render(fixture);
     assert.match(text, /^total = the whole stay and every room, what an order of that offer alone is charged\. /m);
@@ -1409,7 +1410,8 @@ describe("an offer's total with the account's coupon", () => {
     strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
     const some = render(fixture);
     assert.equal(some.match(/ after coupon "/g)?.length, 1);
-    assert.ok(some.includes(LEGEND));
+    // One offer doesn't show whether the coupon is a fixed amount.
+    assert.ok(some.includes("\nThe coupon comes off by itself, and each total counts it: several offers or eSIMs, in one order or more, can cost more than their totals added up.\n"));
     assertClean(some);
     delete offers[2]!.coupon;
     const plain = load("offers-two-hotels-one-unavailable") as ToolFixture;

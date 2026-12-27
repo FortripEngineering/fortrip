@@ -85,7 +85,7 @@ export function readableEsimSearch(value: unknown): unknown {
  *  none holds with days and without, for one country and for several. */
 export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurface = "mcp"): string {
   const { addsTo } = result;
-  const held = uncountedLines(result.held);
+  const held = uncountedLines(result.held, true);
   const history = sharedHistoryLines(result.history, surface);
   if (history.length) history.unshift(ours``);
   if (result.offers.length === 0 && addsTo)
@@ -100,7 +100,7 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
       ...held,
       ...history,
     ].join("\n");
-  const earnings = earningsOf(result.offers);
+  const earnings = earningsOf(result.offers, addsTo !== null);
   const comeOff = comeOffText(result.offers.flatMap((o) => discounted(o.price, o) ?? []));
   return [
     [
