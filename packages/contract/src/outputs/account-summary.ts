@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
 import { accountCoupon } from "./coupon.ts";
 import { heldField } from "./held.ts";
@@ -57,7 +56,6 @@ export const invite = openObject({
     .describe("The coupon a friend new to Fortrip gets by signing up with the link; null when there is none now."),
   userGets: openObject({
     points: pointCount.describe("How many points."),
-    worth: money.describe("What they take off a price today, in the currency of a search that names none."),
   })
     .nullable()
     .describe(

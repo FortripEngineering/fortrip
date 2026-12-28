@@ -39,10 +39,6 @@
         },
         "earns": {
           "points": 2700,
-          "worth": {
-            "amount": "27.00",
-            "currency": "USD"
-          },
           "on": "2026-11-24",
           "state": "ahead"
         },

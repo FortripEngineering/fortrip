@@ -106,10 +106,6 @@
             },
             "earns": {
               "points": 3225,
-              "worth": {
-                "amount": "32.25",
-                "currency": "USD"
-              },
               "on": "2026-12-22"
             }
           },
@@ -191,10 +187,6 @@
             },
             "earns": {
               "points": 500,
-              "worth": {
-                "amount": "5.00",
-                "currency": "USD"
-              },
               "on": "2026-12-22"
             }
           }

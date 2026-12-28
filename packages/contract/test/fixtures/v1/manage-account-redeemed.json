@@ -84,11 +84,7 @@
         "firstOrderOnly": true
       },
       "userGets": {
-        "points": 3000,
-        "worth": {
-          "amount": "30.00",
-          "currency": "USD"
-        }
+        "points": 3000
       }
     }
   }

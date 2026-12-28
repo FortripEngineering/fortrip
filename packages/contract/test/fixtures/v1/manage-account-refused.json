@@ -29,10 +29,6 @@
     ],
     "points": {
       "balance": 0,
-      "worth": {
-        "amount": "0.00",
-        "currency": "USD"
-      },
       "lastDay": null,
       "coming": 3244
     },

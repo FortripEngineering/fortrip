@@ -132,9 +132,9 @@ export const uncountedLines = (held: Held, esims = false): Ours[] => {
 /** What the line on the user's own points begins with. */
 export const POINTS_NOW = ours`Points the user can use now`;
 
-/** "16,500, worth USD 165.00, until 2027-12-22": how many those are. */
+/** "16,500, until 2027-12-22": how many those are. */
 export const balanceText = (p: PointsBalance): Ours =>
-  joined([num(p.balance), ours`worth ${money(p.worth)}`, p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
+  joined([num(p.balance), p.lastDay && ours`until ${token("date", p.lastDay)}`], ", ");
 
 /** "By itself, an order takes the one coupon that takes the most off it, then
  *  points for at most half of the rest": what an order does with the coupons
@@ -183,25 +183,21 @@ export function totalText(offer: Discounted, named = couponText): Ours {
 
 /** "3,225 points, added to the user's account on 2026-12-22 (any a refund took
  *  back are already off this number)": points a booking has brought, never
- *  with a worth, nor said to be there now, as the user may have used them
- *  since. */
+ *  said to be there now, as the user may have used them since. */
 export function earnedText(e: PointsEarned): Ours {
   const added = ours`${pointsText(e.points)}, added to the user's account`;
   return ours`${e.on === null ? added : ours`${added} on ${token("date", e.on)}`} (any a refund took back are already off this number)`;
 }
 
-/** Points the user doesn't have yet, as an assistant tells them. */
-const worthNext = (e: PointsEarned): Ours => ours`${pointsText(e.points)} (worth ${money(e.worth)} off a later booking)`;
-
-/** "3,225 points (worth USD 32.25 off a later booking) on 2026-12-22": what
- *  a booking earns, and when the user has it. `topUp`: it adds to an eSIM,
- *  which is installed already. */
+/** "3,225 points on 2026-12-22, to use on a later booking": what a booking earns,
+ *  and when the user has it. `topUp`: it adds to an eSIM, which is installed
+ *  already. */
 export const earnsText = (e: PointsEarned, topUp = false): Ours =>
-  ours`${worthNext(e)} ${e.on === null ? (topUp ? ours`within a day` : ours`within a day of installing the eSIM`) : ours`on ${token("date", e.on)}`}`;
+  ours`${pointsText(e.points)} ${e.on === null ? (topUp ? ours`within a day` : ours`within a day of installing the eSIM`) : ours`on ${token("date", e.on)}`}, to use on a later booking`;
 
 /** The same once that time has come and they aren't there: it says no day, as
  *  if it were ahead. */
-export const dueText = (e: PointsEarned): Ours => ours`${worthNext(e)}, on their way, not in the user's account yet`;
+export const dueText = (e: PointsEarned): Ours => ours`${pointsText(e.points)}, on their way, not in the user's account yet`;
 
 /** How a list of offers says what each one earns. The offers of one stay, and
  *  eSIM offers, all earn at the same time: a line above them says it once.
@@ -216,7 +212,7 @@ export function earningsOf(offers: { earns?: PointsEarned | null }[], topUp = fa
         : ours`the eSIM brings the user within a day of installing it`
       : ours`the booking brings the user on ${token("date", first.on)}`;
   return {
-    legend: [ours`earns = points ${brings}, and what they will take off a later booking. They are not off any price here.`],
-    text: (e) => ours`${pointsText(e.points)} (${money(e.worth)})`,
+    legend: [ours`earns = points ${brings}. They are not off any price here.`],
+    text: (e) => pointsText(e.points),
   };
 }

@@ -16,7 +16,6 @@ type Json = Record<string, any>;
 
 const data = (name = "manage-account") => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8")).data as Json;
 const text = (value: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("manage_account", value, surface);
-const usd = (amount: string) => ({ amount, currency: "USD" });
 const parses = (value: unknown) => {
   assert.deepEqual(accountSummary.parse(value), value);
   assert.deepEqual(strictOutput(accountSummary).parse(value), value);
@@ -61,8 +60,9 @@ describe("what the user has", () => {
         "Coupons the user can use now:",
         "- USD 20.00 off one of an order's hotels, when it comes to USD 100.00 or more, named \"Welcome coupon\", until 2027-01-31",
         "- 10% off an order's hotels and eSIMs (USD 50.00 off at most), named \"Member discount\"",
-        "Points the user can use now: 4,575, worth USD 45.75, until 2027-12-26; 3,244 more to come from what they already booked.",
+        "Points the user can use now: 4,575, until 2027-12-26; 3,244 more to come from what they already booked.",
         "By itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest: no code is needed.",
+        "Only if the user asks what points are worth: 100 of them take USD 1 off, or about as much in another currency.",
         'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.',
       ].join("\n"),
     );
@@ -82,12 +82,15 @@ describe("what the user has", () => {
     const none = { ...data(), coupons: [], points: null, held: [] };
     parses(none);
     assert.equal(text(none).split("\n\n")[0], "Coupons the user can use now: none.\nPoints the user can use now: none.");
-    const zero = { balance: 0, worth: usd("0.00"), lastDay: null };
+    const zero = { balance: 0, lastDay: null };
     assert.match(text({ ...none, points: { ...zero, coming: 0 } }), /^Points the user can use now: none\.$/m);
     // None now, but some on the way.
     const coming = text({ ...none, points: { ...zero, coming: 1 } });
     assert.match(coming, /^Points the user can use now: none; 1 to come from what they already booked\.$/m);
     assert.ok(!coming.includes(NO_CODE));
+    // What a point is worth is for whoever has some, or will.
+    const WORTH = "what points are worth";
+    assert.deepEqual([coming, text(none), text({ ...data(), points: { ...zero, coming: 0 } })].map((said) => said.includes(WORTH)), [true, false, false]);
 
     const { points: _points, ...without } = data();
     for (const [unread, isListed, isCounted] of [
@@ -128,7 +131,7 @@ describe("what the user has", () => {
 describe("the invite link", () => {
   const LINK = "Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX";
   const FRIEND = "A friend new to Fortrip who signs up with it gets a coupon: 10% off an order's hotels (USD 100.00 off at most), on a first order only.";
-  const USER = "Once the first hotel stay that friend booked with Fortrip is over, the user gets 3,000 points, worth USD 30.00.";
+  const USER = "Once the first hotel stay that friend booked with Fortrip is over, the user gets 3,000 points.";
   const end = (invite: unknown) => text({ ...data(), invite }).split("\n\n").at(-1);
 
   it("comes with what it brings each side, and only that", () => {

@@ -1098,10 +1098,7 @@ function eventText(e: HistoryEvent, o: Order): Ours {
     case "price_lowered": {
       const { saved, returned, was } = e as Extract<HistoryEvent, { type: "price_lowered" }>;
       let line = ours`price lowered: the same stay rebooked for ${money(saved)} less`;
-      if (returned) {
-        const { points } = returned;
-        line = ours`${line}: ${moneyBackText(returned, points && ours`${pointsText(points.back)} (${money(points.off)})`)}`;
-      }
+      if (returned) line = ours`${line}: ${moneyBackText(returned, returned.points && pointsText(returned.points.back))}`;
       // The price before the points, since `saved` counts what they took off too.
       const before = was && sum(was.points ? [was.total, was.points.off] : [was.total]);
       if (!before) return line;

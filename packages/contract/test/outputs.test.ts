@@ -1009,7 +1009,7 @@ const PUBLIC_KEYS = new Set([
   // What an account's coupon covers, and whether an order's comes back, in 9.0.
   "categories", "returnsCoupon", "returned",
   // Points, in 9.0: an account's, and what they take off, earn and return.
-  "points", "balance", "worth", "lastDay", "earns", "on", "returnsPoints", "returnedPoints",
+  "points", "balance", "lastDay", "earns", "on", "returnsPoints", "returnedPoints",
   "back", "coming", "was",
   // What an unpaid order holds, and an order that came to more than offered.
   "held", "moreThanOffered", "offered",

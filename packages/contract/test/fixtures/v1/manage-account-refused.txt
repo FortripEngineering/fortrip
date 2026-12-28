@@ -4,6 +4,7 @@ Coupons the user can use now:
 - 10% off an order's hotels and eSIMs (USD 50.00 off at most), named "Member discount", until 2027-06-30
 Points the user can use now: none; 3,244 to come from what they already booked.
 By itself, an order takes the one coupon that takes the most off it: no code is needed.
+Only if the user asks what points are worth: 100 of them take USD 1 off, or about as much in another currency.
 
 Invite link, for the user to send to friends: https://www.fortrip.ai/redeem/FRIEND7KQ2MX
 Right now it brings neither of them anything.

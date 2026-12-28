@@ -5,9 +5,10 @@ import { openEnum, openObject } from "../conventions/open.ts";
 import { localDate } from "../conventions/time.ts";
 
 /*
- * Points of the user's account: what they are worth, take off a price and
- * come to after a booking. Their amounts are in the currency of the search,
- * offer or order they stand in, as the prices beside them.
+ * Points of the user's account: how many there are, what they take off a
+ * price and how many a booking brings. What they take off is said only where
+ * they come off a price, in that price's currency: anywhere else, points are
+ * a number.
  */
 
 /** A number of points. */
@@ -16,7 +17,6 @@ export const pointCount = z.number().int().min(0);
 /** The points in the user's account, as a search says them. */
 export const pointsBalance = openObject({
   balance: pointCount.describe("The points the user can use now: none that an unpaid order holds."),
-  worth: money.describe("What they take off a price today, in the search's currency."),
   lastDay: localDate
     .nullable()
     .describe("The last day all of them can be used (YYYY-MM-DD), good until that day is over everywhere on Earth: say this date as it is. Earning or using points before then moves it on. null when they don't expire."),
@@ -26,7 +26,6 @@ export type PointsBalance = z.infer<typeof pointsBalance>;
 
 /** The same with what the user's bookings still bring. */
 export const pointsAndComing = pointsBalance.extend({
-  worth: money.describe("What they take off a price today, in the currency of a search that names none."),
   coming: pointCount.describe("How many the user's bookings are still to bring. They are not the user's yet."),
 });
 
@@ -52,7 +51,6 @@ export const offerPointsField = offerPoints
 /** The points a booking earns. They are not the user's yet. */
 export const pointsEarned = openObject({
   points: pointCount.describe("How many points: a part of what is really paid, after the coupon and the points used."),
-  worth: money.describe("What they take off a later booking, in the currency of the price beside them."),
   on: localDate
     .nullable()
     .describe("The day they reach the user's account, for a hotel the day after check-out; null for an eSIM, whose points come within a day of installing it, or of the end of its time to install; a top-up's come within a day."),
@@ -75,9 +73,6 @@ export type EarnsState = (typeof EARNS_STATES)[number];
 
 /** The points an order's item earns, and whether the user has them. */
 export const itemEarns = pointsEarned.extend({
-  worth: money.describe(
-    "Until state is given, what they take off a later booking, in the currency of the price beside them. Once it is, don't show it: the user may have used them since, and what they have is worth what a search says.",
-  ),
   state: openEnum(EARNS_STATES).describe(
     "ahead: still to come, when on says. due: their time has come (for a hotel the day in on, for an eSIM once it is installed or its installBy has passed, for data added to an eSIM once that item is confirmed), and they are on their way: not in the user's account yet. given: they were added to the user's account.",
   ),
