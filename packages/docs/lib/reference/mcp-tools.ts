@@ -60,7 +60,7 @@ const DOCS: Record<
     group: "Hotels",
     access: "Starts a price-match check",
     human:
-      "Checks the site where the user saw a lower price, which can take up to ten minutes. A match gives a coupon for this booking only, up to Fortrip's limit, and books nothing.",
+      "Checks the site where the user saw a lower price, which can take up to ten minutes. A match lowers the price of this booking only, up to Fortrip's limit, and books nothing.",
   },
   get_price_match: {
     group: "Hotels",

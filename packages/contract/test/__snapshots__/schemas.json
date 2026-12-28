@@ -15859,7 +15859,7 @@
             "type": "string"
           }
         ],
-        "description": "checking: Fortrip is checking the site. matched: a coupon covers the difference. partial: a coupon covers part of it. declined: no coupon from this check. See reason."
+        "description": "checking: Fortrip is checking the site. matched: Fortrip takes off the whole difference. partial: it takes off part of it. declined: nothing comes off from this check. See reason."
       },
       "offerId": {
         "type": "string",
@@ -15915,7 +15915,7 @@
             "type": "null"
           }
         ],
-        "description": "While checking: the address the result goes to if the check gives a coupon. Null otherwise, when the account has no verified address, and when this sign-in may not read it."
+        "description": "While checking: the address the result goes to if Fortrip lowers its price. Null otherwise, when the account has no verified address, and when this sign-in may not read it."
       },
       "step": {
         "anyOf": [
@@ -16116,7 +16116,7 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "What the coupon takes off."
+                "description": "What the match takes off."
               },
               "couponUntil": {
                 "type": "string",
@@ -16174,7 +16174,7 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial, the coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."
+        "description": "When matched or partial, what the match takes off, as a coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."
       },
       "seen": {
         "anyOf": [

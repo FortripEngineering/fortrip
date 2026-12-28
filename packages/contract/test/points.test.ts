@@ -914,11 +914,11 @@ describe("a price match and a price watch with a coupon and points", () => {
       const match: Json = { ...data("price-match-points-matched"), status };
       const book = () => line(text("get_price_match", match), "To book: ");
       const call = "To book: call create_order with offer off_BundRiverDeluxe00000.";
-      assert.equal(book(), call + ' USD 69.00 total after coupon "Price match" (-USD 5.81) and 1,000 points (-USD 10.00), USD 84.81 before.');
+      assert.equal(book(), call + " USD 69.00 total after the price match (-USD 5.81) and 1,000 points (-USD 10.00), USD 84.81 before.");
       const wrong = { name: "Other", discount: { currency: "EUR", amount: "1.00" }, total: { currency: "EUR", amount: "78.00" } };
       assert.doesNotMatch(text("get_price_match", { ...match, coupon: wrong }), /EUR/);
       match.points.total = { amount: "69.00", currency: "EUR" };
-      assert.equal(book(), call + ' USD 79.00 total after coupon "Price match" (-USD 5.81), USD 84.81 before.');
+      assert.equal(book(), call + " USD 79.00 total after the price match (-USD 5.81), USD 84.81 before.");
       match.points = null;
       match.coupon = null;
       assert.equal(book(), "");
