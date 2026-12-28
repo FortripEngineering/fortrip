@@ -60,13 +60,13 @@ const DOCS: Record<
     group: "Hotels",
     access: "Starts a price-match check",
     human:
-      "Checks the site where the user saw a lower price, which can take up to ten minutes. A match gives a coupon for this booking only, up to Fortrip's limit, and books nothing.",
+      "Checks the site where the user saw a lower price, which can take up to ten minutes. A match lowers the price of this booking only, up to Fortrip's limit, and books nothing.",
   },
   get_price_match: {
     group: "Hotels",
     access: "Read-only",
     human:
-      "Shows where a price-match check stands: still checking, matched, partly matched or declined, with the coupon for this booking when there is one. It only reads.",
+      "Shows where a price-match check stands: still checking, matched, partly matched or declined, with what comes off this booking when it is matched. It only reads.",
   },
   watch_price: {
     group: "Prices",

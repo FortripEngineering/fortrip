@@ -632,7 +632,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "hotels",
     name: "price-match-status",
-    summary: "Show how a price match is going, and the coupon it gives on a match",
+    summary: "Show how a price match is going, and what a match takes off",
     tool: "get_price_match",
     flags: [],
     positionals: [positional(getPriceMatchInput, "priceMatchId")],

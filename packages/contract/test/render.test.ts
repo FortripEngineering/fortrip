@@ -3244,7 +3244,7 @@ describe("price match", () => {
     const mcp = renderToolResult("request_price_match", checking, "mcp");
     const cli = renderToolResult("request_price_match", checking, "cli");
     const lines = (call: string) =>
-      `\nThe check is still running and can take up to ten minutes. Read it again when the user next writes, or after 10 seconds if you can wait that long now: ${call}. The result shows on the progress page by itself, and goes to "alex.chen@example.com" by email if it gives a coupon. Until the status is matched or partial, don't tell the user that a price is matched or will be.`;
+      `\nThe check is still running and can take up to ten minutes. Read it again when the user next writes, or after 10 seconds if you can wait that long now: ${call}. The result shows on the progress page by itself, and goes to "alex.chen@example.com" by email if Fortrip lowers its price. Until the status is matched or partial, don't tell the user that a price is matched or will be.`;
     assert.ok(mcp.endsWith(lines('call get_price_match { priceMatchId: "clm_BundCheck00000000000" }')), mcp);
     assert.ok(cli.endsWith(lines("run `fortrip hotels price-match-status clm_BundCheck00000000000`")), cli);
     for (const text of [mcp, cli]) assert.doesNotMatch(text, /Seen on|with taxes/);
@@ -3254,30 +3254,65 @@ describe("price match", () => {
     const checking = data("price-match-checking");
     const said = (change: Record<string, unknown>) => renderToolResult("get_price_match", { ...checking, ...change });
     assert.match(said({ emailTo: null }), / \}\. The result shows on the progress page by itself\. Until /);
-    assert.match(said({ progressUrl: null }), / \}\. The result goes to "alex\.chen@example\.com" by email if it gives a coupon\. Until /);
+    assert.match(said({ progressUrl: null }), / \}\. The result goes to "alex\.chen@example\.com" by email if Fortrip lowers its price\. Until /);
     assert.match(said({ emailTo: null, progressUrl: null }), / \}\. Until the status /);
     assert.match(said({ checkAgainAfterSeconds: null }), /Read it again when the user next writes, or later if you can wait that long now: /);
   });
 
-  it("a match says to order the same offer, and until when the coupon lasts", () => {
+  it("a match says to order the same offer, what comes off, until when and for what", () => {
     const matched = data("price-match-matched");
     const text = renderToolResult("get_price_match", matched);
     assert.ok(text.includes(`To book: call create_order with offer ${matched.offerId}.`), text);
-    assert.match(text, /^USD 5\.81 off: a coupon in the user's account until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. A newer offer of that booking takes it too\. An order takes one coupon\. If another booking was matched too, order each with its own create_order call: in one order, only one of the coupons comes off\.$/m);
+    assert.match(text, /^USD 5\.81 off until 2026-11-20 10:00 UTC, only for this booking \(for a hotel: the same room type, dates and guests\)\. It comes off by itself, on a newer offer of that booking too\. If another booking was matched too, order each with its own create_order call: one order takes only one match or coupon\.$/m);
     assert.doesNotMatch(text, /New offer/);
     assert.ok(!text.includes(ORDER_NEXT_STEP));
     const cli = renderToolResult("get_price_match", matched, "cli");
     assert.ok(cli.includes(`To book: run \`fortrip orders create --offer ${matched.offerId}\` with the guests and the contact.`));
-    assert.match(cli, / takes it too\. An order takes one coupon\. If another booking was matched too, make an order for each: in one order, only one of the coupons comes off\.$/m);
+    assert.match(cli, / too\. If another booking was matched too, make an order for each: one order takes only one match or coupon\.$/m);
   });
 
-  it("a match whose coupon an order no longer takes promises nothing", () => {
+  // What a match takes off is kept as a coupon: a user is told of a price.
+  it("a match is told as a lower price, not as a coupon given", () => {
+    for (const name of ["price-match-checking", "price-match-matched", "price-match-partial", "price-match-points-matched"] as const) {
+      for (const surface of ["mcp", "cli"] as const) {
+        const text = renderToolResult("get_price_match", data(name), surface).replace("one order takes only one match or coupon", "");
+        assert.doesNotMatch(text, /coupon/i, name);
+      }
+    }
+    assert.doesNotMatch(renderToolResult("get_price_match", { ...data("price-match-matched"), given: null }), /coupon/i);
+    // Nor when a later check finds that an earlier match took as much off.
+    const again = { ...data("price-match-points-declined"), coupon: data("price-match-matched").coupon };
+    assert.doesNotMatch(renderToolResult("get_price_match", again), /coupon/i);
+  });
+
+  it("what comes off one booking alone is a discount, not a coupon, on an offer and on an order", () => {
+    const forOne = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(forOne);
+      if (value === null || typeof value !== "object") return value;
+      if ("name" in value && "discount" in value) return { ...value, onlyFor: "Deluxe King, Jan 19-21" };
+      return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, forOne(v)]));
+    };
+    // The rules, the price before all of it, and a code the user typed.
+    const same = /^(?:Before you |- price before any |Coupon code )/;
+    for (const name of ["offers-coupon", "offers-points", "order-coupon", "order-hotel-and-esims", "order-mixed-outcome", "order-points", "order-points-cancelled", "order-points-earned", "error-offer-changed-points"] as const) {
+      const fixture = load(name);
+      const marked = forOne(fixture) as typeof fixture;
+      if ("tool" in fixture && fixture.tool === "get_order") strictOutput(outputOf("get_order")).parse((marked as ToolFixture).data);
+      const shown = (f: typeof fixture, surface: "mcp" | "cli") => ("tool" in f ? renderToolResult(f.tool, f.data, surface) : renderError(f.envelope, f.status, surface));
+      for (const surface of ["mcp", "cli"] as const) {
+        const said = shown(fixture, surface).split("\n").map((l) => (same.test(l) ? l : l.replace(/"[^"]*"|coupon/gi, (m) => ({ Coupon: "Discount", coupon: "discount" })[m] ?? m)));
+        assert.deepEqual(shown(marked, surface).split("\n"), said, name);
+      }
+    }
+  });
+
+  it("a match an order no longer takes promises nothing", () => {
     const matched = data("price-match-points-matched");
     matched.coupon = null;
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_price_match", matched, surface);
-      assert.match(text, /^This check gave a coupon for USD 5\.81 off until .+, but an order now would not take it: .+ Don't tell the user that it comes off\.$/m);
-      assert.doesNotMatch(text, /To book|still works|before\./);
+      assert.match(text, /^This check took USD 5\.81 off until .+, but an order now would not get it: .+ Don't tell the user that it comes off\.$/m);
+      assert.doesNotMatch(text, /To book|still comes off|before\./);
     }
     // Another coupon, a smaller one left or a better one, comes off alone.
     for (const discount of ["2.00", "8.48"]) {
@@ -3285,9 +3320,9 @@ describe("price match", () => {
       matched.coupon = { name: "Spring", discount: { amount: discount, currency: "USD" }, total: { amount: total, currency: "USD" }, onlyFor: null };
       matched.points = null;
       const text = renderToolResult("get_price_match", matched);
-      assert.match(text, /^This check gave a coupon for USD 5\.81 off until .+, but an order now would take another of the user's coupons, the one that takes the most off now\. Don't tell the user that both come off\.$/m);
+      assert.match(text, /^This check took USD 5\.81 off until .+, but an order now would take one of the user's coupons instead, the one that takes the most off now\. Don't tell the user that both come off\.$/m);
       assert.ok(text.includes(`\nTo book: call create_order with offer off_BundRiverDeluxe00000. USD ${total} total after coupon "Spring" (-USD ${discount}), USD 84.81 before.\n`), text);
-      assert.doesNotMatch(text, /in the user's account until|still works/);
+      assert.doesNotMatch(text, /comes off by itself|still comes off|Price match"/);
     }
     // Not read is not the same as taking none.
     delete matched.coupon;
@@ -3295,12 +3330,12 @@ describe("price match", () => {
     assert.match(renderToolResult("get_price_match", matched), /^To book: .+ The total with it couldn't be read this time\.$/m);
   });
 
-  it("a coupon already on an unpaid order is paid there, not ordered again", () => {
+  it("a match already on an unpaid order is paid there, not ordered again", () => {
     const matched = data("price-match-matched");
     matched.given.onOrder = { orderId: "ord_BundOpenOrder000000", reference: "FT-7KQ2MX9P" };
     outputOf("get_price_match").parse(matched);
     const text = renderToolResult("get_price_match", matched);
-    assert.match(text, /^It is already on the user's unpaid order FT-7KQ2MX9P: call get_order \{ orderId: "FT-7KQ2MX9P" \} and give the user its payment link\. Don't order this offer again\. USD 79\.00 total after coupon/m);
+    assert.match(text, /^It is already on the user's unpaid order FT-7KQ2MX9P: call get_order \{ orderId: "FT-7KQ2MX9P" \} and give the user its payment link\. Don't order this offer again\. USD 79\.00 total after discount "Price match" \(-USD 5\.81\), USD 84\.81 before\.$/m);
     assert.doesNotMatch(text, /create_order|To book|price is held/);
     assert.match(renderToolResult("get_price_match", matched, "cli"), /: run `fortrip orders get FT-7KQ2MX9P` and give/);
   });
@@ -3387,7 +3422,7 @@ describe("price match", () => {
     assert.match(line()!, /^A price for "TravelDeals", from a source not recognized: /);
   });
 
-  it("a match missing its coupon details offers nothing to order", () => {
+  it("a match missing what it takes off offers nothing to order", () => {
     const text = renderToolResult("get_price_match", { ...data("price-match-matched"), given: null });
     assert.match(text, /don't tell the user that a price was matched\.$/);
     assert.doesNotMatch(text, /create_order|To book/);
@@ -3397,7 +3432,7 @@ describe("price match", () => {
     const declined = data("price-match-declined-unreadable");
     const why = (reason: string) => renderToolResult("get_price_match", { ...declined, reason }).split("\n").find((l) => l.startsWith("Why: "));
     assert.equal(why("not_lower"), "Why: the site was not lower than Fortrip's price.");
-    assert.equal(why("code_lower"), "Why: when Fortrip checked, a coupon in the user's account took at least as much off as a match could.");
+    assert.equal(why("code_lower"), "Why: when Fortrip checked, a discount the user already has took at least as much off as a match could.");
     assert.equal(why("not_offered"), "Why: that site has no price to match: none for the same thing, on terms as good and open to everyone.");
     assert.equal(why("site_unreadable"), "Why: Fortrip could not see a full price with taxes on that site, so there was nothing to compare.");
     assert.equal(why("site_not_covered"), "Why: price match covers only well-known booking sites and the hotel's own site.");
@@ -3735,11 +3770,12 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  it("the price lock can end before the coupon, and is optional", () => {
+  it("the price lock can end before the match does, and is optional", () => {
     for (const name of ["price-match-matched", "price-match-partial"] as const) {
       const match = data(name);
       const text = renderToolResult("get_price_match", match);
-      assert.ok(text.includes("Fortrip's price is held until 2026-11-19 10:30 UTC. After that the price is checked again when it is ordered; the coupon still works."), name);
+      const off = name === "price-match-matched" ? "USD 5.81" : "USD 4.00";
+      assert.ok(text.includes(`Fortrip's price is held until 2026-11-19 10:30 UTC. After that the price is checked again when it is ordered; the match still comes off.`), name);
       assert.equal(text.match(/20\d\d-\d\d-\d\d \d\d:\d\d UTC/g)?.length, 2, name);
       match.given.priceLockedUntil = null;
       assert.doesNotMatch(renderToolResult("get_price_match", match), /price is held|checked again/, name);

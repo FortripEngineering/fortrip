@@ -32,6 +32,11 @@ export function discounted(before: Money, { points, coupon }: Omit<Discounted, "
   return points || coupon ? { before, points, coupon } : null;
 }
 
+/** What a coupon is called. One for one booking alone is how a price match
+ *  lowers that booking's price: the user is told of a discount, since nobody
+ *  gave them a coupon. */
+export const couponWord = (c: Pick<OfferCoupon, "onlyFor"> | null | undefined): Ours => (c?.onlyFor == null ? ours`coupon` : ours`discount`);
+
 /** Which coupon it is. Those for one booking each have the same name. */
 const couponKey = ({ name, onlyFor }: Pick<OfferCoupon, "name" | "onlyFor">): string => JSON.stringify([name, onlyFor ?? null]);
 
@@ -62,24 +67,25 @@ export function comeOffText(offers: Discounted[], listed: number): Ours | null {
   const coupons = new Set(counted.map((o) => o.coupon && couponKey(o.coupon))).size;
   // The same off different prices. So is a percentage at its cap, which one order takes once too.
   const fixed = new Set(counted.map((o) => o.coupon?.discount.amount)).size === 1 && new Set(counted.map((o) => o.before.amount)).size > 1;
-  const [both, them] = coupons ? [ours`The coupon and the points`, ours`the points`] : [ours`The points`, ours`them`];
+  const word = counted.length > 0 && counted.every((o) => o.coupon?.onlyFor != null) ? couponWord(counted[0]!.coupon) : couponWord(null);
+  const [both, them] = coupons ? [ours`The ${word} and the points`, ours`the points`] : [ours`The points`, ours`them`];
   const lead = points
     ? ours`${both} come off by themselves, and each total that names them counts them; the user can turn ${them} off on the payment page`
-    : ours`The coupon comes off by itself, and each total that names it counts it`;
+    : ours`The ${word} comes off by itself, and each total that names it counts it`;
   if (coupons > 1 || (!points && !fixed))
     return ours`${lead}${points ? ours`. Several` : ours`: several`} offers or eSIMs, in one order or more, can cost more than their totals added up.`;
   const some = coupons > 0 && counted.length < listed;
   const each = some
-    ? ours`those that name ${points ? ours`a coupon or points count the same ones` : ours`a coupon count the same one`}`
-    : ours`each counts the same ${joined([coupons > 0 && ours`coupon`, points && ours`points`], " and ")}`;
+    ? ours`those that name ${points ? ours`a ${word} or points count the same ones` : ours`a ${word} count the same one`}`
+    : ours`each counts the same ${joined([coupons > 0 && word, points && ours`points`], " and ")}`;
   const off = joined(
-    [coupons > 0 && (some ? ours`that coupon once, if one of them names it` : ours`that one coupon`), points && ours`no more points than the user has`],
+    [coupons > 0 && (some ? ours`that ${word} once, if one of them names it` : ours`that one ${word}`), points && ours`no more points than the user has`],
     some ? ", and " : " and ",
   );
   return joined(
     [
       ours`${lead}.`,
-      points && ours`Points pay at most half of a price, after any coupon.`,
+      points && ours`Points pay at most half of a price, after any ${word}.`,
       ours`Don't add totals up: ${each}. For several offers or eSIMs, in one order or more, add up the prices before that, then take off ${off}.`,
     ],
     " ",
@@ -94,7 +100,7 @@ export const heldText = (held: readonly HeldByOrder[]): Ours =>
   joined(
     held.map((h) => {
       const only = h.onlyFor == null ? null : ours`(only for ${theirs(h.onlyFor)})`;
-      const coupon = h.coupon !== null && joined([ours`the coupon ${theirs(h.coupon)}`, only], " ");
+      const coupon = h.coupon !== null && joined([ours`the ${couponWord(h)} ${theirs(h.coupon)}`, only], " ");
       const what = joined([coupon, h.points > 0 && pointsText(h.points)], " and ");
       const end = h.until === null ? ours`unless its payment, now on its way, fails` : ours`until ${when(h.until)}, or until it is cancelled`;
       return ours`Unpaid order ${token("id", h.reference)} holds ${what} ${end}.`;
@@ -151,14 +157,14 @@ export function takesText(coupon: boolean, points: boolean): Ours | null {
 }
 
 /** "coupon "First stay 10%"" */
-export const couponText = (c: OfferCoupon): Ours => ours`coupon ${theirs(c.name)}`;
+export const couponText = (c: OfferCoupon): Ours => ours`${couponWord(c)} ${theirs(c.name)}`;
 
 /** How a long list of offers names its coupons once: by a number, which a
  *  line above them gives each name. */
 export function couponsOf(offers: { coupon?: OfferCoupon | null }[]): { legend: Ours[]; text: typeof couponText } {
   const coupons = new Map(offers.flatMap(({ coupon }) => (coupon ? [[couponKey(coupon), coupon] as const] : [])));
   const keys = [...coupons.keys()];
-  const text = (c: OfferCoupon) => ours`coupon #${keys.indexOf(couponKey(c)) + 1}`;
+  const text = (c: OfferCoupon) => ours`${couponWord(c)} #${keys.indexOf(couponKey(c)) + 1}`;
   return {
     legend: [...coupons.values()].map((c) => ours`${text(c)} = ${theirs(c.name)}${c.onlyFor == null ? ours`` : ours`, only for ${theirs(c.onlyFor)}`}.`),
     text,

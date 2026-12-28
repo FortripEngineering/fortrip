@@ -12,6 +12,9 @@ import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
  * and note from the check, names, terms and reasons) is in quotes. What
  * Fortrip generates (ids, links, amounts, dates) is bare.
  * A status this build does not know says nothing of a match.
+ * What a match takes off is kept as a coupon in the user's account. That is
+ * how it is done, so the text says only that the price is lower, for which
+ * booking and until when.
  */
 
 const STATUS_WORDS: Record<string, string> = {
@@ -28,10 +31,10 @@ const SAME_WORDS: Record<string, string> = {
   not_open_to_all: "not open to everyone",
 };
 
-/** Why the check gave no coupon, one sentence each. */
+/** Why the check took nothing off, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
-  code_lower: "when Fortrip checked, a coupon in the user's account took at least as much off as a match could.",
+  code_lower: "when Fortrip checked, a discount the user already has took at least as much off as a match could.",
   not_offered: "that site has no price to match: none for the same thing, on terms as good and open to everyone.",
   site_unreadable: "Fortrip could not see a full price with taxes on that site, so there was nothing to compare.",
   site_not_covered: "price match covers only well-known booking sites and the hotel's own site.",
@@ -173,7 +176,7 @@ function chargeText({ given, compared, coupon, points }: PriceMatch): Ours | nul
 /** Where the result shows without anyone reading it again. */
 function resultLine({ progressUrl, emailTo }: PriceMatch): Ours[] {
   const page = progressUrl !== null && ours`shows on the progress page by itself`;
-  const email = emailTo !== null && ours`goes to ${theirs(emailTo)} by email if it gives a coupon`;
+  const email = emailTo !== null && ours`goes to ${theirs(emailTo)} by email if Fortrip lowers its price`;
   return page || email ? [ours`The result ${joined([page, email], ", and ")}.`] : [];
 }
 
@@ -200,28 +203,28 @@ function checkingLines(r: PriceMatch, surface: RenderSurface): Ours[] {
   ];
 }
 
-/** The coupon of a match, and how the user gets its price. */
-function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, surface: RenderSurface): Ours[] {
+/** What a match takes off, and how the user gets its price. */
+function offLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, surface: RenderSurface): Ours[] {
   const off = ours`${money(given.off)} off`;
   const until = when(given.couponUntil);
   const charge = chargeText(r);
   // Used, ended or held elsewhere since: an order now goes without it.
   if (r.coupon === null) {
     return [
-      ours`This check gave a coupon for ${off} until ${until}, but an order now would not take it: it was used, has ended or is on another order. Don't tell the user that it comes off.`,
+      ours`This check took ${off} until ${until}, but an order now would not get it: it was used, has ended or is on another order. Don't tell the user that it comes off.`,
     ];
   }
   // One order takes one coupon, the best of those left. A match's names its booking.
   if (r.coupon && r.coupon.onlyFor == null) {
     return [
-      ours`This check gave a coupon for ${off} until ${until}, but an order now would take another of the user's coupons, the one that takes the most off now. Don't tell the user that both come off.`,
+      ours`This check took ${off} until ${until}, but an order now would take one of the user's coupons instead, the one that takes the most off now. Don't tell the user that both come off.`,
       joined([ours`To book: ${orderCall(r.offerId, surface)}.`, charge && ours`${charge}.`], " "),
     ];
   }
   const total = charge
     ? ours`${charge}.`
     : r.coupon === undefined && ours`The total with it couldn't be read this time.`;
-  const covers = ours`${off}: a coupon in the user's account until ${until}, only for this booking (for a hotel: the same room type, dates and guests).`;
+  const covers = ours`${off} until ${until}, only for this booking (for a hotel: the same room type, dates and guests).`;
   if (given.onOrder) {
     const { reference } = given.onOrder;
     return [
@@ -237,11 +240,11 @@ function couponLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, sur
   }
   const apart = surface === "cli" ? ours`make an order for each` : ours`order each with its own create_order call`;
   return [
-    ours`${covers} A newer offer of that booking takes it too. An order takes one coupon. If another booking was matched too, ${apart}: in one order, only one of the coupons comes off.`,
+    ours`${covers} It comes off by itself, on a newer offer of that booking too. If another booking was matched too, ${apart}: one order takes only one match or coupon.`,
     joined([ours`To book: ${orderCall(r.offerId, surface)}.`, total], " "),
     ...(given.priceLockedUntil === null
       ? []
-      : [ours`Fortrip's price is held until ${when(given.priceLockedUntil)}. After that the price is checked again when it is ordered; the coupon still works.`]),
+      : [ours`Fortrip's price is held until ${when(given.priceLockedUntil)}. After that the price is checked again when it is ordered; the match still comes off.`]),
   ];
 }
 
@@ -251,11 +254,11 @@ function matchLines(r: PriceMatch, surface: RenderSurface): Ours[] {
     return [
       ...seenLines(r),
       ...aboutLines(r),
-      ours`The coupon's details are missing from this answer: don't tell the user that a price was matched.`,
+      ours`What the match takes off is missing from this answer: don't tell the user that a price was matched.`,
     ];
   }
   return [
-    ...couponLines(r, given, surface),
+    ...offLines(r, given, surface),
     ...comparedLine(r),
     ...(r.status === "partial"
       ? [ours`Fortrip's limit on a price match stops short of the other site's total: a match can take no more off.`]

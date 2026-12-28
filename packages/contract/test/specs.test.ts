@@ -587,7 +587,7 @@ describe("TOOLS", () => {
     const checking = textOf("price-match-checking");
     // A model in a chat cannot wait within its turn.
     assert.match(checking, /Read it again when the user next writes, or after 10 seconds if you can wait that long now: call get_price_match \{ priceMatchId: "clm_[^"]+" \}\./);
-    assert.match(checking, /The result shows on the progress page by itself, and goes to "[^"]+" by email if it gives a coupon\./);
+    assert.match(checking, /The result shows on the progress page by itself, and goes to "[^"]+" by email if Fortrip lowers its price\./);
     assert.match(checking, /The check is still running and can take up to ten minutes\./);
     assert.match(checking, /Until the status is matched or partial, don't tell the user that a price is matched or will be\.$/);
   });
@@ -595,7 +595,7 @@ describe("TOOLS", () => {
   it("how to order a matched price, and why there is none, are said by the text of a finished check", () => {
     for (const fixture of ["price-match-matched", "price-match-partial"]) {
       const text = textOf(fixture);
-      assert.match(text, /^USD [\d.]+ off: a coupon in the user's account until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, only for this booking \(/m, fixture);
+      assert.match(text, /^USD [\d.]+ off until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, only for this booking \(/m, fixture);
       assert.match(text, /^To book: call create_order with offer off_BundRiverDeluxe00000\./m, fixture);
     }
     assert.match(textOf("price-match-partial"), /Fortrip's limit on a price match stops short of the other site's total/);

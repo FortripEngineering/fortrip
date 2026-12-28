@@ -22,7 +22,7 @@ import {
   readableOffer,
 } from "./offers.ts";
 import { blockerText, cancelCall, cancelFigures, cancelLine, ESIM_STATE_WORDS, isCancelStatus, NOTHING_STANDS, ORDER_STATUS_WORDS, readableCancel, statusSaysWhy } from "./order.ts";
-import { BEFORE_DISCOUNTS } from "./points.ts";
+import { BEFORE_DISCOUNTS, couponWord } from "./points.ts";
 import { isObject } from "./readable.ts";
 import { localitiesLines } from "./search.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
@@ -311,8 +311,10 @@ function changeLine(c: OfferChange, less: { coupon: boolean; points: boolean }):
     switch (c.field) {
       case "total":
         return ours`- ${less.coupon || less.points ? ours`price ${BEFORE_DISCOUNTS}` : ours`total`}: ${pair(money)}`;
-      case "coupon":
-        return ours`- ${less.points ? ours`with the coupon, before points` : ours`total with the coupon`}: ${pair((v: OfferCoupon | null) => (v ? money(v.total) : ours`no coupon applies`))}`;
+      case "coupon": {
+        const word = couponWord((c.current ?? c.previous) as OfferCoupon | null);
+        return ours`- ${less.points ? ours`with the ${word}, before points` : ours`total with the ${word}`}: ${pair((v: OfferCoupon | null) => (v ? money(v.total) : ours`no ${word} applies`))}`;
+      }
       case "points":
         return ours`- total with the points: ${pair((v: OfferPoints | null) => (v ? money(v.total) : ours`no points apply`))}`;
       case "meals":

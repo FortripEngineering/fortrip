@@ -38,7 +38,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.36 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.37 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 
@@ -58,7 +58,7 @@ Match the request. Stop at search for a list, at details for facts, or at live o
 
 For an existing order or after payment, go directly to `fortrip orders get` with its ID or reference. Without one use `fortrip orders list`. Distinguish payment, confirmation and refund. If a result is cut short, read the order again. Stop if the status or terms are still missing.
 
-For a lower price elsewhere, use `fortrip hotels price-match` only if available. Ask for the site and link. Read a running check with `fortrip hotels price-match-status` instead of starting another. A full or partial match gives a coupon for the same offer: order that offer, and quote the price the result gives.
+For a lower price elsewhere, use `fortrip hotels price-match` only if available. Ask for the site and link. Read a running check with `fortrip hotels price-match-status` instead of starting another. A full or partial match lowers the price of the same offer: order that offer, and quote the price the result gives.
 
 1. **Search** with `fortrip hotels search` for candidate hotels: a destination, `--text` or both, and the stay's dates and rooms for indicative prices.
 

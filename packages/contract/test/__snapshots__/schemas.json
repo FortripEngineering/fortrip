@@ -10875,6 +10875,17 @@
                 "additionalProperties": {},
                 "description": "What the coupon takes off subtotal."
               },
+              "onlyFor": {
+                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "returned": {
                 "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                 "anyOf": [
@@ -14310,6 +14321,17 @@
                       "additionalProperties": {},
                       "description": "What the coupon takes off subtotal."
                     },
+                    "onlyFor": {
+                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "returned": {
                       "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                       "anyOf": [
@@ -15859,7 +15881,7 @@
             "type": "string"
           }
         ],
-        "description": "checking: Fortrip is checking the site. matched: a coupon covers the difference. partial: a coupon covers part of it. declined: no coupon from this check. See reason."
+        "description": "checking: Fortrip is checking the site. matched: Fortrip takes off the whole difference. partial: it takes off part of it. declined: nothing comes off from this check. See reason."
       },
       "offerId": {
         "type": "string",
@@ -15915,7 +15937,7 @@
             "type": "null"
           }
         ],
-        "description": "While checking: the address the result goes to if the check gives a coupon. Null otherwise, when the account has no verified address, and when this sign-in may not read it."
+        "description": "While checking: the address the result goes to if Fortrip lowers its price. Null otherwise, when the account has no verified address, and when this sign-in may not read it."
       },
       "step": {
         "anyOf": [
@@ -16116,7 +16138,7 @@
                   "currency"
                 ],
                 "additionalProperties": {},
-                "description": "What the coupon takes off."
+                "description": "What the match takes off."
               },
               "couponUntil": {
                 "type": "string",
@@ -16174,7 +16196,7 @@
             "type": "null"
           }
         ],
-        "description": "When matched or partial, the coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."
+        "description": "When matched or partial, what the match takes off, as a coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."
       },
       "seen": {
         "anyOf": [
@@ -16416,7 +16438,7 @@
             "type": "null"
           }
         ],
-        "description": "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
+        "description": "When declined: not_lower, the site was not lower. code_lower: a discount the user already has took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined."
       },
       "note": {
         "anyOf": [

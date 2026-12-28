@@ -57,7 +57,7 @@ export const priceSeen = openObject({
 
 export const readablePriceMatch = openObject({
   status: openEnum(PRICE_MATCH_STATUSES).describe(
-    "checking: Fortrip is checking the site. matched: a coupon covers the difference. partial: a coupon covers part of it. declined: no coupon from this check. See reason.",
+    "checking: Fortrip is checking the site. matched: Fortrip takes off the whole difference. partial: it takes off part of it. declined: nothing comes off from this check. See reason.",
   ),
   offerId: offerId.describe("The offer checked. After a match, order this same offerId, unless given.onOrder names an order."),
   site: z.string().describe("While checking, the site the user named. Afterwards, the site that decided the result."),
@@ -74,7 +74,7 @@ export const readablePriceMatch = openObject({
   emailTo: z
     .string()
     .nullable()
-    .describe("While checking: the address the result goes to if the check gives a coupon. Null otherwise, when the account has no verified address, and when this sign-in may not read it."),
+    .describe("While checking: the address the result goes to if Fortrip lowers its price. Null otherwise, when the account has no verified address, and when this sign-in may not read it."),
   step: z.string().nullable().describe("While checking: the latest step of the check. Null otherwise, or when none is on record."),
   listed: openObject({
     site: z.string().describe("The site named in the price data."),
@@ -89,13 +89,13 @@ export const readablePriceMatch = openObject({
     ourInPersonFees: money.nullable().describe("What is paid in person for Fortrip's offer; 0 when it is known that nothing is, null when unknown."),
   }).nullable().describe("The two prices compared in the offer's currency, or null when there was no comparison, as when the site doesn't say whether taxes are in its price."),
   given: openObject({
-    off: money.describe("What the coupon takes off."),
+    off: money.describe("What the match takes off."),
     couponUntil: instant.describe("Until when the coupon can be used."),
     priceLockedUntil: instant.nullable().describe("Until when Fortrip holds this offer's price, or null if it is not held. After that the price is checked again when ordered. The coupon still works until couponUntil."),
     onOrder: openObject({ orderId, reference: orderReference })
       .nullable()
       .describe("The user's unpaid order that already has the coupon: give the user its payment link instead of ordering again. Null when none has it."),
-  }).nullable().describe("When matched or partial, the coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."),
+  }).nullable().describe("When matched or partial, what the match takes off, as a coupon in the user's account, only for the same booking as this offer: for a hotel, the same room type, dates and guests. A newer offer of that booking takes it too. Null otherwise."),
   seen: z
     .array(priceSeen)
     .nullable()
@@ -103,7 +103,7 @@ export const readablePriceMatch = openObject({
   reason: openEnum(PRICE_MATCH_REASONS)
     .nullable()
     .describe(
-      "When declined: not_lower, the site was not lower. code_lower: a coupon in the user's account took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
+      "When declined: not_lower, the site was not lower. code_lower: a discount the user already has took at least as much off as this match could; coupon gives the price with it. not_offered: the site has no price to match, none for the same thing on terms as good and open to everyone. site_unreadable: no full price with taxes could be seen on the site. site_not_covered: not a site price match covers. unsupported: price match does not cover this kind of product, or a merchant account's orders. daily_limit: no more checks for now. monthly_limit: price match is not available for now. unfinished: the check could not finish in time; the same request again starts a new check. unavailable: price match is not available now. Null when not declined.",
     ),
   note: z.string().nullable().describe("One sentence about the check; null when there is none."),
   coupon: offerCoupon
