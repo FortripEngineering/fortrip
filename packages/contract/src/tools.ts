@@ -324,13 +324,15 @@ const SPECS: readonly WrittenSpec[] = [
     title: "Watch a price",
     description:
       "Use this when the user wants to be told if the price of a room they have seen drops, or asks to book one Fortrip emailed them about. offerId, from get_hotel_offers, starts a watch: Fortrip looks at the price once a day and emails the user once, when it is clearly lower on terms no worse. A newer offerId of the same room and stay updates the price and terms it compares with. stop ends a watch. With neither, lists the watches and the recent drops, each drop with the call for its live offers.",
-    // A write that destroys nothing: it orders and pays for nothing, and a
-    // watch stopped can be started again. The same call again changes nothing.
+    // Destructive: a newer offer takes the place of the price and terms the
+    // watch compared with, and a watch stopped can't be resumed. OpenAI's
+    // review holds a tool back that overwrites or cancels in any of its modes
+    // and doesn't say so. The same call again changes nothing.
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
       openWorldHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
     },
     input: watchPriceInput,
     output: priceWatches,
