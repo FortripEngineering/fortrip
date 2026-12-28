@@ -62,6 +62,7 @@ describe("what the user has", () => {
         "- 10% off an order's hotels and eSIMs (USD 50.00 off at most), named \"Member discount\"",
         "Points the user can use now: 4,575, until 2027-12-26; 3,244 more to come from what they already booked.",
         "By itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest: no code is needed.",
+        "Only if the user asks what points are worth: 100 of them take USD 1 off.",
         'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.',
       ].join("\n"),
     );
@@ -87,6 +88,9 @@ describe("what the user has", () => {
     const coming = text({ ...none, points: { ...zero, coming: 1 } });
     assert.match(coming, /^Points the user can use now: none; 1 to come from what they already booked\.$/m);
     assert.ok(!coming.includes(NO_CODE));
+    // What a point is worth is for whoever has some, or will.
+    const WORTH = "what points are worth";
+    assert.deepEqual([coming, text(none), text({ ...data(), points: { ...zero, coming: 0 } })].map((said) => said.includes(WORTH)), [true, false, false]);
 
     const { points: _points, ...without } = data();
     for (const [unread, isListed, isCounted] of [
