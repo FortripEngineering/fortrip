@@ -465,14 +465,15 @@ describe("TOOLS", () => {
   // Claude's connector review asks destructiveHint: true "for tools that
   // modify or delete data": every tool that writes an order is destructive,
   // so the client confirms each call that creates, pays for or cancels one.
-  // manage_esim is too: a pause cuts off a phone that may be in use.
-  // request_price_match and watch_price write too, a check of a price and a
-  // watch on one, and destroy nothing. So does manage_account: a code redeemed
-  // puts a coupon in the user's account and takes nothing, and a note adds to
-  // what their assistants know.
-  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and manage_account write, and every order write and manage_esim is destructive", () => {
-    const destructive = ["manage_esim", "create_order", "cancel_order", "pay_order"];
-    const writes = [...destructive, "request_price_match", "watch_price", "manage_account"];
+  // manage_esim is too: a pause cuts off a phone that may be in use. So is
+  // watch_price: OpenAI's guidelines count overwriting and cancelling, and a
+  // newer offer replaces the price a watch compares with, and stop ends it.
+  // request_price_match writes too, a check of a price, and destroys nothing.
+  // So does manage_account: a code redeemed puts a coupon in the user's
+  // account and takes nothing, and a note adds to what their assistants know.
+  it("states its title and all four hints on every tool; the order writes, manage_esim, request_price_match, watch_price and manage_account write, and every order write, manage_esim and watch_price is destructive", () => {
+    const destructive = ["manage_esim", "watch_price", "create_order", "cancel_order", "pay_order"];
+    const writes = [...destructive, "request_price_match", "manage_account"];
     for (const spec of TOOLS) {
       assert.deepEqual(
         Object.keys(spec.annotations).sort(),
