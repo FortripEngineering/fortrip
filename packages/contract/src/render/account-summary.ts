@@ -118,7 +118,7 @@ export function renderAccountSummary(account: AccountSummary, surface: RenderSur
   const takes = takesText(Boolean(coupons?.length), Boolean(points?.balance));
   if (takes) lines.push(ours`${takes}: no code is needed.`);
   if (points?.balance || points?.coming)
-    lines.push(ours`Only if the user asks what points are worth: 100 of them take USD 1 off.`);
+    lines.push(ours`Only if the user asks what points are worth: 100 of them take USD 1 off, or about as much in another currency.`);
   if (held?.length) lines.push(heldText(held));
   if (coupons === null || points === undefined || held === null)
     lines.push(UNREAD);

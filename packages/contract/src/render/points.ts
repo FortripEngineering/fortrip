@@ -189,11 +189,11 @@ export function earnedText(e: PointsEarned): Ours {
   return ours`${e.on === null ? added : ours`${added} on ${token("date", e.on)}`} (any a refund took back are already off this number)`;
 }
 
-/** "3,225 points on 2026-12-22, for a later booking": what a booking earns,
+/** "3,225 points on 2026-12-22, to use on a later booking": what a booking earns,
  *  and when the user has it. `topUp`: it adds to an eSIM, which is installed
  *  already. */
 export const earnsText = (e: PointsEarned, topUp = false): Ours =>
-  ours`${pointsText(e.points)} ${e.on === null ? (topUp ? ours`within a day` : ours`within a day of installing the eSIM`) : ours`on ${token("date", e.on)}`}, for a later booking`;
+  ours`${pointsText(e.points)} ${e.on === null ? (topUp ? ours`within a day` : ours`within a day of installing the eSIM`) : ours`on ${token("date", e.on)}`}, to use on a later booking`;
 
 /** The same once that time has come and they aren't there: it says no day, as
  *  if it were ahead. */

@@ -1267,7 +1267,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^- (?:(?:[A-Z]{3}|".*") (?:[\d,.]+|".*") off one of |[\d.]+% off |a discount on )an order's |^- .+ off, only for "/,
     /^Points the user can use now: /,
     /^By itself, an order takes (?:the one coupon|points for at most half) .*: no code is needed\.$/,
-    /^Only if the user asks what points are worth: 100 of them take USD 1 off\.$/,
+    /^Only if the user asks what points are worth: 100 of them take USD 1 off, or about as much in another currency\.$/,
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
     /^Invite link, for the user to send to friends: /,

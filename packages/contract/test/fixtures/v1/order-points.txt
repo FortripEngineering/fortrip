@@ -6,10 +6,10 @@ Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216.33 and 5,368 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: none yet
-Earns: 3,244 points on 2026-12-22, for a later booking
+Earns: 3,244 points on 2026-12-22, to use on a later booking
 Item 2 of 2: itm_JapanEsim10000000000 · awaiting payment · USD 16.02 · offer off_JapanEsim10000000000
 eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan"
-Earns: 80 points within a day of installing the eSIM, for a later booking
+Earns: 80 points within a day of installing the eSIM, to use on a later booking
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 665.00 · payment unpaid
 Coupon: USD 90.00 off USD 920.00, named "First stay 10%", all on item 1; it goes back to the user's account if that item fails or is cancelled free of charge
