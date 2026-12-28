@@ -5,7 +5,7 @@ Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 284.75 and 1,525 points · instant confirmation · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: none yet
-Earns: 4,271 points (worth USD 42.71 off a later booking) on 2026-12-22
+Earns: 4,271 points on 2026-12-22, for a later booking
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 854.25 · payment unpaid
 That is USD 209.25 more than the USD 645.00 this order would have come to with the coupon and points its offers showed. Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled. Even then this total stays until the user adds them on this order's payment page. Tell the user.

@@ -130,10 +130,6 @@
         },
         "earns": {
           "points": 3244,
-          "worth": {
-            "amount": "32.44",
-            "currency": "USD"
-          },
           "on": "2026-12-22",
           "state": "ahead"
         }
@@ -181,10 +177,6 @@
         },
         "earns": {
           "points": 80,
-          "worth": {
-            "amount": "0.80",
-            "currency": "USD"
-          },
           "on": null,
           "state": "ahead"
         }

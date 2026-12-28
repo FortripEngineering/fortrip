@@ -5,7 +5,7 @@ Guests: "Ana Costa", "Tom Costa"
 Special requests: "Late arrival, around 23:00. A quiet room if possible."
 Terms: partial penalty now: cancelling costs USD 180.00 and 9,000 points from booking; USD 540.00 and 27,000 points from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: resort fee CNY 80.00, mandatory
 Hotel confirmation number: "LGR-449120"
-Earns: 2,700 points (worth USD 27.00 off a later booking) on 2026-11-24
+Earns: 2,700 points on 2026-11-24, for a later booking
 Contact: "Ana Costa" · "ana.costa@example.com" · "+351 912 345 678"
 Total: USD 540.00 · payment paid
 Points: USD 270.00 off USD 810.00, with 27,000 points

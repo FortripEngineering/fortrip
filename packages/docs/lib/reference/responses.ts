@@ -484,7 +484,7 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   "watch-price": { answer: priceWatchStarted, paths: ["outcome", "watch.watchId", "watch.status", "watch.seenTotal", "watch.dropPercent", "limit", "emailTo"] },
   "pay-token": { answer: paidByToken, paths: ["orderId", "status", "payment.status", "payment.url"] },
   "list-orders": { answer: RESPONSES.list_orders, paths: ["data[].orderId", "data[].reference", "data[].status", "nextCursor"] },
-  "manage-account": { answer: accountRedeemed, paths: ["redeemed.code", "redeemed.outcome", "redeemed.reason", "coupons[].name", "coupons[].off", "coupons[].onlyFor", "points.balance", "points.worth", "invite.link"] },
+  "manage-account": { answer: accountRedeemed, paths: ["redeemed.code", "redeemed.outcome", "redeemed.reason", "coupons[].name", "coupons[].off", "coupons[].onlyFor", "points.balance", "invite.link"] },
   cancel: { answer: cancelling, paths: ["orderId", "status", "cancel"] },
 };
 

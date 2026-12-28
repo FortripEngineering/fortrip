@@ -46,10 +46,6 @@
         },
         "earns": {
           "points": 15,
-          "worth": {
-            "amount": "0.15",
-            "currency": "USD"
-          },
           "on": null
         }
       },
@@ -106,10 +102,6 @@
         },
         "earns": {
           "points": 27,
-          "worth": {
-            "amount": "0.27",
-            "currency": "USD"
-          },
           "on": null
         }
       },
@@ -157,10 +149,6 @@
         },
         "earns": {
           "points": 45,
-          "worth": {
-            "amount": "0.45",
-            "currency": "USD"
-          },
           "on": null
         }
       }

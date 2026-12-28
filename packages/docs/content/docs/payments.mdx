@@ -55,11 +55,11 @@ The order's `reference` starts with `FT-`. The user quotes it to support. `total
 
 Each item has an `itemId`, a status, its share of the total after any coupon and points, its `discount` (what the coupon takes off it, or `null`), its share of the `points` and its own cancellation terms. A fixed amount comes off the item the coupon is for, or otherwise the most expensive item it covers. A percentage comes off every item it covers. Each item must reach the coupon's minimum spend by itself. `hotel` gives the stay terms and every room; a penalty in its `cancellation` has `points`, how many of the item's points the cancellation keeps besides the amount. `esim` gives the plan's status, install link and usage when available. `get_order` accepts an item ID and returns its whole order.
 
-An item's `earns` is `{ points, worth, on, state }`: the points the booking brings the user, what they are worth and where they are.
+An item's `earns` is `{ points, on, state }`: the points the booking brings the user, when, and where they are.
 
-- **`ahead`**: the user doesn't have them yet. `worth` is what they take off a later booking, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, a top-up's within one day, and their `on` is `null`.
+- **`ahead`**: the user doesn't have them yet, so give the day with the number. A hotel's arrive on `on`, the day after check-out. An eSIM's arrive within one day of installing it, or once its time to install has run out, a top-up's within one day, and their `on` is `null`.
 - **`due`**: that time has come and they are on their way, not in the account yet. Say that, and give no day.
-- **`given`**: they were added to the account, a hotel's on `on`. Don't show `worth` any more: the user may have used them since. A search and [`manage_account`](/reference/manage_account) say what the account has.
+- **`given`**: they were added to the account, a hotel's on `on`. The user may have used them since. A search and [`manage_account`](/reference/manage_account) say what the account has.
 
 `earns` is `null` when the item earns none, as one that failed or was cancelled does. It is left out while the item is being cancelled or a person at Fortrip looks into it.
 

@@ -77,7 +77,7 @@ function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
     ...(friendGets ? [ours`A friend new to Fortrip who signs up with it gets a coupon: ${couponTerms(friendGets)}.`] : []),
     ...(userGets
       ? [
-          ours`Once the first hotel stay that friend booked with Fortrip is over, the user gets ${pointsText(userGets.points)}, worth ${money(userGets.worth)}.`,
+          ours`Once the first hotel stay that friend booked with Fortrip is over, the user gets ${pointsText(userGets.points)}.`,
         ]
       : []),
     ...(friendGets || userGets ? [] : [ours`Right now it brings neither of them anything.`]),

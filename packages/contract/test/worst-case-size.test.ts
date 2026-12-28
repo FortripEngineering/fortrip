@@ -77,7 +77,7 @@ function offerWith({ names, points, earns }: Extras, n = 0, { roomName, fees } =
     total: usd(900),
     ...(names.length > 0 && { coupon: { name: names[n % names.length]!, discount: usd(90), total: usd(left) } }),
     ...(points && { points: { used: left * 50, off: usd(left / 2), total: usd(left / 2) } }),
-    ...(earns && { earns: { points: 2025, worth: usd(20.25), on: "2027-01-09" } }),
+    ...(earns && { earns: { points: 2025, on: "2027-01-09" } }),
   };
 }
 
@@ -263,11 +263,11 @@ describe("the largest offers result", () => {
     const whole = text(1, every);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(whole, line), 0);
     assert.equal(times(whole, ` · INR 40500.00 total after coupon "${names[0]}" (-INR 9000.00) and 40,500 points (-INR 40500.00), INR 90000.00 before · `), 15);
-    assert.equal(times(whole, " · earns 2,025 points (INR 2025.00)"), 30);
+    assert.equal(times(whole, " · earns 2,025 points"), 30);
     assert.match(whole, /\nUnknown: the meals of 10 of these 30 offers, so don't say of all of them /);
 
     // 15 hotels, 3 offers each: every offer is there, and what is paid and its terms on each.
-    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 20 });
+    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 35 });
     assert.equal(offersShown(long).flat().length, 45);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
     assert.equal(times(long, "lists every room type with an offer"), 15);
@@ -540,7 +540,7 @@ describe("the largest page of orders", () => {
       itemId: `itm_${String(n).padStart(20, "0")}`,
       status,
       total: usd(48.99),
-      ...(points && { points: { used: 12_345, off: usd(123.45) }, earns: { points: 12_345, worth: usd(123.45), on: "2027-01-10", state: "due" } }),
+      ...(points && { points: { used: 12_345, off: usd(123.45) }, earns: { points: 12_345, on: "2027-01-10", state: "due" } }),
       cancel:
         status === "confirmed"
           ? { blockedBy: null, penalty: usd(0), refund: usd(48.99), returnsCoupon: null, ...returns(1) }
