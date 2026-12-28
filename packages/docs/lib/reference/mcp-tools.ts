@@ -66,7 +66,7 @@ const DOCS: Record<
     group: "Hotels",
     access: "Read-only",
     human:
-      "Shows where a price-match check stands: still checking, matched, partly matched or declined, with the coupon for this booking when there is one. It only reads.",
+      "Shows where a price-match check stands: still checking, matched, partly matched or declined, with what comes off this booking when it is matched. It only reads.",
   },
   watch_price: {
     group: "Prices",

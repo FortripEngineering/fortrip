@@ -90,6 +90,11 @@ export type CouponReturned = (typeof COUPON_RETURNS)[number];
 export const orderCoupon = openObject({
   name: z.string().describe("What the coupon is called, in the language asked for."),
   discount: money.describe("What the coupon takes off subtotal."),
+  onlyFor: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0."),
   returned: openEnum(COUPON_RETURNS)
     .nullable()
     .optional()

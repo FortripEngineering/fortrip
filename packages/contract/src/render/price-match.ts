@@ -34,7 +34,7 @@ const SAME_WORDS: Record<string, string> = {
 /** Why the check took nothing off, one sentence each. */
 const REASON_WORDS: Record<string, string> = {
   not_lower: "the site was not lower than Fortrip's price.",
-  code_lower: "when Fortrip checked, a coupon in the user's account took at least as much off as a match could.",
+  code_lower: "when Fortrip checked, a discount the user already has took at least as much off as a match could.",
   not_offered: "that site has no price to match: none for the same thing, on terms as good and open to everyone.",
   site_unreadable: "Fortrip could not see a full price with taxes on that site, so there was nothing to compare.",
   site_not_covered: "price match covers only well-known booking sites and the hotel's own site.",
@@ -170,9 +170,7 @@ function chargeText({ given, compared, coupon, points }: PriceMatch): Ours | nul
   if (coupon === undefined) return null;
   const before = coupon ? sum([coupon.total, coupon.discount]) : points && sum([points.total, points.off]);
   if (!before || before.currency !== (given?.off ?? compared?.ours ?? before).currency) return null;
-  // A match's own coupon names its booking.
-  const matched = given !== null && coupon?.onlyFor != null;
-  return totalText({ before, coupon, points }, matched ? () => ours`the price match` : undefined);
+  return totalText({ before, coupon, points });
 }
 
 /** Where the result shows without anyone reading it again. */
@@ -246,7 +244,7 @@ function offLines(r: PriceMatch, given: NonNullable<PriceMatch["given"]>, surfac
     joined([ours`To book: ${orderCall(r.offerId, surface)}.`, total], " "),
     ...(given.priceLockedUntil === null
       ? []
-      : [ours`Fortrip's price is held until ${when(given.priceLockedUntil)}. After that the price is checked again when it is ordered; the ${money(given.off)} still comes off.`]),
+      : [ours`Fortrip's price is held until ${when(given.priceLockedUntil)}. After that the price is checked again when it is ordered; the match still comes off.`]),
   ];
 }
 

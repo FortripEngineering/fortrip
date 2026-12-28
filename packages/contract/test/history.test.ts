@@ -134,12 +134,12 @@ describe("an order's history", () => {
     assert.ok(!/^Payment link/m.test(text));
   });
 
-  it("a price match is shown as a coupon and leaves the ordered event alone", () => {
+  it("a price match is shown as a discount and leaves the ordered event alone", () => {
     const order = fixture("order-coupon").data;
-    const coupon = { ...(order.coupon as object), name: "Price match" };
+    const coupon = { ...(order.coupon as object), name: "Price match", onlyFor: "Deluxe King, Jan 19-21" };
     const history = [{ type: "ordered", at: AT, by: "assistant" }];
     const text = renderToolResult("get_order", { ...order, coupon, history });
-    assert.match(text, /^Coupon: USD 20\.00 off USD 385\.00, named "Price match"$/m);
+    assert.match(text, /^Discount: USD 20\.00 off USD 385\.00, named "Price match"$/m);
     assert.equal(historyBlock(text)!.split("\n")[1], "- 2026-10-20 03:12 UTC: ordered by the assistant");
   });
 

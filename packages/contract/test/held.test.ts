@@ -99,7 +99,7 @@ describe("what an unpaid order holds", () => {
 
   it("a coupon for one booking says which", () => {
     const held = [{ ...KYOTO, coupon: "Price match", onlyFor: "Deluxe King, Jan 19-21", points: 0 }];
-    assert.match(text("search_esims", { addsTo: null, offers: [], held }), /\nUnpaid order FT-BTK8UDA9 holds the coupon "Price match" \(only for "Deluxe King, Jan 19-21"\) until 2026-12-10 11:20 UTC, or until it is cancelled\./);
+    assert.match(text("search_esims", { addsTo: null, offers: [], held }), /\nUnpaid order FT-BTK8UDA9 holds the discount "Price match" \(only for "Deluxe King, Jan 19-21"\) until 2026-12-10 11:20 UTC, or until it is cancelled\./);
   });
 
   // Free again, it still comes off no other booking: a user who cancels for it loses that order and gains nothing.
