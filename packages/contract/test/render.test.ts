@@ -722,6 +722,19 @@ describe("search results", () => {
     assert.match(line, /no price estimate/);
   });
 
+  it("an estimate of beds in a shared room says so on its own line, and nothing says so of the others", () => {
+    const fixture = copy(load("search-shanghai-area")) as ToolFixture;
+    const [hostel] = (fixture.data as { data: { indicativePrice: Record<string, unknown> }[] }).data;
+    hostel!.indicativePrice = {
+      fromPerRoomNight: { amount: "34.00", currency: "CNY" },
+      fromPerRoomStay: { amount: "68.00", currency: "CNY" },
+      forBeds: true,
+    };
+    const beds = render(fixture).split("\n").filter((l) => l.includes("shared room"));
+    assert.equal(beds.length, 1);
+    assert.ok(beds[0]!.includes(" · estimate from CNY 34.00/night for beds in a shared room (CNY 68.00 for the stay) · "));
+  });
+
   it("says a next page also takes limit and note", () => {
     const text = render(load("search-shanghai-area"));
     assert.ok(
@@ -804,7 +817,17 @@ describe("search results", () => {
 
   it("says the estimates are for the searched dates, and that what may be days old is when the price was read", () => {
     const line = render(load("search-shanghai-area")).split("\n")[1]!;
-    assert.match(line, / · prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked · /);
+    assert.match(line, / · prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked · /);
+  });
+
+  it("the most popular come first; around a point, the nearer kilometers do", () => {
+    const sort = (name: Parameters<typeof load>[0]) => {
+      const fixture = copy(load(name)) as ToolFixture;
+      (fixture.data as Record<string, any>).sort = "popularity";
+      return render(fixture).split("\n")[1]!;
+    };
+    assert.match(sort("search-shanghai-area"), / · sort: most popular first$/);
+    assert.match(sort("search-pool-limited"), / · sort: nearer kilometers first, the most popular first within each$/);
   });
 
   it("says prices are unavailable when the lookup failed", () => {
@@ -1076,7 +1099,7 @@ describe("other errors", () => {
     closed: "it was closed unpaid, so there is nothing to cancel",
     failed: "nothing was booked, so there is nothing to cancel",
     confirming: "it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop",
-    cancelling: "a cancellation is already under way; read the order again later",
+    cancelling: "a cancellation is already under way; read the order again when the user next asks",
     cancelled: "it is already cancelled",
     needs_attention: "Fortrip is looking into this order; for help, the user emails support@fortrip.ai with the order's reference",
     // partial takes several items: "says nothing stands in an error only when the error shows it".
@@ -1411,9 +1434,9 @@ describe("offers", () => {
       const lines = t.split("\n");
       assert.ok(lines.findIndex((l) => HEADING.test(l)) > lines.findIndex((l) => l.startsWith("- Hotel ")));
       assert.match(t, /^Room types with an offer for this stay at hotel htl_BundRiverside0000000: all of them under the request's filters\. Each price/m);
-      // Nothing is shown, so no line says that no hotel has offers, and the heading does not say "shown or not".
+      // Nothing is shown, so no line says that there are no offers, and the heading does not say "shown or not".
       assert.ok(t.split("\n").includes("No offers to show for this request."));
-      assert.doesNotMatch(t, /No hotel has offers|shown or not/);
+      assert.doesNotMatch(t, /No offers for this stay|shown or not/);
     });
 
     it("a named room type with no offer says so in the reason, not as a filter's doing", () => {
@@ -1438,7 +1461,7 @@ describe("offers", () => {
       const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
       (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = [];
       assert.doesNotMatch(text(fixture.data), HEADING);
-      assert.ok(text(fixture.data).split("\n").includes("No hotel has offers for this stay."));
+      assert.ok(text(fixture.data).split("\n").includes("No offers for this stay at this hotel."));
       (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = null;
       assert.doesNotMatch(text(fixture.data), HEADING);
     });
@@ -1765,8 +1788,21 @@ describe("unknowns carry their own negation inline", () => {
         return render(fixture).split("\n");
       };
       assert.ok(only(USD("54.73")).includes("No offers to show for this request."));
-      assert.ok(!only(USD("54.73")).includes("No hotel has offers for this stay."));
-      assert.ok(only(null).includes("No hotel has offers for this stay."));
+      assert.ok(!only(USD("54.73")).includes("No offers for this stay at this hotel."));
+      assert.ok(only(null).includes("No offers for this stay at this hotel."));
+    });
+
+    it("full hotels say nothing of the others: the text says to price more of them", () => {
+      const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
+      const [u] = fixture.data.unavailable as Record<string, any>[];
+      Object.assign(u!, { reason: "sold_out", fromTotal: null, roomTypes: null });
+      fixture.data.hotels = [];
+      fixture.data.unavailable = [u, { ...u, hotelId: "htl_another000000000000" }];
+      assert.ok(
+        render(fixture)
+          .split("\n")
+          .includes("No offers for this stay at these 2 hotels. Other hotels may have rooms: get offers for more of the search's."),
+      );
     });
 
     it("a room type listed under the hotel at that price already shows it: no clause", () => {
@@ -2227,7 +2263,7 @@ describe("orders and the consent rule", () => {
     const fixture = load("cancel-order") as ToolFixture;
     const text = render(fixture);
     assert.match(text.split("\n")[0]!, / · cancelling · /);
-    assert.match(text, /^Cancel: not available: a cancellation is already under way; read the order again later$/m);
+    assert.match(text, /^Cancel: not available: a cancellation is already under way; read the order again when the user next asks$/m);
     assert.ok(!text.includes(CANCEL_NEXT_STEP));
     assert.ok(!text.includes(ORDER_NEXT_STEP));
   });
@@ -3953,14 +3989,21 @@ describe("orders of several items, and eSIMs", () => {
     assert.match(renderToolResult("create_order", made), /This order replaces FT-7KQ2MX9P, whose payment link no longer works: give the user only this order's payment link\./);
   });
 
-  it("ends an eSIM search with the device and quantity rules", () => {
+  it("ends an eSIM search with the device, refund and quantity rules", () => {
     const text = render(load("esim-search"));
-    assert.match(text, /check the user's phone supports eSIM and isn't locked to a carrier/);
+    assert.match(text, /check that the user's phone takes eSIMs and isn't locked to a carrier\./);
+    assert.match(text, /data only: no phone number, calls or texts\./);
     assert.match(text, /One eSIM per phone: for several travellers, order the offer with quantity\./);
-    // Cancelling is for an order's own text: nobody asked about it here.
-    for (const surface of ["mcp", "cli"] as const) {
-      assert.doesNotMatch(renderToolResult("search_esims", (load("esim-search") as ToolFixture).data, surface), /cancel|refund/i, surface);
-    }
+    assert.match(text, /\nEach can be cancelled for a full refund until it is installed or the time to install it ends\.\n/);
+  });
+
+  it("an eSIM that is never refunded says so, and one whose data left can't be shown", () => {
+    const data = copy((load("esim-search") as ToolFixture).data) as Record<string, any>;
+    Object.assign(data.offers[1], { refundable: false, tracksUsage: false });
+    const text = renderToolResult("search_esims", data);
+    assert.match(text, /install within 30 days of ordering · no refund once paid · data left can't be shown\n/);
+    assert.equal(text.match(/no refund once paid/g)?.length, 1);
+    assert.match(text, /\nAn eSIM can be cancelled for a full refund until it is installed or the time to install it ends, except one marked no refund: say so before the user pays for that one\.\n/);
   });
 
   it("a day pass says what a day gives and what follows; one whose data stops says so", () => {
@@ -3977,7 +4020,7 @@ describe("orders of several items, and eSIMs", () => {
     assert.match(text, /^Offers that add data and days to eSIM itm_JapanEsim10000000000 \("Japan 10 GB · 7 days"\): /);
     assert.match(text, / · 3 GB · 7 more days · /);
     assert.match(text, /a top-up goes on the eSIM at once and can't be cancelled or refunded\.$/);
-    assert.doesNotMatch(text, /install within|supports eSIM|One eSIM per phone/);
+    assert.doesNotMatch(text, /install within|takes eSIMs|data only|One eSIM per phone/);
     const none = copy((load("esim-search-top-ups") as ToolFixture).data) as Record<string, any>;
     none.offers = [];
     assert.match(renderToolResult("search_esims", none), /^Nothing can be added to eSIM itm_JapanEsim10000000000 .*order a new eSIM/);
@@ -3994,7 +4037,7 @@ describe("orders of several items, and eSIMs", () => {
     const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
     data.items[0].esim.state = "used_up";
     data.items[0].esim.usage.dataLeftGb = null;
-    assert.match(renderToolResult("get_order", data), /^Usage: a day pass, whose data starts again each day, expires /m);
+    assert.match(renderToolResult("get_order", data), /^Usage: what is left can't be shown \(a day pass's data starts again each day\), expires /m);
   });
 
   it("an eSIM on a phone says how to add to it, by its id; no other does", () => {
@@ -4045,7 +4088,8 @@ describe("orders of several items, and eSIMs", () => {
       }
     }
     assert.equal(line("confirming", "preparing"), `${plan} · being prepared`);
-    assert.equal(line("confirmed", "ready"), `${plan} · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave · install by 2027-01-09 08:30 UTC`);
+    assert.equal(line("confirmed", "ready"), `${plan} · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave, or once abroad on an iPhone sold in mainland China · install by 2027-01-09 08:30 UTC`);
+    assert.match(line("confirmed", "installed"), / · installed, not connected yet: once there, the user picks it for mobile data and turns on data roaming for it · /);
     // On a page of orders too: confirmed alone reads as if nothing were left to do.
     const page = (status: string) => {
       const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
@@ -4285,7 +4329,7 @@ describe("after the review of 9.0", () => {
     o.cancel = blocked("order_status");
     const text = renderToolResult("get_order", o);
     assert.doesNotMatch(text, /none of its items still stands/);
-    assert.match(text, /^Cancel this item: not available: a cancellation is already under way; read the order again later$/m);
+    assert.match(text, /^Cancel this item: not available: a cancellation is already under way; read the order again when the user next asks$/m);
     assert.match(text, /^Cancel the whole order: not available: the statuses of its items do not allow it; an item whose own line says it can be cancelled still can be\.$/m);
   });
 
@@ -4429,7 +4473,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
     );
     // No listed item is blocked: what blocks the order is the only reason there is.
     for (const [status, blockedBy, why] of [
-      ["cancelling", "order_status", "a cancellation is already under way; read the order again later"],
+      ["cancelling", "order_status", "a cancellation is already under way; read the order again when the user next asks"],
       ["confirmed", "payment_in_progress", "a payment is under way; read the order again shortly"],
     ] as const) {
       const said = lines({ orderId: "ord_1", status, cancel: blocked(blockedBy), items: [open("itm_a", "10.00"), open("itm_b", "12.00")] });
@@ -4650,7 +4694,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
       two.items = two.items.filter((i: Record<string, any>) => i.type === "esim").slice(0, 2);
       for (const item of two.items) {
         item.display.title = "Japan";
-        item.esim.state = "installed";
+        item.esim.state = "in_use";
       }
       const text = renderToolResult("list_orders", { data: [...Array.from({ length: 24 }, () => long), two], nextCursor: null });
       assert.ok(text.length >= 48_000);

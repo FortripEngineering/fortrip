@@ -1172,7 +1172,10 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Offers that add data and days to eSIM /,
     /^Nothing can be added to eSIM /,
     /^Before the user pays, tell them that a top-up goes on the eSIM at once /,
-    /^Before ordering, check the user's phone supports eSIM/,
+    /^Before ordering, check that the user's phone takes eSIMs/,
+    /^These eSIMs carry data only: /,
+    /^Each can be cancelled for a full refund until it is installed or the time to install it ends\.$/,
+    /^An eSIM can be cancelled for a full refund until it is installed or the time to install it ends, except one marked no refund: /,
     /^One eSIM per phone: /,
     // search_hotels
     /^Place: /,
@@ -1220,7 +1223,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^The coupon comes off by itself, and each total that names it counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
     /^The (?:coupon and the )?points come off by themselves, and each total that names them counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
     /^earns = points the (?:booking|eSIM|top-up) brings the user .+\. They are not off any price here\.$/,
-    /^No hotel has offers for this stay\.$/,
+    /^No offers for this stay at (?:this hotel|these \d+ hotels)\.(?: Other hotels may have rooms: get offers for more of the search's\.)?$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
     /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers, so don't say of all of them that /,
@@ -1322,6 +1325,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     // The order
     /^Order /,
     /^Next: (?:each|the) item is confirmed by its supplier[,;] /,
+    /^Next: the cancellation is confirmed, and what is refunded /,
     /^Next: expect the hotel's answer within the confirmation time on the Terms line, when it gives one\. /,
     /^Why it failed: /,
     /^Money: /,

@@ -27,9 +27,13 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * the words it has on the other five, and 341 for the tool's description, which says when to read what
  * the user's assistants did and noted, and where the user deletes it; redeem's lost 27: 29,578.
  * Lowered 2026-12-27 to 29,162: what the descriptions said twice is said once.
+ * Raised 2026-12-29 for popularity, the order of a search that names none, for a budget being a filter
+ * and not the cheapest first, and for rooms that differ being a call each: 29,365. Raised 2026-12-29
+ * for whom to write to when something booked goes wrong, which was said only of a cancellation, and
+ * for the iPhones that take no eSIM and how a phone says it takes one, on search_esims: 29,798.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 29_200;
+const CEILING = 29_800;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

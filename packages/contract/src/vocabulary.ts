@@ -37,6 +37,7 @@ export type AmenityCode = (typeof AMENITY_CODES)[number];
 
 /** Orders a hotel search can be sorted in (§7.1). */
 export const SEARCH_SORTS = [
+  "popularity",
   "distance",
   "relevance",
   "stars_desc",

@@ -122,7 +122,7 @@ const STALE: readonly RegExp[] = [
   /the state is (?:matched|partial)/,
   /before it expires/,
   // Contract 9: CNY is priced and paid as every other currency.
-  /mainland China/i,
+  /CNY[^.\n]*mainland China|mainland China[^.\n]*CNY/i,
   /no CNY price/,
   /currencyHint/,
   /currency_unsupported/,

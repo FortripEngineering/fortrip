@@ -56,19 +56,26 @@ function offerLine(o: EsimOffer, earns: typeof earnsText): Ours {
       networks,
       priceText(o),
       o.installWithinDays !== null && ours`install within ${plural(o.installWithinDays, "day")} of ordering`,
+      o.installWithinDays !== null && !o.refundable && ours`no refund once paid`,
+      !o.tracksUsage && ours`data left can't be shown`,
       o.earns && ours`earns ${earns(o.earns)}`,
     ],
     " · ",
   );
 }
 
-/** The rules at the end of an eSIM search that found offers. */
-export function esimSearchRules(surface: RenderSurface, topUp = false): string {
+/** The rules at the end of an eSIM search that found offers. `forGood`: one of
+ *  them is not refundable. */
+export function esimSearchRules(surface: RenderSurface, { topUp = false, forGood = false } = {}): string {
   if (topUp)
     return "Before the user pays, tell them that a top-up goes on the eSIM at once and can't be cancelled or refunded.";
   const quantity = surface === "cli" ? "--quantity" : "quantity";
   return [
-    "Before ordering, check the user's phone supports eSIM and isn't locked to a carrier.",
+    "Before ordering, check that the user's phone takes eSIMs and isn't locked to a carrier.",
+    "These eSIMs carry data only: no phone number, calls or texts.",
+    forGood
+      ? "An eSIM can be cancelled for a full refund until it is installed or the time to install it ends, except one marked no refund: say so before the user pays for that one."
+      : "Each can be cancelled for a full refund until it is installed or the time to install it ends.",
     `One eSIM per phone: for several travellers, order the offer with ${quantity}.`,
   ].join("\n");
 }
@@ -104,16 +111,16 @@ export function renderEsimSearch(result: EsimSearchResult, surface: RenderSurfac
   return [
     [
       addsTo
-        ? ours`Offers that add data and days to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}): one per data size, the cheapest of each, smallest first.`
+        ? ours`Offers that add data and days to eSIM ${token("id", addsTo.itemId)} (${theirs(addsTo.title)}): the cheapest of each data size, smallest first.`
         : result.offers.some((o) => o.dataPer === "day")
-          ? ours`eSIM offers: one per data size, the cheapest of each, smallest first; the day passes last.`
-          : ours`eSIM offers: one per data size, the cheapest of each, smallest first.`,
+          ? ours`eSIM offers: the cheapest of each data size, smallest first; the day passes last.`
+          : ours`eSIM offers: the cheapest of each data size, smallest first.`,
       ...(comeOff ? [ours`total = what an order of one of that offer alone is charged. ${comeOff}`] : []),
       ...held,
       ...earnings.legend,
       ...result.offers.map((o) => offerLine(o, earnings.text)),
       ...history,
     ].join("\n"),
-    esimSearchRules(surface, addsTo !== null),
+    esimSearchRules(surface, { topUp: addsTo !== null, forGood: result.offers.some((o) => !o.refundable) }),
   ].join("\n\n");
 }

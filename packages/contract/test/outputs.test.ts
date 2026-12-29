@@ -1003,7 +1003,9 @@ const PUBLIC_KEYS = new Set([
   // Orders of several items, and eSIMs, in 9.0.
   "itemId", "display", "title", "subtitle", "endsAt", "esim", "state", "installUrl", "installBy",
   "usage", "dataLeftGb", "measuredAt", "canAdd", "countries", "days", "replaces",
-  "dataGb", "dataPer", "slowsToKbps", "addsTo", "daysFrom", "networks", "operator", "generation", "installWithinDays", "price",
+  "dataGb", "dataPer", "slowsToKbps", "addsTo", "daysFrom", "networks", "operator", "generation", "installWithinDays", "refundable", "tracksUsage", "price",
+  // Whose estimate is for a bed each, in 9.0.
+  "forBeds",
   // What a partly failed order charged, after the review of 9.0.
   "charged",
   // What an account's coupon covers, and whether an order's comes back, in 9.0.

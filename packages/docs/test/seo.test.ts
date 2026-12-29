@@ -382,7 +382,9 @@ describe("Markdown pages", () => {
       if (tool) {
         // The description the model reads, verbatim, quoted under its label; it opens with the summary.
         assert.ok(markdown.includes(`**${MODEL_READS.en}**`), `${op.id}: no label`);
-        assert.ok(markdown.replace(/^> ?/gm, "").includes(tool.summary), `${op.id}: no full description`);
+        // Markdown writes a plain asterisk as \*.
+        const read = markdown.replace(/^> ?/gm, "").replaceAll("\\*", "*");
+        assert.ok(read.includes(tool.summary), `${op.id}: no full description`);
         // Outside the quoted description, the summary is in the header only.
         const unquoted = markdown.split("\n").filter((line, i) => i === 2 || !line.startsWith(">")).join("\n");
         assert.equal(unquoted.split(op.summary).length, 2, `${op.id}: description repeated`);

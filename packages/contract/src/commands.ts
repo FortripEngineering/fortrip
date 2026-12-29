@@ -640,7 +640,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "esims",
     name: "search",
-    summary: "Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, one per data size",
+    summary: "Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, the cheapest of each data size",
     tool: "search_esims",
     flags: esimsSearchFlags,
   },

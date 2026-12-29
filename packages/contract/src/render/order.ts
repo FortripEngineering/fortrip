@@ -134,7 +134,7 @@ const STATUS_BLOCKER_WORDS: Record<string, string> = {
   closed: "it was closed unpaid, so there is nothing to cancel",
   failed: "nothing was booked, so there is nothing to cancel",
   confirming: `it ${STILL_CONFIRMING}`,
-  cancelling: "a cancellation is already under way; read the order again later",
+  cancelling: "a cancellation is already under way; read the order again when the user next asks",
   cancelled: "it is already cancelled",
   needs_attention: `Fortrip is looking into this order; ${SUPPORT}`,
   // An item still standing may be the one whose status blocks (Decision 13):
@@ -197,8 +197,9 @@ const FAILED_CREDIT_WORDS: Record<string, string> = {
 /** Where an eSIM stands, in words. */
 export const ESIM_STATE_WORDS: Record<string, string> = {
   preparing: "being prepared",
-  ready: "not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave",
-  installed: "installed",
+  ready:
+    "not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave, or once abroad on an iPhone sold in mainland China",
+  installed: "installed, not connected yet: once there, the user picks it for mobile data and turns on data roaming for it",
   in_use: "in use",
   paused: "paused by the user, with no data; its days keep running",
   used_up: "its data is used up",
@@ -281,7 +282,7 @@ function esimLines(item: EsimItem, offer = false): Ours[] {
     lines.push(
       joined(
         [
-          e.usage.dataLeftGb === null ? ours`Usage: a day pass, whose data starts again each day` : ours`Usage: ${num(e.usage.dataLeftGb)} GB left`,
+          e.usage.dataLeftGb === null ? ours`Usage: what is left can't be shown (a day pass's data starts again each day)` : ours`Usage: ${num(e.usage.dataLeftGb)} GB left`,
           e.usage.expiresAt && ours`expires ${when(e.usage.expiresAt)}`,
           ours`measured ${when(e.usage.measuredAt)}`,
         ],
@@ -384,6 +385,10 @@ function contactLine(c: Order["contact"]): Ours {
 /** What an order still with its suppliers waits for, and what to tell the
  *  user meanwhile. */
 function waitsLine(o: Order): Ours[] {
+  if (o.status === "cancelling")
+    return [
+      ours`Next: the cancellation is confirmed, and what is refunded then goes back by itself to where it was paid from. Fortrip emails the ${o.billing === "merchant" ? ours`account` : ours`contact`} once it is cancelled, or if it can't be. Tell the user this, and read the order again when they next ask, not in a loop.`,
+    ];
   if (o.status !== "confirming") return [];
   // An order of one hotel reads as it did before orders held several items;
   // an order with no hotel says nothing of one.

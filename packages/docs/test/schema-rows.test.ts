@@ -92,7 +92,7 @@ test("output rows show nulls, open enums and object arrays with []", () => {
   const sort = rows.get("sort");
   assert.equal(
     sort?.type,
-    '"distance" | "relevance" | "stars_desc" | "price_asc" | "price_desc"',
+    '"popularity" | "distance" | "relevance" | "stars_desc" | "price_asc" | "price_desc"',
   );
   assert.ok(sort?.meta.some((meta) => /any other string/.test(meta)));
   // Output rows have no required badge: every field is always there.

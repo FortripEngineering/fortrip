@@ -1,5 +1,5 @@
 Place: "Phuket" (locality) · plc_9200002 · "Phuket Province" plc_9200001, TH
-Stay 2026-12-20 → 2026-12-27 (7 nights), 2 rooms, each 2 adults and 1 child (age 7) · prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked · sort: cheapest first
+Stay 2026-12-20 → 2026-12-27 (7 nights), 2 rooms, each 2 adults and 1 child (age 7) · prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked · sort: cheapest first
 Distances from "Phuket" plc_9200002 (the locality).
 Counts: 2,752 matched, 2,752 checked for a price, 1,403 have one.
 
@@ -13,6 +13,6 @@ Coupons in the user's account, not taken off the prices above: USD 20.00 off one
 Points the user can use now, not taken off the prices above: 16,500, until 2027-12-22.
 By itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest; live offers show each total after what comes off it. Mention these to the user once, not at every search.
 
-Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate per room-night. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
+Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 in one call: some will be full, so price more than you mean to show. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
 When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

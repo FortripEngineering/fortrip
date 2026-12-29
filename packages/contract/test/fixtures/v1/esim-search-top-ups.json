@@ -34,7 +34,9 @@
           "amount": "5.49",
           "currency": "USD"
         },
-        "installWithinDays": null
+        "installWithinDays": null,
+        "refundable": false,
+        "tracksUsage": true
       }
     ]
   }

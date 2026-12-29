@@ -43,7 +43,7 @@ A name with a comma that no place carries whole, such as "Otaru, Hokkaido" or "S
 <details>
 <summary>Resolution rules</summary>
 
-1. **An area absorbs same-name places inside it**: the region "Okinawa" absorbs the island, and "Shanghai" means the whole municipality, starting from the city center (the note `area_absorbed` says so). An area that isn't city-like doesn't absorb a large same-name city: both stay candidates, as with New York State and New York City.
+1. **An area absorbs same-name places inside it**: the region "Okinawa" absorbs the island, and "Shanghai" means the whole municipality (the note `area_absorbed` says so). An area that isn't city-like doesn't absorb a large same-name city: both stay candidates, as with New York State and New York City.
 2. **Near-duplicates count as one**: same-name towns, neighbourhoods and small islands a few kilometres apart.
 3. **One place left** is used.
 4. **Several left**: the most populous is used when it is a town or city of some size, has many times the population of the next, and no other candidate has far more hotels (the note `place_resolved_dominant` says so, and `otherMatches` counts the rest). A place without a population counts as 0.

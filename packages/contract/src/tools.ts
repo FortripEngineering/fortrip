@@ -17,7 +17,7 @@ import {
   searchHotelsInput,
   watchPriceInput,
 } from "./inputs.ts";
-import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { CHINA_IPHONES, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 import { accountSummary } from "./outputs/account-summary.ts";
 import { esimSearchResult } from "./outputs/esim.ts";
 import { hotel } from "./outputs/hotel.ts";
@@ -206,12 +206,15 @@ export function presentationHint(tool: HotelTool, { onCard = false, priced = tru
     get_hotel_offers:
       "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
   }[tool];
-  const price = tool === "search_hotels" && priced && 'Call each "estimate from" price an estimate per room-night.';
+  const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to ${LIMITS.offersHotels} in one call: some will be full, so price more than you mean to show.`;
   // A search near a point shows that point's coordinates.
   const choices =
     tool === "search_hotels" &&
     "This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick.";
-  return (onCard ? [price, words] : [`Presentation: ${layout}`, price, choices, words]).filter(Boolean).join(" ");
+  const terms =
+    tool === "get_hotel_offers" &&
+    "No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day.";
+  return (onCard ? [price, terms, words] : [`Presentation: ${layout}`, price, terms, choices, words]).filter(Boolean).join(" ");
 }
 
 const READ = {
@@ -268,7 +271,7 @@ const SPECS: readonly WrittenSpec[] = [
     name: "search_esims",
     title: "Search eSIMs",
     description:
-      "Use this when the user wants mobile data for a trip abroad, or more data or days on an eSIM they have (addTo). It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order.",
+      `Use this when the user wants mobile data for a trip abroad, or more data or days on an eSIM they have (addTo). It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order. A phone that takes eSIMs shows an EID on dialling *#06#. ${CHINA_IPHONES}`,
     annotations: READ,
     input: searchEsimsInput,
     output: esimSearchResult,

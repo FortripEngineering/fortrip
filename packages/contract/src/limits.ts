@@ -70,3 +70,8 @@ export type Currency = (typeof CURRENCIES)[number];
 
 /** Where a person goes when an agent gets stuck. */
 export const SUPPORT_EMAIL = "support@fortrip.ai";
+
+/** Which iPhones sold in mainland China take an eSIM, and where: Apple's list,
+ *  support.apple.com/en-us/123879, read 2026-12-29. */
+export const CHINA_IPHONES =
+  "An iPhone sold in mainland China takes no eSIM, except the Air, 17e, 18 Pro, 18 Pro Max and Duo, and those install these only once outside mainland China.";

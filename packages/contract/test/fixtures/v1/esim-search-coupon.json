@@ -32,6 +32,8 @@
           "currency": "USD"
         },
         "installWithinDays": 30,
+        "refundable": true,
+        "tracksUsage": true,
         "coupon": null
       },
       {
@@ -63,6 +65,8 @@
           "currency": "USD"
         },
         "installWithinDays": 30,
+        "refundable": true,
+        "tracksUsage": true,
         "coupon": {
           "name": "Travel data gift",
           "discount": {
@@ -95,6 +99,8 @@
           "currency": "USD"
         },
         "installWithinDays": 30,
+        "refundable": true,
+        "tracksUsage": true,
         "coupon": {
           "name": "Travel data gift",
           "discount": {
