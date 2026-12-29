@@ -1,5 +1,5 @@
 Place: "Shanghai" (region) · plc_9100001 · CN · also named "上海"
-Stay 2026-11-14 → 2026-11-16 (2 nights), 1 room: 2 adults · prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked · sort: nearest first
+Stay 2026-11-14 → 2026-11-16 (2 nights), 1 room: 2 adults · prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked · sort: nearest first
 Distances from "Shanghai" plc_9100002 (the seat).
 Counts: 31,205 matched, 4 checked for a price, 3 have one.
 
@@ -21,6 +21,6 @@ Notes:
 
 Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.
 
-Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate per room-night. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
+Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 in one call: some will be full, so price more than you mean to show. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
 When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

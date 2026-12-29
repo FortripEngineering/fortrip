@@ -5864,7 +5864,15 @@
                   "type": "null"
                 }
               ],
-              "description": "Days from purchase to install it; until then it can be cancelled for a full refund. null for a top-up, which is on the eSIM once paid and can't be cancelled."
+              "description": "Days from purchase to install it; null for a top-up, which is on the eSIM once paid."
+            },
+            "refundable": {
+              "type": "boolean",
+              "description": "Whether it can be cancelled for a full refund until it is installed or its installBy has passed. false: nothing of its price comes back once it is paid, as of a top-up's."
+            },
+            "tracksUsage": {
+              "type": "boolean",
+              "description": "Whether its order says how much data is left; false for the few whose supplier can't."
             },
             "coupon": {
               "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
@@ -6048,7 +6056,9 @@
             "daysFrom",
             "networks",
             "price",
-            "installWithinDays"
+            "installWithinDays",
+            "refundable",
+            "tracksUsage"
           ],
           "additionalProperties": {}
         }
@@ -10718,7 +10728,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "When the time to install it ends, and with it the full refund; null until it is ready, and for a top-up."
+                      "description": "When the time to install it ends, and with it the full refund of one that can be cancelled; null until it is ready, and for a top-up."
                     },
                     "usage": {
                       "anyOf": [
@@ -10734,7 +10744,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "null for a day pass: its data starts again each day."
+                              "description": "null for a day pass, whose data starts again each day, and for one whose offer had tracksUsage false."
                             },
                             "expiresAt": {
                               "anyOf": [
@@ -14164,7 +14174,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When the time to install it ends, and with it the full refund; null until it is ready, and for a top-up."
+                            "description": "When the time to install it ends, and with it the full refund of one that can be cancelled; null until it is ready, and for a top-up."
                           },
                           "usage": {
                             "anyOf": [
@@ -14180,7 +14190,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "null for a day pass: its data starts again each day."
+                                    "description": "null for a day pass, whose data starts again each day, and for one whose offer had tracksUsage false."
                                   },
                                   "expiresAt": {
                                     "anyOf": [
@@ -18740,6 +18750,7 @@
           {
             "type": "string",
             "enum": [
+              "popularity",
               "distance",
               "relevance",
               "stars_desc",
@@ -19792,6 +19803,10 @@
                       ],
                       "additionalProperties": {},
                       "description": "The lowest price of each night of the stay, added up."
+                    },
+                    "forBeds": {
+                      "description": "true: at a hotel that sells beds in shared rooms, for a bed for each guest.",
+                      "type": "boolean"
                     }
                   },
                   "required": [

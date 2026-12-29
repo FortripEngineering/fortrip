@@ -14,7 +14,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
 | `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
-| `fortrip esims search` | Travel eSIM offers for the countries of a trip, or to add to an eSIM the user has (`--add-to`), one per data size |
+| `fortrip esims search` | Travel eSIM offers for the countries of a trip, or to add to an eSIM the user has (`--add-to`), the cheapest of each data size |
 | `fortrip esims manage` | The order of an eSIM whose data the user paused or started again |
 | `fortrip prices watch` | Price watches: one email when an offer's price drops (`--offer`), the list of them, or one stopped (`--stop`) |
 | `fortrip hotels price-match` | A price check for one competing site, when available |
@@ -38,7 +38,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.39 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.40 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 
@@ -64,7 +64,7 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
 
    ```bash
    fortrip hotels search --place-name Kyoto --country JP --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --stars-min 4 --sort price_asc --limit 10
+     --check-out YYYY-MM-DD --room 2 --stars-min 4 --limit 10
    ```
 
 2. **Details** (optional) with `fortrip hotels get`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip hotels search`.
@@ -73,13 +73,13 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
    fortrip hotels get <hotelId> [--room-types]
    ```
 
-3. **Offers** with `fortrip hotels offers` for a few shortlisted hotels, with the dates and rooms the user will order. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip hotels offers`, for the dates and rooms the user will order and more hotels than you mean to show (up to 15 in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 
    ```bash
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
      --check-out YYYY-MM-DD --room 2
    ```
-4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries.
+4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries. An iPhone sold in mainland China takes no eSIM, except the Air, 17e, 18 Pro, 18 Pro Max and Duo, and those install these only once outside mainland China.
 
 ## Search
 
@@ -119,7 +119,7 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
 
 ## Prices and currency
 
-- A search price (shown as "estimate from … /room-night") is indicative and not bookable: the lowest price of one unit (a room or, at a hostel, possibly a bed) per night on the searched dates, for any party and possibly read days ago, and it can be well above or below the offers. Call it an estimate, quote `fortrip hotels offers` prices, and never call a search result available or bookable. A hotel with "no indicative price" isn't full; about half the hotels have none for given dates.
+- A search price (shown as "estimate from … /room-night") is indicative and not bookable: the lowest price of a room (or, where it says "for beds in a shared room", of a bed for each guest) per night on the searched dates, for any party and possibly read days ago, and it can be well above or below the offers. Call it an estimate, quote `fortrip hotels offers` prices, and never call a search result available or bookable. A hotel with "no indicative price" isn't full; about half the hotels have none for given dates.
 - Every price of an answer is in one currency; don't convert it. For another currency, ask again with `--currency`, and use the same one for the offers and an eSIM.
 
 ## Presenting an offer

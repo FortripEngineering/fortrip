@@ -25,6 +25,7 @@ type Localities = NonNullable<SearchResult["coverage"]["localities"]>;
 type Note<C extends SearchNoteCode> = Extract<SearchNote, { code: C }>;
 
 const SORTS: Record<string, string> = {
+  popularity: "most popular first",
   distance: "nearest first",
   relevance: "best text match first",
   stars_desc: "most stars first",
@@ -94,6 +95,13 @@ function centerLine(d: Destination | null): Ours | null {
   return ours`Distances from ${from} (${label(CENTER_BASES, c.basis, ours`basis not recognized`)}).`;
 }
 
+function sortWords({ sort, destination }: SearchResult): Ours {
+  // Around a point, how near comes before how popular.
+  if (sort === "popularity" && (destination as PlaceDestination | PointDestination | null)?.scope === "radius")
+    return ours`nearer kilometers first, the most popular first within each`;
+  return label(SORTS, sort, ours`not recognized`);
+}
+
 function pricingWords(r: SearchResult): Ours {
   const { mode, covers, status } = r.pricing;
   if (mode === "none") return ours`no prices`;
@@ -101,7 +109,7 @@ function pricingWords(r: SearchResult): Ours {
     return ours`price estimates unavailable this time`;
   }
   if (mode === "indicative") {
-    return ours`prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked`;
+    return ours`prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked`;
   }
   const unknown = ours`not recognized`;
   return ours`prices ${joined([code(mode, unknown), covers && code(covers, unknown), status && code(status, unknown)], ", ")}`;
@@ -178,7 +186,9 @@ function priceWords(h: HotelSummary, status: string | null): Ours {
   if (p === null) {
     return status === "ok" ? ours`no price estimate` : ours`price unavailable this time`;
   }
-  return ours`estimate from ${money(p.fromPerRoomNight)}/room-night (${money(p.fromPerRoomStay)} per room for the stay)`;
+  return p.forBeds
+    ? ours`estimate from ${money(p.fromPerRoomNight)}/night for beds in a shared room (${money(p.fromPerRoomStay)} for the stay)`
+    : ours`estimate from ${money(p.fromPerRoomNight)}/room-night (${money(p.fromPerRoomStay)} per room for the stay)`;
 }
 
 function hotelLine(h: HotelSummary, i: number, r: SearchResult): Ours {
@@ -299,7 +309,7 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
       return ours`${whole}, which includes ${plural(inside.length, "smaller place")} of the same name: ${joined(places, "; ")}.`;
     }
     case "broad_area":
-      return ours`${p.name} is a wide ${p.kind}, not one city: results run outward from its center. Search one of the localities listed above for one town.`;
+      return ours`${p.name} is a wide ${p.kind}, not one city: its hotels can be far apart. Search one of the localities listed above for one town.`;
     case "island_radius":
       return ours`this is a circle around the island's point: the island has no mapped outline, so the circle may miss parts of it or reach other shores.`;
     case "area_retired":
@@ -356,7 +366,7 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
       [
         r.stay ? ours`Stay ${stayLine(r.stay.checkIn, r.stay.checkOut)}, ${party(r.stay.rooms)}` : ours`No stay`,
         pricingWords(r),
-        ours`sort: ${label(SORTS, r.sort, ours`not recognized`)}`,
+        ours`sort: ${sortWords(r)}`,
       ],
       " · ",
     ),

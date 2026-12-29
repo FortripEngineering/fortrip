@@ -1,6 +1,6 @@
 import { COMMANDS, type CommandSpec, commandInvocation } from "./commands.ts";
 import { FRAGMENTS } from "./guide-data.generated.ts";
-import { LIMITS, SUPPORT_EMAIL } from "./limits.ts";
+import { CHINA_IPHONES, LIMITS, SUPPORT_EMAIL } from "./limits.ts";
 import { CONTRACT_VERSION } from "./version.ts";
 
 /*
@@ -159,6 +159,7 @@ function select(text: string, surface: GuideSurface, tokenPay: boolean, esim: bo
 function resolve(token: string, surface: GuideSurface, shown: boolean): string {
   const body = token.slice(2, -2);
   if (body === "support") return SUPPORT_EMAIL;
+  if (body === "china-iphones") return CHINA_IPHONES;
   if (body === "version") return CONTRACT_VERSION;
   const [kind, name, ...rest] = body.split(":");
   if (name !== undefined && rest.length === 0) {

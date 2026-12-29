@@ -106,9 +106,9 @@ describe("renderGuide", () => {
   it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
-    assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate per room-night\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
+    assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate, for a room or for beds as its line says\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
     // What a total is stands above the offers, and is said once.
-    assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. A hotel's name is /);
+    assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. No room can be held for later: .* A hotel's name is /);
   });
 
   for (const { surface, topic, label } of RENDERINGS) {
@@ -225,8 +225,8 @@ describe("the settled rules (design §3.4)", () => {
       /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
     );
     // One party per call: the stay field of get_hotel_offers, and the error.
-    assert.equal(inputOf("get_hotel_offers").properties.stay.description, "Dates and party. One party per call: every room must be the same.");
-    assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party."));
+    assert.equal(inputOf("get_hotel_offers").properties.stay.description, "Dates and party, the same in every room. Rooms that differ take a call per party, and go in one order.");
+    assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party, with each child's own age, then order the offers together."));
     // Offer changed: the error's text.
     const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
     assert.ok(
@@ -244,7 +244,7 @@ describe("the settled rules (design §3.4)", () => {
     assert.match(tools, /`indicative` adds an indicative price per hotel and needs a stay/);
     assert.match(
       overMcp("search-shanghai-area"),
-      /prices are estimates per room-night for these dates, from the lowest price last read for each hotel: maybe days old, maybe for a bed in a shared room, and not for this party; only offers can be booked/,
+      /prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked/,
     );
     // How long an order and a payment take: the two descriptions.
     assert.match(
@@ -622,8 +622,8 @@ describe("the MCP instructions", () => {
   it("say in their last two lines what the Claude skill says, word for word", () => {
     const skill = renderGuide("claude-skill", "main").replaceAll("fortrip:", "");
     const bullets = renderGuide("mcp", "main").split("\n").filter((line) => line.startsWith("- "));
-    assert.equal(bullets.length, 3);
-    for (const bullet of bullets.slice(1)) assert.ok(skill.includes(bullet.slice(2)), bullet);
+    assert.equal(bullets.length, 4);
+    for (const bullet of bullets.slice(-2)) assert.ok(skill.includes(bullet.slice(2)), bullet);
   });
 
   // The client lists the tools, each with its description.
@@ -807,7 +807,7 @@ describe("the full guides", () => {
       for (const code of Object.keys(ERROR_CODES)) assert.ok(!main.includes(`\`${code}\``), code);
       const order = "ord_BundAwaiting00000000";
       // A different party per room (§4): offers refuse it, and a search says what it did.
-      assert.ok(errorOn(on, "stay_unsupported", 422, { reason: "mixed_occupancy" }).includes("\nEvery room must have the same party: ask once per party."));
+      assert.ok(errorOn(on, "stay_unsupported", 422, { reason: "mixed_occupancy" }).includes("\nEvery room must have the same party: ask once per party, with each child's own age, then order the offers together."));
       // The limits of a stay.
       assert.ok(
         errorOn(on, "stay_unsupported", 422, { reason: "max_nights", max: LIMITS.nights }).includes(
@@ -1073,7 +1073,7 @@ describe("an offer has no lifetime, and a cancellation time one clock", () => {
       errorOn(surface, "order_not_cancellable", 409, { orderId: "ord_BundAwaiting00000000", status, cancel: { blockedBy, penalty: null, refund: null, returnsCoupon: null }, items: [] }).split("\n")[1];
     for (const surface of ["mcp", "cli"] as const) {
       assert.equal(blocked(surface, "confirming", "order_status"), "What blocks it: it is still being confirmed by its supplier; read the order again when the user next asks, not in a loop.");
-      assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again later.");
+      assert.equal(blocked(surface, "cancelling", "order_status"), "What blocks it: a cancellation is already under way; read the order again when the user next asks.");
       assert.equal(blocked(surface, "awaiting_payment", "payment_in_progress"), "What blocks it: a payment is under way; read the order again shortly.");
       assert.equal(blocked(surface, "confirming", "payment_in_progress"), "What blocks it: a held payment is not charged yet while an item waits for its supplier, which can take up to a day; read the order again when the user next asks.");
       assert.equal(blocked(surface, "needs_attention", "payment_in_progress"), "What blocks it: a held payment is not charged yet while Fortrip looks into an item; read the order again when the user next asks.");
@@ -1131,9 +1131,9 @@ describe("hotels and eSIMs", () => {
     assert.match(descriptionOf("create_order"), /Every offer goes in one call/);
     assert.doesNotMatch(inputOf("create_order").properties.items.description, /one call|every offer/i);
     assert.doesNotMatch(renderGuide("mcp", "main", { tokenPay: false }), /create_order` with every offer/);
-    // Cancelling an eSIM is for its order's text, not for a search.
+    // Which eSIMs can be cancelled is each one's own, so the search says it, not the tool.
     assert.doesNotMatch(descriptionOf("search_esims"), /refund/i);
-    assert.doesNotMatch(overMcp("esim-search"), /refund/i);
+    assert.equal(count(overMcp("esim-search"), /refund/i), 1);
   });
 
   it("keeps the hotel-only lines while eSIMs are off", () => {

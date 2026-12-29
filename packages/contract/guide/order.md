@@ -12,7 +12,7 @@ For a lower price elsewhere, use `{{tool:hotels price-match}}` only if available
 
    ```bash
    {{tool:hotels search}} --place-name Kyoto --country JP --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2 --stars-min 4 --sort price_asc --limit 10
+     --check-out YYYY-MM-DD --room 2 --stars-min 4 --limit 10
    ```
 
 {{/if}}
@@ -24,7 +24,7 @@ For a lower price elsewhere, use `{{tool:hotels price-match}}` only if available
    ```
 
 {{/if}}
-3. **Offers** with `{{tool:hotels offers}}` for a few shortlisted hotels, with the dates and rooms the user will order. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `{{tool:hotels offers}}`, for the dates and rooms the user will order and more hotels than you mean to show (up to {{limit:offersHotels}} in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 {{#if cli}}
 
    ```bash
@@ -33,7 +33,7 @@ For a lower price elsewhere, use `{{tool:hotels price-match}}` only if available
    ```
 {{/if}}
 {{#if esim}}
-4. **eSIMs** with `{{tool:esims search}}` when the user wants mobile data abroad, by the trip's countries.
+4. **eSIMs** with `{{tool:esims search}}` when the user wants mobile data abroad, by the trip's countries.{{#if cli}} {{china-iphones}}{{/if}}
 {{/if}}
 
 ## Search

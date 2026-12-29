@@ -32,7 +32,7 @@ For a lower price elsewhere, use `fortrip:request_price_match` only if available
 
 1. **Search** with `fortrip:search_hotels` for candidate hotels: a destination, `text` or both, and the stay's dates and rooms for indicative prices.
 2. **Details** (optional) with `fortrip:get_hotel`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip:search_hotels`.
-3. **Offers** with `fortrip:get_hotel_offers` for a few shortlisted hotels, with the dates and rooms the user will order. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip:get_hotel_offers`, for the dates and rooms the user will order and more hotels than you mean to show (up to 15 in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 4. **eSIMs** with `fortrip:search_esims` when the user wants mobile data abroad, by the trip's countries.
 
 ## Search
@@ -70,7 +70,7 @@ For a lower price elsewhere, use `fortrip:request_price_match` only if available
 
 ## Prices and currency
 
-- A search price (shown as "estimate from … /room-night") is indicative and not bookable: the lowest price of one unit (a room or, at a hostel, possibly a bed) per night on the searched dates, for any party and possibly read days ago, and it can be well above or below the offers. Call it an estimate, quote `fortrip:get_hotel_offers` prices, and never call a search result available or bookable. A hotel with "no indicative price" isn't full; about half the hotels have none for given dates.
+- A search price (shown as "estimate from … /room-night") is indicative and not bookable: the lowest price of a room (or, where it says "for beds in a shared room", of a bed for each guest) per night on the searched dates, for any party and possibly read days ago, and it can be well above or below the offers. Call it an estimate, quote `fortrip:get_hotel_offers` prices, and never call a search result available or bookable. A hotel with "no indicative price" isn't full; about half the hotels have none for given dates.
 - Every price of an answer is in one currency; don't convert it. For another currency, ask again with `currency`, and use the same one for the offers and an eSIM.
 
 ## Presenting an offer

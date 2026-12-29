@@ -272,7 +272,7 @@ export const searchHotelsInput = strictInput({
   sort: oneOf("sort", SEARCH_SORTS)
     .optional()
     .describe(
-      "Result order. `distance` needs a destination, `price_asc` and `price_desc` need indicative pricing. Default: `relevance`, the best match to `text` or, without it, the nearest.",
+      "Default: `relevance` with `text`, else `popularity`, the nearer kilometers first around a point. `price_asc` starts at the cheapest bed: for a budget use `filters.price`. `distance` needs a destination, the price orders need indicative pricing.",
     ),
   limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
     .optional()
@@ -397,7 +397,7 @@ export const hotelOffersInput = strictInput({
     })
     .describe(`Hotels to price, 1 to ${LIMITS.offersHotels}, no repeats.`),
   stay: stay.describe(
-    "Dates and party. One party per call: every room must be the same.",
+    "Dates and party, the same in every room. Rooms that differ take a call per party, and go in one order.",
   ),
   filters: strictInput({
     requireBreakfast: flag("requireBreakfast")

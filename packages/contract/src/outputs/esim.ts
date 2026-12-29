@@ -43,9 +43,9 @@ export const esimFields = openObject({
     .describe("The page that installs this one eSIM, on fortrip.ai; null until it is ready, once it is cancelled, and for a top-up."),
   installBy: instant
     .nullable()
-    .describe("When the time to install it ends, and with it the full refund; null until it is ready, and for a top-up."),
+    .describe("When the time to install it ends, and with it the full refund of one that can be cancelled; null until it is ready, and for a top-up."),
   usage: openObject({
-    dataLeftGb: z.number().nullable().describe("null for a day pass: its data starts again each day."),
+    dataLeftGb: z.number().nullable().describe("null for a day pass, whose data starts again each day, and for one whose offer had tracksUsage false."),
     expiresAt: instant.nullable(),
     measuredAt: instant.describe("When the supplier measured it; its figures lag by one to three hours."),
   })
@@ -87,7 +87,11 @@ export const esimOffer = openObject({
     .number()
     .int()
     .nullable()
-    .describe("Days from purchase to install it; until then it can be cancelled for a full refund. null for a top-up, which is on the eSIM once paid and can't be cancelled."),
+    .describe("Days from purchase to install it; null for a top-up, which is on the eSIM once paid."),
+  refundable: z
+    .boolean()
+    .describe("Whether it can be cancelled for a full refund until it is installed or its installBy has passed. false: nothing of its price comes back once it is paid, as of a top-up's."),
+  tracksUsage: z.boolean().describe("Whether its order says how much data is left; false for the few whose supplier can't."),
   coupon: offerCouponField,
   points: offerPointsField,
   earns: offerEarnsField,
@@ -95,8 +99,9 @@ export const esimOffer = openObject({
 
 export type EsimOffer = z.infer<typeof esimOffer>;
 
-/** `POST /v1/esims/search`: one offer per data size, smallest first, the day
- *  passes after the plans. */
+/** `POST /v1/esims/search`: the cheapest offer of each data size, smallest
+ *  first, the day passes after the plans. One that is not refundable has the
+ *  cheapest refundable one of its size beside it. */
 export const esimSearchResult = openObject({
   addsTo: openObject({ itemId, title: z.string() })
     .nullable()

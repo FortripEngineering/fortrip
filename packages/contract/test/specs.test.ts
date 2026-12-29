@@ -1624,7 +1624,7 @@ describe("orders of several items, and eSIMs", () => {
     assert.equal(spec.annotations.readOnlyHint, true);
     assert.match(spec.description, /^Use this when the user /);
     // How many offers a search answers, and in what order, its answer says.
-    assert.match(spec.description, /It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order\.$/);
+    assert.match(spec.description, /It returns eSIM offers that cover every country given, or that add to that eSIM, each with an offerId for create_order\. /);
     assert.ok(spec.description.length <= 1024);
   });
 

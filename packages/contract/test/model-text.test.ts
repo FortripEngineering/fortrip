@@ -116,7 +116,7 @@ const PLAIN_ENGLISH = new Set([
   "city", "given",
   // Orders of several items, and eSIMs.
   "display", "title", "subtitle", "esim", "state", "usage", "countries", "days", "replaces",
-  "networks", "operator", "generation", "price", "charged",
+  "networks", "operator", "generation", "refundable", "price", "charged",
   // Price watches.
   "outcome", "watch", "watches",
   // What an unpaid order holds, and an order that came to more than offered.
@@ -424,12 +424,15 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   // The card lays the hotels out. What is true of them however they are shown stays.
   const WORDS =
     'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
-  const ESTIMATE = 'Call each "estimate from" price an estimate per room-night. ';
+  const ESTIMATE =
+    'Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 in one call: some will be full, so price more than you mean to show. ';
+  const TERMS =
+    "No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day. ";
   const ON_CARD = {
     search_hotels: `${ESTIMATE}${WORDS}`,
     get_hotel: WORDS,
     // The second line of the offers says what a total is.
-    get_hotel_offers: WORDS,
+    get_hotel_offers: `${TERMS}${WORDS}`,
   };
   it("with onCard, says nothing of how to lay hotels out", () => {
     for (const tool of HOTEL_TOOLS) {
@@ -452,7 +455,7 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     );
     assert.equal(
       presentationHint("get_hotel_offers"),
-      `Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. ${WORDS}`,
+      `Presentation: show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown. ${TERMS}${WORDS}`,
     );
   });
 
@@ -653,7 +656,7 @@ describe("the rules that moved out of descriptions are in the text that governs 
       );
       assert.equal(
         lineWith(error("stay_unsupported", { reason: "mixed_occupancy" }, surface), "same party"),
-        "Every room must have the same party: ask once per party.",
+        "Every room must have the same party: ask once per party, with each child's own age, then order the offers together.",
       );
     }
   });

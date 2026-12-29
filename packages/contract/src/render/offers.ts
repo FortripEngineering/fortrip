@@ -503,7 +503,11 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   if (hotels.length === 0) {
     // Room types with an offer under an unavailable hotel's name, or its price without the filters: it is not that no hotel has offers.
     const listed = r.unavailable.some((u) => roomTypesOf(u) !== null || cheaperWithoutFilters(u) !== null);
-    lines.push(ours``, listed ? ours`No offers to show for this request.` : ours`No hotel has offers for this stay.`);
+    // Full is about these hotels: models took it for the place, and asked the user for other dates.
+    const full = r.unavailable.some((u) => u.reason === "sold_out");
+    const asked = r.unavailable.length === 1 ? ours`this hotel` : ours`these ${r.unavailable.length} hotels`;
+    const none = joined([ours`No offers for this stay at ${asked}.`, full && ours`Other hotels may have rooms: get offers for more of the search's.`], " ");
+    lines.push(ours``, listed ? ours`No offers to show for this request.` : none);
   }
   for (const h of hotels) {
     lines.push(ours``, ours`Hotel: ${named(h.name, h.localName)} · ${token("id", h.hotelId)} · ${plural(h.shown.length, "offer")}`);

@@ -97,6 +97,10 @@ export const searchNote = openUnion(
 export const indicativePrice = openObject({
   fromPerRoomNight: money.describe("fromPerRoomStay divided by the nights."),
   fromPerRoomStay: money.describe("The lowest price of each night of the stay, added up."),
+  forBeds: z
+    .boolean()
+    .optional()
+    .describe("true: at a hotel that sells beds in shared rooms, for a bed for each guest."),
 }).describe(
   "An estimate, not bookable: only an offer says what is charged.",
 );
@@ -199,6 +203,7 @@ export const searchResult = openObject({
     status: openEnum(["ok", "unavailable"]).nullable(),
   }),
   sort: openEnum([
+    "popularity",
     "distance",
     "relevance",
     "stars_desc",

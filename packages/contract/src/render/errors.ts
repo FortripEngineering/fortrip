@@ -590,7 +590,7 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
       return tooBroad(e.details, surface);
     case "stay_unsupported":
       return e.details.reason === "mixed_occupancy"
-        ? [ours`Every room must have the same party: ask once per party.`]
+        ? [ours`Every room must have the same party: ask once per party, with each child's own age, then order the offers together.`]
         : e.details.reason === "max_nights"
           ? [
               ours`At most ${plural((e.details as { max: number }).max, "night")} per stay: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once.`,

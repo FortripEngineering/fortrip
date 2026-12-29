@@ -66,7 +66,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 | `hotels offers` | Live bookable offers for up to 15 hotels |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and what a match takes off |
-| `esims search` | Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, one per data size |
+| `esims search` | Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, the cheapest of each data size |
 | `esims manage <itemId>` | Pause the data of an eSIM on a phone, or start it again |
 | `prices watch` | Email the user once if the price of an offer drops; list or stop the watches |
 | `orders create` | Create an order for an offer: unpaid with a payment link, or billed to a merchant's credit line |

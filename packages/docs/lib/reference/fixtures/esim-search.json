@@ -29,7 +29,9 @@
         "amount": "5.99",
         "currency": "USD"
       },
-      "installWithinDays": 30
+      "installWithinDays": 30,
+      "refundable": true,
+      "tracksUsage": true
     },
     {
       "offerId": "off_JapanEsim10GB0000000",
@@ -59,7 +61,9 @@
         "amount": "12.99",
         "currency": "USD"
       },
-      "installWithinDays": 30
+      "installWithinDays": 30,
+      "refundable": true,
+      "tracksUsage": true
     },
     {
       "offerId": "off_JapanEsim20GB0000000",
@@ -80,7 +84,9 @@
         "amount": "19.99",
         "currency": "USD"
       },
-      "installWithinDays": 30
+      "installWithinDays": 30,
+      "refundable": true,
+      "tracksUsage": true
     }
   ]
 }

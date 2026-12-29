@@ -9,7 +9,7 @@ Hotel confirmation number: "LGR-449120"
 Earns: 3,244 points on 2026-12-22, to use on a later booking
 Cancel this item: can cancel now: penalty USD 216.33 and 5,368 points, refund USD 432.65 and 10,734 points; the coupon does not come back; the user loses the 3,244 points this item would still earn (only after the user's yes: call cancel_order { orderId: "ord_TokyoBundle000000000", expectedStatus: "confirmed", items: ["itm_TokyoHotel0000000000"], maximumPenalty: { amount: "216.33", currency: "USD" } })
 Item 2 of 2: itm_JapanEsim10000000000 · confirmed · USD 16.02
-eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · installed · install by 2027-01-09 08:30 UTC
+eSIM: "Japan 10 GB · 7 days" · "7 days from the first connection" · "Japan" · installed, not connected yet: once there, the user picks it for mobile data and turns on data roaming for it · install by 2027-01-09 08:30 UTC
 Install link: https://fortrip.ai/esims/itm_JapanEsim10000000000?k=Qx81
 Earned: 80 points, added to the user's account (any a refund took back are already off this number)
 Cancel this item: not available: the supplier takes no cancellation, even one that keeps the whole total; the booking stands
