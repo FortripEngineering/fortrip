@@ -12,6 +12,15 @@ description: Each user signs in to their own Fortrip account with OAuth, and the
 
 If you offer Fortrip to your own users, you can earn a share of Fortrip's profit on what they book: see the [Developer Program](/developer-program).
 
+## Personal agents [#personal-agents]
+
+An agent that follows the [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec) can start from `fortrip.ai` alone. [`https://fortrip.ai/.well-known/poppy.json`](https://fortrip.ai/.well-known/poppy.json) names the MCP server and the authorization server, and each user signs in and approves access in the browser, as with any other client.
+
+To get an access token for the MCP server:
+
+1. Start sign-in and exchange the code without `resource`. Ask for the `offline_access` scope, which gives you a refresh token.
+2. Use the refresh token with `resource` set to the MCP server's `url` in that file.
+
 ## Optional sign-in [#optional-sign-in]
 
 By default a user signs in to Fortrip before the first call, and a request without a token answers `401`. We can turn on optional sign-in for your platform: your users then search hotels and see live prices first, and sign in when they book. To have it turned on, write to info@fortrip.ai.

@@ -11,7 +11,7 @@ The contract, [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip
 
 Not released yet.
 
-A major release, with no compatibility with earlier versions: once the service runs 9.0.0, it refuses an 8.x CLI with `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
+A major release, with no compatibility with earlier versions: the service refuses an 8.x CLI with `426 client_outdated` and an instruction to upgrade. Other clients that parse with the 8.x package fail on 9.0 answers:
 
 - orders, because `cancelled` and `failure` moved from the order to each item, the `ordered` history event no longer carries `priceMatch`, and an order's `coupon` no longer has a `code`;
 - searches, because a search result no longer has `currencyHint`;
@@ -152,6 +152,7 @@ What changed, and what to do:
 - **The server's `instructions` begin with what Fortrip is for and when to use it**, within the first 512 characters. They no longer list the tools in the order to call them: each tool's description says when to use it.
 - **A change to a paid order goes through the tools.** `create_order`'s description says to make a new order and cancel the old one once the new one is confirmed; before, it sent every change to support.
 - **When a tool says the user isn't signed in**, the instructions say to have them sign in to Fortrip in their app and make the call again; before, to ask them to reconnect.
+- **A personal agent can start from `fortrip.ai`.** `https://fortrip.ai/.well-known/poppy.json` names the MCP server and the authorization server. [Personal agents](/mcp/sign-in#personal-agents) says how to get a token.
 
 - **Times are in the user's time zone when the app gives it.** ChatGPT does, in a call's `_meta["openai/userLocation"]`; for any other app they are in UTC. Every time in a text names its zone. The JSON is in UTC, as before.
 

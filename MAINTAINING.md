@@ -264,8 +264,9 @@ The workflow refuses to deploy unless all of these hold at the tagged commit:
   dated, and says so.
 
 An rc's docs go out only when the owner decides to publish them before the
-release. Until `X.Y.Z` is released, every page and `llms.txt` say that it isn't
-and that some of it isn't live.
+release. Until `X.Y.Z` is released, every page and `llms.txt` say that it is
+live as a release candidate: change that line (`unreleased` in
+`packages/docs/lib/i18n.ts`) if the service doesn't run it yet.
 
 The tag name itself is free-form. So once `main` has moved on from the live
 release (contract changes, or a new undated changelog entry), a docs deploy

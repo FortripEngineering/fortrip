@@ -3,8 +3,8 @@
  * a published contract. The deployed commit must have:
  *
  * - a contract version that is a release (`X.Y.Z`) or a release candidate
- *   (`X.Y.Z-rc.N`), whose docs say on every page that X.Y.Z isn't released
- *   yet (`UNRELEASED` in packages/docs/lib/site.ts);
+ *   (`X.Y.Z-rc.N`), whose docs say on every page that X.Y.Z is live as a
+ *   release candidate (`UNRELEASED` in packages/docs/lib/site.ts);
  * - `packages/contract/src` exactly as at that version's `v<version>` tag: a
  *   contract that moved on after it (new exports, changed values) isn't the
  *   one on npm. The checkout needs the tags;
