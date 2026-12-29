@@ -83,7 +83,7 @@ describe("llms.txt", () => {
     assert.doesNotMatch(text, /\]\(\//);
   });
 
-  it("says, as every page does, that a release candidate's version isn't released yet, and nothing once it is", () => {
+  it("says, as every page does, that a release candidate's version is live as one, and nothing once it is released", () => {
     const says = (lang: Lang) => UI[lang].unreleased.replace("{version}", CONTRACT_VERSION.replace(/-rc\.\d+$/, ""));
     const rc = /-rc\.\d+$/.test(CONTRACT_VERSION);
     assert.equal(text.includes(says("en")), rc);

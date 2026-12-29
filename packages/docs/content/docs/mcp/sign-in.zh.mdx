@@ -12,6 +12,15 @@ description: 每个用户通过 OAuth 登录自己的 Fortrip 账号，订单和
 
 如果你把 Fortrip 提供给自己的用户，可以从他们预订的利润里获得分成，见[开发者计划](/developer-program)。
 
+## 个人智能体 [#personal-agents]
+
+遵循 [Personal Agent Protocol](https://personalagentprotocol.org/docs/1.0/spec) 的智能体，只凭 `fortrip.ai` 这个域名就能接入。[`https://fortrip.ai/.well-known/poppy.json`](https://fortrip.ai/.well-known/poppy.json) 写明了 MCP 服务器和授权服务器的地址。用户照常在浏览器里登录、授权。
+
+获取 MCP 服务器的访问令牌：
+
+1. 发起登录和用授权码换令牌时，都不带 `resource`。申请 `offline_access` 权限，才会拿到刷新令牌。
+2. 用刷新令牌换取访问令牌，把 `resource` 设为该文件里 MCP 服务器的 `url`。
+
 ## 可选登录 [#optional-sign-in]
 
 默认情况下，用户要先登录 Fortrip 才能开始调用，不带令牌的请求返回 `401`。我们可以为你的平台开通可选登录：用户先搜索酒店、查看实时价格，到预订时再登录。需要开通，请发邮件到 info@fortrip.ai。
