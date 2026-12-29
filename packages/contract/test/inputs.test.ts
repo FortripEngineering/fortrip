@@ -974,10 +974,11 @@ describe("createOrderInput", () => {
     assert.deepEqual(uk.map((issue) => [issue.path.join("."), issue.message]), [["countries.1", "the United Kingdom is GB"]]);
   });
 
-  it("searches by the trip's countries or by the eSIM to add to, never both", () => {
+  it("searches by the trip's countries or by the eSIM to add to", () => {
     assertAccepted(searchEsimsInput, { addTo: "itm_JapanEsim10000000000", days: 3 });
     assertRefusedAt(searchEsimsInput, { addTo: "ord_JapanTrip00000000000" }, "addTo");
-    assertRefusedAt(searchEsimsInput, { addTo: "itm_JapanEsim10000000000", countries: ["JP"] }, "countries");
+    // The eSIM has its own countries, so naming them again is no mistake.
+    assertAccepted(searchEsimsInput, { addTo: "itm_JapanEsim10000000000", countries: ["JP"] });
     assertRefusedAt(searchEsimsInput, { days: 3 }, "countries");
   });
 

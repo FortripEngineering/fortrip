@@ -3987,16 +3987,35 @@ describe("orders of several items, and eSIMs", () => {
     assert.match(render(load("order-esim-top-up")), /^eSIM top-up: "Japan 3 GB · 7 days" · "7 more days" · "Japan" · for eSIM itm_JapanEsim10000000000 · added$/m);
   });
 
-  it("an eSIM that has been on a phone says why it can't be cancelled, and a used-up one how to add data", () => {
+  it("an eSIM that has been on a phone says why it can't be cancelled; used up, a day pass has no figure", () => {
     const text = render(load("manage-esim"));
     assert.match(text, /it has begun, and takes no cancellation from then on \(for an eSIM, once it has been on a phone\)/);
     assert.match(text, /paused by the user, with no data; its days keep running/);
     const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
     data.items[0].esim.state = "used_up";
-    assert.match(renderToolResult("get_order", data), /For more data on the eSIM that used its up: search_esims \{ addTo: "itm_JapanEsim10000000000" \}\./);
-    assert.match(renderToolResult("get_order", data, "cli"), /`fortrip esims search --add-to itm_JapanEsim10000000000`\./);
     data.items[0].esim.usage.dataLeftGb = null;
     assert.match(renderToolResult("get_order", data), /^Usage: a day pass, whose data starts again each day, expires /m);
+  });
+
+  it("an eSIM on a phone says how to add to it, by its id; no other does", () => {
+    const data = copy((load("manage-esim") as ToolFixture).data) as Record<string, any>;
+    const [{ esim }] = data.items;
+    for (const state of ["installed", "in_use", "used_up"]) {
+      esim.state = state;
+      assert.match(renderToolResult("get_order", data), /^For more data or days on the eSIM: search_esims \{ addTo: "itm_JapanEsim10000000000" \}\.$/m, state);
+      assert.match(renderToolResult("get_order", data, "cli"), /^For more data or days on the eSIM: `fortrip esims search --add-to itm_JapanEsim10000000000`\.$/m, state);
+    }
+    for (const state of ["preparing", "ready", "paused", "expired", "added"]) {
+      esim.state = state;
+      assert.doesNotMatch(renderToolResult("get_order", data), /more data or days/, state);
+    }
+    // Each of several has its id on a line of its own.
+    esim.state = "in_use";
+    data.items.push({ ...copy(data.items[0]), itemId: "itm_JapanEsim20000000000" });
+    assert.match(renderToolResult("get_order", data), /^For more data or days on one of the eSIMs: search_esims \{ addTo: "<itemId>" \}\.$/m);
+    assert.match(renderToolResult("get_order", data, "cli"), /^For more data or days on one of the eSIMs: `fortrip esims search --add-to <itemId>`\.$/m);
+    data.items[1].status = "cancelled";
+    assert.match(renderToolResult("get_order", data), /addTo: "itm_JapanEsim10000000000"/);
   });
 
   it("an eSIM not on a phone can't be paused or added to, and the error says where it stands", () => {
