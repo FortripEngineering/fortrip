@@ -272,7 +272,7 @@ export const searchHotelsInput = strictInput({
   sort: oneOf("sort", SEARCH_SORTS)
     .optional()
     .describe(
-      "Result order. `distance` needs a destination, `relevance` needs `text`, `price_asc` and `price_desc` need indicative pricing. Default: relevance with `text`, otherwise distance.",
+      "Result order. `distance` needs a destination, `price_asc` and `price_desc` need indicative pricing. Default: `relevance`, the best match to `text` or, without it, the nearest.",
     ),
   limit: wholeNumber("limit", 1, LIMITS.pageSizeMax)
     .optional()
@@ -312,9 +312,6 @@ export const searchHotelsInput = strictInput({
   }
   if (input.sort === "distance" && input.destination === undefined) {
     issue(["sort"], "sort distance needs a destination");
-  }
-  if (input.sort === "relevance" && input.text === undefined) {
-    issue(["sort"], "sort relevance needs text");
   }
 
   const indicative =

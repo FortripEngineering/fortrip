@@ -412,17 +412,16 @@ describe("searchHotelsInput", () => {
     assert.equal("limit" in parsed ? parsed.limit : undefined, undefined);
   });
 
-  it("distance needs a destination and relevance needs text", () => {
+  it("distance needs a destination; relevance needs no text", () => {
     assertRefusedAt(searchHotelsInput, { text: "x", sort: "distance" }, "sort");
     assertAccepted(searchHotelsInput, {
       destination: tokyo,
       sort: "distance",
     });
-    assertRefusedAt(
-      searchHotelsInput,
-      { destination: tokyo, sort: "relevance" },
-      "sort",
-    );
+    assertAccepted(searchHotelsInput, {
+      destination: tokyo,
+      sort: "relevance",
+    });
     assertAccepted(searchHotelsInput, { text: "x", sort: "relevance" });
     assertRefusedAt(searchHotelsInput, { text: "x", sort: "cheapest" }, "sort");
   });
