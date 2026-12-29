@@ -1374,7 +1374,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     CANCEL_RULE,
     /^This order replaces /,
     /^Each install link installs one eSIM: give each traveller their own\.$/,
-    /^For more data on the eSIM that used its up: /,
+    /^For more data or days on (?:the eSIM|one of the eSIMs): /,
     /^The items ended differently: /,
     /^Before paying, the user can add a travel eSIM for /,
   ];

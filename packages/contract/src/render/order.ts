@@ -211,6 +211,9 @@ export const ESIM_STATE_WORDS: Record<string, string> = {
  *  cancelled or kept. */
 const OVER = new Set(["failed", "cancelled", "closed", "expired"]);
 
+/** Where an eSIM stands while more can be added to it: on a phone. */
+const TAKES_MORE = new Set(["installed", "in_use", "used_up"]);
+
 const isObjectValue = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -1182,9 +1185,9 @@ export const getOrder = (orderId: string, surface: RenderSurface): Ours =>
 
 /**
  * The rules that end an order's own text, each only when it applies: which
- * order this one replaced, one eSIM per traveller, what still stands when
- * the items ended differently, and what the user can still add before
- * paying. They name no output field.
+ * order this one replaced, one eSIM per traveller, how to add to one that is
+ * on a phone, what still stands when the items ended differently, and what
+ * the user can still add before paying. They name no output field.
  */
 export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   const rules: Ours[] = [];
@@ -1197,10 +1200,15 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   if (known.some((i) => i.type === "esim" && (i as EsimItem).esim.installUrl !== null && !OVER.has(i.status))) {
     rules.push(ours`Each install link installs one eSIM: give each traveller their own.`);
   }
-  const usedUp = known.find((i) => i.type === "esim" && (i as EsimItem).esim.state === "used_up" && !OVER.has(i.status));
-  if (usedUp) {
-    const search = surface === "cli" ? ours`\`fortrip esims search --add-to ${token("id", usedUp.itemId)}\`` : ours`search_esims { addTo: ${theirs(usedUp.itemId)} }`;
-    rules.push(ours`For more data on the eSIM that used its up: ${search}.`);
+  // The one of an order has its id nowhere else in the text; several have
+  // theirs on their own lines.
+  const [onPhone, another] = known.filter((i) => i.type === "esim" && TAKES_MORE.has((i as EsimItem).esim.state) && !OVER.has(i.status));
+  if (onPhone) {
+    const search =
+      surface === "cli"
+        ? ours`\`fortrip esims search --add-to ${another ? ours`<itemId>` : token("id", onPhone.itemId)}\``
+        : ours`search_esims { addTo: ${another ? ours`"<itemId>"` : theirs(onPhone.itemId)} }`;
+    rules.push(ours`For more data or days on ${another ? ours`one of the eSIMs` : ours`the eSIM`}: ${search}.`);
   }
   const failed = known.filter((i) => i.status === "failed");
   const kept = known.filter(
