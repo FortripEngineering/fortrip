@@ -733,8 +733,6 @@ export const searchEsimsInput = strictInput({
     ),
   note,
 }).superRefine((input, ctx) => {
-  if (input.countries && input.addTo)
-    ctx.addIssue({ code: "custom", path: ["countries"], message: "Leave out countries with addTo: the eSIM keeps the countries it has." });
   if (!input.countries && !input.addTo) ctx.addIssue({ code: "custom", path: ["countries"], message: esimCountriesError });
 });
 
