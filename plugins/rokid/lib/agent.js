@@ -1,0 +1,656 @@
+// The conversation. The model picks Fortrip's MCP tools by itself, whichever
+// the server has. What this adds is what the model can't be trusted with:
+// nothing is guessed for the user, nothing changes before they press a key,
+// and no price is shown that a tool didn't give.
+import { ORDERING } from './config.js';
+import { ahead, budgetOf, budgetText, calendarOf, DATE, PARTY } from './heard.js';
+import { amounts, blockerText, itemTitle, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
+
+const ROUNDS = 10;
+// How often it may say that it will look before it does.
+const NUDGES = 3;
+// How far from "about 200" a price may be, and what the search is asked for:
+// from above it downwards, as live prices are mostly below its estimates.
+const NEAR = 0.3;
+const ABOVE = 1.15;
+// Sorted by price, the server's own radius brings in hotels far from the place.
+const LANDMARK_METERS = 3_000;
+const NEARBY = /靠近|附近|旁边|周边|周围|离.{1,12}近/;
+// Hotels priced at once, so that there are some to pick from.
+const PRICED = 10;
+// Pages gone through for more of them before giving up.
+const PAGES = 3;
+// Past this a session is begun anew with the last of what was said.
+const SESSION_CHARS = 200_000;
+const KEPT = 3;
+
+// Paying is by the link in the email.
+const HIDDEN = ['pay_order', ...(ORDERING ? [] : ['create_order'])];
+// Tools that change something with one input and only read with another.
+const CHANGES = {
+  watch_price: ({ offerId, stop }) => Boolean(offerId || stop),
+  manage_account: ({ redeem, note }) => Boolean(redeem || note),
+};
+const STEPS = {
+  search_hotels: '搜索酒店', get_hotel: '查看酒店', get_hotel_offers: '查实时房价', search_esims: '查流量卡', manage_esim: '管理 eSIM', request_price_match: '匹配价格',
+  get_price_match: '查看价格匹配', watch_price: '降价提醒', create_order: '准备订单', get_order: '读取订单', list_orders: '读取订单', cancel_order: '准备取消', manage_account: '查看优惠券和积分',
+};
+
+// A guest's name as a hotel takes it.
+const LATIN = /^[A-Za-z][A-Za-z' .-]*$/;
+const SAME = /不变|一样|同样|照旧|还是|也是/;
+const DIGITS = { 零: 0, 〇: 0, 幺: 1, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const digitsOf = (text) => [...text].map((c) => DIGITS[c] ?? c).join('').replace(/\D/g, '');
+
+const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用户查酒店、订酒店、管理订单和买旅行流量卡。今天是 ${today}。${calendarOf(today.slice(0, 10))}
+- 用户没说的不要猜。没说日期也可以先用 search_hotels 搜，不要填 stay，应用会把酒店列给用户选。查实时价前必须知道入住日期、晚数和人数，缺什么就一次问全，不要问别的。
+- 用户没说预算就不要问，也不要填 sort 和价格上限；没说币种就不要填 currency。
+- 酒店、价格、条款和订单状态只能来自工具结果。金额和币种照抄，不换算，不自己加减。
+- 找酒店时先 search_hotels，再把最合适的 10 家一次交给 get_hotel_offers 查实时价。应用会把结果列成清单给用户选，不用你再念一遍。
+- 用户要靠近某个景点、车站或地标时，destination 用 kind 为 point，location 填它的 WGS84 坐标。不知道坐标时，城市放在 destination，地标放在 text。
+- 用户说“200元一晚”是要 200 元左右的，不是越便宜越好；说“200元以内”才是上限；说“200到300元”就是这个范围。
+- 用户要订时，直接调用 create_order；要取消时，直接调用 cancel_order。应用会让用户按键确认，不要再用话确认。
+- 入住人姓名和电话必须由用户说出，没说过就问，不要编。用户说中文姓名就够了，你转成护照拼音，不要让用户拼。
+- 不能在眼镜上付款，也不要念链接：下单约 15 分钟后，付款链接会发到用户邮箱；想马上付款，就在手机打开 fortrip.ai/orders。
+- 要查什么就立刻调用工具。不要只说“正在搜索”“请稍等”：不调用工具，就什么都没有发生。
+- 用户没问，就不要提他的其他订单、优惠券和历史记录。
+- 只有用户要求记住时，才填 note。
+- 用中文回答，适合听：先说结论，最多 6 行，列酒店时最多 3 家，每家一行，写名称、星级和总价。不用 Markdown。`;
+
+/** `value` with only the fields `schema` has: the server refuses a call for
+ *  one more, and the model adds some, such as a locale. */
+function fitted(schema, value) {
+  if (Array.isArray(value)) return schema?.items ? value.map((one) => fitted(schema.items, one)) : value;
+  if (!schema?.properties || value === null || typeof value !== 'object') return value;
+  const kept = Object.entries(value).filter(([key, one]) => one !== null && (key in schema.properties || schema.additionalProperties !== false));
+  return Object.fromEntries(kept.map(([key, one]) => [key, fitted(schema.properties[key], one)]));
+}
+
+export function createAgent({ mcp, api, model, today }) {
+  let session = null;
+  let said = [];
+  // Where in it the trip now spoken of begins, and whether that was priced.
+  let tripFrom = 0;
+  let settled = false;
+  let results = [];
+  let turns = [];
+  // What the next question has to begin with: things the model did not see.
+  let carry = [];
+  let offers = new Map();
+  // What each hotel was priced for, to price all its rooms.
+  let priced = new Map();
+  // The hotels of the last search, in its order.
+  let searched = [];
+  // What the last search was for, its next page, and the hotels seen of it.
+  let search = {};
+  let cursor = null;
+  let seen = new Set();
+  // The call that prices them, until it is made.
+  let unpriced = null;
+  // Whether the last search failed, and whether a point was asked for.
+  let failed = false;
+  let pointed = false;
+  // The hotels of a search without dates.
+  let undated = null;
+  // Whether the user picks from those: the one they price next is listed whole.
+  let picking = false;
+  // The offers this question's tools gave.
+  let fresh = [];
+  let me = null;
+
+  function end() {
+    session?.destroy();
+    session = null;
+  }
+
+  function forget() {
+    end();
+    said = [];
+    tripFrom = 0;
+    settled = false;
+    picking = false;
+    results = [];
+    turns = [];
+    carry = [];
+    offers = new Map();
+    priced = new Map();
+    searched = [];
+    search = {};
+    cursor = null;
+    seen = new Set();
+    me = null;
+  }
+
+  const seenByModel = ({ name, description, inputSchema }) => {
+    const { note, ...properties } = inputSchema.properties ?? {};
+    // Notes are for the user's other assistants: only where they are kept on purpose.
+    const parameters = note && name !== 'manage_account' ? { ...inputSchema, properties } : inputSchema;
+    return { name, description, parameters };
+  };
+
+  async function begin({ instructions, tools }) {
+    if (session && session.chars < SESSION_CHARS) return;
+    end();
+    if (turns.length) carry = [...turns.slice(-KEPT), ...results.slice(-KEPT).map((text) => `之前的工具结果：\n${text}`), ...carry];
+    session = await model.start({ system: `${rules(today())}\n\nFortrip 的说明：\n${readable(instructions)}`, tools: tools.map(seenByModel) });
+    session.chars = 0;
+  }
+
+  /** `ui`: { step(text), locked(text), confirm(screen), alive() }. Answers
+   *  { text } to read out, { order } the user just made or cancelled, or what
+   *  they can pick from: { hotels } or { esims }. `context` is for the model. */
+  async function ask(question, ui, context) {
+    const opened = await mcp.open();
+    const tools = opened.tools.filter(({ name }) => !HIDDEN.includes(name));
+    // New dates after a trip was priced are another trip: who came along on
+    // the last one, its price and its place are not this one's.
+    if (settled && !context && DATE.test(question) && !SAME.test(question)) {
+      tripFrom = said.length;
+      settled = false;
+    }
+    // What a key says is the app's words, not the user's.
+    if (!context) said.push(question);
+    else carry.push(context);
+    undated = null;
+    fresh = [];
+    unpriced = null;
+    failed = false;
+    pointed = false;
+    let retried = false;
+    let widened = false;
+    let looked = false;
+    let next = question;
+    let corrected = false;
+    let nudges = 0;
+    try {
+      for (let round = 0; round < ROUNDS; round++) {
+        await begin({ ...opened, tools });
+        const input = [...carry.splice(0), next].join('\n\n');
+        ui.step('正在思考');
+        const { text, calls: asks } = await session.prompt(input);
+        if (!ui.alive()) return end();
+        session.chars += input.length + text.length;
+        // The model often stops at the search's estimates, which nobody can book.
+        const calls = !asks.length && unpriced ? [{ name: 'get_hotel_offers', input: unpriced }] : asks;
+        console.log('[agent]', calls.map(({ name }) => name).join(', ') || (promises(text) ? 'said it would look, but did not' : 'answered'));
+        if (!calls.length && promises(text)) {
+          if (++nudges > NUDGES) throw { code: 'stuck' };
+          // In a talk where it went on like this it does so again: begin anew.
+          if (nudges === NUDGES) end();
+          next = `你只说了要查，没有调用工具，什么都没有发生。现在直接调用工具，不要先说话。用户说过：${said.slice(-4).map((one) => `“${one}”`).join('')}`;
+          continue;
+        }
+        if (!calls.length && failed && !retried) {
+          retried = true;
+          next = `刚才的搜索出错了，用户什么都没看到。不要问用户，按错误提示改好参数，再调用一次 search_hotels：“${question}”`;
+          continue;
+        }
+        if (!calls.length) {
+          const answer = plain(text);
+          if (/已经?(过去|过了|过期)|过去的日期/.test(answer) && !looked && !corrected) {
+            corrected = true;
+            next = `日期没有过去，用户说的是今天之后最近的那一天。${calendarOf(today().slice(0, 10))}。不要再说日期已过，直接调用工具继续：“${question}”`;
+            continue;
+          }
+          const given = new Set([...results, ...said].flatMap(amounts));
+          const wrong = amounts(answer).filter((n) => !given.has(n));
+          if (wrong.length && !corrected) {
+            corrected = true;
+            next = `你的回答里这些金额不在工具结果里：${wrong.join('、')}。只用工具结果里的金额，重新回答用户：“${question}”`;
+            continue;
+          }
+          turns.push(`用户说：${question}\n你答：${answer}`);
+          return { text: answer || '没有听懂，请换个说法。', ...(fresh.length && { hotels: hotelsOf(fresh) }), ...(wrong.length && { warning: `注意：${wrong.join('、')} 核对不上，以确认页的价格为准` }) };
+        }
+        const texts = [];
+        const before = fresh.length;
+        looked = true;
+        for (const { name, input: asked } of calls) {
+          const done = await use(tools.find((tool) => tool.name === name), name, asked, ui);
+          if (!ui.alive()) return end();
+          if (done.order) {
+            carry.push(`${done.text}。应用已把结果显示给用户。`);
+            turns.push(`用户说：${question}\n结果：${done.text}`);
+            return done;
+          }
+          if (done.declined) {
+            carry.push(done.text);
+            turns.push(`用户说：${question}\n结果：用户没有确认，没有执行`);
+            return { text: '好的，没有执行。' };
+          }
+          texts.push(`工具 ${name} 的结果：\n${done.text}`);
+        }
+        const gave = fresh.slice(before);
+        const esims = gave.filter(({ isHotel }) => !isHotel);
+        const hotels = hotelsOf(gave);
+        if (undated?.length) {
+          picking = true;
+          for (const { hotelId } of undated) seen.add(hotelId);
+          carry.push(...texts, '应用已把这些酒店列给用户选，还没有日期和价格。等用户说下一步。');
+          turns.push(`用户说：${question}\n结果：列出了 ${undated.map(({ name }) => name).slice(0, 10).join('、')}`);
+          return { hotels: undated };
+        }
+        const count = new Set(gave.map(({ hotelId }) => hotelId).filter(Boolean)).size;
+        const picked = picking && count === 1;
+        if (count) picking = false;
+        if (picked) {
+          carry.push(...texts, '应用已把房型列给用户选。等用户说下一步。');
+          turns.push(`用户说：${question}\n结果：列出了 ${gave[0].hotel} 的房型`);
+          return { hotel: lowest(gave)[0], rooms: roomsOf(gave) };
+        }
+        const budget = budgetOf(trip());
+        const fitting = !budget || hotels.some((hotel) => fits(hotel, budget));
+        if (esims.length || (count > 1 && (fitting || widened))) {
+          carry.push(...texts, '应用已把上面的结果列给用户选。等用户说下一步。');
+          turns.push(`用户说：${question}\n结果：列出了 ${(esims.length ? esims : hotels).map(({ name }) => name).slice(0, 10).join('、')}`);
+          return esims.length ? { esims } : { hotels, budget, fitting };
+        }
+        if (count > 1) {
+          widened = true;
+          texts.push(`这些都不符合用户要的${budgetText(budget)}。换别的酒店再查一次。`);
+        }
+        next = `${texts.join('\n\n')}\n\n请继续：需要就再调用工具，够了就回答用户：“${question}”`;
+      }
+      throw { code: 'too_long' };
+    } catch (error) {
+      // The session may be left between a question and its answer.
+      end();
+      if (!context) said.pop();
+      throw error;
+    }
+  }
+
+  const fits = ({ each, currency }, budget) =>
+    currency !== budget.currency || (budget.about ? Math.abs(each - budget.amount) <= budget.amount * NEAR : each <= budget.amount && each >= (budget.min ?? 0));
+
+  /** The hotels of `list`, each at its lowest price. */
+  function lowest(list) {
+    const hotels = new Map();
+    for (const { isHotel, hotelId, hotel, brief, each, currency, flags } of list) {
+      const known = hotels.get(hotelId);
+      if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, each, currency, flags });
+    }
+    return [...hotels.values()];
+  }
+
+  /** Those of `lowest` in the user's price, best first; all when none is. */
+  function hotelsOf(list) {
+    const all = lowest(list);
+    const budget = budgetOf(trip());
+    if (!budget) return all;
+    const good = all.filter((hotel) => fits(hotel, budget));
+    const chosen = good.length ? good : all;
+    return budget.about ? chosen.sort((a, b) => Math.abs(a.each - budget.amount) - Math.abs(b.each - budget.amount)) : chosen;
+  }
+
+  /** The rooms of a hotel the user picked. No model in it. */
+  async function rooms({ hotelId }) {
+    fresh = [];
+    const { text } = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], locale: 'zh' });
+    carry.push(`用户点开了一家酒店，应用列出了它的房型：\n${text}`);
+    return roomsOf(fresh.filter((offer) => offer.hotelId === hotelId));
+  }
+
+  /** `list` by room, cheapest first, each with its ways to be booked:
+   *  { room, ways }. */
+  function roomsOf(list) {
+    const kinds = new Map();
+    for (const offer of [...list].sort((a, b) => a.each - b.each)) {
+      const ways = kinds.get(offer.room) ?? kinds.set(offer.room, []).get(offer.room);
+      // Of two alike the cheaper is enough.
+      if (!ways.some(({ flags }) => flags.join() === offer.flags.join())) ways.push(offer);
+    }
+    return [...kinds].map(([room, ways]) => ({ room, ways }));
+  }
+
+  /** The search as the user meant it: the model asks for the cheapest unasked,
+   *  and for a year gone by. Where the user said nothing the server decides. */
+  function meant({ name, inputSchema }, input) {
+    const next = { ...input };
+    if (next.stay) next.stay = ahead(next.stay, today().slice(0, 10), trip());
+    // The model often prices two or three of the hotels it found.
+    if (name === 'get_hotel_offers' && next.hotelIds?.length > 1 && next.hotelIds.every((id) => searched.includes(id)))
+      next.hotelIds = [...new Set([...next.hotelIds, ...searched])].slice(0, Math.max(PRICED, next.hotelIds.length));
+    if (name === 'get_hotel_offers' && next.hotelIds?.length === 1) delete next.limitPerHotel;
+    const words = trip().join('\n');
+    if ((next.sort === 'price_asc' && !/便宜|最低|省钱|低到高/.test(words)) || (next.sort === 'price_desc' && !/最贵|贵一点|豪华|高到低/.test(words))) delete next.sort;
+    const budget = budgetOf(trip());
+    if (!budget || !next.stay || next.cursor) return next;
+    if (name === 'get_hotel_offers') return { ...next, currency: budget.currency };
+    if (name !== 'search_hotels') return next;
+    const limit = (amount) => ({ amount: String(amount), currency: budget.currency });
+    const min = budget.about ? Math.floor(budget.amount * (1 - NEAR)) : budget.min;
+    const ranged = 'minPerRoomNight' in (inputSchema.properties.filters?.properties?.price?.properties ?? {});
+    next.currency = budget.currency;
+    next.filters = { ...next.filters, price: { maxPerRoomNight: limit(budget.about ? Math.ceil(budget.amount * ABOVE) : budget.amount), ...(ranged && min && { minPerRoomNight: limit(min) }) } };
+    // shortcut: contract rc.40 has no lowest price, so those near it are taken
+    // from the top down; delete this block once production has rc.42.
+    if (!ranged && (budget.about || budget.min >= budget.amount / 2)) {
+      next.sort = 'price_desc';
+      if (next.destination?.kind === 'point') next.destination = { radiusMeters: LANDMARK_METERS, ...next.destination };
+    }
+    return next;
+  }
+
+  /** Takes a page of the search. */
+  function found(text) {
+    searched = [...new Set(text.match(/htl_\w+/g) ?? [])];
+    cursor = /cursor: "([^"]+)"/.exec(text)?.[1] ?? null;
+  }
+
+  const pricing = (hotelIds) => ({ hotelIds: hotelIds.slice(0, PRICED), stay: search.stay, limitPerHotel: 1, ...(search.currency && { currency: search.currency }) });
+
+  /** More hotels of the last search, as `ask` answers them: those not seen of
+   *  its page, then of the next. No model in it. Null when there are none. */
+  async function more() {
+    const budget = budgetOf(trip());
+    for (let page = 0; page < PAGES; page++) {
+      let left = searched.filter((hotelId) => !seen.has(hotelId));
+      if (!left.length) {
+        if (!cursor) return null;
+        const answer = await read('search_hotels', { cursor });
+        if (answer.isError) return null;
+        found(answer.text);
+        if (!search.stay) {
+          const hotels = readHotels(answer.text).filter(({ hotelId }) => !seen.has(hotelId));
+          for (const { hotelId } of hotels) seen.add(hotelId);
+          carry.push(`应用又列出了这些酒店给用户选：\n${answer.text}`);
+          return hotels.length ? { hotels } : null;
+        }
+        left = searched.filter((hotelId) => !seen.has(hotelId));
+        if (!left.length) continue;
+      }
+      const { hotelIds, limitPerHotel, ...same } = pricing(left);
+      for (const hotelId of hotelIds) {
+        seen.add(hotelId);
+        priced.set(hotelId, { ...same });
+      }
+      fresh = [];
+      const { text } = await read('get_hotel_offers', { hotelIds, limitPerHotel, ...same, locale: 'zh' });
+      const hotels = hotelsOf(fresh);
+      if (hotels.length && (!budget || hotels.some((hotel) => fits(hotel, budget)))) {
+        carry.push(`应用又列出了这些酒店给用户选：\n${text}`);
+        return { hotels, budget };
+      }
+    }
+    return null;
+  }
+
+  const trip = () => said.slice(tripFrom);
+
+  const refuse = (text) => ({ text: `没有执行：${text}` });
+
+  /** Runs one call of the model's, or says why not. */
+  async function use(tool, name, asked, ui) {
+    if (!tool) return refuse(`没有 ${name} 这个工具。`);
+    if (asked === null || typeof asked !== 'object') return refuse('参数不是有效的 JSON 对象，请重新调用。');
+    const { note, ...rest } = fitted(tool.inputSchema, asked);
+    const properties = tool.inputSchema.properties ?? {};
+    const input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
+    const heard = trip().join('\n');
+    if (input.stay && !DATE.test(heard)) {
+      if (name !== 'search_hotels') return refuse('用户还没说入住日期，先问用户哪天入住、住几晚；没说过人数就一起问。');
+      // Dates of the model's own: searched without, as the server allows.
+      delete input.stay;
+    }
+    // A next page is of the same search, and takes nothing else.
+    if (name === 'search_hotels' && input.cursor) for (const key of Object.keys(input)) if (!['cursor', 'limit'].includes(key)) delete input[key];
+    if (name === 'search_hotels' && !input.stay && !input.cursor) {
+      for (const key of ['pricing', 'currency']) delete input[key];
+      if (/^price/.test(input.sort ?? '')) delete input.sort;
+      if (input.filters) {
+        const { price, ...filters } = input.filters;
+        input.filters = filters;
+        if (!Object.keys(filters).length) delete input.filters;
+      }
+    }
+    if ((input.stay || (name === 'search_hotels' && DATE.test(heard))) && !PARTY.test(heard)) return refuse('用户还没说这次几个人住。不要沿用上一次的人数，也不要默认 1 人，先问用户。');
+    if (name === 'search_hotels' && NEARBY.test(heard) && !input.cursor && input.destination?.kind !== 'point' && !pointed) {
+      pointed = true;
+      return refuse('用户要的是某个地方附近的酒店。destination 用 kind 为 point，location 填那个地方的 WGS84 坐标（lat、lng），不要填 text，马上重新调用。');
+    }
+    const changes = CHANGES[name]?.(input) ?? !tool.annotations?.readOnlyHint;
+    if (!changes) {
+      ui.step(STEPS[name] ?? tool.title ?? name);
+      const sent = meant(tool, input);
+      if (name === 'get_hotel_offers') {
+        unpriced = null;
+        settled = true;
+        const { hotelIds, limitPerHotel, roomTypeIds, ...same } = sent;
+        for (const hotelId of hotelIds ?? []) {
+          priced.set(hotelId, same);
+          seen.add(hotelId);
+        }
+      }
+      const answer = await read(name, sent);
+      if (name === 'search_hotels') failed = answer.isError;
+      if (name === 'search_hotels' && !answer.isError) {
+        if (!sent.cursor) {
+          search = { stay: sent.stay, currency: sent.currency };
+          seen = new Set();
+        }
+        found(answer.text);
+        if (!search.stay && !DATE.test(heard)) undated = readHotels(answer.text);
+        unpriced = search.stay && searched.length ? pricing(searched) : null;
+      }
+      return answer;
+    }
+    if (name === 'create_order') return createOrder(input, ui);
+    if (name === 'cancel_order') return cancelOrder(input, ui);
+    return change(tool, input, ui);
+  }
+
+  const keep = (answer) => {
+    const text = readable(answer.text);
+    results.push(text);
+    fresh.push(...readOffers(text, offers));
+    return { text, isError: answer.isError };
+  };
+
+  async function read(name, input) {
+    try {
+      return keep(await mcp.call(name, input));
+    } catch (error) {
+      if (!error.outcomeUnknown) throw error;
+      // A read can be asked again.
+      return keep(await mcp.call(name, input));
+    }
+  }
+
+  const declined = { declined: true, text: '用户没有确认，没有执行。用户再次要求之前，不要再次调用。' };
+
+  // Changes
+
+  /** Any change without a screen of its own, a new tool's too. */
+  async function change(tool, input, ui) {
+    const { name } = tool;
+    const { locale, ...shown } = input;
+    const lines = {
+      manage_esim: async () => {
+        const order = await api.call('get_order', { orderId: input.itemId, locale: 'zh' });
+        const item = order.items.find(({ itemId }) => itemId === input.itemId);
+        return [item ? itemTitle(item) : order.reference, input.action === 'pause' ? '暂停流量：如果正用它上网，会马上断网；有效期照常计算' : '恢复流量'];
+      },
+      watch_price: async () => (input.stop ? ['关闭这个降价提醒'] : [offers.get(input.offerId)?.name ?? '这个报价', '降价时会发邮件给你']),
+      request_price_match: async () => [
+        offers.get(input.offerId)?.name ?? '这个报价', `对比网站：${input.site}`, ...(input.seenTotal ? [`你看到的价格：${money(input.seenTotal)}`] : []),
+      ],
+      manage_account: async () => [...(input.redeem ? [`兑换码：${[...input.redeem].join(' ')}`] : []), ...(input.note ? [`记下：${input.note}`, '你的其他助手也能看到'] : [])],
+    }[name] ?? (async () => Object.entries(shown).map(([key, value]) => `${key}：${typeof value === 'object' ? JSON.stringify(value) : value}`));
+    if (!(await ui.confirm({ title: `${STEPS[name] ?? tool.title ?? name}？`, lines: await lines(), yes: '确认', no: '不要' }))) return declined;
+    ui.locked('正在处理');
+    try {
+      const done = keep(await mcp.call(name, input));
+      // Once matched, the price known for the offer is no longer its price.
+      if (/price_match/.test(name)) offers.delete(input.offerId);
+      return done;
+    } catch (error) {
+      if (!error.outcomeUnknown) throw error;
+      return { text: '网络断了，不知道有没有成功。先用查询类工具查一下现在的状态，再告诉用户。' };
+    }
+  }
+
+  /** The model's answer to `question` as a list. */
+  async function listed(question) {
+    const answer = await model.once(question);
+    try {
+      const list = JSON.parse(answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** The guests the user named last, in the letters of a passport. */
+  async function spelled() {
+    const heard = said.join('\n');
+    const names = await listed(`用户说过的话：${JSON.stringify(said)}\n找出用户最近一次说的酒店入住人，写出护照拼音。只回答 JSON 数组，每人一项：{"said":"照抄用户原话里的姓名","lastName":"姓的拼音","firstName":"名的拼音，连写"}。ü 写成 YU，例如吕写 LYU。用户没说过入住人就回答 []。`);
+    return names
+      .filter((one) => typeof one?.said === 'string' && one.said.trim().length > 1 && heard.includes(one.said.trim()) && LATIN.test(one.lastName ?? '') && LATIN.test(one.firstName ?? ''))
+      .map(({ firstName, lastName }) => ({ firstName, lastName }));
+  }
+
+  /** Whether each guest is someone the user named, by the words they used. */
+  async function unnamed(guests) {
+    const heard = said.join('\n');
+    const rest = guests.filter(({ firstName, lastName }) => {
+      const spoken = heard.toLowerCase();
+      if (spoken.includes(firstName.toLowerCase()) && spoken.includes(lastName.toLowerCase())) return false;
+      const before = results.some((text) => text.includes(`"${firstName} ${lastName}"`));
+      return !(before && /上次|之前|以前|同上|一样|还是/.test(heard));
+    });
+    if (!rest.length) return [];
+    const found = await listed(`用户说过的话：${JSON.stringify(said)}\n下面每个拼音姓名，对应用户原话里的哪个姓名？照抄原话里的姓名，没有对应的填 null。只回答 JSON 数组，不要解释。\n姓名：${JSON.stringify(rest.map(({ firstName, lastName }) => `${lastName} ${firstName}`))}`);
+    return rest.filter((_, i) => typeof found[i] !== 'string' || found[i].trim().length < 2 || !heard.includes(found[i].trim()));
+  }
+
+  async function createOrder(input, ui) {
+    let items = Array.isArray(input.items) ? input.items : [];
+    if (!items.length) return refuse('没有要订的报价。');
+    const chosen = items.map(({ offerId }) => offers.get(offerId));
+    if (chosen.includes(undefined)) return refuse('这个报价的内容已经找不到，请重新用 get_hotel_offers 或 search_esims 查价，再用新的 offerId。');
+    ui.step('核对订单');
+    const guestsOf = () => items.flatMap(({ hotel }) => (hotel?.rooms ?? []).flatMap((room) => room.guests ?? []));
+    const complete = chosen.every(({ isHotel, rooms: count }, i) => {
+      const rooms = items[i].hotel?.rooms ?? [];
+      return !isHotel || (rooms.length === count && rooms.every(({ guests: list }) => list?.length && list.every(({ firstName, lastName }) => LATIN.test(firstName ?? '') && LATIN.test(lastName ?? ''))));
+    });
+    // Fortrip refuses a name in Chinese, or one that lacks a part, after the
+    // user has agreed to the order: they are put right before.
+    let strangers = [];
+    if (complete) strangers = await unnamed(guestsOf());
+    else {
+      const names = await spelled();
+      if (!names.length) return refuse('还不知道入住人的姓名，问用户入住人叫什么，说中文姓名就行。');
+      const most = Math.max(...chosen.map(({ rooms: count }) => count));
+      if (names.length < most) return refuse(`一共 ${most} 间房，每间要有一位入住人，用户只说了 ${names.length} 位，问用户其他房间谁住。`);
+      items = items.map((item, i) => (chosen[i].isHotel ? { ...item, hotel: { ...item.hotel, rooms: Array.from({ length: chosen[i].rooms }, (_, n) => ({ guests: [names[n]] })) } } : item));
+    }
+    const guests = guestsOf();
+    me ??= await api.me();
+    if (strangers.length) return refuse(`用户没说过入住人 ${strangers.map(({ firstName, lastName }) => `${lastName} ${firstName}`).join('、')}，先问用户入住人的姓名。`);
+    const heard = said.join('\n');
+    const contact = { ...input.contact };
+    const contacts = results.flatMap((text) => text.split('\n').filter((line) => line.startsWith('Contact:'))).join('\n');
+    if (contact.phone) {
+      const tail = digitsOf(contact.phone).slice(-8);
+      if (tail.length < 6 || !(digitsOf(heard).includes(tail) || digitsOf(contacts).includes(tail))) return refuse('这个电话不是用户说的，先问用户的联系电话。');
+    } else if (chosen.some(({ isHotel }) => isHotel)) return refuse('酒店订单要有联系电话，先问用户。');
+    // A mainland mobile number as people say it.
+    if (/^1[3-9]\d{9}$/.test(digitsOf(contact.phone ?? '')) && !contact.phone.trim().startsWith('+')) contact.phone = `+86${digitsOf(contact.phone)}`;
+    // Another address than the account's only when the user gave one.
+    if (me.email && !contacts.includes(contact.email) && !/邮箱|邮件|艾特|@/.test(heard)) contact.email = me.email;
+    if (!contact.email) return refuse('没有邮箱，付款链接发不出去，先问用户的邮箱。');
+    contact.name ??= guests[0] ? `${guests[0].firstName} ${guests[0].lastName}` : me.name ?? contact.email;
+    const { couponCode, ...rest } = input;
+    const order = { ...rest, items, contact, ...(couponCode && { couponCode }) };
+    const requests = items.map(({ hotel }) => hotel?.specialRequests).filter(Boolean);
+    const agreed = await ui.confirm({
+      title: '核对订单',
+      lines: [
+        ...chosen.flatMap(({ name, lines }, i) => [`${name}${items[i].quantity > 1 ? ` × ${items[i].quantity}` : ''}`, ...packed(lines.filter((line) => !line.startsWith('可得')))]),
+        ...(chosen.length > 1 || items.some(({ quantity }) => quantity > 1) ? ['以上是单独下单的价格，优惠券和积分只算一次，总价以订单为准'] : []),
+        ...guests.map(({ firstName, lastName }) => `入住人：姓 ${lastName.toUpperCase()}，名 ${firstName.toUpperCase()}（要与护照一致）`),
+        ...requests.map((text) => `给酒店的要求：${text}（不保证满足）`),
+        ...(input.couponCode ? [`优惠码：${input.couponCode}`] : []),
+        ...(contact.phone ? [`联系电话：${contact.phone}`] : []),
+        me.tier === 'merchant' ? `商户账号：下单即记入额度，不用付款；邮箱 ${contact.email}` : `下单不扣款，约 15 分钟后付款链接发到 ${contact.email}`,
+      ],
+      say: `${chosen.length > 1 ? `共 ${chosen.length} 项` : `总价 ${chosen[0].total}`}，请核对后按键确认。`,
+      yes: '确认下单',
+      no: '稍后再订',
+      yesFirst: true,
+    });
+    if (!agreed) return declined;
+    for (;;) {
+      ui.locked('正在下单，请不要离开');
+      try {
+        const answer = await mcp.call('create_order', order);
+        if (answer.isError) {
+          console.log('[order]', answer.text.split('\n').slice(0, 2).join(' ').replace(/"[^"]*"/g, '"…"').slice(0, 200));
+          return { ...keep(answer), text: `没有下单成功，也没有扣款。Fortrip 说：\n${readable(answer.text)}\n\n先告诉用户没有下单成功和原因。用户说过的信息不要再问。` };
+        }
+        const made = await orderIn(answer.text);
+        return { order: made, text: `已创建订单 ${made.reference}（${made.orderId}），${statusText(made.status)}` };
+      } catch (error) {
+        if (!error.outcomeUnknown) throw error;
+        // The same request again answers the order it made, never a second one.
+        const again = await ui.confirm({ title: '还不知道有没有下单成功', lines: ['网络断了。再试一次不会重复下单。'], yes: '再试一次', no: '不试了', yesFirst: true });
+        if (!again) return { text: '网络断了，不知道有没有下单成功。用 list_orders 查一下，再告诉用户。' };
+      }
+    }
+  }
+
+  /** The order a tool's text is about, read whole. */
+  async function orderIn(text) {
+    const orderId = /ord_\w+/.exec(text)?.[0];
+    try {
+      return await api.call('get_order', { orderId, locale: 'zh' });
+    } catch {
+      // It is made all the same: say what its text says.
+      return { orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status: 'awaiting_payment', unread: true };
+    }
+  }
+
+  async function cancelOrder(input, ui) {
+    ui.step('读取订单');
+    // What is agreed to is what the order says now, not what the model says.
+    const order = await api.call('get_order', { orderId: input.orderId, locale: 'zh' });
+    const some = Array.isArray(input.items) && input.items.length ? order.items.filter(({ itemId }) => input.items.includes(itemId)) : null;
+    if (some && some.length !== input.items.length) return refuse('订单里没有要取消的这一项，请重新读取订单。');
+    const parts = some ? some.map(({ cancel }) => cancel) : [order.cancel];
+    const blocked = parts.find(({ blockedBy, penalty }) => blockedBy !== null || !penalty);
+    if (blocked) return refuse(`${blockerText(blocked.blockedBy)}。告诉用户原因。`);
+    const { currency } = parts[0].penalty;
+    const sum = (key) => {
+      const decimals = Math.max(...parts.map((part) => (part[key]?.amount.split('.')[1] ?? '').length));
+      return { currency, amount: parts.reduce((n, part) => n + Number(part[key]?.amount ?? 0), 0).toFixed(decimals) };
+    };
+    const penalty = sum('penalty');
+    const agreed = await ui.confirm({
+      title: '确定取消吗？',
+      lines: [
+        ...(some ?? order.items).map(itemTitle),
+        `订单号 ${order.reference}，${statusText(order.status)}`,
+        order.status === 'awaiting_payment' ? '还没有付款，取消不收费' : `取消要扣 ${money(penalty)}，退回 ${money(sum('refund'))}`,
+        ...(parts.some(({ returnsCoupon }) => returnsCoupon) ? ['优惠券会退回'] : []),
+      ],
+      say: order.status === 'awaiting_payment' ? '取消不收费，确定取消吗？' : `取消要扣 ${money(penalty)}，确定取消吗？`,
+      yes: '确定取消',
+      no: '不取消',
+    });
+    if (!agreed) return declined;
+    ui.locked('正在取消，请不要离开');
+    try {
+      const answer = await mcp.call('cancel_order', { orderId: order.orderId, expectedStatus: order.status, maximumPenalty: penalty, ...(some && { items: input.items }) });
+      if (answer.isError) return keep(answer);
+    } catch (error) {
+      if (!error.outcomeUnknown) throw error;
+    }
+    // The order itself says whether it was cancelled.
+    const now = await api.call('get_order', { orderId: order.orderId, locale: 'zh' });
+    return { order: now, text: `订单 ${now.reference} 现在是：${statusText(now.status)}` };
+  }
+
+  return { ask, more, rooms, forget, started: () => turns.length > 0 };
+}

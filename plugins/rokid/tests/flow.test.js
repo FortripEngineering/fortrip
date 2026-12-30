@@ -1,0 +1,798 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createAgent } from '../lib/agent.js';
+import { createApi } from '../lib/api.js';
+import { createFlow } from '../lib/flow.js';
+import { createMcp } from '../lib/mcp.js';
+import { ahead, budgetOf, calendarOf, DATE, PARTY } from '../lib/heard.js';
+import { amounts, fitTo, heightOf, packed, promises, readable, readOffers, rowsOn, screenfuls } from '../lib/text.js';
+import { contract, data, priceList, texts, tools } from './fixtures.js';
+import { createServer } from './server.js';
+
+// The tools as production has them before the contract's rc.42: a price filter with no lowest price.
+const OLDER = structuredClone(tools);
+delete OLDER.find(({ name }) => name === 'search_hotels').inputSchema.properties.filters.properties.price.properties.minPerRoomNight;
+
+const settle = async (times = 12) => { for (let i = 0; i < times; i++) await new Promise(setImmediate); };
+
+function memory(entries = {}) {
+  const map = new Map(Object.entries(entries));
+  return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k) };
+}
+const signedIn = (expiresAt = Date.now() + 3_600_000) =>
+  memory({ 'fortrip.session': JSON.stringify({ accessToken: 'old', refreshToken: 'rt0', expiresAt }) });
+
+const OFFER = 'off_BundKingBreakfast000';
+const STAY = { checkIn: '2026-11-14', checkOut: '2026-11-16', rooms: [{ adults: 2, childrenAges: [] }] };
+const call = (name, input = {}) => ({ calls: [{ name, input }] });
+const PRICES = call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000'], stay: STAY });
+const ORDER = {
+  items: [{ offerId: OFFER, hotel: { rooms: [{ guests: [{ firstName: 'Wei', lastName: 'Zhang' }] }] } }],
+  contact: { name: '张伟', email: 'kenji@example.com', phone: '+8613800138000' },
+};
+const BOOK = '11月14号住两晚，两个人，入住人张伟，电话一三八零零一三八零零零，订外滩江畔大床房';
+
+/** `script`: what the model answers, turn by turn: { calls } or { text }. */
+function app({ storage = signedIn(), said = [], script: turns = [], quotes = ['张伟'], spelled = [{ said: '张伟', lastName: 'ZHANG', firstName: 'WEI' }], extra = [], offered = tools } = {}) {
+  const script = [...turns];
+  const server = createServer({ tools: [...offered, ...extra], texts: { ...texts }, orders: [data.confirmed, data.awaiting] });
+  const api = createApi({ request: server.request, storage, clientId: 'rokid' });
+  const mcp = createMcp({ api, storage });
+  const sessions = [];
+  const model = {
+    start: async (options) => {
+      const session = { ...options, prompts: [] };
+      sessions.push(session);
+      return {
+        destroy() { session.destroyed = true; },
+        prompt: async (text) => {
+          session.prompts.push(text);
+          const next = script.shift();
+          if (next instanceof Error) throw next;
+          return { text: '', calls: [], ...(next ?? { text: '好的' }) };
+        },
+      };
+    },
+    once: async (text) => JSON.stringify(/护照拼音/.test(text) ? spelled : quotes),
+  };
+  let screen;
+  const spoken = [];
+  const flow = createFlow({
+    api, agent: createAgent({ mcp, api, model, today: () => '2026-11-01（周日）' }), open: mcp.open,
+    listen: async () => said.shift() ?? '',
+    say: (text) => spoken.push(text),
+    // What is looked at again now and then is not waited for.
+    wait: (ms) => (ms > 5000 ? new Promise(() => {}) : new Promise(setImmediate)),
+    render: (next) => {
+      assert.ok(next.title && next.items && next.index >= 0, 'a screen the page can draw');
+      const { first, count } = rowsOn(next.lines, next.items.map(({ label }) => label), next.index);
+      assert.ok(!next.items.length || (count > 0 && first <= next.index && next.index < first + count), `the choice is off the screen: ${next.title}`);
+      screen = { ...next, items: next.items.map(({ label }) => label) };
+    },
+  });
+  const pick = async (label) => {
+    const index = screen.items.findIndex((item) => item.includes(label));
+    assert.notEqual(index, -1, `no "${label}" on "${screen.title}": ${screen.items.join(' | ')}`);
+    flow.choose(index);
+    await settle();
+  };
+  /** Every page of the screen, as text, ending on the last. */
+  const pages = async () => {
+    const all = [...screen.lines];
+    while (screen.items.includes('下一页')) {
+      await pick('下一页');
+      all.push(...screen.lines);
+    }
+    return all.join('\n');
+  };
+  const sent = (name) => server.calls.filter((one) => one.name === name).map(({ input }) => input);
+  return { server, api, flow, said, storage, sessions, spoken, pick, pages, sent, screen: () => screen };
+}
+
+async function talk(options) {
+  const a = app(options);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  return a;
+}
+
+test('the model uses the MCP server\'s tools, and its answer is shown and read out', async () => {
+  const a = await talk({ said: ['11月14号去上海住两晚，两个人'], script: [call('search_hotels', { destination: { kind: 'place_name', name: 'Shanghai', countryCode: 'CN' }, note: '用户想去上海' }), PRICES, { text: '**外滩江畔酒店**，总价 USD 365.00' }] });
+  assert.match(a.screen().lines.join('\n'), /^外滩江畔酒店，总价 USD 365\.00$/);
+  assert.match(a.screen().items[0], /选The Bund.*的房型/);
+  assert.equal(a.spoken.at(-1), '外滩江畔酒店，总价 USD 365.00');
+  const [search] = a.sent('search_hotels');
+  assert.equal(search.note, undefined);
+  assert.equal(search.locale, 'zh');
+  contract.searchHotelsInput.parse(search);
+  assert.match(a.sessions[0].prompts[2], /USD 365\.00 total/);
+});
+
+test('every tool of the server is offered but paying, and none asks for notes but the account', () => {
+  const a = app({ said: ['你好'] });
+  a.flow.start();
+  return settle().then(() => a.pick('酒店预订')).then(() => {
+    const offered = a.sessions[0].tools;
+    assert.deepEqual(offered.map(({ name }) => name), tools.map(({ name }) => name).filter((name) => name !== 'pay_order'));
+    assert.deepEqual(offered.filter(({ parameters }) => parameters.properties.note).map(({ name }) => name), ['manage_account']);
+  });
+});
+
+test('a tool the server adds later works at once: reading runs, changing asks first', async () => {
+  const inputSchema = { type: 'object', properties: { city: { type: 'string' } } };
+  const extra = [
+    { name: 'search_trains', title: '查火车', description: '', inputSchema, annotations: { readOnlyHint: true } },
+    { name: 'book_train', title: '订火车', description: '', inputSchema, annotations: { readOnlyHint: false } },
+  ];
+  const a = app({ extra, said: ['去北京的火车'], script: [call('search_trains', { city: '北京' }), call('book_train', { city: '北京' }), { text: '好的' }] });
+  Object.assign(a.server.answers, { search_trains: () => 'G1', book_train: () => 'ok' });
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.equal(a.sent('search_trains').length, 1);
+  assert.match(a.screen().title, /订火车/);
+  assert.equal(a.sent('book_train').length, 0);
+  await a.pick('确认');
+  assert.equal(a.sent('book_train').length, 1);
+});
+
+test('paying is refused even when the model asks for it', async () => {
+  const a = await talk({ said: ['付款'], script: [call('pay_order', { orderId: 'ord_1' }), { text: '请查收邮件付款' }] });
+  assert.equal(a.sent('pay_order').length, 0);
+  assert.match(a.sessions[0].prompts[1], /没有 pay_order/);
+});
+
+test('dates and party the user did not say are asked for', async () => {
+  const a = await talk({ said: ['郑州二七广场附近的酒店'], script: [PRICES, { text: '哪天入住？' }] });
+  assert.equal(a.sent('get_hotel_offers').length, 0);
+  assert.match(a.sessions[0].prompts[1], /还没说入住日期/);
+  const b = await talk({ said: ['1月20号住郑州'], script: [PRICES, { text: '几位？' }] });
+  assert.equal(b.sent('get_hotel_offers').length, 0);
+  assert.match(b.sessions[0].prompts[1], /还没说这次几个人住/);
+});
+
+test('an order is made only by the key, with what Fortrip said of the offer', async () => {
+  const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  assert.match(a.screen().title, /核对订单/);
+  assert.equal(a.sent('create_order').length, 0);
+  assert.match(a.spoken.at(-1), /总价 USD 365\.00/);
+  const all = await a.pages();
+  for (const words of [/The Bund Riverside Hotel · Deluxe King Room/, /2026-11-14（周六）入住，11-16（周一）退房，2 晚，2 成人/, /总价 USD 365\.00/, /含早餐，每间 2 人/, /前免费取消，之后取消扣 USD 182\.50/, /姓 ZHANG，名 WEI/, /\+8613800138000/, /下单不扣款/])
+    assert.match(all, words);
+  assert.deepEqual(a.screen().items, ['确认下单', '稍后再订']);
+  assert.equal(a.screen().index, 0);
+  await a.pick('确认下单');
+  contract.createOrderInput.parse(a.sent('create_order')[0]);
+  assert.equal(a.screen().title.slice(0, 3), '待付款');
+  assert.match(await a.pages(), /付款链接约 15 分钟后发到 kenji\.sato@example\.com/);
+});
+
+test('an order as Fortrip words it is checked on one screen', () => {
+  const lines = packed(['2027-01-20（周三）入住，01-21（周四）退房，1 晚，1 成人', '总价 CNY 199.19（优惠前 CNY 221.32）', '优惠券“首订礼包”减 CNY 22.13', '不含餐', '北京时间2027-01-19 22:00前免费取消，之后取消扣 CNY 199.19', '付款后 10 分钟内由酒店确认', '没有列出到店费用']);
+  const all = ['汉庭酒店（杭州西湖湖滨解放路店） · 大床房', ...lines, '入住人：姓 ZHANG，名 WEI（要与护照一致）', '联系电话：+8613800138000', '下单不扣款，约 15 分钟后付款链接发到 someone.name@example.com'];
+  assert.equal(screenfuls(all, 2, 0).length, 1);
+});
+
+test('saying no, or going back, orders nothing', async () => {
+  for (const no of [(a) => a.pick('稍后再订'), async (a) => { a.flow.back(); await settle(); }]) {
+    const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER), { text: '好，想换哪家？' }] });
+    await a.pages();
+    await no(a);
+    assert.equal(a.sent('create_order').length, 0);
+    // Said by the app: the model is told with the next question.
+    assert.equal(a.sessions[0].prompts.length, 2);
+    assert.equal(a.screen().lines[0], '好的，没有执行。');
+    a.said.push('换一家');
+    await a.pick('继续说');
+    assert.match(a.sessions[0].prompts[2], /用户没有确认/);
+  }
+});
+
+test('a guest, a phone number or an offer nobody gave is never ordered', async () => {
+  const cases = [
+    [{ quotes: [null] }, ORDER, /没说过入住人/],
+    [{ quotes: ['李四'] }, ORDER, /没说过入住人/],
+    [{}, { ...ORDER, contact: { ...ORDER.contact, phone: '+8613912345678' } }, /电话不是用户说的/],
+    [{}, { ...ORDER, contact: { email: 'kenji@example.com' } }, /要有联系电话/],
+    [{}, { ...ORDER, items: [{ ...ORDER.items[0], offerId: 'off_MadeUp' }] }, /重新用 get_hotel_offers/],
+    [{ spelled: [] }, { ...ORDER, items: [{ offerId: OFFER }] }, /还不知道入住人/],
+    [{ spelled: [{ said: '李四', lastName: 'LI', firstName: 'SI' }] }, { ...ORDER, items: [{ offerId: OFFER }] }, /还不知道入住人/],
+  ];
+  for (const [options, order, why] of cases) {
+    const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', order), { text: '请问' }], ...options });
+    assert.equal(a.sent('create_order').length, 0);
+    assert.match(a.sessions[0].prompts[2], why);
+  }
+});
+
+test('the coupon and the points that come off are named before ordering', async () => {
+  const money = (amount) => ({ amount, currency: 'CNY' });
+  const [hotel] = data.offers.hotels;
+  const coupon = { couponId: 'cpn_A', name: '新人九折 · 首单', discount: money('22.13'), total: money('199.19') };
+  const points = { used: 1500, off: money('5.00'), total: money('194.19') };
+  const textOf = (extra) => contract.renderToolResult('get_hotel_offers', { ...data.offers, hotels: [{ ...hotel, offers: [{ ...hotel.offers[1], total: money('221.32'), perRoomNight: money('221.32'), ...extra }] }] }, 'mcp', {});
+  const linesOf = (extra) => readOffers(textOf(extra), new Map())[0].lines;
+  assert.equal(linesOf({ coupon, points: null })[2], '优惠券“新人九折 · 首单”减 CNY 22.13');
+  assert.match(linesOf({ coupon: null, points })[2], /^1,?500 积分抵 CNY 5\.00$/);
+  assert.match(linesOf({ coupon, points })[2], /^优惠券“新人九折 · 首单”减 CNY 22\.13，1,?500 积分抵 CNY 5\.00$/);
+  assert.doesNotMatch(linesOf({ coupon: null, points: null }).join(), /优惠|积分抵/);
+  const a = app({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  a.server.answers.get_hotel_offers = () => textOf({ coupon, points: null });
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.match(a.screen().title, /核对订单/);
+  assert.match(await a.pages(), /总价 CNY 199\.19（优惠前 CNY 221\.32）[\s\S]*优惠券“新人九折 · 首单”减 CNY 22\.13/);
+});
+
+test('a name in Chinese, in one piece or left out is spelled by the app, not asked for again', async () => {
+  const withGuest = (guests) => ({ ...ORDER, couponCode: '', items: [{ offerId: OFFER, ...(guests && { hotel: { specialRequests: '高层', rooms: [{ guests }] } }) }] });
+  for (const guests of [[{ firstName: '伟', lastName: '张' }], [{ firstName: '张伟' }], [{ firstName: '张伟', lastName: '' }], [], null]) {
+    const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', withGuest(guests))] });
+    assert.match(a.screen().title, /核对订单/, JSON.stringify(guests));
+    assert.match(await a.pages(), /姓 ZHANG，名 WEI/);
+    await a.pick('确认下单');
+    const [order] = a.sent('create_order');
+    contract.createOrderInput.parse(order);
+    assert.deepEqual(order.items[0].hotel.rooms, [{ guests: [{ firstName: 'WEI', lastName: 'ZHANG' }] }]);
+    assert.equal(order.items[0].hotel.specialRequests, guests ? '高层' : undefined);
+    assert.equal(a.screen().title.slice(0, 3), '待付款');
+  }
+});
+
+test('fields the server does not know are left out of a call', async () => {
+  const extra = { ...ORDER, locale: 'zh', currency: 'CNY', note: '记下', couponCode: null, contact: { ...ORDER.contact, wechat: 'x' }, items: [{ ...ORDER.items[0], hotelId: 'htl_x', hotel: { rooms: [{ guests: [{ firstName: 'Wei', lastName: 'Zhang', title: 'Mr' }], adults: 2 }] } }] };
+  const a = await talk({ said: [BOOK], script: [{ calls: [{ name: 'get_hotel_offers', input: { ...PRICES.calls[0].input, sort: 'price_asc' } }] }, call('create_order', extra)] });
+  await a.pages();
+  await a.pick('确认下单');
+  const [order] = a.sent('create_order');
+  contract.createOrderInput.parse(order);
+  assert.deepEqual(Object.keys(order).sort(), ['contact', 'items']);
+  assert.equal(a.screen().title.slice(0, 3), '待付款');
+});
+
+test('an order Fortrip refuses is told as not made, with why', async () => {
+  const a = app({ said: [BOOK], script: [PRICES, call('create_order', ORDER), { text: '没有下单成功：这个报价已经过期。' }] });
+  a.server.answers.create_order = () => ({ error: 'Error offer_expired: this offer has expired.' });
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  await a.pages();
+  await a.pick('确认下单');
+  assert.match(a.sessions[0].prompts[2], /没有下单成功[\s\S]*offer_expired[\s\S]*不要再问/);
+  assert.match(a.screen().lines[0], /没有下单成功/);
+});
+
+test('a mainland mobile number gets its country code', async () => {
+  const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', { ...ORDER, contact: { ...ORDER.contact, phone: '138 0013 8000' } })] });
+  await a.pages();
+  await a.pick('确认下单');
+  assert.equal(a.sent('create_order')[0].contact.phone, '+8613800138000');
+});
+
+test('an email the user did not give is the account\'s', async () => {
+  const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', { ...ORDER, contact: { ...ORDER.contact, email: 'made@up.com' } })] });
+  await a.pages();
+  await a.pick('确认下单');
+  assert.equal(a.sent('create_order')[0].contact.email, 'kenji@example.com');
+});
+
+test('an order whose answer was lost is sent again word for word', async () => {
+  const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  await a.pages();
+  const { create_order: answer } = a.server.answers;
+  a.server.answers.create_order = () => { throw new Error('offline'); };
+  await a.pick('确认下单');
+  assert.equal(a.screen().title, '还不知道有没有下单成功');
+  a.server.answers.create_order = answer;
+  await a.pick('再试一次');
+  assert.match(a.screen().title, /待付款/);
+  const [first, second] = a.sent('create_order');
+  assert.deepEqual(first, second);
+});
+
+test('nobody leaves while an order is being made', async () => {
+  const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  await a.pages();
+  let answer;
+  a.server.answers.create_order = () => new Promise((resolve) => { answer = resolve; });
+  await a.pick('确认下单');
+  assert.equal(a.flow.back(), true);
+  assert.match(a.screen().busy, /正在下单/);
+  answer(texts.create_order);
+  await settle();
+  assert.match(a.screen().title, /待付款/);
+});
+
+test('cancelling shows what the order says it costs, and sends that', async () => {
+  const { orderId } = data.confirmed;
+  const a = await talk({ said: ['取消湖畔花园的订单'], script: [call('cancel_order', { orderId, expectedStatus: 'confirmed', maximumPenalty: { amount: '0.00', currency: 'USD' } })] });
+  assert.match(a.screen().lines.join('\n'), /取消要扣 USD 120\.00，退回 USD 246\.00/);
+  assert.equal(a.screen().items[a.screen().index], '不取消');
+  assert.equal(a.sent('cancel_order').length, 0);
+  await a.pick('确定取消');
+  const [input] = a.sent('cancel_order');
+  assert.deepEqual(input.maximumPenalty, { amount: '120.00', currency: 'USD' });
+  contract.cancelOrderInput.parse(input);
+});
+
+test('looking at the account or the watches asks nothing, changing them does', async () => {
+  const a = await talk({ said: ['我的优惠券'], script: [call('manage_account'), call('watch_price'), { text: '没有优惠券' }] });
+  assert.equal(a.sent('manage_account').length + a.sent('watch_price').length, 2);
+  const b = await talk({ said: ['兑换 ABC123'], script: [call('manage_account', { redeem: 'ABC123' }), { text: '好的' }] });
+  assert.match(b.screen().lines.join('\n'), /A B C 1 2 3/);
+  assert.equal(b.sent('manage_account').length, 0);
+});
+
+const HANGZHOU = '杭州靠近西湖，酒店价格是200元一晚，一个人，1月20到21号';
+const WEST_LAKE = { kind: 'point', location: { lat: 30.24, lng: 120.15 } };
+const GONE_BY = { checkIn: '2026-01-20', checkOut: '2026-01-21', rooms: [{ adults: 1, childrenAges: [] }] };
+const LOOK = [
+  call('search_hotels', { destination: WEST_LAKE, stay: GONE_BY, sort: 'price_asc' }),
+  call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1', 'htl_No2'], stay: GONE_BY, limitPerHotel: 1 }),
+];
+
+test('a day without a year is the next one, and a price a night is about that price', async () => {
+  const a = app({ said: [HANGZHOU], script: LOOK });
+  a.server.answers.get_hotel_offers = () => priceList([95, 260, 205]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  const [search] = a.sent('search_hotels');
+  contract.searchHotelsInput.parse(search);
+  assert.equal(search.stay.checkIn, '2027-01-20');
+  assert.equal(search.sort, undefined);
+  assert.deepEqual(search.filters.price, { maxPerRoomNight: { amount: '230', currency: 'CNY' }, minPerRoomNight: { amount: '140', currency: 'CNY' } });
+  assert.equal(search.destination.radiusMeters, undefined);
+  const [offers] = a.sent('get_hotel_offers');
+  contract.hotelOffersInput.parse(offers);
+  assert.equal(offers.stay.checkOut, '2027-01-21');
+  assert.equal(offers.currency, 'CNY');
+  // The nearest to 200 first, the cheapest not at all, and no waiting for the model.
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.deepEqual(a.screen().items, ['205元 湖边2号酒店', '260元 湖边1号酒店', '再找几家', '换个要求']);
+  assert.match(a.screen().lines[0], /1月20日到1月21日，1 晚，1 成人，每晚约 200 元/);
+  assert.equal(a.sessions[0].prompts.length, 2);
+});
+
+test('saying that the day has gone by is no answer', async () => {
+  const a = app({ said: [HANGZHOU], script: [{ text: '1月20日已经过去了，请重新选择日期。' }, ...LOOK] });
+  a.server.answers.get_hotel_offers = () => priceList([190, 205]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.match(a.sessions[0].prompts[1], /日期没有过去[\s\S]*1月=2027年/);
+  assert.equal(a.screen().title, '选一家酒店');
+});
+
+test('a hotel, a room and the order are picked with keys', async () => {
+  const a = app({ said: [HANGZHOU, '入住人张伟，电话13800138000'], script: [...LOOK, { text: '入住人叫什么？联系电话是多少？' }, call('create_order', { ...ORDER, items: [{ ...ORDER.items[0], offerId: 'off_No0x1' }] })] });
+  a.server.answers.get_hotel_offers = ({ hotelIds }) => priceList(hotelIds.length > 1 ? [205, 230] : [205]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  await a.pick('湖边0号');
+  const rooms = a.sent('get_hotel_offers')[1];
+  contract.hotelOffersInput.parse(rooms);
+  assert.deepEqual(rooms.hotelIds, ['htl_No0']);
+  assert.equal(rooms.stay.checkIn, '2027-01-20');
+  assert.equal(rooms.limitPerHotel, undefined);
+  assert.match(a.screen().items[0], /^205元 Deluxe King Room 含早 可免费取消/);
+  assert.match(a.screen().items[1], /^235元/);
+  // Back leads to the list again, and from there home.
+  a.flow.back();
+  assert.equal(a.screen().title, '选一家酒店');
+  await a.pick('湖边0号');
+  await a.pick('235元');
+  assert.match(await a.pages(), /湖边0号酒店[\s\S]*总价 CNY 235\.00/);
+  await a.pick('预订');
+  assert.match(a.sessions[0].prompts.at(-1), /用户选中了报价 off_No0x1/);
+  assert.match(a.screen().lines[0], /入住人叫什么/);
+  assert.equal(a.sent('create_order').length, 0);
+  await a.pick('继续说');
+  assert.match(a.screen().title, /核对订单/);
+  assert.match(await a.pages(), /总价 CNY 235\.00[\s\S]*姓 ZHANG，名 WEI/);
+  await a.pick('确认下单');
+  assert.equal(a.sent('create_order')[0].items[0].offerId, 'off_No0x1');
+});
+
+test('the hotels found are all priced, and a room is listed once with its ways to book', async () => {
+  const a = app({ said: [HANGZHOU], script: [LOOK[0], call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000', 'htl_JinganCourt000000000'], stay: GONE_BY })] });
+  const text = (hotelIds) => priceList(hotelIds.length > 1 ? [205, 191] : [205]);
+  // The same room four times: twice alike, and once on other terms.
+  const same = (one) => one
+    .replace(/^(1\. Offer off_No0x0.*)$/m, (line) => [line, line.replace('x0', 'x7').replace('205.00', '209.00'), line.replace('x0', 'x8').replace(/free cancellation[^·]*/, 'non-refundable ')].join('\n'));
+  a.server.answers.get_hotel_offers = ({ hotelIds }) => same(text(hotelIds));
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.equal(a.sent('get_hotel_offers')[0].hotelIds.length, data.search.data.length);
+  await a.pick('湖边0号');
+  assert.equal(a.screen().items.filter((one) => /Deluxe King/.test(one)).length, 1);
+  await a.pick('Deluxe King');
+  assert.equal(a.screen().items.length, 2);
+  assert.ok(a.screen().items.some((one) => /不可退/.test(one)));
+  a.flow.back();
+  assert.match(a.screen().title, /湖边0号/);
+});
+
+test('hotels the model only gave estimates of are priced all the same, and can be picked', async () => {
+  const a = app({ said: [HANGZHOU], script: [LOOK[0], { text: '找到几家，估价209元，您想看哪家？' }] });
+  a.server.answers.get_hotel_offers = () => priceList([205, 191]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  const [offers] = a.sent('get_hotel_offers');
+  contract.hotelOffersInput.parse(offers);
+  assert.equal(offers.stay.checkIn, '2027-01-20');
+  assert.equal(offers.currency, 'CNY');
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.match(a.screen().items[0], /^205元/);
+});
+
+test('near a place is searched around its point, and a search that failed is made again without asking', async () => {
+  const named = call('search_hotels', { destination: { kind: 'place_name', name: 'Hangzhou', countryCode: 'CN' }, text: '西湖', stay: GONE_BY });
+  const a = app({ said: [HANGZHOU], script: [named, LOOK[0], { text: '请问您指的是西湖吗？' }, LOOK[0], LOOK[1]] });
+  let searches = 0;
+  const found = a.server.answers.search_hotels;
+  a.server.answers.search_hotels = (input) => (searches++ ? found(input) : { error: 'Error destination_not_found' });
+  a.server.answers.get_hotel_offers = () => priceList([205, 191]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.ok(a.sent('search_hotels').every(({ destination }) => destination.kind === 'point'));
+  assert.equal(a.sent('search_hotels').length, 2);
+  assert.equal(a.screen().title, '选一家酒店');
+});
+
+test('hotels far from the price asked for are looked for again, once', async () => {
+  const a = app({ said: [HANGZHOU], script: [...LOOK, LOOK[1]] });
+  a.server.answers.get_hotel_offers = () => priceList([90, 95]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.equal(a.sent('get_hotel_offers').length, 2);
+  assert.match(a.sessions[0].prompts[2], /都不符合用户要的每晚约 200/);
+  assert.match(a.screen().lines.join(''), /没有找到这个价位的/);
+});
+
+test('five hotels are on a narrow screen with their choices, and the rest a key away', async () => {
+  fitTo(360, 480);
+  try {
+    const a = app({ said: [HANGZHOU], script: LOOK });
+    a.server.answers.get_hotel_offers = () => priceList([200, 201, 202, 203, 204, 205, 206]);
+    a.flow.start();
+    await settle();
+    const whole = () => rowsOn(a.screen().lines, a.screen().items, 0).count === a.screen().items.length;
+    assert.ok(whole(), 'the home page');
+    await a.pick('酒店预订');
+    assert.equal(a.screen().items.length, 7);
+    assert.ok(whole(), 'the hotels');
+    await a.pick('更多酒店');
+    assert.match(a.screen().items[0], /^205元/);
+    a.flow.back();
+    assert.match(a.screen().items[0], /^200元/);
+  } finally {
+    fitTo(480, 352);
+  }
+});
+
+test('eSIMs are picked the same way', async () => {
+  const a = await talk({ said: ['日本7天的流量卡'], script: [call('search_esims', { countries: ['JP'], days: 7 })] });
+  assert.deepEqual(a.screen().items, ['USD 7.00 Japan 5 GB']);
+  await a.pick('Japan');
+  assert.match(a.screen().lines.join('\n'), /总价 USD 7\.00/);
+});
+
+test('the price asked for, as people say it', () => {
+  const cases = {
+    '酒店价格是200元一晚': [200, true], '200左右': [200, true], '两百块一晚': [200, true], '两百五左右': [250, true], '三百元以内': [300, false], '不超过500': [500, false],
+    '一千二百元一晚': [1200, true], '100美元左右': [100, true, 'USD'],
+  };
+  for (const [text, [amount, about, currency = 'CNY']] of Object.entries(cases)) assert.deepEqual(budgetOf([text]), { amount, about, currency }, text);
+  for (const text of ['1月20到21号，一个人', '3公里以内', '总共500元', '电话13800138000', '五星级以上']) assert.equal(budgetOf([text]), null, text);
+  assert.equal(budgetOf(['200元一晚', '一个人', '换成300元左右']).amount, 300);
+});
+
+test('another trip is not priced for the party of the last one', async () => {
+  const BEIJING = '北京酒店，日期2027年1月15号到16号，价格400人民币一晚';
+  const stay = (adults) => ({ checkIn: '2027-01-15', checkOut: '2027-01-16', rooms: [{ adults, childrenAges: [] }] });
+  const place = { kind: 'place_name', name: 'Beijing', countryCode: 'CN' };
+  const a = app({
+    said: [HANGZHOU, BEIJING, '两个', '还是这些日期，1月15号，换成500元左右'],
+    script: [
+      ...LOOK,
+      call('search_hotels', { destination: place, stay: stay(1) }), call('search_hotels', { destination: place }), { text: '这次几位入住？' },
+      call('search_hotels', { destination: place, stay: stay(2) }), call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: stay(2) }),
+      call('search_hotels', { destination: place, stay: stay(2) }), call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: stay(2) }),
+    ],
+  });
+  a.server.answers.get_hotel_offers = () => priceList([205, 195, 400, 480]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.equal(a.sent('search_hotels').length, 1);
+  await a.pick('换个要求');
+  assert.equal(a.sent('search_hotels').length, 1);
+  assert.match(a.screen().lines[0], /几位入住/);
+  await a.pick('继续说');
+  const search = a.sent('search_hotels')[1];
+  assert.equal(search.stay.rooms[0].adults, 2);
+  // Nor is it held to be near the last one's lake.
+  assert.equal(search.destination.kind, 'place_name');
+  assert.equal(search.filters.price.maxPerRoomNight.amount, '460');
+  assert.match(a.screen().items[0], /^400元/);
+  // The same trip at another price does not ask again.
+  await a.pick('换个要求');
+  assert.equal(a.sent('search_hotels')[2].filters.price.maxPerRoomNight.amount, '575');
+});
+
+test('without dates the hotels are listed, and the one picked is priced once they are said', async () => {
+  const party = { checkIn: '2027-01-15', checkOut: '2027-01-16', rooms: [{ adults: 2, childrenAges: [] }] };
+  const place = { kind: 'place_name', name: 'Shanghai', countryCode: 'CN' };
+  const a = app({
+    said: ['上海的酒店，300元左右', '1月15号住一晚，两个人'],
+    script: [
+      call('search_hotels', { destination: place, stay: party, sort: 'price_asc', filters: { price: { maxPerRoomNight: { amount: '300', currency: 'CNY' } } } }),
+      { text: '请问哪天入住，住几晚，几个人？' },
+      call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000'], stay: party, limitPerHotel: 1 }),
+    ],
+  });
+  a.server.answers.get_hotel_offers = () => priceList([280]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  // The dates were the model's own: none are sent, nor what needs them.
+  const [search] = a.sent('search_hotels');
+  contract.searchHotelsInput.parse(search);
+  assert.deepEqual([search.stay, search.sort, search.filters], [undefined, undefined, undefined]);
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.match(a.screen().items[0], /^5星 The Bund/);
+  assert.equal(a.sent('get_hotel_offers').length, 0);
+  await a.pick('The Bund');
+  assert.match(a.sessions[0].prompts[1], /用户选中了酒店 htl_BundRiverside0000000/);
+  await a.pick('继续说');
+  const [offers] = a.sent('get_hotel_offers');
+  contract.hotelOffersInput.parse(offers);
+  assert.equal(offers.limitPerHotel, undefined);
+  assert.equal(a.sent('get_hotel_offers').length, 1);
+  assert.equal(a.screen().title, '湖边0号酒店');
+  assert.match(a.screen().items[0], /^280元/);
+});
+
+test('without a budget the server sorts, and picks the currency', async () => {
+  const a = app({ said: ['杭州，1月20到21号，一个人'], script: [call('search_hotels', { destination: { kind: 'place_name', name: 'Hangzhou', countryCode: 'CN' }, stay: GONE_BY, sort: 'price_asc' }), LOOK[1]] });
+  a.server.answers.get_hotel_offers = () => priceList([95, 260]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  const [search] = a.sent('search_hotels');
+  assert.deepEqual([search.sort, search.filters, search.currency, a.sent('get_hotel_offers')[0].currency], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(a.screen().items.slice(0, 2), ['95元 湖边0号酒店', '260元 湖边1号酒店']);
+});
+
+test('more hotels are those left of the page, then of the next, without the model', async () => {
+  const page = (from, next) => [...Array.from({ length: 12 }, (_, i) => `${i + 1}. Hotel: "店${from + i}" · 3★ · htl_No${from + i}`), ...(next ? [`Next page: call again with { cursor: "${next}" }. Only limit and note can go with it.`] : [])].join('\n');
+  const a = app({ said: ['杭州，1月20到21号，一个人，200元左右'], script: [call('search_hotels', { destination: { kind: 'place_name', name: 'Hangzhou', countryCode: 'CN' }, stay: GONE_BY }), LOOK[1]] });
+  a.server.answers.search_hotels = ({ cursor }) => (cursor ? page(12) : page(0, 'c_two'));
+  // The rest of the first page is far from the price: the next is read at once.
+  a.server.answers.get_hotel_offers = ({ hotelIds }) => priceList(hotelIds.includes('htl_No10') ? [90, 95] : [205, 190]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  const prompts = a.sessions[0].prompts.length;
+  await a.pick('再找几家');
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.equal(a.sessions[0].prompts.length, prompts);
+  assert.deepEqual(a.sent('search_hotels')[1], { cursor: 'c_two' });
+  const [, rest, second] = a.sent('get_hotel_offers');
+  contract.hotelOffersInput.parse(second);
+  assert.deepEqual(rest.hotelIds, ['htl_No10', 'htl_No11']);
+  assert.equal(second.hotelIds[0], 'htl_No12');
+  assert.equal(second.stay.checkIn, '2027-01-20');
+  assert.equal(second.currency, 'CNY');
+  await a.pick('再找几家');
+  assert.equal(a.screen().title, '选一家酒店');
+  await a.pick('再找几家');
+  assert.equal(a.screen().title, '没有更多了');
+});
+
+test('a range of prices', async () => {
+  const a = app({ said: ['杭州靠近西湖，200到300元一晚，一个人，1月20到21号'.replace('元一晚', '元')], script: LOOK });
+  a.server.answers.get_hotel_offers = () => priceList([310, 290, 210, 180]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  const [search] = a.sent('search_hotels');
+  contract.searchHotelsInput.parse(search);
+  assert.deepEqual(search.filters.price, { maxPerRoomNight: { amount: '300', currency: 'CNY' }, minPerRoomNight: { amount: '200', currency: 'CNY' } });
+  assert.equal(search.sort, undefined);
+  assert.deepEqual(a.screen().items.slice(0, 2), ['290元 湖边1号酒店', '210元 湖边2号酒店']);
+  assert.match(a.screen().lines[0], /每晚 200 到 300 元/);
+  for (const text of ['200到300元一晚', '200-300块', '两百到三百左右', '两到三百元', '200元至300元']) assert.deepEqual(budgetOf([text]), { amount: 300, min: 200, currency: 'CNY', about: false }, text);
+  assert.equal(budgetOf(['1月20到21号，200元一晚']).min, undefined);
+  assert.equal(budgetOf(['200到300元', '换成400元左右']).amount, 400);
+});
+
+test('a server without a lowest price is asked from the highest down', async () => {
+  for (const [price, max] of [['200元一晚', '230'], ['200到300元', '300']]) {
+    const a = app({ offered: OLDER, said: [`杭州靠近西湖，${price}，一个人，1月20到21号`], script: LOOK });
+    a.server.answers.get_hotel_offers = () => priceList([205, 210]);
+    a.flow.start();
+    await settle();
+    await a.pick('酒店预订');
+    const [search] = a.sent('search_hotels');
+    assert.deepEqual(search.filters.price, { maxPerRoomNight: { amount: max, currency: 'CNY' } });
+    assert.equal(search.sort, 'price_desc');
+    assert.equal(search.destination.radiusMeters, 3000);
+  }
+});
+
+test('at most a price sends no lowest one', async () => {
+  const a = app({ said: ['杭州靠近西湖，200元以内，一个人，1月20到21号'], script: LOOK });
+  a.server.answers.get_hotel_offers = () => priceList([95, 190]);
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.deepEqual(a.sent('search_hotels')[0].filters.price, { maxPerRoomNight: { amount: '200', currency: 'CNY' } });
+});
+
+test('who stays and when, as people say it', () => {
+  for (const text of ['一个人', '2个人', '两个', '2', '三位', '2大1小', '一家三口', '我和老婆', '就我', '两个大人']) assert.match(text, PARTY, text);
+  for (const text of ['400人民币一晚', '看看其他几家酒店', '一个晚上', '两个房间', '1月15号到16号', '位置好一点', '北京酒店']) assert.doesNotMatch(text, PARTY, text);
+  for (const text of ['周五', '下周', '1月15号', '明天']) assert.match(text, DATE, text);
+  for (const text of ['西湖周边', '周围安静']) assert.doesNotMatch(text, DATE, text);
+});
+
+test('the year of a day', () => {
+  const stay = { checkIn: '2026-01-20', checkOut: '2026-01-21' };
+  assert.deepEqual(ahead(stay, '2026-12-30', ['1月20号']), { checkIn: '2027-01-20', checkOut: '2027-01-21' });
+  assert.deepEqual(ahead({ checkIn: '2025-12-31', checkOut: '2026-01-02' }, '2026-12-30', ['12月31号']), { checkIn: '2026-12-31', checkOut: '2027-01-02' });
+  assert.equal(ahead(stay, '2026-12-30', ['2026年1月20号']), stay);
+  assert.match(calendarOf('2026-12-30'), /1月=2027年.*12月=2026年.*下周五=2027-01-08/);
+});
+
+test('saying that it will look is no answer: it is made to look', async () => {
+  const promise = { text: '好的，1位成人。正在为您搜索郑州1月20日至21日可免费取消的酒店。' };
+  const a = await talk({ said: ['1月20号郑州住一晚，一位成人'], script: [promise, PRICES, { text: '有 3 家' }] });
+  assert.equal(a.sent('get_hotel_offers').length, 1);
+  assert.equal(a.screen().lines[0], '有 3 家');
+  assert.match(a.sessions[0].prompts[1], /没有调用工具[\s\S]*1月20号郑州/);
+  // One that keeps on is begun anew, and then told of, never shown as an answer.
+  const b = await talk({ said: ['1月20号郑州住一晚，一位成人'], script: [promise, promise, promise, promise] });
+  assert.equal(b.sessions.length, 2);
+  assert.equal(b.screen().title, '没有完成');
+  assert.match(b.screen().lines[0], /重新开始/);
+});
+
+test('what is a promise and what is an answer', () => {
+  for (const text of ['请稍等，马上为您查询。', '我来帮您查一下郑州的酒店', '好的，现在查询实时房价。']) assert.ok(promises(text), text);
+  for (const text of ['几位成人入住？', '请问需要我帮您搜索哪天的酒店？', '锦江之星，2 星，总价 CNY 163.18，可免费取消', '订单正在取消吗？', '好的，不订了。']) assert.ok(!promises(text), text);
+});
+
+test('a price no tool gave is corrected, or marked', async () => {
+  const a = await talk({ said: ['11月14号上海两个人'], script: [PRICES, { text: '总价 USD 99.00' }, { text: '总价 USD 365.00' }] });
+  assert.match(a.sessions[0].prompts[2], /不在工具结果里：99/);
+  assert.equal(a.screen().lines[0], '总价 USD 365.00');
+  const b = await talk({ said: ['11月14号上海两个人'], script: [PRICES, { text: '总价 USD 99.00' }, { text: '总价 USD 99.00' }] });
+  assert.match(b.screen().lines.join('\n'), /99 核对不上/);
+});
+
+test('after a failure the talk goes on where it was', async () => {
+  const a = await talk({ said: ['你好', '11月14号上海两个人'], script: [{ text: '你好，去哪里？' }, Object.assign(new Error('x'), { code: 'no_model' }), { text: '好的' }] });
+  await a.pick('继续说');
+  assert.equal(a.screen().title, '没有完成');
+  await a.pick('重试');
+  assert.equal(a.sessions.length, 2);
+  assert.match(a.sessions[1].prompts[0], /你答：你好，去哪里？[\s\S]*11月14号/);
+});
+
+test('an answer that comes after the user left is not shown, and orders nothing', async () => {
+  const a = app({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  let answer;
+  a.server.answers.get_hotel_offers = () => new Promise((resolve) => { answer = resolve; });
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  assert.match(a.screen().busy, /实时房价/);
+  a.flow.back();
+  assert.equal(a.screen().title, 'Fortrip');
+  answer(texts.get_hotel_offers);
+  await settle();
+  assert.equal(a.screen().title, 'Fortrip');
+  assert.equal(a.screen().busy, null);
+  assert.equal(a.sent('create_order').length, 0);
+});
+
+test('signing in waits for the browser, and a code that ran out is replaced', async () => {
+  const a = app({ storage: memory() });
+  const { token, device } = a.server.answers;
+  let polls = 0;
+  let codes = 0;
+  a.server.answers.device = () => ({ ...device(), user_code: `CODE-000${++codes}` });
+  a.server.answers.token = () => {
+    polls++;
+    return polls === 1 ? { status: 400, body: { error: 'expired_token' } } : polls < 4 ? { status: 400, body: { error: 'authorization_pending' } } : token();
+  };
+  a.flow.start();
+  await settle(60);
+  assert.equal(codes, 2);
+  assert.equal(a.screen().title, 'Fortrip');
+  assert.equal(a.sent('token')[0].client_id, 'rokid');
+});
+
+test('an expired token is refreshed once for calls made together, and only a refusal signs out', async () => {
+  const a = app({ storage: signedIn(Date.now()) });
+  await Promise.all([a.api.me(), a.api.call('get_order', { orderId: data.confirmed.orderId })]);
+  assert.equal(a.sent('token').length, 1);
+  const down = app({ storage: signedIn(0) });
+  down.server.answers.token = () => ({ status: 503, body: {} });
+  await assert.rejects(down.api.me(), { code: 'service_unavailable' });
+  assert.equal(down.api.signedIn(), true);
+  const refused = app({ storage: signedIn(0) });
+  refused.server.answers.token = () => ({ status: 400, body: { error: 'invalid_grant' } });
+  await assert.rejects(refused.api.me(), { code: 'unauthenticated' });
+  assert.equal(refused.api.signedIn(), false);
+});
+
+test('every offer of a tool\'s text is read with its price', () => {
+  const offers = new Map();
+  readOffers(readable(texts.get_hotel_offers), offers);
+  readOffers(readable(texts.search_esims), offers);
+  assert.deepEqual([...offers.keys()], [...data.offers.hotels.flatMap((hotel) => hotel.offers.map(({ offerId }) => offerId)), 'off_Esim0000000000000000']);
+  assert.equal(offers.get('off_Esim0000000000000000').total, 'USD 7.00');
+  assert.match(offers.get('off_Esim0000000000000000').lines.join('\n'), /优惠前 USD 9\.00/);
+});
+
+test('an eSIM is read whatever its price is worded like', () => {
+  const [esim] = data.esims.offers;
+  for (const [change, words] of [
+    [{ coupon: null }, /首次联网后 7 天[\s\S]*总价 USD 9\.00/],
+    [{ coupon: null, dataPer: 'day', slowsToKbps: 512, refundable: false, earns: { points: 5, on: null } }, /每天 5 GB，用完降到 512 kbps[\s\S]*不可退款[\s\S]*可得 5 积分/],
+  ]) {
+    const offers = new Map();
+    readOffers(readable(contract.renderToolResult('search_esims', { ...data.esims, offers: [{ ...esim, ...change }] }, 'mcp', {})), offers);
+    assert.match(offers.get(esim.offerId).lines.join('\n'), words);
+  }
+});
+
+test('what the model reads has no way to pay, and times on the user\'s clock', () => {
+  const text = readable(texts.create_order);
+  assert.doesNotMatch(text, /pay_order|\/pay\/|\d UTC/);
+  assert.match(text, /北京时间/);
+});
+
+test('a size no glasses have does not hide the choices', () => {
+  const home = ['酒店预订', '我的订单', '买流量卡', '优惠券和积分', '重新开始对话', '退出登录'];
+  for (const [width, tall] of [[480, 352], [480, 0], [480, 120], [0, 0], [undefined, undefined], [480, 640]]) {
+    fitTo(width, tall);
+    assert.equal(rowsOn(['酒店和价格由 Fortrip 提供'], home, 0).count, home.length, `${width} by ${tall}`);
+  }
+  fitTo(480, 352);
+});
+
+test('a narrow screen gets shorter pages', () => {
+  fitTo(360, 480);
+  try {
+    const pages = screenfuls(['长'.repeat(400)]);
+    assert.ok(pages.length > 1);
+    assert.ok(rowsOn(pages[0], ['下一页', '上一页', '继续说', '回到首页'], 0).count === 4);
+    assert.equal(heightOf('长'.repeat(24)), 2);
+  } finally {
+    fitTo(480, 352);
+  }
+});
+
+test('a deadline is told by Beijing\'s clock, whatever the runtime makes of local time', () => {
+  assert.equal(readable('free cancellation until 2027-01-18 20:30 UTC'), 'free cancellation until 北京时间2027-01-19 04:30');
+  assert.doesNotMatch(readFileSync(new URL('../lib/text.js', import.meta.url), 'utf8') + readFileSync(new URL('../lib/heard.js', import.meta.url), 'utf8'), /\.get(FullYear|Month|Date|Hours|Minutes)\(/);
+});
+
+test('amounts and screenfuls', () => {
+  assert.deepEqual(amounts('CNY 1,234.50，200元，3 晚，JPY 12000'), [1234.5, 200, 12000]);
+  const pages = screenfuls(['长'.repeat(700), '短']);
+  assert.ok(pages.every((lines) => rowsOn(lines, ['下一页', '上一页', '继续说', '回到首页'], 0).count === 4));
+  assert.equal(pages.flat().join(''), `${'长'.repeat(700)}短`);
+});

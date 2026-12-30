@@ -12,6 +12,7 @@ published and released.
 | [`plugins/claude`](plugins/claude) | Claude plugin (hosted MCP server + static skill, generated) | Submitted in the [developer portal](https://claude.ai/directory/manage); `.claude-plugin/marketplace.json` at the root lets Claude Code add this repo as a marketplace |
 | [`plugins/openai`](plugins/openai) | ChatGPT / Codex plugin | Zip uploaded in the OpenAI portal |
 | [`plugins/workbuddy`](plugins/workbuddy) | [WorkBuddy](https://open.workbuddy.cn) connector (hosted MCP server + skill, generated) | Zip uploaded in the WorkBuddy open platform |
+| [`plugins/rokid`](plugins/rokid) | App for Rokid glasses (AIUI), a client of the hosted MCP server | Imported into [AIUI Studio](https://aiui.rokid.com/) and submitted there for review |
 | [`plugins/registry`](plugins/registry) | [MCP Registry](https://registry.modelcontextprotocol.io) entry | The **Publish Fortrip to MCP Registry** workflow |
 | [`skills/fortrip-cli`](skills/fortrip-cli) | Skill for agents with a shell (generated) | `npx skills add` reads it from the `stable` branch (below) |
 | `scripts` | Repo-wide scripts: `generate.ts` renders the skills, `validate.mjs` checks the listings | |
@@ -138,6 +139,15 @@ git archive --format=zip --prefix=fortrip/ -o fortrip-workbuddy.zip HEAD:plugins
 ```
 
 Raise `version` in `connector-meta.json` with every upload.
+
+### Rokid glasses app
+
+`plugins/rokid` is an app of its own, outside the pnpm workspace and CI: run
+`npm ci && npm test` in it after a change. It pins the contract, reads hotel
+names, rooms and prices out of the text the MCP server renders, and takes no
+order for an offer it can't read. So run its tests against a new contract
+before the service moves to it. Its [README](plugins/rokid/README.md) says how
+to build it.
 
 ### MCP Registry
 
