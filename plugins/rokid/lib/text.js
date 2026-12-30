@@ -108,6 +108,8 @@ export function readOffers(text, offers) {
     const isHotel = /^\d+ rooms?:/.test(parts[1]);
     const room = isHotel ? (/: "/.test(parts[1]) ? unquoted(parts[1]) : '房型未注明') : unquoted(parts[1]) ?? parts[1];
     const [currency, amount] = [total.slice(0, 3), Number(total.slice(4).replace(/,/g, ''))];
+    const terms = parts.slice(at + 1);
+    const until = /^free cancellation until \D*(\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(terms.find((part) => part.startsWith('free cancellation')) ?? '');
     const offer = {
       id,
       isHotel,
@@ -119,12 +121,16 @@ export function readOffers(text, offers) {
       currency,
       // What one room costs a night, or one eSIM.
       each: isHotel ? amount / stay.roomNights : amount,
-      flags: parts.slice(at + 1).map((part) => (/^breakfast/.test(part) ? '含早' : /^free cancellation/.test(part) ? '可免费取消' : /^non-refundable/.test(part) ? '不可退' : '')).filter(Boolean),
+      ...(until && { until: `${shortDay(until[1])}${until[2]}` }),
+      // What sets it apart from another of its room: not its price, nor a
+      // penalty of all of it, nor how soon it is confirmed.
+      terms: terms.filter((part) => !/^earns|confirmation/.test(part)).map((part) => term(part).replace(total, '全款')).join(),
+      flags: terms.map((part) => (/^breakfast/.test(part) ? '含早' : /^free cancellation/.test(part) ? '可免费取消' : /^non-refundable/.test(part) ? '不可退' : '')).filter(Boolean),
       lines: [
         ...(isHotel ? [stay.full] : [parts.slice(2, at).map(term).join('，')]),
         `总价 ${total}${before ? `（优惠前 ${before}）` : ''}`,
         savedText(parts[at]),
-        ...parts.slice(at + 1).map(term),
+        ...terms.map(term),
       ].filter(Boolean),
     };
     offers.set(id, offer);
@@ -156,6 +162,11 @@ export const amounts = (text) => [...text.matchAll(/(?:[A-Z]{3}|[¥￥$€£])\s
 const STATUSES = {
   awaiting_payment: '待付款', expired: '已过期，未扣款', closed: '已关闭，未扣款', confirming: '等待确认', confirmed: '已确认', failed: '预订失败',
   cancelling: '正在取消', cancelled: '已取消', needs_attention: '需人工处理', partial: '部分完成',
+};
+/** The status in the first line of an order's text; undefined for one not known here. */
+export const statusIn = (text) => {
+  const words = / · reference \S+ · ([^·\n]+)/.exec(text)?.[1] ?? '';
+  return Object.keys(STATUSES).find((status) => words.startsWith(status.replace(/_/g, ' ')));
 };
 export const statusText = (status) => STATUSES[status] ?? '状态未知';
 

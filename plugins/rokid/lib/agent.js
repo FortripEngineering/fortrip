@@ -4,7 +4,7 @@
 // and no price is shown that a tool didn't give.
 import { ORDERING } from './config.js';
 import { ahead, budgetOf, budgetText, calendarOf, DATE, PARTY } from './heard.js';
-import { amounts, blockerText, itemTitle, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
+import { amounts, blockerText, itemTitle, statusIn, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
 
 const ROUNDS = 10;
 // How often it may say that it will look before it does.
@@ -297,8 +297,8 @@ export function createAgent({ mcp, api, model, today }) {
     const kinds = new Map();
     for (const offer of [...list].sort((a, b) => a.each - b.each)) {
       const ways = kinds.get(offer.room) ?? kinds.set(offer.room, []).get(offer.room);
-      // Of two alike the cheaper is enough.
-      if (!ways.some(({ flags }) => flags.join() === offer.flags.join())) ways.push(offer);
+      // Of two on the same terms the cheaper is enough.
+      if (!ways.some(({ terms }) => terms === offer.terms)) ways.push(offer);
     }
     return [...kinds].map(([room, ways]) => ({ room, ways }));
   }
@@ -608,7 +608,7 @@ export function createAgent({ mcp, api, model, today }) {
       return await api.call('get_order', { orderId, locale: 'zh' });
     } catch {
       // It is made all the same: say what its text says.
-      return { orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status: 'awaiting_payment', unread: true };
+      return { orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status: statusIn(text), unread: true };
     }
   }
 

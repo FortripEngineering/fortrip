@@ -639,6 +639,71 @@ test('at most a price sends no lowest one', async () => {
   assert.deepEqual(a.sent('search_hotels')[0].filters.price, { maxPerRoomNight: { amount: '200', currency: 'CNY' } });
 });
 
+test('leaving while an order or a cancellation is being read never brings its confirmation back', async () => {
+  for (const [said, script, slow] of [
+    [BOOK, [PRICES, call('create_order', ORDER)], 'me'],
+    ['取消订单', [call('cancel_order', { orderId: data.confirmed.orderId })], 'get_order_json'],
+  ]) {
+    const a = app({ said: [said], script });
+    const real = a.server.answers[slow];
+    let answer;
+    a.server.answers[slow] = (path) => new Promise((resolve) => { answer = () => resolve(real(path)); });
+    a.flow.start();
+    await settle();
+    await a.pick('酒店预订');
+    assert.ok(answer, slow);
+    a.flow.back();
+    await settle();
+    const { title } = a.screen();
+    answer();
+    await settle();
+    assert.equal(a.screen().title, title);
+    assert.doesNotMatch(a.screen().items.join(), /确认下单|确定取消/);
+    assert.equal(a.sent('create_order').length + a.sent('cancel_order').length, 0);
+  }
+});
+
+test('offers of a room that differ in their terms are all there to pick, told apart; of two alike, the cheaper', async () => {
+  const [hotel] = data.offers.hotels;
+  const base = hotel.offers[1];
+  const price = (amount) => ({ amount, currency: 'CNY' });
+  const offer = (n, amount, until) => ({
+    ...base, offerId: `off_Way${n}`, total: price(amount), perRoomNight: price(amount),
+    cancellation: { ...base.cancellation, ...until },
+  });
+  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, hotels: [{ ...hotel, offers: [offer(1, '200.00'), offer(2, '210.00'), offer(3, '220.00')] }] }, 'mcp', {});
+  // The third may be cancelled a week later, and each costs its own price once it may not.
+  let n = 0;
+  const words = text.replace(/free cancellation until (\S+ \S+ UTC), then cancelling costs [A-Z]{3} [\d.]+/g, () => `free cancellation until ${++n === 3 ? '2026-11-12' : '2026-11-05'} 14:00 UTC, then cancelling costs CNY ${['200.00', '210.00', '220.00'][n - 1]}`);
+  assert.equal(n, 3);
+  const a = app({ said: [BOOK], script: [PRICES, { text: '有房。' }] });
+  a.server.answers.get_hotel_offers = () => words;
+  a.flow.start();
+  await settle();
+  await a.pick('酒店预订');
+  await a.pick(a.screen().items.find((label) => /房型/.test(label)));
+  await a.pick(a.screen().items[0]);
+  const ways = a.screen().items;
+  assert.equal(ways.length, 2, ways.join());
+  assert.match(ways[0], /11月5日22:00前可免费取消/);
+  assert.match(ways[1], /11月12日22:00前可免费取消/);
+});
+
+test('an order made but not read back says the status the server gave, and no payment where none is due', async () => {
+  for (const [status, title, paying] of [['confirmed', '已确认', false], ['needs_attention', '需人工处理', false], [null, '待付款', true]]) {
+    const a = app({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+    if (status) a.server.answers.create_order = () => contract.renderToolResult('create_order', { ...data.confirmed, status }, 'mcp', {});
+    a.server.answers.get_order_json = () => ({ status: 503, body: { error: { code: 'service_unavailable' } } });
+    a.flow.start();
+    await settle();
+    await a.pick('酒店预订');
+    await a.pages();
+    await a.pick('确认下单');
+    assert.equal(a.screen().title, title);
+    assert.equal(/付款/.test(a.screen().lines.join()), paying, a.screen().lines.join());
+  }
+});
+
 test('who stays and when, as people say it', () => {
   for (const text of ['一个人', '2个人', '两个', '2', '三位', '2大1小', '一家三口', '我和老婆', '就我', '两个大人']) assert.match(text, PARTY, text);
   for (const text of ['400人民币一晚', '看看其他几家酒店', '一个晚上', '两个房间', '1月15号到16号', '位置好一点', '北京酒店']) assert.doesNotMatch(text, PARTY, text);

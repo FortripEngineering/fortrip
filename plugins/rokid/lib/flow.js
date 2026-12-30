@@ -163,6 +163,8 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
       /** Resolves to true only by the key on `yes`. The cursor begins on
        *  `no`, unless `yesFirst`. */
       confirm: ({ title, lines, say: words, yes, no, yesFirst }) => new Promise((resolve) => {
+        // The user left while what is asked about was being read.
+        if (!alive()) return resolve(false);
         const answer = (value) => () => {
           mine = ++turn;
           busy = { text: '正在思考', steps: [first], locked: false };
@@ -291,13 +293,16 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
   }
 
   /** One room's meals and ways to cancel, each at its price. */
-  function wayList(room, ways, hotel, leave) {
-    const again = () => wayList(room, ways, hotel, leave);
+  function wayList(room, ways, hotel, leave, from = 0) {
+    const again = () => wayList(room, ways, hotel, leave, from);
     show({
       title: oneLine(room),
       lines: [`${hotel.brief}，每晚价格`],
-      items: ways.map((way) => item(`${about(way)} ${way.flags.join('，') || '条件见下一页'}`, () => offerPage(way, again))),
-      leave,
+      items: [
+        ...ways.slice(from, from + ROOMS).map((way) => item(`${about(way)} ${way.flags.map((flag) => (way.until && flag === '可免费取消' ? `${way.until}前${flag}` : flag)).join('，') || '条件见下一页'}`, () => offerPage(way, again))),
+        ...(from + ROOMS < ways.length ? [item('更多', () => wayList(room, ways, hotel, leave, from + ROOMS))] : []),
+      ],
+      leave: from ? () => wayList(room, ways, hotel, leave, from - ROOMS) : leave,
     });
   }
 
@@ -323,7 +328,7 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
 
   function orderPage(order, spoken = true) {
     const { status, orderId } = order;
-    const lines = order.unread ? [`订单号 ${order.reference}`, '订单已创建，付款邮件约 15 分钟后发出，请在手机上付款'] : orderLines(order);
+    const lines = order.unread ? [`订单号 ${order.reference}`, status === 'awaiting_payment' ? '订单已创建，付款邮件约 15 分钟后发出，请在手机上付款' : '订单已创建，详情暂时读不到，请稍后在“我的订单”里查看'] : orderLines(order);
     pages({
       title: statusText(status),
       lines,
