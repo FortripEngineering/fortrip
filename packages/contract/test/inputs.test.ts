@@ -490,6 +490,37 @@ describe("searchHotelsInput", () => {
     assertRefusedAt(searchHotelsInput, search("NZD", "EUR"), "filters.price.maxPerRoomNight.currency");
   });
 
+  it("the price filter takes a minimum, a maximum or both, in one currency and in order", () => {
+    const search = (price: object) => ({ destination: tokyo, stay: goodStay, filters: { price } });
+    const cny = (amount: string) => ({ amount, currency: "CNY" });
+    for (const price of [
+      { minPerRoomNight: cny("150") },
+      { maxPerRoomNight: cny("250") },
+      { minPerRoomNight: cny("150"), maxPerRoomNight: cny("250") },
+      { minPerRoomNight: cny("200"), maxPerRoomNight: cny("200.00") },
+      // As numbers, not as text: "90" comes after "250".
+      { minPerRoomNight: cny("90"), maxPerRoomNight: cny("250") },
+    ]) {
+      assertAccepted(searchHotelsInput, search(price));
+    }
+    assertRefusedAt(searchHotelsInput, search({}), "filters.price");
+    assertRefusedAt(
+      searchHotelsInput,
+      search({ minPerRoomNight: cny("250"), maxPerRoomNight: cny("90") }),
+      "filters.price.maxPerRoomNight",
+    );
+    assertRefusedAt(
+      searchHotelsInput,
+      search({ minPerRoomNight: { amount: "20", currency: "USD" }, maxPerRoomNight: cny("250") }),
+      "filters.price.minPerRoomNight.currency",
+    );
+    assertRefusedAt(
+      searchHotelsInput,
+      { destination: tokyo, filters: { price: { minPerRoomNight: cny("150") } } },
+      "filters.price",
+    );
+  });
+
   it("stars run from 1 to 5 in half steps, min not above max", () => {
     for (const stars of [{ min: 4 }, { max: 4.5 }, { min: 1, max: 1 }, {}]) {
       assertAccepted(searchHotelsInput, { text: "x", filters: { stars } });

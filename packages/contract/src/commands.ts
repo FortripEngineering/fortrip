@@ -48,9 +48,9 @@ export interface FlagSpec {
    * or `value` when it has one. A `string` flag whose field is an object or
    * a list of objects is one value the CLI parses into that shape:
    * `--point` `lat,lng`; `--room` `adults[:age,…]` (`2:6,9` is two adults
-   * and children of 6 and 9); `--price-max-per-room-night` an amount in
-   * `--currency`, else USD; `--guest` `room:first:last`, into that room's
-   * guests.
+   * and children of 6 and 9); `--price-min-per-room-night` and
+   * `--price-max-per-room-night` an amount in `--currency`, else USD;
+   * `--guest` `room:first:last`, into that room's guests.
    */
   type: "string" | "number" | "boolean";
   /** Given once per item; its field is a list. */
@@ -334,6 +334,14 @@ const searchFlags = flagsOf(searchHotelsInput, [
     multiple: true,
     placeholder: FILTERABLE_AMENITIES.join("|"),
     description: `An amenity every hotel must list; repeat for each, up to ${LIMITS.amenityFilters}.`,
+  },
+  {
+    flag: "price-min-per-room-night",
+    field: "filters.price.minPerRoomNight",
+    type: "string",
+    placeholder: "<decimal>",
+    description:
+      "Lowest indicative price per room per night, in `--currency`, else USD, e.g. `100`. Needs a stay.",
   },
   {
     flag: "price-max-per-room-night",

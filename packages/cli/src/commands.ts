@@ -477,6 +477,7 @@ function readFlag(flag: FlagSpec, raw: NonNullable<Values[string]>, currency: st
       return parsePoint(given[0] as string);
     case "stay.rooms":
       return given.map(parseRoom);
+    case "filters.price.minPerRoomNight":
     case "filters.price.maxPerRoomNight":
     case "total":
     case "maximumPenalty":

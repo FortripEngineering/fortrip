@@ -256,7 +256,7 @@ function placeOf(r: SearchResult): { name: Ours; kind: Ours; countryCode: Ours }
 function nextSteps(r: SearchResult): Ours {
   const c = r.coverage;
   const steps: Ours[] = [];
-  if (c.excludedNoPrice !== null) steps.push(ours`raise or drop the price limit`);
+  if (c.excludedNoPrice !== null) steps.push(ours`widen or drop the price limits`);
   if (c.excludedNoFacilityData !== null) steps.push(ours`drop an amenity filter`);
   if (r.text !== null) steps.push(ours`check the text's words (exact words only) or drop it`);
   if (r.destination !== null && c.textAnywhere !== null && c.textAnywhere > c.matched) {
