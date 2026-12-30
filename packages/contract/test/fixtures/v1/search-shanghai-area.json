@@ -227,26 +227,6 @@
         "photo": null
       },
       {
-        "hotelId": "htl_NoAddress00000000000",
-        "name": "Riverside Inn",
-        "localName": null,
-        "stars": null,
-        "address": {
-          "line": null,
-          "countryCode": "CN",
-          "region": {
-            "placeId": "plc_9100001",
-            "name": "Shanghai",
-            "localName": "上海"
-          }
-        },
-        "location": null,
-        "timeZone": "Asia/Shanghai",
-        "distanceMeters": null,
-        "indicativePrice": null,
-        "photo": null
-      },
-      {
         "hotelId": "htl_ZhOnlyName0000000000",
         "name": "静安小筑",
         "localName": null,
@@ -279,6 +259,26 @@
             "currency": "USD"
           }
         },
+        "photo": null
+      },
+      {
+        "hotelId": "htl_NoAddress00000000000",
+        "name": "Riverside Inn",
+        "localName": null,
+        "stars": null,
+        "address": {
+          "line": null,
+          "countryCode": "CN",
+          "region": {
+            "placeId": "plc_9100001",
+            "name": "Shanghai",
+            "localName": "上海"
+          }
+        },
+        "location": null,
+        "timeZone": "Asia/Shanghai",
+        "distanceMeters": null,
+        "indicativePrice": null,
         "photo": null
       }
     ],

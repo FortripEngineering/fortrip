@@ -75,7 +75,7 @@ With a `stay`, each hotel can carry an `indicativePrice`: `fromPerRoomStay`, the
 
 It is an estimate, not a price for this party, and says nothing about availability: the lowest price of one unit, which may be a bed in a shared room, and it may be days old. It can be above or below the cheapest live offer, and it can't be booked: what is charged is an offer's `total`.
 
-Hotels without one stay listed with `indicativePrice: null`; price sorts put them last, and a price filter leaves them out and counts them. When prices can't be looked up, the search still answers, with `pricing.status` `"unavailable"` and the note `prices_unavailable`.
+Hotels without one stay listed with `indicativePrice: null`, after the hotels that have one, since most of them turn out to be full for those dates. With `sort: "relevance"` and a `text`, they come last among the hotels that match it equally well. For a stay too far ahead for the prices Fortrip keeps, only a price sort puts them last overall; any other order puts them last on each page. A price filter leaves them out and counts them. When prices can't be looked up, the search still answers, with `pricing.status` `"unavailable"` and the note `prices_unavailable`.
 
 ## Counts and notes [#coverage]
 
