@@ -145,6 +145,8 @@ export const ERROR_DETAILS = {
   stay_unsupported: openUnion("reason", [
     openObject({ reason: z.literal("mixed_occupancy") }),
     openObject({ reason: z.literal("max_nights"), max: count }),
+    /** The latest check-in any hotel takes today; many open their dates later. */
+    openObject({ reason: z.literal("too_far_ahead"), latestCheckIn: localDate }),
   ]),
   stay_in_past: openObject({
     checkIn: localDate,

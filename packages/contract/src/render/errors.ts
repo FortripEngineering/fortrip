@@ -595,7 +595,11 @@ function detailLines(e: KnownErrorBody, surface: RenderSurface, tokenPay: boolea
           ? [
               ours`At most ${plural((e.details as { max: number }).max, "night")} per stay: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once.`,
             ]
-          : [ours`Details: ${raw(e.details)}`];
+          : e.details.reason === "too_far_ahead"
+            ? [
+                ours`No hotel takes a check-in after ${token("date", (e.details as { latestCheckIn: string }).latestCheckIn)} yet, and many open their dates later than that. One more day opens each day: tell the user, and ask for other dates.`,
+              ]
+            : [ours`Details: ${raw(e.details)}`];
     case "stay_in_past":
       return [
         e.details.timeZone

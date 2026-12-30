@@ -1481,6 +1481,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     // stay_unsupported
     /^Every room must have the same party: /,
     /^At most /,
+    /^No hotel takes a check-in after /,
     // stay_in_past
     /^Check-in \d{4}-\d{2}-\d{2} is already past in /,
     /^Ask the user for new dates\.$/,
@@ -1688,6 +1689,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     sample("destination_not_found", { reason: "unknown_id", placeId: "plc_9200010" }),
     sample("stay_unsupported", { reason: "max_nights", max: 15 }),
     sample("stay_unsupported", { reason: "mixed_occupancy" }),
+    sample("stay_unsupported", { reason: "too_far_ahead", latestCheckIn: "2027-12-30" }),
     sample("stay_in_past", { checkIn: "2026-10-31", timeZone: "Asia/Shanghai" }),
     sample("currency_unavailable", { currency: "CNY" }),
     sample("rate_limited", { rateLimit: "hotels_search" }),

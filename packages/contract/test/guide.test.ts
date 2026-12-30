@@ -814,6 +814,11 @@ describe("the full guides", () => {
           `\nAt most ${LIMITS.nights} nights per stay: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once.`,
         ),
       );
+      assert.ok(
+        errorOn(on, "stay_unsupported", 422, { reason: "too_far_ahead", latestCheckIn: "2027-12-30" }).includes(
+          "\nNo hotel takes a check-in after 2027-12-30 yet, and many open their dates later than that. One more day opens each day: tell the user, and ask for other dates.",
+        ),
+      );
       // Destinations (§7.2). A landmark by name is searched near its coordinates.
       const near = `If the place is a landmark, a station, an address or a district and you know where it is, search near its coordinates: ${on === "cli" ? "--point <lat,lng>" : 'destination { kind: "point", location: { lat, lng } }'}.`;
       const none = (name: string) => `\nNo place named "${name}" in GR. Names match exactly, accents and periods included: check the spelling, or try another name for the place.`;

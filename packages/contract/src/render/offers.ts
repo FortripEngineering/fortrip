@@ -404,6 +404,7 @@ function cheaperWithoutFilters(entry: {
 
 const UNAVAILABLE: Record<string, string> = {
   sold_out: "sold out",
+  may_not_be_on_sale_yet: "nothing on sale now, maybe because the hotel hasn't opened dates this far ahead",
   no_matching_offers: "no offer matches the filters",
   nationality_restricted: "restricted by nationality",
   offers_unreadable: "its offers couldn't be read",
@@ -504,7 +505,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     // Room types with an offer under an unavailable hotel's name, or its price without the filters: it is not that no hotel has offers.
     const listed = r.unavailable.some((u) => roomTypesOf(u) !== null || cheaperWithoutFilters(u) !== null);
     // Full is about these hotels: models took it for the place, and asked the user for other dates.
-    const full = r.unavailable.some((u) => u.reason === "sold_out");
+    const full = r.unavailable.some((u) => u.reason === "sold_out" || u.reason === "may_not_be_on_sale_yet");
     const asked = r.unavailable.length === 1 ? ours`this hotel` : ours`these ${r.unavailable.length} hotels`;
     const none = joined([ours`No offers for this stay at ${asked}.`, full && ours`Other hotels may have rooms: get offers for more of the search's.`], " ");
     lines.push(ours``, listed ? ours`No offers to show for this request.` : none);

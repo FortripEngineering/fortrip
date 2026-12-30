@@ -32,7 +32,7 @@ test("details are listed field by field, as the contract's shapes", () => {
   assert.deepEqual(details("stay_in_past"), ["`checkIn`: `string`", "`timeZone`: `string | null`"]);
   assert.deepEqual(details("payment_total_mismatch"), ["`orderId`: `string`", "`total`: `{ amount: string; currency: string }`"]);
   // A union lists each of its branches whole.
-  assert.deepEqual(details("stay_unsupported"), ['`{ reason: "mixed_occupancy" }`', '`{ reason: "max_nights"; max: number }`']);
+  assert.deepEqual(details("stay_unsupported"), ['`{ reason: "mixed_occupancy" }`', '`{ reason: "max_nights"; max: number }`', '`{ reason: "too_far_ahead"; latestCheckIn: string }`']);
   assert.equal(details("destination_not_found")?.length, 3);
   assert.match(details("destination_not_found")?.[2] ?? "", /^`\{ reason: "not_a_locality"; placeId: string; locality: \{ placeId: string; name: string; localName: string \| null \} \| null; localityTotal: number \| null \}`$/);
   // offer_changed: each change's fields, and the new offer linked to its schema.
