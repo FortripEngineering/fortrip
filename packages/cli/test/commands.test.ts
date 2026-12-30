@@ -106,7 +106,8 @@ const CASES: {
       ...["--place-name", "Bangkok", "--country", "th", "--radius-meters", "5000"],
       ...["--text", "Riverside", ...STAY, "--room", "2:6,9", "--room", "1"],
       ...["--pricing", "indicative", "--stars-min", "4", "--stars-max", "5"],
-      ...["--amenity", "pool", "--amenity", "wifi", "--price-max-per-room-night", "149.50"],
+      ...["--amenity", "pool", "--amenity", "wifi"],
+      ...["--price-min-per-room-night", "80", "--price-max-per-room-night", "149.50"],
       ...["--sort", "price_asc", "--limit", "10", "--locale", "en", "--currency", "cny"],
     ],
     method: "POST",
@@ -126,7 +127,10 @@ const CASES: {
       filters: {
         stars: { min: 4, max: 5 },
         amenities: ["pool", "wifi"],
-        price: { maxPerRoomNight: { amount: "149.50", currency: "CNY" } },
+        price: {
+          minPerRoomNight: { amount: "80", currency: "CNY" },
+          maxPerRoomNight: { amount: "149.50", currency: "CNY" },
+        },
       },
       sort: "price_asc",
       limit: 10,

@@ -31,9 +31,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * and not the cheapest first, and for rooms that differ being a call each: 29,365. Raised 2026-12-29
  * for whom to write to when something booked goes wrong, which was said only of a cancellation, and
  * for the iPhones that take no eSIM and how a phone says it takes one, on search_esims: 29,798.
+ * Raised 2026-12-30 for minPerRoomNight, a price filter's lowest price, and for a price about an amount
+ * being both limits: 30,398.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 29_800;
+const CEILING = 30_400;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

@@ -1042,6 +1042,7 @@ describe("COMMANDS", () => {
       "stars-min": "filters.stars.min",
       "stars-max": "filters.stars.max",
       amenity: "filters.amenities",
+      "price-min-per-room-night": "filters.price.minPerRoomNight",
       "price-max-per-room-night": "filters.price.maxPerRoomNight",
       sort: "sort",
       limit: "limit",
@@ -1230,6 +1231,7 @@ describe("COMMANDS", () => {
     const composite = new Set([
       "hotels search point",
       "hotels search room",
+      "hotels search price-min-per-room-night",
       "hotels search price-max-per-room-night",
       "hotels price-match seen-total",
       "orders pay total",
@@ -1343,6 +1345,7 @@ describe("COMMANDS", () => {
     assert.equal(placeholder("hotels search", "point"), "<lat,lng>");
     assert.equal(placeholder("hotels search", "country-only"), "<CC>");
     assert.equal(placeholder("hotels search", "room"), "<adults[:age,…]>");
+    assert.equal(placeholder("hotels search", "price-min-per-room-night"), "<decimal>");
     assert.equal(placeholder("hotels search", "price-max-per-room-night"), "<decimal>");
     assert.equal(placeholder("hotels search", "check-in"), "YYYY-MM-DD");
     assert.equal(placeholder("hotels offers", "hotel"), "<htl_>");

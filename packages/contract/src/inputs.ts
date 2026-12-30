@@ -235,12 +235,39 @@ const searchFilters = strictInput({
       `Amenities every hotel must list, 1 to ${LIMITS.amenityFilters} of the codes a search can filter by. A hotel's own amenities can hold other codes.`,
     ),
   price: strictInput({
-    maxPerRoomNight: requestMoney("filters.price.maxPerRoomNight").describe(
-      "Highest price per room per night.",
-    ),
+    minPerRoomNight: requestMoney("filters.price.minPerRoomNight")
+      .optional()
+      .describe(
+        'Lowest price per room per night. For "about 200" send both, such as 150 and 250: under a maximum alone many hotels cost far less.',
+      ),
+    maxPerRoomNight: requestMoney("filters.price.maxPerRoomNight")
+      .optional()
+      .describe("Highest price per room per night."),
   })
+    .superRefine(({ minPerRoomNight: min, maxPerRoomNight: max }, ctx) => {
+      const issue = (path: string[], message: string) =>
+        ctx.addIssue({ code: "custom", path, message });
+      if (!min && !max) {
+        issue(
+          [],
+          "filters.price needs minPerRoomNight, maxPerRoomNight or both",
+        );
+      } else if (min && max && min.currency !== max.currency) {
+        issue(
+          ["minPerRoomNight", "currency"],
+          "minPerRoomNight and maxPerRoomNight must be in the same currency",
+        );
+      } else if (min && max && Number(min.amount) > Number(max.amount)) {
+        issue(
+          ["maxPerRoomNight"],
+          "maxPerRoomNight must be at least minPerRoomNight",
+        );
+      }
+    })
     .optional()
-    .describe("Price limit. Needs indicative pricing, so a stay."),
+    .describe(
+      "Price range, by each hotel's lowest price. Needs indicative pricing, so a stay.",
+    ),
 })
   .optional()
   .describe("Filters every hotel in the answer must pass.");

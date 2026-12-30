@@ -193,7 +193,7 @@ describe("misplacedKeys: a key that is already where it belongs", () => {
       { "/filters/currency": "already given at /filters/price/maxPerRoomNight/currency and /currency: remove this one" },
     );
     assert.deepEqual(said(searchHotelsInput, { text: "x", filters: { currency: "CNY" } }), {
-      "/filters/currency": "belongs at /filters/price/maxPerRoomNight/currency or /currency",
+      "/filters/currency": "belongs at /filters/price/minPerRoomNight/currency or /filters/price/maxPerRoomNight/currency or /currency",
     });
     // One home has it already and another has another value: the copy goes, whatever the other is.
     assert.deepEqual(
@@ -343,7 +343,11 @@ describe("misplacedKeys: offers and search", () => {
 
   it("lists every place a key has on its line, in the schema's order", () => {
     assert.deepEqual(hints(searchHotelsInput, { text: "x", filters: { currency: "CNY" } }), {
-      "/filters/currency": ["/filters/price/maxPerRoomNight/currency", "/currency"],
+      "/filters/currency": [
+        "/filters/price/minPerRoomNight/currency",
+        "/filters/price/maxPerRoomNight/currency",
+        "/currency",
+      ],
     });
   });
 });
