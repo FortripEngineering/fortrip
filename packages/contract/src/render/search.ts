@@ -95,11 +95,16 @@ function centerLine(d: Destination | null): Ours | null {
   return ours`Distances from ${from} (${label(CENTER_BASES, c.basis, ours`basis not recognized`)}).`;
 }
 
-function sortWords({ sort, destination }: SearchResult): Ours {
+function sortWords({ sort, destination, pricing }: SearchResult): Ours {
   // Around a point, how near comes before how popular.
-  if (sort === "popularity" && (destination as PlaceDestination | PointDestination | null)?.scope === "radius")
-    return ours`nearer kilometers first, the most popular first within each`;
-  return label(SORTS, sort, ours`not recognized`);
+  const order =
+    sort === "popularity" && (destination as PlaceDestination | PointDestination | null)?.scope === "radius"
+      ? ours`nearer kilometers first, the most popular first within each`
+      : label(SORTS, sort, ours`not recognized`);
+  // Prices of the page alone: no price sort or price filter, which go by them.
+  if (pricing.covers !== "page" || pricing.status !== "ok") return order;
+  const last = ours`${order}, hotels with no price estimate last`;
+  return sort === "relevance" ? ours`${last} among equal matches` : last;
 }
 
 function pricingWords(r: SearchResult): Ours {

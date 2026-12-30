@@ -681,7 +681,7 @@ describe("search results", () => {
     assert.equal(shanghai[0], 'Place: "Shanghai" (region) · plc_9100001 · CN · also named "上海"');
     assert.ok(shanghai.some((l) => l.startsWith('1. Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · 5★ · ')));
     // A name in Chinese alone is its own local name: shown once.
-    assert.ok(shanghai.some((l) => l.startsWith('4. Hotel: "静安小筑" · 2★ · ')));
+    assert.ok(shanghai.some((l) => l.startsWith('3. Hotel: "静安小筑" · 2★ · ')));
     // Outside the Chinese-speaking regions the local name is the English one: an answer in English has none.
     const phuket = copy(load("search-locality-phuket")) as ToolFixture;
     const lines = render(phuket).split("\n");
@@ -820,14 +820,45 @@ describe("search results", () => {
     assert.match(line, / · prices are estimates for these dates, from the lowest price last read for each hotel: maybe days old, and not for this party; only offers can be booked · /);
   });
 
+  const sortOf = (name: Parameters<typeof load>[0], sort: string, pricing: object) => {
+    const fixture = copy(load(name)) as ToolFixture;
+    const data = fixture.data as Record<string, any>;
+    data.sort = sort;
+    Object.assign(data.pricing, pricing);
+    return render(fixture).split("\n")[1]!.split(" · sort: ")[1];
+  };
+
   it("the most popular come first; around a point, the nearer kilometers do", () => {
-    const sort = (name: Parameters<typeof load>[0]) => {
-      const fixture = copy(load(name)) as ToolFixture;
-      (fixture.data as Record<string, any>).sort = "popularity";
-      return render(fixture).split("\n")[1]!;
-    };
-    assert.match(sort("search-shanghai-area"), / · sort: most popular first$/);
-    assert.match(sort("search-pool-limited"), / · sort: nearer kilometers first, the most popular first within each$/);
+    const none = { mode: "none", covers: null, status: null };
+    assert.equal(sortOf("search-shanghai-area", "popularity", none), "most popular first");
+    assert.equal(
+      sortOf("search-pool-limited", "popularity", none),
+      "nearer kilometers first, the most popular first within each",
+    );
+  });
+
+  it("with prices, says that the hotels with none are last; among equal matches when the text's match goes first", () => {
+    const priced = { mode: "indicative", covers: "page", status: "ok" };
+    for (const [name, sort, words] of [
+      ["search-shanghai-area", "distance", "nearest first, hotels with no price estimate last"],
+      ["search-shanghai-area", "stars_desc", "most stars first, hotels with no price estimate last"],
+      [
+        "search-pool-limited",
+        "popularity",
+        "nearer kilometers first, the most popular first within each, hotels with no price estimate last",
+      ],
+      [
+        "search-shanghai-area",
+        "relevance",
+        "best text match first, hotels with no price estimate last among equal matches",
+      ],
+    ] as const) {
+      assert.equal(sortOf(name, sort, priced), words);
+    }
+    // Nothing to say when the prices couldn't be read, or when a price sort
+    // or price filter went by them.
+    assert.equal(sortOf("search-shanghai-area", "distance", { ...priced, status: "unavailable" }), "nearest first");
+    assert.equal(sortOf("search-pool-limited", "price_asc", { ...priced, covers: "pool" }), "cheapest first");
   });
 
   it("says prices are unavailable when the lookup failed", () => {
