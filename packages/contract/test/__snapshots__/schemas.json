@@ -5265,6 +5265,23 @@
                     "type": "object",
                     "properties": {
                       "reason": {
+                        "type": "string",
+                        "const": "too_far_ahead"
+                      },
+                      "latestCheckIn": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "reason",
+                      "latestCheckIn"
+                    ],
+                    "additionalProperties": {}
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
                         "type": "string"
                       }
                     },
@@ -8356,6 +8373,7 @@
                   "type": "string",
                   "enum": [
                     "sold_out",
+                    "may_not_be_on_sale_yet",
                     "no_matching_offers",
                     "nationality_restricted",
                     "offers_unreadable",
@@ -8368,7 +8386,7 @@
                   "type": "string"
                 }
               ],
-              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
+              "description": "Why the hotel has no offers: sold_out (nothing left for the stay), may_not_be_on_sale_yet (nothing for the stay now, and it is far ahead: the hotel may not have opened those dates, so it is not known to be sold out), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone)."
             },
             "omitted": {
               "anyOf": [

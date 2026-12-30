@@ -1426,6 +1426,23 @@ describe("offers", () => {
       assert.equal(lineOf(), "- Hotel htl_PearlTower0000000000: sold out");
     });
 
+    it("a hotel with nothing for dates far ahead is not said to be sold out", () => {
+      const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
+      (fixture.data.unavailable as { reason: string }[])[0]!.reason = "may_not_be_on_sale_yet";
+      assert.ok(strictOutput(hotelOffersResult).safeParse(fixture.data).success);
+      const lines = () => text(fixture.data).split("\n");
+      assert.ok(
+        lines().includes(
+          '- Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000: nothing on sale now, maybe because the hotel hasn\'t opened dates this far ahead',
+        ),
+        text(fixture.data),
+      );
+      assert.doesNotMatch(text(fixture.data), /sold out/);
+      // Alone, it doesn't speak for the place: other hotels can have opened the same dates.
+      fixture.data.hotels = [];
+      assert.ok(lines().includes("No offers for this stay at this hotel. Other hotels may have rooms: get offers for more of the search's."));
+    });
+
     it("several hotels: no list, and the call-limit sentence says where one is", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
       (fixture.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = 6;
