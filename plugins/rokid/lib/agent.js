@@ -42,8 +42,8 @@ const ENDED = ['cancelling', 'cancelled', 'closed', 'expired', 'failed'];
 // Errors that may come after the change was made.
 const unsure = ({ isError, error }) => isError && ['internal', 'service_unavailable'].includes(error?.code);
 // A price check that failed, for all or for the only hotel asked about.
-const unread = ({ isError, text }) => isError || /offers could not be fetched this time/.test(text);
-const thrown = ({ error }) => ({ code: error?.code ?? 'service_unavailable', retryAfter: error?.retryAfterSeconds });
+const unread = ({ isError, text }) => isError || /offers (?:could not be fetched this time|couldn't be read)/.test(text);
+const thrown = ({ isError, error }) => ({ code: error?.code ?? (isError ? 'service_unavailable' : 'unread'), retryAfter: error?.retryAfterSeconds });
 
 const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用户查酒店、订酒店、管理订单和买旅行流量卡。今天是 ${today}。${calendarOf(today.slice(0, 10))}
 - 用户没说的不要猜。没说日期也可以先用 search_hotels 搜，不要填 stay，应用会把酒店列给用户选。查实时价前必须知道入住日期、晚数和人数，缺什么就一次问全，不要问别的。
@@ -93,8 +93,6 @@ export function createAgent({ mcp, api, model, today }) {
   // What the next question has to begin with: things the model did not see.
   let carry = [];
   let offers = new Map();
-  // What each hotel was priced for, to price all its rooms.
-  let priced = new Map();
   // The hotels of the last search, in its order.
   let searched = [];
   // What the last search was for, its next page, and the hotels seen of it.
@@ -110,7 +108,7 @@ export function createAgent({ mcp, api, model, today }) {
   let undated = null;
   // Whether the user picks from those: the one they price next is listed whole.
   let picking = false;
-  // The offers this question's tools gave.
+  // The offers this question's tools gave, each with the `query` it answers.
   let fresh = [];
   let me = null;
   // The question or the look-up being worked on. One the user left goes on
@@ -159,7 +157,6 @@ export function createAgent({ mcp, api, model, today }) {
     turns = [];
     carry = [];
     offers = new Map();
-    priced = new Map();
     searched = [];
     search = {};
     cursor = null;
@@ -294,7 +291,9 @@ export function createAgent({ mcp, api, model, today }) {
           carry.push(...texts, '应用已把房型列给用户选。等用户说下一步。');
           turns.push(`用户说：${question}\n结果：列出了 ${gave[0].hotel} 的房型`);
           const [hotel] = lowest(gave);
-          return { hotel, rooms: await allRooms(hotel.hotelId, texts.join('\n')) };
+          // Of several stays priced at once, the rooms are of one.
+          fresh = gave.filter(({ brief }) => brief === hotel.brief);
+          return { hotel, rooms: await allRooms(hotel, texts.join('\n')) };
         }
         const budget = budgetOf(trip());
         const fitting = !budget || hotels.some((hotel) => fits(hotel, budget));
@@ -324,9 +323,9 @@ export function createAgent({ mcp, api, model, today }) {
   /** The hotels of `list`, each at its lowest price. */
   function lowest(list) {
     const hotels = new Map();
-    for (const { isHotel, hotelId, hotel, brief, amount, each, per, nights, currency, flags } of list) {
+    for (const { isHotel, hotelId, hotel, brief, amount, each, per, nights, currency, flags, query } of list) {
       const known = hotels.get(hotelId);
-      if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, amount, each, per, nights, currency, flags });
+      if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, amount, each, per, nights, currency, flags, query });
     }
     return [...hotels.values()];
   }
@@ -342,22 +341,22 @@ export function createAgent({ mcp, api, model, today }) {
   }
 
   /** The rooms of a hotel the user picked. No model in it. */
-  const rooms = ({ hotelId }) => alone(async () => {
+  const rooms = (hotel) => alone(async () => {
     fresh = [];
-    const answer = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], locale: 'zh' });
+    const answer = await read('get_hotel_offers', { ...hotel.query, hotelIds: [hotel.hotelId], locale: 'zh' });
     if (unread(answer)) throw thrown(answer);
     carry.push(`用户点开了一家酒店，应用列出了它的房型：\n${answer.text}`);
-    return allRooms(hotelId, answer.text);
+    return allRooms(hotel, answer.text);
   });
 
   /** The rooms of a hotel whose offers `text` has. It names every room type,
    *  but not each one's offers when there are many: those are asked for. */
-  async function allRooms(hotelId, text) {
+  async function allRooms({ hotelId, query }, text) {
     const own = () => fresh.filter((offer) => offer.hotelId === hotelId);
     const had = new Set(own().map(({ roomTypeId }) => roomTypeId));
     const left = [...text.matchAll(/^- Room type (rmt_\w+)/gm)].map(([, id]) => id).filter((id) => !had.has(id));
     for (let at = 0; at < left.length; at += TYPES) {
-      const answer = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], roomTypeIds: left.slice(at, at + TYPES), limitPerHotel: OFFERS, locale: 'zh' })
+      const answer = await read('get_hotel_offers', { ...query, hotelIds: [hotelId], roomTypeIds: left.slice(at, at + TYPES), limitPerHotel: OFFERS, locale: 'zh' })
         .catch((error) => {
           if (error.code === 'left') throw error;
           return { isError: true };
@@ -437,15 +436,12 @@ export function createAgent({ mcp, api, model, today }) {
         left = searched.filter((hotelId) => !seen.has(hotelId));
         if (!left.length) continue;
       }
-      const { hotelIds, limitPerHotel, ...same } = pricing(left);
+      const { hotelIds, ...same } = pricing(left);
       fresh = [];
-      const answer = await read('get_hotel_offers', { hotelIds, limitPerHotel, ...same, locale: 'zh' });
+      const answer = await read('get_hotel_offers', { hotelIds, ...same, locale: 'zh' });
       const hotels = hotelsOf(fresh);
       if (!hotels.length && unread(answer)) throw thrown(answer);
-      for (const hotelId of hotelIds) {
-        seen.add(hotelId);
-        priced.set(hotelId, { ...same });
-      }
+      for (const hotelId of hotelIds) seen.add(hotelId);
       if (hotels.length && (!budget || hotels.some((hotel) => fits(hotel, budget)))) {
         carry.push(`应用又列出了这些酒店给用户选：\n${answer.text}`);
         return { hotels, budget };
@@ -496,13 +492,14 @@ export function createAgent({ mcp, api, model, today }) {
       if (name === 'get_hotel_offers') {
         unpriced = null;
         settled = true;
-        const { hotelIds, limitPerHotel, roomTypeIds, ...same } = sent;
-        for (const hotelId of hotelIds ?? []) priced.set(hotelId, same);
-        // What a list was held to, the next hotels are too.
-        if (hotelIds?.length > 1) search.offerFilters = same.filters;
       }
       const answer = await read(name, sent);
-      if (name === 'get_hotel_offers' && !answer.isError) for (const hotelId of sent.hotelIds ?? []) seen.add(hotelId);
+      if (name === 'get_hotel_offers' && !answer.isError) {
+        const { hotelIds, stay, currency, filters } = sent;
+        for (const hotelId of hotelIds) seen.add(hotelId);
+        // The next hotels are priced for the same stay, and held to what a list was.
+        search = { stay, currency, offerFilters: hotelIds.length > 1 ? filters : search.offerFilters };
+      }
       if (name === 'search_hotels') failed = answer.isError;
       if (name === 'search_hotels' && !answer.isError) {
         if (!sent.cursor) {
@@ -520,21 +517,23 @@ export function createAgent({ mcp, api, model, today }) {
     return change(tool, input, ui);
   }
 
-  const keep = (answer) => {
+  const keep = (answer, query) => {
     const text = readable(answer.text);
     results.push(text);
-    fresh.push(...readOffers(text, offers));
+    fresh.push(...readOffers(text, offers).map((offer) => ({ ...offer, query })));
     return { text, isError: answer.isError, error: answer.error };
   };
 
   async function read(name, asked) {
     const input = name === 'get_hotel_offers' ? asTaken((await still(mcp.open())).tools, asked) : asked;
+    // To price another hotel, or all rooms of this one, the same way.
+    const { hotelIds, limitPerHotel, roomTypeIds, ...query } = asked;
     try {
-      return keep(await still(mcp.call(name, input)));
+      return keep(await still(mcp.call(name, input)), query);
     } catch (error) {
       if (!error.outcomeUnknown) throw error;
       // A read can be asked again.
-      return keep(await still(mcp.call(name, input)));
+      return keep(await still(mcp.call(name, input)), query);
     }
   }
 

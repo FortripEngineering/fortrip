@@ -55,7 +55,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     draw();
   }
 
-  function failed(error, retry) {
+  function failed(error, retry, leave) {
     // An error without a code is a bug of ours; its text holds no user data.
     if (!error.code) console.error(error.stack ?? String(error));
     const text = errorText(error);
@@ -63,7 +63,8 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
       title: '没有完成',
       lines: [text],
       say: text,
-      items: error.code === 'unauthenticated' ? [item('重新登录', login)] : [item('重试', retry), item('回到首页', home)],
+      items: error.code === 'unauthenticated' ? [item('重新登录', login)] : [item('重试', retry), leave ? item('返回', leave) : item('回到首页', home)],
+      ...(leave && { leave }),
     });
   }
 
@@ -226,16 +227,22 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     const wanted = budget && budgetText(budget);
     const [best] = hotels;
     const dated = best.each !== undefined;
+    // Hotels priced for different stays are each listed with their dates.
+    const together = hotels.every(({ brief }) => brief === best.brief);
+    const label = (hotel) => {
+      const text = `${dated ? about(hotel) : hotel.stars ? `${hotel.stars}星` : ''} ${hotel.name}`.trim();
+      return together ? oneLine(text) : `${hotel.brief.split('，')[0]} ${text}`;
+    };
     const pick = (hotel) => (dated ? roomList(hotel, again) : ask(
       `选${hotel.name}`,
       `用户选中了酒店 ${hotel.hotelId}（${hotel.name}）。要查它的实时价：还不知道入住日期、晚数或人数，就把缺的一次问全；都知道了就只用这个 hotelId 调用 get_hotel_offers。`,
     ));
     show({
       title: '选一家酒店',
-      lines: [dated ? [best.brief, wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
+      lines: [dated ? [together ? best.brief : '各家的日期或人数不同', wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
       say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，${aboutSaid(best)}` : ''}。请选择一家。` : undefined,
       items: [
-        ...hotels.slice(from, from + SHOWN).map((hotel) => item(oneLine(`${dated ? about(hotel) : hotel.stars ? `${hotel.stars}星` : ''} ${hotel.name}`.trim()), () => pick(hotel))),
+        ...hotels.slice(from, from + SHOWN).map((hotel) => item(label(hotel), () => pick(hotel))),
         from + SHOWN < hotels.length
           ? item('更多酒店', () => hotelList({ hotels, budget, fitting }, from + SHOWN, false))
           : item('再找几家', () => moreHotels(again)),
@@ -252,7 +259,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     try {
       done = await agent.more();
     } catch (error) {
-      return ui.alive() && failed(error, () => moreHotels(leave));
+      return ui.alive() && failed(error, () => moreHotels(leave), leave);
     }
     if (!ui.alive()) return;
     if (done) return hotelList(done);
@@ -269,7 +276,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
         rooms = await agent.rooms(hotel);
       }
     } catch (error) {
-      return ui.alive() && failed(error, () => roomList(hotel, leave));
+      return ui.alive() && failed(error, () => roomList(hotel, leave), leave);
     }
     if (!ui.alive()) return;
     const list = (from = 0) => {
