@@ -19,7 +19,7 @@ More: 112 more localities; name one with place_name.
 Notes:
 - Note area_absorbed: "Shanghai" is searched as the whole region, which includes 1 smaller place of the same name: "Shanghai" plc_9100002 (settlement).
 
-Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.
+Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and reason can go with it.
 
 Presentation: show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation. Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 stays in one call, hotels times dates: some will be full, so price more than you mean to show. This answer has no coordinates of the hotels, so draw no map from it. Offer what you need to ask anyway (dates, which locality) as options to pick. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 

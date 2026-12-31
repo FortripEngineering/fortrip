@@ -169,10 +169,10 @@ const CASES: {
   },
   {
     name: "hotels search",
-    argv: ["--cursor", "abc.def", "--limit", "5", "--note", "要有电梯。"],
+    argv: ["--cursor", "abc.def", "--limit", "5", "--reason", "要有电梯。"],
     method: "POST",
     path: "/v1/hotels/search",
-    body: { cursor: "abc.def", limit: 5, note: "要有电梯。" },
+    body: { cursor: "abc.def", limit: 5, reason: "要有电梯。" },
   },
   {
     name: "hotels get",
@@ -213,7 +213,7 @@ const CASES: {
     argv: [
       ...["--hotel", HOTEL, ...DATES, "--room", "2"],
       ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
-      "--note", "Needs a lift.",
+      "--reason", "Needs a lift.",
     ],
     method: "POST",
     path: "/v1/hotels/offers",
@@ -222,7 +222,7 @@ const CASES: {
       dates: [{ checkIn: CHECK_IN, checkOut: CHECK_OUT }],
       rooms: [{ adults: 2, childrenAges: [] }],
       roomTypeIds: [ROOM_TYPE, ROOM_TYPE_2],
-      note: "Needs a lift.",
+      reason: "Needs a lift.",
     },
   },
   {
@@ -230,7 +230,7 @@ const CASES: {
     argv: [
       ...["--offer", OFFER, "--guest", "1:John:Smith", "--guest", "2:Mary Ann:Lee"],
       ...["--guest", "1:Jane:Smith", ...CONTACT, "--special-requests", "Late arrival"],
-      ...["--coupon-code", "WELCOME20", "--note", "Travelling with family."],
+      ...["--coupon-code", "WELCOME20", "--reason", "Travelling with family."],
     ],
     method: "POST",
     path: "/v1/orders",
@@ -258,7 +258,7 @@ const CASES: {
         phone: "+8613800000000",
       },
       couponCode: "WELCOME20",
-      note: "Travelling with family.",
+      reason: "Travelling with family.",
     },
   },
   {
@@ -294,10 +294,10 @@ const CASES: {
   },
   {
     name: "esims search",
-    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en", "--currency", "eur", "--note", ""],
+    argv: ["--country", "jp", "--country", "KR", "--days", "7", "--locale", "en", "--currency", "eur", "--reason", ""],
     method: "POST",
     path: "/v1/esims/search",
-    body: { countries: ["JP", "KR"], days: 7, locale: "en", currency: "EUR", note: "" },
+    body: { countries: ["JP", "KR"], days: 7, locale: "en", currency: "EUR", reason: "" },
   },
   {
     name: "esims search",
@@ -384,10 +384,10 @@ const CASES: {
   },
   {
     name: "prices watch",
-    argv: ["--offer", OFFER, "--locale", "zh", "--note", "等降价。"],
+    argv: ["--offer", OFFER, "--locale", "zh", "--reason", "等降价。"],
     method: "POST",
     path: "/v1/price-watches",
-    body: { offerId: OFFER, locale: "zh", note: "等降价。" },
+    body: { offerId: OFFER, locale: "zh", reason: "等降价。" },
   },
   {
     name: "prices watch",
@@ -446,9 +446,9 @@ const CASES: {
 const SENDING = COMMANDS.filter((spec) => spec.tool);
 
 describe("every command builds the request the contract accepts", () => {
-  it("a search cursor takes --note even with a default currency, but refuses an explicit currency", () => {
-    const page = ["--cursor", "c", "--note", "quiet"];
-    assert.deepEqual(body("hotels search", page, { FORTRIP_CURRENCY: "CNY" }), { cursor: "c", note: "quiet" });
+  it("a search cursor takes --reason even with a default currency, but refuses an explicit currency", () => {
+    const page = ["--cursor", "c", "--reason", "quiet"];
+    assert.deepEqual(body("hotels search", page, { FORTRIP_CURRENCY: "CNY" }), { cursor: "c", reason: "quiet" });
     assert.throws(() => parse("hotels search", [...page, "--currency", "CNY"]), isUsage);
     assert.throws(() => parse("hotels get", [HOTEL, "--note", "quiet"]), isUsage);
   });

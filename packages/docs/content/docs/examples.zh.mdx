@@ -139,7 +139,7 @@ export FORTRIP_TOKEN=$(jq -r .access_token token.json)
 
 用户问自己有什么优惠券或积分、怎么邀请朋友，或给了一个兑换码时，读取用户的账户。兑换码照用户给的原样放在 `redeem` 里发送。`redeem` 和 `note` 都不传时只读取。下单时会自动用上最划算的优惠券和积分，不需要再传什么。
 
-用户说起之前的事而你并不知道时，也读取它：`history` 里是用户的助手做过什么、记下了什么。用户说了自己在意什么，而又没有别的调用可以带上时，用 `note` 记下来。用 API key 调用时没有 `history`，`note` 也不会保存。
+用户说起之前的事而你并不知道时，也读取它：`history` 里是用户的助手做过什么、记下了什么。用户说了自己在意什么，而又没有别的调用可以带上时，用 `note` 记下来。用 API key 调用时没有 `history`，`note` 也不起作用。
 
 <Example name="manage-account" />
 

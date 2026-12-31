@@ -115,9 +115,9 @@ const DOCS: Record<
   },
   manage_account: {
     group: "Account",
-    access: "Redeems a code or keeps a note",
+    access: "Redeems a code or takes a note",
     human:
-      "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and keeps a note for their next assistant.",
+      "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and takes a note for their next assistant.",
   },
 };
 
