@@ -130,6 +130,7 @@ What changed, and what to do:
 - **With prices, hotels without an `indicativePrice` come last**, since most of them turn out to be full. When a `text` is matched by `relevance`, they come last among the hotels that match it equally well. In text, the line with the order says so. Before, only the price sorts put them last.
 - **`sort: "relevance"` needs no `text`.** Without one it is the default order. Before, the call was refused.
 - **`indicativePrice.forBeds`** is `true` when the estimate is for a bed for each guest, at a hotel that sells beds in shared rooms.
+- **An estimate for several rooms says what they all come to.** In text, a search for more than one room gives the total of the rooms beside the price of one. The JSON has the price of one, as before.
 
 ### Shared notes
 
@@ -201,7 +202,7 @@ What changed, and what to do:
 - **Item exports.** `HotelItem` and `EsimItem` are the types of an order's items. `orderItemDisplay` and `OrderItemDisplay` describe an item's `display`. `itemId` is the schema of an item's ID, and `orderIdOrItemOrReference` of what `get_order` takes.
 - **eSIM exports.** `EsimOffer`, `EsimSearchResult`, `EsimState` and `SearchEsimsInput` are the types of the eSIM schemas. `NETWORK_GENERATIONS` lists what a network's `generation` can be.
 - **`renderToolResult` and `renderError` take `timeZone`.** With an IANA zone in its options (`RenderOptions`), the times in the text are in that zone; without one, or with a name that isn't a zone, in UTC.
-- **`renderGuide` takes `esim`.** With `esim: false` in its options (`GuideOptions`), the guide keeps its hotel-only lines.
+- **`renderGuide` takes `esim` and `signIn`.** With `esim: false` in its options (`GuideOptions`), the guide keeps its hotel-only lines; with `signIn: false`, it says nothing of how the user signs in.
 
 ## 8.3.0
 

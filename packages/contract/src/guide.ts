@@ -46,6 +46,9 @@ export interface GuideOptions {
    *  The `cli` surface doesn't take false: the CLI has `orders pay` whoever
    *  runs it, and its skill's "Paying without the link" section stays. */
   tokenPay?: boolean;
+  /** Signing the user in. False for a client whose server knows who the user
+   *  is: its guide has no word of how they sign in. Default true. */
+  signIn?: boolean;
   /** Selling eSIMs. False while eSIM sales are off: the MCP instructions
    *  then keep their hotel-only lines. Default true. */
   esim?: boolean;
@@ -80,7 +83,8 @@ export function renderGuide(surface: GuideSurface, topic: GuideTopic, options: G
   if (!Object.hasOwn(TOPICS, topic)) {
     throw new Error(`Unknown guide topic "${topic}"`);
   }
-  const parts = TOPICS[topic].map((name) => {
+  const names = TOPICS[topic].filter((name) => name !== "setup" || options.signIn !== false);
+  const parts = names.map((name) => {
     const fragment = FRAGMENTS[name];
     if (fragment === undefined) {
       throw new Error(`Missing guide fragment "${name}"`);
