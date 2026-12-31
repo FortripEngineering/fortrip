@@ -358,8 +358,11 @@ export function createAgent({ mcp, api, model, today }) {
   function staysOf(list) {
     const budget = budgetOf(trip());
     const dated = list.filter(({ days }) => days);
-    return [...new Set(dated.map(({ brief }) => brief))].map((brief) => {
-      const hotels = hotelsOf(dated.filter((offer) => offer.brief === brief));
+    const keyOf = ({ days }) => `${days.checkIn} ${days.checkOut}`;
+    // The days alone are the same in two years.
+    const years = new Set(dated.map(({ days }) => days.checkIn.slice(0, 4))).size > 1;
+    return [...new Set(dated.map(keyOf))].map((key) => {
+      const hotels = hotelsOf(dated.filter((offer) => keyOf(offer) === key)).map((hotel) => (years ? { ...hotel, brief: `${key.slice(0, 4)}年${hotel.brief}` } : hotel));
       return { hotels, budget, fitting: !budget || hotels.some((hotel) => fits(hotel, budget)) };
     });
   }

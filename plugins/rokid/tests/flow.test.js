@@ -1571,6 +1571,19 @@ test('a call of several dates keeps within what the server prices at once, and t
   assert.deepEqual(a.screen().items, ['继续说', '回到首页']);
 });
 
+test('the same days of two years are two dates to pick from', onServer, async () => {
+  const later = { ...NOV_14, checkIn: '2027-11-14', checkOut: '2027-11-16' };
+  const a = app({ said: ['杭州，2026年或者2027年的11月14号住两晚，两个人，哪个便宜'], script: [several(['htl_No0', 'htl_No1'], [NOV_14, later]), { text: '一样。' }] });
+  a.server.answers.get_hotel_offers = (input) => (input.dates.length > 1 ? severalText(input, () => 200) : byDate(input));
+  await begun(a);
+  await a.pick('选日期');
+  assert.deepEqual(a.screen().items.map((label) => label.split(' ')[0]), ['2026年11月14日到11月16日', '2027年11月14日到11月16日']);
+  await a.pick('2027年');
+  assert.match(a.screen().lines[0], /^2027年11月14日到11月16日/);
+  await a.pick('店0');
+  assert.deepEqual(a.sent('get_hotel_offers').at(-1).stay, later);
+});
+
 test('of several dates only those with a room are there to pick', onServer, async () => {
   const a = app({ said: ['杭州，11月14号或者21号住两晚，两个人，哪个便宜'], script: [several(['htl_No0', 'htl_No1'], [NOV_14, NOV_21]), { text: '只有21号有房。' }] });
   a.server.answers.get_hotel_offers = (input) => severalText(input, (day) => (day === 14 ? null : 150));
