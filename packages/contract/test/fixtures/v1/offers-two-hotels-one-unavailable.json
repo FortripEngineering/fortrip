@@ -215,6 +215,10 @@
               "byLimit": 2,
               "byCallLimit": 0,
               "byRoomTypes": 0
+            },
+            "fromTotal": {
+              "amount": "320.00",
+              "currency": "USD"
             }
           }
         ],
@@ -233,7 +237,8 @@
               "byCallLimit": 0,
               "byRoomTypes": 0
             },
-            "roomTypes": null
+            "roomTypes": null,
+            "fromTotal": null
           }
         ]
       }

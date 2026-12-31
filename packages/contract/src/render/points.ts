@@ -38,7 +38,7 @@ export function discounted(before: Money, { points, coupon }: Omit<Discounted, "
 export const couponWord = (c: Pick<OfferCoupon, "onlyFor"> | null | undefined): Ours => (c?.onlyFor == null ? ours`coupon` : ours`discount`);
 
 /** Which coupon it is. Those for one booking each have the same name. */
-const couponKey = ({ name, onlyFor }: Pick<OfferCoupon, "name" | "onlyFor">): string => JSON.stringify([name, onlyFor ?? null]);
+const couponKey = ({ name, onlyFor }: Pick<OfferCoupon, "name" | "onlyFor">): string => JSON.stringify([name, onlyFor]);
 
 /** Whether a coupon comes off. One that can't be read does when the points
  *  alone don't make up the difference. */

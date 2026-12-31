@@ -91,7 +91,8 @@
                   "total": {
                     "amount": "40500",
                     "currency": "JPY"
-                  }
+                  },
+                  "onlyFor": null
                 },
                 "points": {
                   "used": 10000,
@@ -119,6 +120,10 @@
               "byLimit": 0,
               "byCallLimit": 0,
               "byRoomTypes": 0
+            },
+            "fromTotal": {
+              "amount": "45000",
+              "currency": "JPY"
             }
           }
         ],

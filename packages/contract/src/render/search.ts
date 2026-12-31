@@ -1,10 +1,7 @@
-import { z } from "zod";
-
 import { LIMITS } from "../limits.ts";
-import { accountCoupon } from "../outputs/coupon.ts";
 import { heldField } from "../outputs/held.ts";
 import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
-import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult } from "../outputs/search.ts";
+import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult, searchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { couponWords } from "./coupon.ts";
 import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
@@ -349,18 +346,21 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
 /**
  * A search as it came, without the optional parts that do not parse, so that
  * they do not cost the search its text: a note whose details do not parse is
- * worded from its code alone, as one sent without details is, and coupons or
- * points that do not parse read as ones that weren't sent.
+ * worded from its code alone, points that do not parse are left out and
+ * unreadable coupons read as null.
  */
 export function readableSearch(value: unknown): unknown {
   if (!isObject(value)) return value;
-  const search = withoutUnread(value, { coupons: z.array(accountCoupon).nullable(), points: pointsBalance.nullable(), held: heldField });
+  const search = withoutUnread(value, { points: pointsBalance.nullable(), held: heldField });
   if (!Array.isArray(search.notes)) return search;
   const notes = search.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
     const { details: _unread, ...coded } = note;
     return coded;
   });
+  if ("coupons" in search && !searchResult.shape.coupons.safeParse(search.coupons).success) {
+    return { ...search, notes, coupons: null };
+  }
   return { ...search, notes };
 }
 

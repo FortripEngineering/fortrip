@@ -223,7 +223,6 @@
                           "description": "Until when it can be used; null when it doesn't expire."
                         },
                         "onlyFor": {
-                          "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
                           "anyOf": [
                             {
                               "type": "string"
@@ -231,11 +230,12 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other."
                         },
                         "firstOrderOnly": {
-                          "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used."
                         }
                       },
                       "required": [
@@ -243,7 +243,9 @@
                         "categories",
                         "off",
                         "minSpend",
-                        "expiresAt"
+                        "expiresAt",
+                        "onlyFor",
+                        "firstOrderOnly"
                       ],
                       "additionalProperties": {}
                     }
@@ -433,7 +435,6 @@
                   "description": "Until when it can be used; null when it doesn't expire."
                 },
                 "onlyFor": {
-                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -441,11 +442,12 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other."
                 },
                 "firstOrderOnly": {
-                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used."
                 }
               },
               "required": [
@@ -453,7 +455,9 @@
                 "categories",
                 "off",
                 "minSpend",
-                "expiresAt"
+                "expiresAt",
+                "onlyFor",
+                "firstOrderOnly"
               ],
               "additionalProperties": {}
             }
@@ -507,7 +511,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account.",
         "anyOf": [
           {
             "type": "array",
@@ -546,7 +550,6 @@
                   "description": "The name of the coupon it holds; null for none."
                 },
                 "onlyFor": {
-                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -554,7 +557,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                 },
                 "points": {
                   "type": "integer",
@@ -568,6 +572,7 @@
                 "reference",
                 "until",
                 "coupon",
+                "onlyFor",
                 "points"
               ],
               "additionalProperties": {}
@@ -737,7 +742,6 @@
                         "description": "The least an item it covers must come to by itself, before the coupon, to take its discount, converted when the order is in another currency; null when it states none. The item must also leave something to pay after the coupon."
                       },
                       "onlyFor": {
-                        "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
                         "anyOf": [
                           {
                             "type": "string"
@@ -745,18 +749,21 @@
                           {
                             "type": "null"
                           }
-                        ]
+                        ],
+                        "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other."
                       },
                       "firstOrderOnly": {
-                        "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used."
                       }
                     },
                     "required": [
                       "name",
                       "categories",
                       "off",
-                      "minSpend"
+                      "minSpend",
+                      "onlyFor",
+                      "firstOrderOnly"
                     ],
                     "additionalProperties": {}
                   },
@@ -804,7 +811,7 @@
         "description": "The user's invite link and what it brings; null when it couldn't be read this time, and for a merchant account."
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",
@@ -1465,7 +1472,6 @@
                                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                     },
                                     "onlyFor": {
-                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                                       "anyOf": [
                                         {
                                           "type": "string"
@@ -1473,13 +1479,15 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                                     }
                                   },
                                   "required": [
                                     "name",
                                     "discount",
-                                    "total"
+                                    "total",
+                                    "onlyFor"
                                   ],
                                   "additionalProperties": {}
                                 },
@@ -1537,7 +1545,6 @@
                                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                     },
                                     "onlyFor": {
-                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                                       "anyOf": [
                                         {
                                           "type": "string"
@@ -1545,13 +1552,15 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                                     }
                                   },
                                   "required": [
                                     "name",
                                     "discount",
-                                    "total"
+                                    "total",
+                                    "onlyFor"
                                   ],
                                   "additionalProperties": {}
                                 },
@@ -3025,7 +3034,7 @@
                             "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total."
                           },
                           "coupon": {
-                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+                            "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -3073,7 +3082,6 @@
                                     "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                   },
                                   "onlyFor": {
-                                    "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                                     "anyOf": [
                                       {
                                         "type": "string"
@@ -3081,13 +3089,15 @@
                                       {
                                         "type": "null"
                                       }
-                                    ]
+                                    ],
+                                    "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                                   }
                                 },
                                 "required": [
                                   "name",
                                   "discount",
-                                  "total"
+                                  "total",
+                                  "onlyFor"
                                 ],
                                 "additionalProperties": {}
                               },
@@ -3097,7 +3107,7 @@
                             ]
                           },
                           "points": {
-                            "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+                            "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -3451,7 +3461,7 @@
                         "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                       },
                       "returnsPoints": {
-                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                         "anyOf": [
                           {
                             "type": "integer",
@@ -3577,7 +3587,7 @@
                               "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                             },
                             "returnsPoints": {
-                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                               "anyOf": [
                                 {
                                   "type": "integer",
@@ -3776,7 +3786,7 @@
                         "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                       },
                       "returnsPoints": {
-                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                        "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                         "anyOf": [
                           {
                             "type": "integer",
@@ -3902,7 +3912,7 @@
                               "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                             },
                             "returnsPoints": {
-                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                              "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                               "anyOf": [
                                 {
                                   "type": "integer",
@@ -5906,7 +5916,7 @@
               "description": "Whether its order says how much data is left; false for the few whose supplier can't."
             },
             "coupon": {
-              "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+              "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
               "anyOf": [
                 {
                   "type": "object",
@@ -5954,7 +5964,6 @@
                       "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                     },
                     "onlyFor": {
-                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "string"
@@ -5962,13 +5971,15 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                     }
                   },
                   "required": [
                     "name",
                     "discount",
-                    "total"
+                    "total",
+                    "onlyFor"
                   ],
                   "additionalProperties": {}
                 },
@@ -5978,7 +5989,7 @@
               ]
             },
             "points": {
-              "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+              "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
               "anyOf": [
                 {
                   "type": "object",
@@ -6095,7 +6106,7 @@
         }
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account.",
         "anyOf": [
           {
             "type": "array",
@@ -6134,7 +6145,6 @@
                   "description": "The name of the coupon it holds; null for none."
                 },
                 "onlyFor": {
-                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -6142,7 +6152,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                 },
                 "points": {
                   "type": "integer",
@@ -6156,6 +6167,7 @@
                 "reference",
                 "until",
                 "coupon",
+                "onlyFor",
                 "points"
               ],
               "additionalProperties": {}
@@ -6167,7 +6179,7 @@
         ]
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",
@@ -7819,7 +7831,7 @@
                           "description": "total divided by the rooms and the nights, rounded: for comparison only. It need not multiply back to total."
                         },
                         "coupon": {
-                          "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+                          "description": "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -7867,7 +7879,6 @@
                                   "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
                                 },
                                 "onlyFor": {
-                                  "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                                   "anyOf": [
                                     {
                                       "type": "string"
@@ -7875,13 +7886,15 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                                 }
                               },
                               "required": [
                                 "name",
                                 "discount",
-                                "total"
+                                "total",
+                                "onlyFor"
                               ],
                               "additionalProperties": {}
                             },
@@ -7891,7 +7904,7 @@
                           ]
                         },
                         "points": {
-                          "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+                          "description": "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -8022,7 +8035,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0."
+                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them."
                   },
                   "roomTypes": {
                     "anyOf": [
@@ -8351,6 +8364,7 @@
                   "name",
                   "localName",
                   "offers",
+                  "fromTotal",
                   "roomTypes",
                   "omitted"
                 ],
@@ -8367,7 +8381,6 @@
                     "pattern": "^htl_[0-9A-Za-z]+$"
                   },
                   "name": {
-                    "description": "The hotel's name; null when Fortrip has no hotel with this hotelId.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -8376,7 +8389,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "The hotel's name; null when Fortrip has no hotel with this hotelId."
                   },
                   "localName": {
                     "anyOf": [
@@ -8476,7 +8490,6 @@
                     ]
                   },
                   "fromTotal": {
-                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -8499,7 +8512,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why."
                   },
                   "roomTypes": {
                     "anyOf": [
@@ -8767,8 +8781,11 @@
                 },
                 "required": [
                   "hotelId",
+                  "name",
+                  "localName",
                   "reason",
                   "omitted",
+                  "fromTotal",
                   "roomTypes"
                 ],
                 "additionalProperties": {}
@@ -8786,7 +8803,7 @@
         "description": "The stays in the order asked for, each with the hotels that have offers and those that do not."
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account.",
         "anyOf": [
           {
             "type": "array",
@@ -8825,7 +8842,6 @@
                   "description": "The name of the coupon it holds; null for none."
                 },
                 "onlyFor": {
-                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -8833,7 +8849,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                 },
                 "points": {
                   "type": "integer",
@@ -8847,6 +8864,7 @@
                 "reference",
                 "until",
                 "coupon",
+                "onlyFor",
                 "points"
               ],
               "additionalProperties": {}
@@ -8893,7 +8911,6 @@
         ]
       },
       "tier": {
-        "description": "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "string",
@@ -8905,10 +8922,10 @@
           {
             "type": "string"
           }
-        ]
+        ],
+        "description": "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip."
       },
       "merchant": {
-        "description": "The credit line of a merchant account; null for a standard one. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "object",
@@ -9006,13 +9023,16 @@
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "The credit line of a merchant account; null for a standard one."
       }
     },
     "required": [
       "userId",
       "email",
-      "name"
+      "name",
+      "tier",
+      "merchant"
     ],
     "additionalProperties": {}
   },
@@ -9115,16 +9135,9 @@
                   "const": "hotel"
                 },
                 "offerId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^off_[0-9A-Za-z]+$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The offer this item was ordered from; null on an order made before offers had ids."
+                  "type": "string",
+                  "pattern": "^off_[0-9A-Za-z]+$",
+                  "description": "The offer this item was ordered from."
                 },
                 "status": {
                   "anyOf": [
@@ -9454,7 +9467,7 @@
                       "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                     },
                     "returnsPoints": {
-                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                       "anyOf": [
                         {
                           "type": "integer",
@@ -9524,7 +9537,7 @@
                           "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                         },
                         "returnedPoints": {
-                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read.",
                           "anyOf": [
                             {
                               "type": "integer",
@@ -10041,7 +10054,7 @@
                                 "additionalProperties": {}
                               },
                               "points": {
-                                "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0.",
+                                "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time.",
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -10252,16 +10265,9 @@
                   "const": "esim"
                 },
                 "offerId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^off_[0-9A-Za-z]+$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The offer this item was ordered from; null on an order made before offers had ids."
+                  "type": "string",
+                  "pattern": "^off_[0-9A-Za-z]+$",
+                  "description": "The offer this item was ordered from."
                 },
                 "status": {
                   "anyOf": [
@@ -10591,7 +10597,7 @@
                       "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                     },
                     "returnsPoints": {
-                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                      "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                       "anyOf": [
                         {
                           "type": "integer",
@@ -10661,7 +10667,7 @@
                           "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                         },
                         "returnedPoints": {
-                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                          "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read.",
                           "anyOf": [
                             {
                               "type": "integer",
@@ -10888,7 +10894,6 @@
         "description": "What paying charges for every item, after the coupon and the points: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
       },
       "subtotal": {
-        "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one. Absent from a server before 8.2.",
         "type": "object",
         "properties": {
           "amount": {
@@ -10904,10 +10909,10 @@
           "amount",
           "currency"
         ],
-        "additionalProperties": {}
+        "additionalProperties": {},
+        "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one."
       },
       "coupon": {
-        "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "object",
@@ -10936,7 +10941,6 @@
                 "description": "What the coupon takes off subtotal."
               },
               "onlyFor": {
-                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                 "anyOf": [
                   {
                     "type": "string"
@@ -10944,10 +10948,10 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
               },
               "returned": {
-                "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                 "anyOf": [
                   {
                     "anyOf": [
@@ -10966,22 +10970,26 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say."
               }
             },
             "required": [
               "name",
-              "discount"
+              "discount",
+              "onlyFor",
+              "returned"
             ],
             "additionalProperties": {}
           },
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied."
       },
       "points": {
-        "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time, on a merchant order and from a server before 9.0.",
+        "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time and on a merchant order.",
         "anyOf": [
           {
             "type": "object",
@@ -11012,7 +11020,7 @@
                 "description": "What they take off, after any coupon."
               },
               "returned": {
-                "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+                "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now.",
                 "anyOf": [
                   {
                     "anyOf": [
@@ -11165,7 +11173,6 @@
                       "description": "The name of the coupon it holds; null for none."
                     },
                     "onlyFor": {
-                      "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "string"
@@ -11173,7 +11180,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                     },
                     "points": {
                       "type": "integer",
@@ -11187,6 +11195,7 @@
                     "reference",
                     "until",
                     "coupon",
+                    "onlyFor",
                     "points"
                   ],
                   "additionalProperties": {}
@@ -11207,7 +11216,6 @@
         "additionalProperties": {}
       },
       "billing": {
-        "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
         "anyOf": [
           {
             "type": "string",
@@ -11219,7 +11227,8 @@
           {
             "type": "string"
           }
-        ]
+        ],
+        "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link."
       },
       "payment": {
         "type": "object",
@@ -11523,7 +11532,7 @@
             "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
           },
           "returnsPoints": {
-            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
             "anyOf": [
               {
                 "type": "integer",
@@ -11622,7 +11631,6 @@
         "description": "The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."
       },
       "history": {
-        "description": "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null or absent when it can't be read.",
         "anyOf": [
           {
             "type": "array",
@@ -12117,7 +12125,6 @@
                       "description": "When it was returned; null while it is pending."
                     },
                     "points": {
-                      "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "integer",
@@ -12127,7 +12134,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it or the account's entries couldn't be read."
                     }
                   },
                   "required": [
@@ -12135,7 +12143,8 @@
                     "at",
                     "amount",
                     "status",
-                    "succeededAt"
+                    "succeededAt",
+                    "points"
                   ],
                   "additionalProperties": {}
                 },
@@ -12175,7 +12184,6 @@
                       "description": "How much less the same stay was rebooked for."
                     },
                     "returned": {
-                      "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
                       "anyOf": [
                         {
                           "type": "object",
@@ -12280,10 +12288,10 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "How it comes back. No refund event repeats it. null when that isn't said here: a refund event does, when there is one."
                     },
                     "was": {
-                      "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server.",
                       "anyOf": [
                         {
                           "type": "object",
@@ -12360,13 +12368,16 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known."
                     }
                   },
                   "required": [
                     "type",
                     "at",
-                    "saved"
+                    "saved",
+                    "returned",
+                    "was"
                   ],
                   "additionalProperties": {}
                 },
@@ -12439,7 +12450,8 @@
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null when it can't be read."
       }
     },
     "required": [
@@ -12451,9 +12463,13 @@
       "contact",
       "items",
       "total",
+      "subtotal",
+      "coupon",
+      "billing",
       "payment",
       "cancel",
-      "manageUrl"
+      "manageUrl",
+      "history"
     ],
     "additionalProperties": {}
   },
@@ -12561,16 +12577,9 @@
                         "const": "hotel"
                       },
                       "offerId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "pattern": "^off_[0-9A-Za-z]+$"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "The offer this item was ordered from; null on an order made before offers had ids."
+                        "type": "string",
+                        "pattern": "^off_[0-9A-Za-z]+$",
+                        "description": "The offer this item was ordered from."
                       },
                       "status": {
                         "anyOf": [
@@ -12900,7 +12909,7 @@
                             "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                           },
                           "returnsPoints": {
-                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                             "anyOf": [
                               {
                                 "type": "integer",
@@ -12970,7 +12979,7 @@
                                 "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                               },
                               "returnedPoints": {
-                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read.",
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -13487,7 +13496,7 @@
                                       "additionalProperties": {}
                                     },
                                     "points": {
-                                      "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time and from a server before 9.0.",
+                                      "description": "How many of the points the item uses the cancellation keeps too; null when it uses none. Absent when they couldn't be read this time.",
                                       "anyOf": [
                                         {
                                           "type": "integer",
@@ -13698,16 +13707,9 @@
                         "const": "esim"
                       },
                       "offerId": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "pattern": "^off_[0-9A-Za-z]+$"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "The offer this item was ordered from; null on an order made before offers had ids."
+                        "type": "string",
+                        "pattern": "^off_[0-9A-Za-z]+$",
+                        "description": "The offer this item was ordered from."
                       },
                       "status": {
                         "anyOf": [
@@ -14037,7 +14039,7 @@
                             "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                           },
                           "returnsPoints": {
-                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                            "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                             "anyOf": [
                               {
                                 "type": "integer",
@@ -14107,7 +14109,7 @@
                                 "description": "What the cancellation returned; payment.status says whether it has been. When the item was cancelled while the payment was only held, this amount was never charged."
                               },
                               "returnedPoints": {
-                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Absent too from a server before 9.0.",
+                                "description": "How many points the cancellation puts back in the user's account; null when the item used none. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read.",
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -14334,7 +14336,6 @@
               "description": "What paying charges for every item, after the coupon and the points: the sum of the items' totals. In the currency of the offers the order was made from, or the one the user then picked on its payment page; an order made on the Fortrip website may be in a currency offers here are not priced in. Fees payable at the property are not in it."
             },
             "subtotal": {
-              "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one. Absent from a server before 8.2.",
               "type": "object",
               "properties": {
                 "amount": {
@@ -14350,10 +14351,10 @@
                 "amount",
                 "currency"
               ],
-              "additionalProperties": {}
+              "additionalProperties": {},
+              "description": "The total before a coupon and points: total plus coupon.discount and points.off, each when there is one."
             },
             "coupon": {
-              "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied. Absent from a server before 8.2.",
               "anyOf": [
                 {
                   "type": "object",
@@ -14382,7 +14383,6 @@
                       "description": "What the coupon takes off subtotal."
                     },
                     "onlyFor": {
-                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "type": "string"
@@ -14390,10 +14390,10 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
                     },
                     "returned": {
-                      "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say. Absent from a server before 9.0.",
                       "anyOf": [
                         {
                           "anyOf": [
@@ -14412,22 +14412,26 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "Whether a paid order gives its coupon back, once every item it was on failed or was cancelled free of charge. coming: it goes back to the user's account once what was paid or held has gone back. back: it is there. null says nothing about the coupon, not that it is lost: an item it was on still stands, is still being cancelled or reads needs_attention, a cancellation of one kept a penalty, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now. On an order that was never paid (closed or expired): back when the user can use the coupon again, null when an order that replaced it has it, say."
                     }
                   },
                   "required": [
                     "name",
-                    "discount"
+                    "discount",
+                    "onlyFor",
+                    "returned"
                   ],
                   "additionalProperties": {}
                 },
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The coupon the total is priced with, and what it takes off (each item's discount says from which): until the order is paid the one applied now, after it the one it was paid with. Ordering applies the best coupon in the user's account by itself, or the coupon that a couponCode sent with it gave; a merchant order (billing merchant) takes none. null when none is applied."
             },
             "points": {
-              "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time, on a merchant order and from a server before 9.0.",
+              "description": "The points the total is priced with, and what they take off, in the total's currency (each item's points say from which). Ordering uses the points in the user's account by itself, after the coupon, for at most half of what each item still costs; until the order is paid the user can turn them off on its payment page. An unpaid order holds them, and closing it puts them back at once. null when none are used. Absent when they couldn't be read this time and on a merchant order.",
               "anyOf": [
                 {
                   "type": "object",
@@ -14458,7 +14462,7 @@
                       "description": "What they take off, after any coupon."
                     },
                     "returned": {
-                      "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now. Absent from a server before 9.0.",
+                      "description": "Only on an order that was never paid (closed or expired): back when the user can use as many points again. null says nothing of them, not that they are lost: an order that replaced it has them, say, or this couldn't be checked just now.",
                       "anyOf": [
                         {
                           "anyOf": [
@@ -14611,7 +14615,6 @@
                             "description": "The name of the coupon it holds; null for none."
                           },
                           "onlyFor": {
-                            "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                             "anyOf": [
                               {
                                 "type": "string"
@@ -14619,7 +14622,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                           },
                           "points": {
                             "type": "integer",
@@ -14633,6 +14637,7 @@
                           "reference",
                           "until",
                           "coupon",
+                          "onlyFor",
                           "points"
                         ],
                         "additionalProperties": {}
@@ -14653,7 +14658,6 @@
               "additionalProperties": {}
             },
             "billing": {
-              "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link. Absent from a server before 8.2.",
               "anyOf": [
                 {
                   "type": "string",
@@ -14665,7 +14669,8 @@
                 {
                   "type": "string"
                 }
-              ]
+              ],
+              "description": "guest: the guest pays the order, by its payment link or a token. merchant: the order is billed to the merchant account's credit line, and the merchant collects from its guest; it never has a payment link."
             },
             "payment": {
               "type": "object",
@@ -14969,7 +14974,7 @@
                   "description": "Whether a cancellation now brings the order's coupon back to the user's account: it comes back once no item with a discount stands, each failed or cancelled free of charge. null says nothing about the coupon, not that it is lost: there is a blocker, nothing it cancels has a discount, another item with a discount reads needs_attention, the user could not use the coupon again (it has expired, say), or this couldn't be checked just now."
                 },
                 "returnsPoints": {
-                  "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now. Absent too from a server before 9.0.",
+                  "description": "How many points a cancellation now puts back in the user's account: all that were used when it is free, else the same part of them as refund is of what was paid, rounded down; 0 when none come back. null with a blocker, and when nothing it cancels used points. Absent when it isn't known: a person at Fortrip may have to settle it, or it couldn't be read. Then tell the user that how many come back isn't known now.",
                   "anyOf": [
                     {
                       "type": "integer",
@@ -15068,7 +15073,6 @@
               "description": "The order's page on fortrip.ai, for its signed-in owner; null when the account has no such page."
             },
             "history": {
-              "description": "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null or absent when it can't be read.",
               "anyOf": [
                 {
                   "type": "array",
@@ -15563,7 +15567,6 @@
                             "description": "When it was returned; null while it is pending."
                           },
                           "points": {
-                            "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it. Absent from a server before 9.0.",
                             "anyOf": [
                               {
                                 "type": "integer",
@@ -15573,7 +15576,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "How many points came back with it, beside the money: they are in the user's account already, whatever status says of the money. null when none are on record for it or the account's entries couldn't be read."
                           }
                         },
                         "required": [
@@ -15581,7 +15585,8 @@
                           "at",
                           "amount",
                           "status",
-                          "succeededAt"
+                          "succeededAt",
+                          "points"
                         ],
                         "additionalProperties": {}
                       },
@@ -15621,7 +15626,6 @@
                             "description": "How much less the same stay was rebooked for."
                           },
                           "returned": {
-                            "description": "How it comes back. No refund event repeats it. null or absent when that isn't said here: a refund event does, when there is one.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -15726,10 +15730,10 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "How it comes back. No refund event repeats it. null when that isn't said here: a refund event does, when there is one."
                           },
                           "was": {
-                            "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known, absent from an older server.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -15806,13 +15810,16 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "What the item came to just before this drop, whatever has changed since. null when it isn't known."
                           }
                         },
                         "required": [
                           "type",
                           "at",
-                          "saved"
+                          "saved",
+                          "returned",
+                          "was"
                         ],
                         "additionalProperties": {}
                       },
@@ -15885,7 +15892,8 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "What happened to the order, oldest first: each event's type, when it happened and its amounts, and the notes Fortrip's support wrote to the user. Only what happened is listed: a refund that is not on its way is not. null when it can't be read."
             }
           },
           "required": [
@@ -15897,9 +15905,13 @@
             "contact",
             "items",
             "total",
+            "subtotal",
+            "coupon",
+            "billing",
             "payment",
             "cancel",
-            "manageUrl"
+            "manageUrl",
+            "history"
           ],
           "additionalProperties": {}
         }
@@ -16512,7 +16524,7 @@
         "description": "One sentence about the check; null when there is none."
       },
       "coupon": {
-        "description": "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none. After a match, a coupon other than the one given (onlyFor null), or null, says that the one given isn't applied: it was used, has ended or is on another order, or another takes more off. Absent while checking, when it couldn't be read this time, for a merchant account and from a server before 9.0.",
+        "description": "The coupon create_order applies by itself now to an order of offerId, or the one given.onOrder has, and the total with it. Null when it applies none. After a match, a coupon other than the one given (onlyFor null), or null, says that the one given isn't applied: it was used, has ended or is on another order, or another takes more off. Absent while checking, when it couldn't be read this time or for a merchant account.",
         "anyOf": [
           {
             "type": "object",
@@ -16560,7 +16572,6 @@
                 "description": "That amount less discount: with the coupon alone. With points on the offer too, what is charged is points.total."
               },
               "onlyFor": {
-                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0.",
                 "anyOf": [
                   {
                     "type": "string"
@@ -16568,13 +16579,15 @@
                   {
                     "type": "null"
                   }
-                ]
+                ],
+                "description": "The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."
               }
             },
             "required": [
               "name",
               "discount",
-              "total"
+              "total",
+              "onlyFor"
             ],
             "additionalProperties": {}
           },
@@ -16816,7 +16829,7 @@
                     "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                   },
                   "afterDiscounts": {
-                    "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                    "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -17552,7 +17565,7 @@
                   "description": "When dropped: the lower total, before a coupon and points and without fees paid at a hotel, as it was at checkedAt. Not an offer: get live offers to book. null otherwise."
                 },
                 "afterDiscounts": {
-                  "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time and from a server before 9.0.",
+                  "description": "What an order at droppedTotal, or without one at seenTotal, would be charged with the coupon and points the user can use now. null when nothing would come off. Absent when they couldn't be read this time.",
                   "anyOf": [
                     {
                       "type": "object",
@@ -19075,7 +19088,6 @@
         "description": "What the search covered: counts of hotels, each null when it doesn't apply."
       },
       "coupons": {
-        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
         "anyOf": [
           {
             "type": "array",
@@ -19239,7 +19251,6 @@
                   "description": "Until when it can be used; null when it doesn't expire."
                 },
                 "onlyFor": {
-                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -19247,11 +19258,12 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking it can be used on, in words, for a coupon that is only for that; null for any other."
                 },
                 "firstOrderOnly": {
-                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0.",
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "Whether only the user's first order can take it: once they have paid for one, it can't be used."
                 }
               },
               "required": [
@@ -19259,7 +19271,9 @@
                 "categories",
                 "off",
                 "minSpend",
-                "expiresAt"
+                "expiresAt",
+                "onlyFor",
+                "firstOrderOnly"
               ],
               "additionalProperties": {}
             }
@@ -19267,10 +19281,11 @@
           {
             "type": "null"
           }
-        ]
+        ],
+        "description": "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none."
       },
       "points": {
-        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+        "description": "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time and for a merchant account: that doesn't say there are none.",
         "anyOf": [
           {
             "type": "object",
@@ -19305,7 +19320,7 @@
         ]
       },
       "held": {
-        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account and from a server before 9.0.",
+        "description": "The user's unpaid orders that hold a coupon or points, which no other order can use meanwhile: an offer, or what the account has, is given here without them. A search in pages has it on the first only. Empty when none does. null when the user's coupons, their points or what is held couldn't be read this time, which doesn't say there are none. Absent for a merchant account.",
         "anyOf": [
           {
             "type": "array",
@@ -19344,7 +19359,6 @@
                   "description": "The name of the coupon it holds; null for none."
                 },
                 "onlyFor": {
-                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none. Absent from a server before 9.0.",
                   "anyOf": [
                     {
                       "type": "string"
@@ -19352,7 +19366,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The one booking that coupon is for, in words, as a price match's is; null when it isn't for one booking alone, or it holds none."
                 },
                 "points": {
                   "type": "integer",
@@ -19366,6 +19381,7 @@
                 "reference",
                 "until",
                 "coupon",
+                "onlyFor",
                 "points"
               ],
               "additionalProperties": {}
@@ -19377,7 +19393,7 @@
         ]
       },
       "history": {
-        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.",
+        "description": "Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys. A missing or null history says nothing about earlier calls.",
         "anyOf": [
           {
             "type": "object",
@@ -20354,6 +20370,7 @@
       "pricing",
       "sort",
       "coverage",
+      "coupons",
       "data",
       "nextCursor",
       "notes"

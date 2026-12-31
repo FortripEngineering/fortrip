@@ -95,7 +95,13 @@
                   }
                 ]
               }
-            ]
+            ],
+            "name": "The Bund Riverside Hotel",
+            "localName": "外滩江畔酒店",
+            "fromTotal": {
+              "amount": "340.00",
+              "currency": "USD"
+            }
           }
         ]
       }

@@ -385,7 +385,7 @@ export async function startFakeApi(): Promise<FakeApi> {
         const scripted = api.scripts.me.shift();
         if (scripted) return scripted;
         if (api.accessTokens.has(token) && !api.options.rejectAll) {
-          return { status: 200, body: { userId: "user_1", email: "a@b.c", name: "Ada" } };
+          return { status: 200, body: { userId: "user_1", email: "a@b.c", name: "Ada", tier: "standard", merchant: null } };
         }
         await api.hooks.onRejected?.();
         return { status: 401, body: envelope("unauthenticated", "Invalid or expired token") };

@@ -155,6 +155,13 @@
       "refund": null,
       "returnsCoupon": null
     },
-    "manageUrl": "https://fortrip.ai/orders/ord_LakeCancelled0000000"
+    "manageUrl": "https://fortrip.ai/orders/ord_LakeCancelled0000000",
+    "subtotal": {
+      "amount": "366.00",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "billing": "guest",
+    "history": null
   }
 }

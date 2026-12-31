@@ -252,12 +252,11 @@ function displayLine(item: Item): Ours {
   );
 }
 
-/** "offer off_…": the offer an item of an unpaid order was ordered from,
- *  which `create_order` takes again to replace the order; nothing for an
- *  order made before offers had ids. An item of a type this build doesn't
- *  know shows its offer too: an order that replaces this one must carry it. */
+/** An unpaid order's offers can be used again to replace it. Only an
+ *  item of an unknown type has an offer id we haven't checked. */
 function offerOf(item: Item): Ours | null {
-  const id = offerId.safeParse((item as { offerId?: unknown }).offerId);
+  if (isKnown(item)) return ours`offer ${token("id", item.offerId)}`;
+  const id = offerId.safeParse(item.offerId);
   return id.success ? ours`offer ${token("id", id.data)}` : null;
 }
 
@@ -593,15 +592,14 @@ function usableAgain(o: Order): Ours | null {
  *  items it is on, by number, and what becomes of it when they go. It goes
  *  back to the user's account once no item it is on stands, each failed or
  *  cancelled free of charge, and every item has its answer (the charge). The
- *  coupon's `returned` says so, and once it is back that too. An answer without
- *  it is read off the items, which can't tell that it is back, or that the user
- *  could no longer use it. One never paid says only that it doesn't use it,
+ *  coupon's `returned` says so, and once it is back that too.
+ *  One never paid says only that it doesn't use it,
  *  or, once it can be used again, that in one line with the points
  *  (`usableAgain`). */
 function couponFate(o: Order): Ours {
   // Of an item of a type this build doesn't know too: it may have a discount.
   const items = o.items as Partial<KnownItem>[];
-  const returned = o.coupon?.returned;
+  const returned = o.coupon!.returned;
   const told =
     returned === "coming"
       ? ours`; it comes back to the user's account`
@@ -609,11 +607,9 @@ function couponFate(o: Order): Ours {
         ? ours`; it is back in the user's account`
         : ours``;
   if (neverPaid(o)) return returned === "back" ? ours`` : ours`; nothing was booked, so this order doesn't use the ${couponWord(o.coupon)}`;
-  if (returned === undefined && items.every((i) => i.status === "failed")) return ours`; nothing was booked, so the ${couponWord(o.coupon)} goes back to the user's account`;
+  if (items.length === 1) return told;
   const free = (i: Partial<KnownItem>) =>
     i.status === "failed" || (i.status === "cancelled" && Number(i.cancelled?.penalty?.amount) === 0);
-  const read = returned === undefined ? ours`; it goes back to the user's account, since no item it was on still stands` : ours``;
-  if (items.length === 1) return told || (free(items[0]!) ? read : ours``);
   const on = items.flatMap((item, i) => {
     const discount = moneyValue.safeParse(item.discount);
     return discount.success ? [{ item, n: num(i + 1), discount: money(discount.data) }] : [];
@@ -623,8 +619,7 @@ function couponFate(o: Order): Ours {
     on.length === 1
       ? ours`, all on item ${on[0]!.n}`
       : ours`, ${joined(on.map((x) => ours`${x.discount} on item ${x.n}`), ", ")}`;
-  if (told) return ours`${where}${told}`;
-  if (on.every((x) => free(x.item))) return ours`${where}${read}`;
+  if (told || on.every((x) => free(x.item))) return ours`${where}${told}`;
   // Before the charge, an item Fortrip looks into has no answer yet either.
   const answered = !items.some(
     (i) => i.status === "confirming" || (i.status === "needs_attention" && o.payment.charged === null),
@@ -643,7 +638,7 @@ function couponFate(o: Order): Ours {
  *  says so first. One never paid says what it says of the coupon. While the order is unpaid it says that the user can turn
  *  them off, which no call can. */
 function pointsLine(o: Order, points: NonNullable<Order["points"]>): Ours {
-  const off = o.coupon ? ours`off after the ${couponWord(o.coupon)}` : o.subtotal ? ours`off ${money(o.subtotal)}` : ours`off`;
+  const off = o.coupon ? ours`off after the ${couponWord(o.coupon)}` : ours`off ${money(o.subtotal)}`;
   // Of an item of a type this build doesn't know too: it may have used some.
   const items = o.items as Partial<KnownItem>[];
   const unbooked = (i: Partial<KnownItem>) => i.status === "failed" || i.status === "closed" || i.status === "expired";
@@ -721,9 +716,7 @@ function paymentLines(o: Order, surface: RenderSurface): Ours[] {
   if (charged) lines.push(charged);
   if (o.coupon) {
     const { name, discount } = o.coupon;
-    const coupon = o.subtotal
-      ? ours`${money(discount)} off ${money(o.subtotal)}, named ${theirs(name)}`
-      : ours`${money(discount)} off, named ${theirs(name)}`;
+    const coupon = ours`${money(discount)} off ${money(o.subtotal)}, named ${theirs(name)}`;
     lines.push(ours`${o.coupon.onlyFor == null ? ours`Coupon` : ours`Discount`}: ${coupon}${couponFate(o)}`);
   }
   if (o.points) lines.push(pointsLine(o, o.points));
@@ -987,8 +980,7 @@ function readableTerms(terms: unknown): unknown {
  * cancellation kept is then not on record, why the order failed is unknown
  * (a failed order always says) and an item that did not fail has no reason
  * for it, the order takes no token, which leaves the payment link, what
- * happened to the order is not shown, whether its coupon came back is read off
- * its items, and nothing is said of its points. Each
+ * happened to the order is not shown, and nothing is said of its points. Each
  * is what the text says of the part when it is absent, and none is a fact about
  * the stay, the money or what can be done now: an order that does not parse
  * there is still shown as JSON.
@@ -996,9 +988,7 @@ function readableTerms(terms: unknown): unknown {
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
   const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable(), moreThanOffered: moreThanOffered.optional() }) };
-  for (const part of ["coupon", "points"]) {
-    if (isObject(order[part])) order[part] = withoutUnread(order[part], { returned: orderCoupon.shape.returned, onlyFor: orderCoupon.shape.onlyFor });
-  }
+  if (isObject(order.points)) order.points = withoutUnread(order.points, { returned: orderCoupon.shape.returned });
   if (isObject(order.cancel)) order.cancel = readableCancel(order.cancel);
   if (Array.isArray(order.items)) {
     order.items = order.items.map((item) => {
@@ -1025,8 +1015,9 @@ export function readableOrder(value: unknown): unknown {
   if (Array.isArray(order.history)) {
     order.history = order.history.map((e) => {
       if (!isObject(e)) return e;
-      if (e.type === "refund") return withoutUnread(e, { points: pointCount.nullable() });
-      return e.type === "price_lowered" ? withoutUnread(e, { returned: priceDropReturned.nullable() }) : e;
+      if (e.type === "refund" && "points" in e) return { ...e, points: pointCount.safeParse(e.points).data ?? null };
+      if (e.type === "price_lowered" && "returned" in e) return { ...e, returned: priceDropReturned.safeParse(e.returned).data ?? null };
+      return e;
     });
   }
   // Whole or not at all: a history short of one event could say a refund

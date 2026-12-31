@@ -9,6 +9,7 @@ export const LIMITS = {
   nights: 15,
   offersHotels: 15,
   offersDates: 15,
+  /** Stays priced in one call, hotels times dates. */
   offersStays: 15,
   /** Room types one offers call can ask for. */
   offersRoomTypes: 10,
@@ -18,10 +19,10 @@ export const LIMITS = {
   offersPerDateDefault: 3,
   /** The most `limitPerHotel` can ask for. */
   offersPerHotelMax: 30,
-  /** Offers a call answers in all, across its hotels, when the request gives
+  /** Offers a call answers in all, across its hotels and dates, when the request gives
    *  no `limitPerHotel`. */
   offersPerCallDefault: 45,
-  /** Offers a call answers in all, across its hotels, at most: an answer of
+  /** Offers a call answers in all, across its hotels and dates, at most: an answer of
    *  the longest offers must stay under the result-size budget. */
   offersPerCallMax: 50,
   pageSizeDefault: 20,

@@ -29,7 +29,7 @@ before(async () => {
 });
 after(() => api.close());
 
-const ME = { userId: "user_1", email: "a@b.c", name: "Ada" };
+const ME = { userId: "user_1", email: "a@b.c", name: "Ada", tier: "standard", merchant: null };
 const waits: number[] = [];
 const logs: string[] = [];
 beforeEach(async () => {

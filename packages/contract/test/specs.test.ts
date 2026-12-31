@@ -686,7 +686,7 @@ describe("TOOLS", () => {
     assert.match(description, /listed cheapest first for each date\.$/);
     assert.equal(
       jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
-      `Offers of a hotel for each date, 1 to 30. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
+      `Offers of a hotel for each date, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
     );
   });
 

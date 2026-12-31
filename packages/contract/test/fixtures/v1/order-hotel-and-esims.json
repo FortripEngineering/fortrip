@@ -215,7 +215,9 @@
       "discount": {
         "amount": "20.00",
         "currency": "USD"
-      }
+      },
+      "onlyFor": null,
+      "returned": null
     },
     "payment": {
       "status": "authorized",
@@ -255,6 +257,7 @@
         "at": "2026-10-20T03:40:00Z",
         "itemId": "itm_TokyoHotel0000000000"
       }
-    ]
+    ],
+    "billing": "guest"
   }
 }

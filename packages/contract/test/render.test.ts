@@ -321,10 +321,9 @@ describe("search results", () => {
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
-    // None, not read this time, and a server before 9.0: no line.
-    for (const none of [[], null, undefined]) {
+    // None or not read this time: no line.
+    for (const none of [[], null]) {
       data.coupons = none;
-      if (none === undefined) delete data.coupons;
       strictOutput(outputOf("search_hotels")).parse(data);
       assert.doesNotMatch(render(fixture), /coupon/i);
     }
@@ -356,9 +355,6 @@ describe("search results", () => {
     for (const name of ["search-coupons", "manage-account"] as const) {
       const fixture = copy(load(name)) as ToolFixture;
       const account = fixture.data as Record<string, any>;
-      const original = render(fixture);
-      account.coupons[0].onlyFor = null;
-      assert.equal(render(fixture), original);
       account.coupons[0].onlyFor = 'Superior King, Novotel Bangkok, Jan 19-21';
       Object.assign(account.coupons[0], { off: { kind: "amount", amount: { amount: "5.81", currency: "USD" } }, minSpend: null, expiresAt: "2027-01-18T10:00:00Z", firstOrderOnly: false });
       assert.match(render(fixture), /USD 5\.81 off, only for "Superior King, Novotel Bangkok, Jan 19-21", named ".+?", until 2027-01-18 10:00 UTC/, name);
@@ -378,12 +374,11 @@ describe("search results", () => {
     assert.match(render(fixture), /^No hotels on this page\.$[^]*^Coupons in the user's account: USD 20\.00 off /m);
   });
 
-  it("coupons that don't parse read as coupons that weren't sent: the search keeps its text", () => {
+  it("coupons that don't parse read as null and the search keeps its text", () => {
     const fixture = copy(load("search-coupons")) as ToolFixture;
     const data = fixture.data as Record<string, unknown>;
     const [first, second] = data.coupons as Record<string, unknown>[];
-    const { coupons: _none, ...without } = data;
-    const unread = render({ ...fixture, data: without } as ToolFixture);
+    const unread = render({ ...fixture, data: { ...data, coupons: null } } as ToolFixture);
     assert.doesNotMatch(unread, /coupon/i);
     for (const coupons of [
       [{ ...first, name: null }],
@@ -1357,7 +1352,7 @@ describe("offers", () => {
       const [a, b, c] = data.dates;
       data.dates = [b, c, a];
       for (const date of data.dates) {
-        date.unavailable.unshift({ hotelId: "htl_Unknown0000000000000", name: null, reason: "not_found", omitted: null, roomTypes: null });
+        date.unavailable.unshift({ hotelId: "htl_Unknown0000000000000", name: null, localName: null, fromTotal: null, reason: "not_found", omitted: null, roomTypes: null });
       }
       for (const surface of ["mcp", "cli"] as const) {
         const lines = text(data, surface).split("\n").filter((line) => /^(Hotel: |2027-)/.test(line));
@@ -1611,13 +1606,14 @@ describe("offers", () => {
         Object.assign(u.omitted, { byRoomTypes, byFilters });
         return text(fixture.data).split("\n").find((l) => l.startsWith("- Hotel "));
       };
-      assert.equal(reason(3, 0), "- Hotel htl_BundRiverside0000000: no offer of the room types named (3 offers of other room types than the ones named)");
+      const named = '- Hotel "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000';
+      assert.equal(reason(3, 0), named + ": no offer of the room types named (3 offers of other room types than the ones named)");
       assert.equal(
         reason(3, 2),
-        "- Hotel htl_BundRiverside0000000: no offer of the room types named under the filters (2 removed by the filters, 3 offers of other room types than the ones named)",
+        named + ": no offer of the room types named under the filters (2 removed by the filters, 3 offers of other room types than the ones named)",
       );
       // Everything else keeps its label: filters alone, another reason.
-      assert.equal(reason(0, 2), "- Hotel htl_BundRiverside0000000: no offer matches the filters (2 removed by the filters)");
+      assert.equal(reason(0, 2), named + ": no offer matches the filters (2 removed by the filters)");
       assert.match(reason(3, 0, "sold_out")!, /: sold out \(3 offers of other room types/);
     });
 
@@ -1705,12 +1701,6 @@ describe("an order's coupon", () => {
     assert.match(text, /^Coupon: USD 20\.00 off USD 385\.00, named "Welcome gift"$/m);
     assert.match(text, /^Coupon code "SPRING10" not applied: the code's last day to redeem has passed, or its coupon has expired\. Tell the user\.$/m);
     assert.doesNotMatch(text, /WELCOME20/);
-  });
-
-  it("names the coupon even without a subtotal", () => {
-    const fixture = copy(load("order-coupon")) as ToolFixture;
-    delete fixture.data.subtotal;
-    assert.match(render(fixture), /^Coupon: USD 20\.00 off, named "Welcome gift"$/m);
   });
 
   it("words every refusal reason, and has none for another account's coupon", () => {
@@ -1878,7 +1868,7 @@ describe("unknowns carry their own negation inline", () => {
     const hotelLines = (fromTotal: unknown, byFilters: number, surface: "mcp" | "cli" = "mcp") => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
       const hotel = firstDate(fixture).hotels[0]!;
-      if (fromTotal !== undefined) hotel.fromTotal = fromTotal;
+      hotel.fromTotal = fromTotal;
       hotel.omitted.byFilters = byFilters;
       strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
       return renderToolResult("get_hotel_offers", fixture.data, surface).split("\n");
@@ -1901,9 +1891,8 @@ describe("unknowns carry their own negation inline", () => {
       assert.ok(!hotelLines(USD("320.00"), 5).some((l) => l.startsWith("Cheaper without")));
     });
 
-    it("no filter removed anything, the server sent no lowest price, or it is in another currency: no line", () => {
+    it("no filter removed anything or the price is in another currency: no line", () => {
       assert.ok(!hotelLines(USD("99.00"), 0).some((l) => l.startsWith("Cheaper without")));
-      assert.ok(!hotelLines(undefined, 5).some((l) => l.startsWith("Cheaper without")));
       assert.ok(!hotelLines({ amount: "99.00", currency: "CNY" }, 5).some((l) => l.startsWith("Cheaper without")));
     });
 
@@ -2524,7 +2513,7 @@ describe("orders and the consent rule", () => {
     assert.match(text, /^Payment link \(/m);
   });
 
-  it("a blocker this build doesn't know, one an older server sent, still renders a not available line", () => {
+  it("a blocker this build doesn't know still renders a not available line", () => {
     const data = unpaidOrder();
     data.cancel = blocked("website_checkout");
     const text = renderToolResult("get_order", data);
@@ -4433,10 +4422,6 @@ describe("after the review of 9.0", () => {
   it("shows an unpaid order's offers, and a paid order's not", () => {
     assert.match(render(load("order-awaiting-payment")), /^Hotel: .* · offer off_BundAwaiting00000000 · /m);
     assert.doesNotMatch(render(load("order-confirmed")), /offer off_/);
-    // An order made before offers had ids has none to show.
-    const older = unpaidOrder();
-    older.items[0].offerId = null;
-    assert.doesNotMatch(renderToolResult("get_order", older), /offer off_|offer null/);
     const several = (load("order-hotel-and-esims") as ToolFixture).data as Record<string, any>;
     const unpaid = copy(several);
     unpaid.status = "awaiting_payment";
@@ -4910,7 +4895,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
       ],
       total: usd("450.00"),
       subtotal: usd("500.00"),
-      coupon: { name: "Fifty off", discount: usd("50.00") },
+      coupon: { name: "Fifty off", discount: usd("50.00"), onlyFor: null, returned: null },
       cancel: blocked("order_status"),
       history: null,
       ...rest,
@@ -5016,9 +5001,10 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     // The coupon goes back once the hold is settled: no status says that it has.
     const gone = { status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd("0.00"), refund: usd("250.00") } };
     const settled = two(gone, looking, looking);
-    assert.match(line(get(settled), "Coupon")[0]!, /; it goes back to the user's account, since no item it was on still stands$/);
+    settled.coupon.returned = "coming";
+    assert.match(line(get(settled), "Coupon")[0]!, /; it comes back to the user's account$/);
     settled.payment = { ...settled.payment, status: "paid", charged: usd("200.00") };
-    assert.match(line(get(settled), "Coupon")[0]!, /; it goes back to the user's account, since no item it was on still stands$/);
+    assert.match(line(get(settled), "Coupon")[0]!, /; it comes back to the user's account$/);
     // Beside a failed item, one that can go is free of charge, not refunded.
     const failed = { status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } };
     const three = two(failed, looking, looking);
@@ -5112,40 +5098,18 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
     );
     // Then each item's Cancel line says it.
     assert.equal(coupon(settled({ status: "confirmed" }, stands)), ", all on item 1");
-    // The item it was on is gone: before the charge, before its refund and after, the same.
-    const back = ", all on item 1; it goes back to the user's account, since no item it was on still stands";
-    assert.equal(coupon(two(failed)), back);
-    assert.equal(coupon(two(gone)), back);
-    assert.equal(coupon(settled(gone, stands, "refund_pending")), back);
-    assert.equal(coupon(settled(gone, stands)), back);
-    assert.equal(coupon(settled(failed, stands)), back);
+    // The item is gone, but the order has not said the coupon will come back.
+    assert.equal(coupon(two(failed)), ", all on item 1");
+    assert.equal(coupon(two(gone)), ", all on item 1");
+    assert.equal(coupon(settled(gone, stands, "refund_pending")), ", all on item 1");
     // Another item failed, or a penalty was kept: it stays used.
     assert.equal(coupon(settled({ status: "confirmed" }, failed)), ", all on item 1");
     assert.equal(coupon(settled({ ...gone, cancelled: { ...gone.cancelled, penalty: usd("100.00") } }, stands)), ", all on item 1");
     assert.equal(coupon(two({ ...gone, cancelled: { ...gone.cancelled, penalty: usd("100.00") } })), ", all on item 1");
-    // Every item failed: as an order of one says it.
-    const none = two(failed, failed, { status: "failed", cancel: blocked("order_status") });
-    none.payment.status = "released";
-    assert.equal(coupon(none), "; nothing was booked, so the coupon goes back to the user's account");
     // An item of a type this build doesn't know has its number and its share too.
     const pass = settled({ discount: usd("30.00") }, stands);
     pass.items.push({ itemId: "itm_Pass", type: "pass", status: "confirmed", total: usd("10.00"), discount: usd("20.00") });
     assert.match(renderToolResult("get_order", pass), /named "Fifty off", USD 30\.00 on item 1, USD 20\.00 on item 3$/m);
-  });
-
-  it("an order of one item names no item on its Coupon line, and says when nothing was booked", () => {
-    const one = (item: Record<string, unknown>, rest: Record<string, unknown>) => {
-      const o = two(item, {}, rest);
-      o.items = [o.items[0]];
-      return line(get(o), "Coupon");
-    };
-    const base = `Coupon: USD 50.00 off USD 500.00, named "Fifty off"`;
-    assert.deepEqual(one({ status: "confirming", cancel: blocked("order_status") }, {}), [base]);
-    assert.deepEqual(one({ status: "failed", cancel: blocked("order_status"), failure: { reason: "unknown" } }, { status: "failed" }), [`${base}; nothing was booked, so the coupon goes back to the user's account`]);
-    // Cancelled free of charge, as an order of several says it; for a penalty, it stays used.
-    const cancelled = (penalty: string) => one({ status: "cancelled", cancel: blocked("order_status"), cancelled: { at: "2026-11-01T10:00:00Z", penalty: usd(penalty), refund: usd("250.00") } }, { status: "cancelled" });
-    assert.deepEqual(cancelled("0.00"), [`${base}; it goes back to the user's account, since no item it was on still stands`]);
-    assert.deepEqual(cancelled("100.00"), [base]);
   });
 
   it("says that the coupon comes back, or is back, as the order's `returned` has it and not as the statuses would", () => {
@@ -5174,16 +5138,9 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
         // It has expired, say: nothing is promised.
         assert.deepEqual(said(null, surface), [where], name);
       }
-      // A word of a later server says nothing; what doesn't parse reads as not sent.
+      // A word this build doesn't know makes no promise.
       assert.deepEqual(said("moved"), [where], name);
-      assert.deepEqual(said(5), said(undefined), name);
-      assert.match(said(undefined)[0]!, /goes back to the user's account/, name);
     }
-    // While the order stands there is nothing to say of it yet: what could bring it back is said as ever.
-    const waits = two();
-    waits.coupon = { ...waits.coupon, returned: null };
-    assert.deepEqual(line(get(waits), "Coupon"), line(get(two()), "Coupon"));
-    assert.match(line(get(waits), "Coupon")[0]!, /it goes back to the user's account if that item fails/);
   });
 
   it("an order that was never paid says only that it doesn't use its coupon and its points, unless the answer says that they are back: the order that replaced it may use them, or the coupon has expired", () => {
@@ -5193,13 +5150,10 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
         const o = two(never, never, { status, points: { used: 500, off: usd("5.00") } });
         o.items = o.items.slice(0, count);
         o.payment = { status: "unpaid", charged: null, url: null, expiresAt: null, tokenRequest: null };
-        for (const returned of [null, undefined]) {
-          const read = { ...o, coupon: { ...o.coupon, returned } };
-          for (const text of [get(read), renderToolResult("get_order", read, "cli")]) {
-            assert.match(line(text, "Coupon")[0]!, /named "Fifty off"; nothing was booked, so this order doesn't use the coupon$/, `${status}, ${count}`);
-            assert.match(line(text, "Points")[0]!, /; nothing was booked, so this order doesn't use the points$/, `${status}, ${count}`);
-            assert.doesNotMatch(text, /account/, `${status}, ${count}`);
-          }
+        for (const text of [get(o), renderToolResult("get_order", o, "cli")]) {
+          assert.match(line(text, "Coupon")[0]!, /named "Fifty off"; nothing was booked, so this order doesn't use the coupon$/, `${status}, ${count}`);
+          assert.match(line(text, "Points")[0]!, /; nothing was booked, so this order doesn't use the points$/, `${status}, ${count}`);
+          assert.doesNotMatch(text, /account/, `${status}, ${count}`);
         }
       }
   });

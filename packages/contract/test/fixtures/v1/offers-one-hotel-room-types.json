@@ -335,6 +335,10 @@
               "byLimit": 2,
               "byCallLimit": 0,
               "byRoomTypes": 0
+            },
+            "fromTotal": {
+              "amount": "340.00",
+              "currency": "USD"
             }
           }
         ],

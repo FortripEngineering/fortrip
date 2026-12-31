@@ -497,8 +497,6 @@ describe("every command builds the request the contract accepts", () => {
 
   it("paths come from the contract", () => {
     assert.equal(parse("hotels get", [HOTEL, "--room-types"]).path, `/v1/hotels/${HOTEL}?include=roomTypes`);
-    // The 5.x flag is gone, not kept as an alias.
-    assert.throws(() => parse("hotels get", [HOTEL, "--rooms"]), /--rooms/);
     assert.equal(parse("orders get", [ORDER]).path, `/v1/orders/${ORDER}`);
     assert.ok(parse("orders list", []).path.startsWith("/v1/orders"));
     assert.equal(parse("orders cancel", [ORDER, "--max-penalty", "1", "--expected-status", "confirmed"]).path, `/v1/orders/${ORDER}/cancel`);
@@ -525,20 +523,20 @@ describe("hotels offers dates", () => {
     });
   });
 
-  it("requires a check-in and check-out separated by one colon", () => {
-    for (const value of ["2027-05-11", "2027-05-11:", ":2027-05-14", "2027-05-11:2027-05-14:"]) {
-      assert.throws(
-        () => parse("hotels offers", ["--hotel", HOTEL, "--dates", value, "--room", "2"]),
-        (error) => isUsage(error) && (error as Error).message === "--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14",
-      );
-    }
+  it("trims both dates of each pair", () => {
+    assert.deepEqual(body("hotels offers", [
+      "--hotel", HOTEL, "--dates", " 2027-05-11 : 2027-05-14 ", "--dates", "2027-05-12: 2027-05-15", "--room", "2",
+    ]).dates, [
+      { checkIn: "2027-05-11", checkOut: "2027-05-14" },
+      { checkIn: "2027-05-12", checkOut: "2027-05-15" },
+    ]);
   });
 
-  it("reports the search date flags as unknown", () => {
-    for (const flag of ["--check-in", "--check-out"]) {
+  it("quotes the malformed --dates value when the flag repeats", () => {
+    for (const value of ["2027-05-11", "2027-05-11:", ":2027-05-14", " :2027-05-14", "2027-05-11: ", "2027-05-11:2027-05-14:"]) {
       assert.throws(
-        () => parse("hotels offers", [flag, "2027-05-11"]),
-        (error) => isUsage(error) && (error as Error).message.startsWith(`Unknown option '${flag}'`),
+        () => parse("hotels offers", ["--hotel", HOTEL, ...DATES, "--dates", value, "--room", "2"]),
+        (error) => isUsage(error) && (error as Error).message === `--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14, got "${value}"`,
       );
     }
   });
@@ -701,9 +699,7 @@ describe("a request the contract refuses is not sent", () => {
       ]);
     });
 
-    // The contract's own hints, as the API gives them: a body is where a known key lands at
-    // the wrong depth, and where a 5.x key is still sent.
-    it("a --body key at the wrong depth, or renamed in 6.0, is told where it belongs or what replaced it", () => {
+    it("--body gives the contract's hints for misplaced keys and guest names on the contact", () => {
       const guests = [{ firstName: "A", lastName: "B" }];
       const contact = { name: "A B", email: "a@b.co", phone: "+8613800000000" };
       const sent = (body: unknown) => issuesOf(() => parse("orders create", ["--body", JSON.stringify(body)]));
@@ -1193,44 +1189,25 @@ describe("parseOptions", () => {
     }
   });
 
-  // A flag 6.0 removed is answered with the 6.0 way to say the same, not with the argument
-  // parser's advice about an unknown option.
-  it("a flag 6.0 removed is answered with the flag to use now", () => {
-    const refusal = (name: string, argv: string[]) => {
-      try {
-        parseOptions(command(name), argv);
-      } catch (error) {
-        assert.ok(isUsage(error), String(error));
-        return (error as Error).message;
-      }
-      assert.fail(`${name} ${argv.join(" ")} was accepted`);
-    };
-    for (const argv of [["--first-name", "John"], ["--first-name=John"], ["--offer", OFFER, "--last-name", "Smith"]]) {
-      assert.equal(
-        refusal("orders create", argv),
-        `${argv.find((arg) => arg.startsWith("--first") || arg.startsWith("--last"))!.split("=")[0]} is no flag of fortrip orders create since 6.0: give the contact's full name as --name`,
+  for (const [name, flag] of [
+    ["hotels offers", "--check-in"],
+    ["hotels offers", "--check-out"],
+    ["orders create", "--first-name"],
+    ["orders create", "--last-name"],
+    ["orders pay", "--method"],
+    ["hotels get", "--rooms"],
+    ["orders cancel", "--close"],
+  ] as const) {
+    it(`${flag} on ${name} reads as any unknown flag`, () => {
+      assert.throws(
+        () => parseOptions(command(name), [flag]),
+        (error) => isUsage(error) && (error as Error).message.startsWith(`Unknown option '${flag}'`),
       );
-    }
-    assert.equal(
-      refusal("orders pay", [ORDER, "--method", "stripe_alipay_wechat_pay"]),
-      "--method is no flag of fortrip orders pay since 6.0: an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
-    );
-    assert.equal(refusal("hotels get", [HOTEL, "--rooms"]), "--rooms is no flag of fortrip hotels get since 6.0: use --room-types");
-    // 8.0: one command cancels any order.
-    assert.equal(
-      refusal("orders cancel", [ORDER, "--close"]),
-      "--close is no flag of fortrip orders cancel since 8.0: close an unpaid order with --expected-status awaiting_payment and --max-penalty 0",
-    );
-    // Only where it was a flag: elsewhere it is unknown, as any other.
-    for (const [name, argv] of [["hotels search", ["--rooms"]], ["orders get", [ORDER, "--method", "x"]], ["hotels offers", ["--first-name", "x"]]] as const) {
-      assert.match(refusal(name, [...argv]), /^Unknown option /, `${name} ${argv.join(" ")}`);
-    }
-    // After --, it is an argument, not a flag.
+    });
+  }
+
+  it("after -- a flag is an argument", () => {
     assert.deepEqual(parseOptions(command("hotels get"), ["--", "--rooms"]).positionals, ["--rooms"]);
-    // No message of the kind names Node's advice.
-    for (const [name, argv] of [["orders create", ["--first-name", "x"]], ["hotels get", [HOTEL, "--rooms"]]] as const) {
-      assert.doesNotMatch(refusal(name, [...argv]), /positional argument/);
-    }
   });
 });
 

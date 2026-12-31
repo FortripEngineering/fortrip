@@ -393,7 +393,7 @@ function omittedText(o: Record<string, unknown>): Ours {
  * its offer. null when the answer already shows it, or has none.
  */
 function cheaperWithoutFilters(entry: {
-  fromTotal?: Offer["total"] | null;
+  fromTotal: Offer["total"] | null;
   offers?: Offer[];
   roomTypes: OffersRoomType[] | null;
   omitted: { byFilters: number } | null;
@@ -472,7 +472,7 @@ function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve:
   // A hotel first seen without a room takes its place when it first has one.
   for (const h of [...priced, ...r.dates.flatMap((d) => d.unavailable)]) {
     if (groups.has(h.hotelId)) continue;
-    const hotel = h.name ? ours`${named(h.name, h.localName ?? null)} · ${token("id", h.hotelId)}` : token("id", h.hotelId);
+    const hotel = h.name ? ours`${named(h.name, h.localName)} · ${token("id", h.hotelId)}` : token("id", h.hotelId);
     groups.set(h.hotelId, { title: ours`Hotel: ${hotel}`, dates: [] });
   }
   for (const { checkIn, checkOut, hotels, unavailable } of r.dates) {
@@ -606,7 +606,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   if (date.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
     for (const u of date.unavailable) {
-      const hotel = u.name ? ours`${named(u.name, u.localName ?? null)} · ${token("id", u.hotelId)}` : token("id", u.hotelId);
+      const hotel = u.name ? ours`${named(u.name, u.localName)} · ${token("id", u.hotelId)}` : token("id", u.hotelId);
       const why = ours`- Hotel ${hotel}: ${unavailableReason(u)}`;
       const roomTypes = roomTypesOf(u);
       const cheaper = cheaperWithoutFilters(u);

@@ -87,8 +87,7 @@ function inviteLines(invite: NonNullable<AccountSummary["invite"]>): Ours[] {
 /** What the user's assistants did and noted, after an empty line. The model
  *  came for it: unlike beside a search, that there is none, or that it couldn't
  *  be read, is said. An empty one can still have orders behind it, since a stay
- *  that is over is left out. Absent, the caller has no such record, or the
- *  server is older. */
+ *  that is over is left out. Absent, the caller has no such record. */
 function historyBlock(history: AccountSummary["history"], surface: RenderSurface): Ours[] {
   if (history === undefined) return [];
   if (history === null) return [ours``, ours`What the user's assistants did with Fortrip before couldn't be read just now.`];

@@ -35,8 +35,8 @@ const EVERY_EVENT = [
   { type: "cancellation_requested", at: AT, by: "fortrip" },
   { type: "cancellation_refused", at: AT },
   { type: "cancelled", at: AT, penalty: usd("0.00"), refund: usd("10.00") },
-  { type: "refund", at: AT, amount: usd("10.00"), status: "pending", succeededAt: null },
-  { type: "price_lowered", at: AT, saved: usd("1.00") },
+  { type: "refund", at: AT, amount: usd("10.00"), status: "pending", succeededAt: null, points: null },
+  { type: "price_lowered", at: AT, saved: usd("1.00"), returned: null, was: null },
   { type: "needs_attention", at: AT },
   { type: "note", at: AT, text: "Hello" },
 ];
@@ -92,18 +92,18 @@ describe("an order's history", () => {
     assert.ok(!list.includes("What happened"));
   });
 
-  it("an order with no history, an empty one or none sent reads as before", () => {
-    const { history: _gone, ...without } = rebooked();
-    strictOutput(orderSchema).parse(without);
-    const before = renderToolResult("get_order", without);
-    assert.ok(!before.includes("What happened"));
-    for (const history of [null, []]) assert.equal(renderToolResult("get_order", { ...rebooked(), history }), before);
+  it("an empty history reads the same as one that couldn't be read", () => {
+    const empty = { ...rebooked(), history: [] };
+    strictOutput(orderSchema).parse(empty);
+    const text = renderToolResult("get_order", empty);
+    assert.ok(text.startsWith("Order ord_LakeRebooked00000000 "));
+    assert.ok(!text.includes("What happened"));
+    assert.equal(renderToolResult("get_order", { ...rebooked(), history: null }), text);
   });
 
   it("a history that does not parse is not shown, and costs the order nothing", () => {
-    const { history: _gone, ...without } = rebooked();
-    const before = renderToolResult("get_order", without);
-    for (const history of ["soon", [{ type: "paid", at: AT }], [{ type: "refund", at: "yesterday", amount: usd("1.00"), status: "pending", succeededAt: null }]]) {
+    const before = renderToolResult("get_order", { ...rebooked(), history: null });
+    for (const history of ["soon", [{ type: "paid", at: AT }], [{ type: "refund", at: "yesterday", amount: usd("1.00"), status: "pending", succeededAt: null, points: null }]]) {
       assert.equal(renderToolResult("get_order", { ...rebooked(), history }), before, JSON.stringify(history));
     }
   });
@@ -148,7 +148,7 @@ describe("an order's history", () => {
       historyBlock(
         renderToolResult("get_order", {
           ...rebooked(),
-          history: [{ type: "refund", at: AT, amount: usd("5.00"), status, succeededAt }],
+          history: [{ type: "refund", at: AT, amount: usd("5.00"), status, succeededAt, points: null }],
         }),
       )!.split("\n")[1];
     assert.equal(refund("succeeded", "2026-10-22T08:00:00Z"), "- 2026-10-20 03:12 UTC: refund of USD 5.00, returned 2026-10-22 08:00 UTC");

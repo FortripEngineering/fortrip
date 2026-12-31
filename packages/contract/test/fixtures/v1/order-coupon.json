@@ -153,11 +153,15 @@
       "discount": {
         "amount": "20.00",
         "currency": "USD"
-      }
+      },
+      "onlyFor": null,
+      "returned": null
     },
     "couponRefused": {
       "code": "SPRING10",
       "reason": "expired"
-    }
+    },
+    "billing": "guest",
+    "history": null
   }
 }

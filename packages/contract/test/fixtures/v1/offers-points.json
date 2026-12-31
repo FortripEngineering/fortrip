@@ -91,7 +91,8 @@
                   "total": {
                     "amount": "810.00",
                     "currency": "USD"
-                  }
+                  },
+                  "onlyFor": null
                 },
                 "points": {
                   "used": 16500,
@@ -200,6 +201,10 @@
               "byLimit": 0,
               "byCallLimit": 0,
               "byRoomTypes": 0
+            },
+            "fromTotal": {
+              "amount": "200.00",
+              "currency": "USD"
             }
           }
         ],

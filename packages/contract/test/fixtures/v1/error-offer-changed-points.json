@@ -31,7 +31,8 @@
               "total": {
                 "amount": "765.00",
                 "currency": "USD"
-              }
+              },
+              "onlyFor": null
             },
             "current": {
               "name": "First stay 10%",
@@ -42,7 +43,8 @@
               "total": {
                 "amount": "810.00",
                 "currency": "USD"
-              }
+              },
+              "onlyFor": null
             },
             "worse": true
           },
@@ -146,7 +148,8 @@
             "total": {
               "amount": "810.00",
               "currency": "USD"
-            }
+            },
+            "onlyFor": null
           },
           "points": {
             "used": 16500,

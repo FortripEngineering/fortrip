@@ -214,13 +214,14 @@ describe("misplacedKeys: a key that is already where it belongs", () => {
   });
 });
 
-/*
- * A 5.x caller sends the contact's name in two parts. Neither part is a key
- * of the 6.0 input at any depth, so the depth hint has nothing to say, and
- * "Unknown field: firstName" alone does not say what replaced it.
- */
-describe("misplacedKeys: a key this release renamed", () => {
-  it("the contact's firstName and lastName are told the contact takes one name", () => {
+describe("misplacedKeys: unknown keys and contact names", () => {
+  it("close beside a guest is an unknown key; firstName and lastName of a contact still get their hint", () => {
+    const rooms = [{ guests: [{ ...guest, close: true }] }];
+    const withClose = { contact, items: [{ offerId, hotel: { rooms } }] };
+    const issue = createOrderInput.safeParse(withClose).error?.issues[0];
+    assert.deepEqual(issue?.path, ["items", 0, "hotel", "rooms", 0, "guests", 0]);
+    assert.equal(issue?.message, "Unknown field: close");
+    assert.deepEqual(said(createOrderInput, withClose), {});
     const sent = { ...order, contact: { firstName: "Wei", lastName: "Zhang", email: contact.email, phone: contact.phone } };
     assert.deepEqual(said(createOrderInput, sent), {
       "/contact/firstName": "contact takes one name, the full name: send it as /contact/name",
@@ -239,12 +240,10 @@ describe("misplacedKeys: a key this release renamed", () => {
     });
   });
 
-  it("cancel_order's close is told what cancels an unpaid order now", () => {
-    assert.deepEqual(said(cancelOrderInput, { orderId, close: true }), {
-      "/close": "an unpaid order is cancelled with /maximumPenalty instead: 0 in the order's currency, as Money { amount, currency }",
-    });
-    // Only where maximumPenalty is: another input's close is an unknown field and no more.
-    assert.deepEqual(said(payOrderInput, { orderId, close: true }), {});
+  it("close is an unknown key on cancel_order", () => {
+    const sent = { orderId, close: true, expectedStatus: "awaiting_payment", maximumPenalty: { amount: "0.00", currency: "USD" } };
+    assert.equal(cancelOrderInput.safeParse(sent).error?.issues[0]?.message, "Unknown field: close");
+    assert.deepEqual(said(cancelOrderInput, sent), {});
   });
 
   it("only there: a guest keeps both names, and an input without that contact says nothing", () => {

@@ -20,7 +20,8 @@
           "currency": "USD"
         },
         "expiresAt": "2027-01-31T15:59:59Z",
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       },
       {
         "name": "Member discount",
@@ -38,7 +39,8 @@
         },
         "minSpend": null,
         "expiresAt": null,
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       }
     ],
     "points": {
@@ -52,7 +54,8 @@
         "reference": "FT-BTK8UDA9",
         "until": "2026-12-10T11:20:00Z",
         "coupon": "First stay 10%",
-        "points": 11925
+        "points": 11925,
+        "onlyFor": null
       }
     ],
     "invite": {
@@ -71,7 +74,8 @@
           }
         },
         "minSpend": null,
-        "firstOrderOnly": true
+        "firstOrderOnly": true,
+        "onlyFor": null
       },
       "userGets": {
         "points": 3000

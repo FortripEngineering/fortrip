@@ -438,6 +438,7 @@ export const hotelOffersInput = strictInput({
     .min(1, { error: datesError })
     .max(LIMITS.offersDates, { error: datesError })
     .superRefine((dates, ctx) => {
+      if (dates.length > LIMITS.offersDates) return;
       const seen = new Set<string>();
       dates.forEach(({ checkIn, checkOut }, i) => {
         const key = `${checkIn}:${checkOut}`;
@@ -735,7 +736,7 @@ export const cancelOrderInput = strictInput({
     .optional()
     .describe("To cancel only some items of a paid order: their itemIds. Leave it out to cancel every item that still stands."),
   expectedStatus: z.enum(["awaiting_payment", "confirming", "confirmed", "partial", "needs_attention"], {
-    error: "Read the order and use the status shown to the user when they agreed to cancel. Refresh the tool or upgrade the CLI if this field is missing.",
+    error: "Read the order and use the status shown to the user when they agreed to cancel.",
   }).describe("The order status shown when the user agreed to cancel."),
   maximumPenalty: echoedMoney(
     "maximumPenalty",

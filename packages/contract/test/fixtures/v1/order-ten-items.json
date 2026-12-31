@@ -454,6 +454,12 @@
           "currency": "USD"
         }
       }
-    ]
+    ],
+    "subtotal": {
+      "amount": "489.90",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "billing": "guest"
   }
 }

@@ -693,6 +693,12 @@ describe("hotelOffersInput", () => {
     ]);
   });
 
+  it("reports only the length error for 16 identical pairs", () => {
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: Array(16).fill({ checkIn, checkOut }) }), [
+      { path: "dates", message: "dates must list 1 to 15 stays" },
+    ]);
+  });
+
   it("refuses a check-out not after its check-in, at its date", () => {
     for (const end of [checkIn, addIsoDateDays(checkIn, -1)]) {
       assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: [...dates(3), { checkIn, checkOut: end }] }), [
@@ -1315,7 +1321,9 @@ describe("cancelOrderInput", () => {
     // An order still with a supplier: an item already confirmed can be cancelled.
     assertAccepted(cancelOrderInput, { orderId, expectedStatus: "confirming", items: ["itm_0123456789abcdefABCD"], maximumPenalty: { amount: "0.00", currency: "USD" } });
     for (const expectedStatus of [undefined, "cancelling", "closed"]) {
-      assertRefusedAt(cancelOrderInput, { orderId, maximumPenalty: penalty, expectedStatus }, "expectedStatus");
+      assert.deepEqual(refusalOf(cancelOrderInput, { orderId, maximumPenalty: penalty, expectedStatus }), [
+        { path: "expectedStatus", message: "Read the order and use the status shown to the user when they agreed to cancel." },
+      ]);
     }
   });
 

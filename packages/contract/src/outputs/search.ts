@@ -244,15 +244,14 @@ export const searchResult = openObject({
   coupons: z
     .array(accountCoupon)
     .nullable()
-    .optional()
     .describe(
-      "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none. Absent from a server before 9.0.",
+      "The coupons in the user's account that an order in this search's currency, of what it lists, can take now: none that is used, expired, paused or held by an unpaid order, or that the account can't use. Each amount says its currency. The prices here are without them; get_hotel_offers gives each offer's total with the one its order takes. Empty when there is none; null when they couldn't be read this time, which doesn't say there is none.",
     ),
   points: pointsBalance
     .nullable()
     .optional()
     .describe(
-      "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time, for a merchant account and from a server before 9.0: that doesn't say there are none.",
+      "The points in the user's account. The prices here are without them; an order uses them by itself, after any coupon, for at most half of the rest, and get_hotel_offers gives each offer's total with them. null when there are none. Absent when they couldn't be read this time and for a merchant account: that doesn't say there are none.",
     ),
   held: heldField,
   history: historyField,

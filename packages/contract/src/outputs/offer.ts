@@ -92,8 +92,7 @@ export const offerCoupon = openObject({
   onlyFor: z
     .string()
     .nullable()
-    .optional()
-    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0."),
+    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."),
 });
 
 export type OfferCoupon = z.infer<typeof offerCoupon>;
@@ -103,7 +102,7 @@ export const offerCouponField = offerCoupon
   .nullable()
   .optional()
   .describe(
-    "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+    "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
   );
 
 export const offer = openObject({
@@ -154,7 +153,7 @@ const roomTypes = z
   );
 
 const hotelFromTotal = money.describe(
-  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0.",
+  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them.",
 );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
@@ -199,7 +198,7 @@ const offersOnDates = openObject({
       name: displayName,
       localName,
       offers: z.array(offer),
-      fromTotal: hotelFromTotal.optional(),
+      fromTotal: hotelFromTotal,
       roomTypes,
       omitted,
     }),
@@ -209,18 +208,16 @@ const offersOnDates = openObject({
       hotelId,
       name: displayName
         .nullable()
-        .optional()
         .describe("The hotel's name; null when Fortrip has no hotel with this hotelId."),
-      localName: localName.optional(),
+      localName,
       reason: openEnum(UNAVAILABLE_REASONS).describe(
         "Why the hotel has no offers: sold_out (nothing left for the stay), may_not_be_on_sale_yet (nothing for the stay now, and it is far ahead: the hotel may not have opened those dates, so it is not known to be sold out), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       fromTotal: money
         .nullable()
-        .optional()
         .describe(
-          "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+          "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why.",
         ),
       roomTypes,
     }),

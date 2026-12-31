@@ -24,7 +24,8 @@
         },
         "minSpend": null,
         "expiresAt": "2027-06-30T15:59:59Z",
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       }
     ],
     "points": {

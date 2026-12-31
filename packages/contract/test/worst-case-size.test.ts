@@ -76,7 +76,7 @@ function offerWith({ names, points, earns }: Extras, n = 0, { roomName, fees } =
     cancellation: n % 3 === 1 ? noTerms.cancellation : { ...breakfast.cancellation, penalties },
     payAtProperty: { disclosure: "incomplete", items: Array.from({ length: fees }, () => noMeals.payAtProperty.items[0]!) },
     total: usd(900),
-    ...(names.length > 0 && { coupon: { name: names[n % names.length]!, discount: usd(90), total: usd(left) } }),
+    ...(names.length > 0 && { coupon: { name: names[n % names.length]!, discount: usd(90), total: usd(left), onlyFor: null } }),
     ...(points && { points: { used: left * 50, off: usd(left / 2), total: usd(left / 2) } }),
     ...(earns && { earns: { points: 2025, on: "2027-01-09" } }),
   };
@@ -99,6 +99,8 @@ function unavailableLine(u: OffersOnDates["unavailable"][number]): string {
  *  longest reason, and offers left out for every reason. */
 const longestUnavailable = UNAVAILABLE_REASONS.map((reason) => ({
   hotelId: id("htl", 0),
+  name: hotel.name,
+  localName: hotel.localName,
   reason,
   omitted: omittedEvery,
   fromTotal,
@@ -197,6 +199,7 @@ describe("the largest offers result", () => {
           ...hotel,
           hotelId: id("htl", h),
           name: "N".repeat(FAR_BEYOND.hotelName),
+          fromTotal: usd(810),
           offers: Array.from({ length: each }, (_, o) => ({
             ...offerWith(o === 0 ? PLAIN : EVERY, o, { ...FAR_BEYOND, roomName: 1_000 }),
             hotelId: id("htl", h),
@@ -367,7 +370,7 @@ describe("the largest offers result of a call for one hotel", () => {
       dates: [{
         ...stay,
         hotels: unavailable ? [] : [{ ...stay.hotels[0]!, offers, fromTotal, roomTypes, omitted: { ...omittedEvery, byCallLimit: 0 } }],
-        unavailable: unavailable ? [{ hotelId: id("htl", 0), reason: "no_matching_offers", omitted: omittedEvery, fromTotal, roomTypes }] : [],
+        unavailable: unavailable ? [{ hotelId: id("htl", 0), name: hotel.name, localName: hotel.localName, reason: "no_matching_offers", omitted: omittedEvery, fromTotal, roomTypes }] : [],
       }],
     };
     strictOutput(hotelOffersResult).parse(data);
@@ -436,8 +439,12 @@ describe("the largest offers result of a call for one hotel", () => {
             assert.match(text, /This list is shortened to fit/);
             const last = text.split("\n").find((l) => l.endsWith(" listed here."));
             assert.equal(last, `- ${400 - lines.length} more room types with an offer, the dearer ones, exist and aren't listed here.`);
-            const oneMore = renderToolResult("get_hotel_offers", oneHotel(lines.length + 1, nameLength, unavailable, longest), surface);
-            if (unavailable) assert.match(oneMore, /^- 1 more room type with an offer, the dearer one, exists and isn't listed here\.$/m);
+            if (unavailable) {
+              // Without the count at the end, another room can fit. Keep the space the shortened text used.
+              const reserve = BUDGET_CHARS - text.length + `\n\n${noteHint(surface)}`.length;
+              const oneMore = renderOffers(oneHotel(lines.length + 1, nameLength, true, longest), surface, reserve);
+              assert.match(oneMore, /^- 1 more room type with an offer, the dearer one, exists and isn't listed here\.$/m);
+            }
           }
         });
       }
@@ -515,7 +522,7 @@ describe("the offers left when not all of them fit", () => {
   });
 
   it("start from the one the guest pays least for: a coupon can ask for a minimum spend", () => {
-    const coupon = { coupon: { name: "Referral reward", discount: usd(50), total: usd(70) } };
+    const coupon = { coupon: { name: "Referral reward", discount: usd(50), total: usd(70), onlyFor: null } };
     const { shown, text } = cut(answer([{}, {}, coupon, free]), 1);
     assert.deepEqual(shown, [2]);
     // The lowest total is an offer's, left out here: no filter hides it.
@@ -622,7 +629,7 @@ describe("the largest page of orders", () => {
         total,
         subtotal: base.coupon ? usd(Number(total.amount) + Number(base.coupon.discount.amount)) : total,
         // The longest its line can say: what the items alone tell.
-        ...(base.coupon && { coupon: { ...base.coupon, returned: undefined } }),
+        ...(base.coupon && { coupon: { ...base.coupon, returned: null } }),
         payment: {
           status: PAYMENT[status],
           charged: status === "partial" ? usd(48.99 * standing) : null,

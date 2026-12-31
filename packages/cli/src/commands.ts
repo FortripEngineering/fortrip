@@ -44,31 +44,6 @@ const GUEST_FIELD = "items.hotel.rooms.guests";
 const ROOMS_FIELD = "items.hotel.rooms";
 
 /**
- * Flags that a release removed, by the release and the command that took
- * them (or the one that replaced it), each with the way to say the same
- * now. For callers of the earlier version, who would otherwise get the
- * argument parser's advice about an unknown option. A release's can go once
- * no caller of the version before it is left to tell.
- */
-const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = {
-  "6.0": {
-    "fortrip orders create": {
-      "--first-name": "give the contact's full name as --name",
-      "--last-name": "give the contact's full name as --name",
-    },
-    "fortrip orders pay": {
-      "--method": "an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
-    },
-    "fortrip hotels get": { "--rooms": "use --room-types" },
-  },
-  "8.0": {
-    "fortrip orders cancel": {
-      "--close": "close an unpaid order with --expected-status awaiting_payment and --max-penalty 0",
-    },
-  },
-};
-
-/**
  * Parses `argv` with the options a command's spec declares. Unknown flags,
  * missing values, a single-value flag given twice (which value would win?)
  * and arguments the command doesn't take all exit 2.
@@ -82,14 +57,6 @@ export function parseOptions(spec: CommandSpec, argv: string[]) {
       ...("short" in option && option.short ? { short: option.short } : {}),
       ...(isItemFlag(option.flag) || ("multiple" in option && option.multiple) ? { multiple: true } : {}),
     };
-  }
-  for (const arg of argv) {
-    if (arg === "--") break;
-    const flag = arg.split("=")[0] as string;
-    for (const [release, removed] of Object.entries(REMOVED_FLAGS)) {
-      const now = removed[commandInvocation(spec)]?.[flag];
-      if (now) throw usageError(`${flag} is no flag of ${commandInvocation(spec)} since ${release}: ${now}`);
-    }
   }
   let parsed;
   try {
@@ -477,9 +444,9 @@ function readFlag(flag: FlagSpec, raw: NonNullable<Values[string]>, currency: st
       return parsePoint(given[0] as string);
     case "dates":
       return given.map((value) => {
-        const [checkIn, checkOut, extra] = value.split(":");
+        const [checkIn, checkOut, extra] = value.split(":").map((part) => part.trim());
         if (!checkIn || !checkOut || extra !== undefined) {
-          throw usageError("--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14");
+          throw usageError(`--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14, got "${value}"`);
         }
         return { checkIn, checkOut };
       });

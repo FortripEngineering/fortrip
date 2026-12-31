@@ -36,21 +36,18 @@ export const merchantAccount = openObject({
 
 export type MerchantAccount = z.infer<typeof merchantAccount>;
 
-/** The signed-in user. `tier` and `merchant` are absent from a server
- *  before 8.2. */
+/** The signed-in user. */
 export const meResult = openObject({
   userId: z.string(),
   email: z.string().nullable(),
   name: z.string().nullable(),
   tier: openEnum(ACCOUNT_TIERS)
-    .optional()
     .describe(
-      "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip. Absent from a server before 8.2.",
+      "standard: the guest pays each order. merchant: the account collects from its own guests, and its orders are billed to its credit line with Fortrip.",
     ),
   merchant: merchantAccount
     .nullable()
-    .optional()
-    .describe("The credit line of a merchant account; null for a standard one. Absent from a server before 8.2."),
+    .describe("The credit line of a merchant account; null for a standard one."),
 });
 
 export type MeResult = z.infer<typeof meResult>;

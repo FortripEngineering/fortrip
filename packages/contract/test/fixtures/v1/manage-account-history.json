@@ -20,7 +20,8 @@
           "currency": "USD"
         },
         "expiresAt": "2027-01-31T15:59:59Z",
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       }
     ],
     "points": null,

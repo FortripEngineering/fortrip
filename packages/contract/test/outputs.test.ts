@@ -11,8 +11,9 @@ import { authConfig, meResult } from "../src/outputs/account.ts";
 import { accountCoupon } from "../src/outputs/coupon.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { esimFields } from "../src/outputs/esim.ts";
+import { heldByOrder } from "../src/outputs/held.ts";
 import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
-import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
+import { FEE_KINDS, hotelOffersResult, offer, offerCoupon, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import {
   CANCEL_BLOCKERS,
   COUPON_REFUSALS,
@@ -22,12 +23,14 @@ import {
   offerChange,
   order,
   orderEvent,
+  orderCoupon,
   orderCancel,
   orderList,
 } from "../src/outputs/order.ts";
 import { place } from "../src/outputs/place.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
+import { TOOLS } from "../src/tools.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
 // ---------------------------------------------------------------------------
@@ -111,6 +114,7 @@ const searchFixture = {
       photo: { url: "https://fortrip.ai/hotel-photos/hotels/imgs/1/a.webp", caption: null },
     },
   ],
+  coupons: [],
   nextCursor: "c1",
   notes: [{ code: "locality_available", message: "Pudong is a locality: plc_1, 812 hotels." }],
 };
@@ -213,10 +217,10 @@ const offersFixture = {
   dates: [{
     checkIn: stay.checkIn,
     checkOut: stay.checkOut,
-    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
+    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], fromTotal: offerFixture.total, roomTypes: null, omitted }],
     unavailable: [
-      { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
-      { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
+      { hotelId: "htl_ZYXWVUTSRQponmlkjihg", name: "Hotel B", localName: null, fromTotal: null, reason: "sold_out", omitted, roomTypes: null },
+      { hotelId: "htl_ZYXWVUTSRQponmlkji00", name: "Hotel C", localName: null, fromTotal: null, reason: "temporarily_unavailable", omitted: null, roomTypes: null },
     ],
   }],
 };
@@ -281,6 +285,10 @@ const orderFixture = {
     },
   ],
   total: usd("132.40"),
+  subtotal: usd("132.40"),
+  coupon: null,
+  billing: "guest",
+  history: null,
   payment: {
     status: "unpaid",
     charged: null,
@@ -388,6 +396,51 @@ function parsesBoth(schema: z.ZodType, value: unknown) {
   assert.ok(strict.success, JSON.stringify(strict.error?.issues));
 }
 
+describe("required response fields", () => {
+  const date = hotelOffersResult.shape.dates.element.shape;
+  const offers = offersFixture.dates[0]!;
+  const account = { userId: "user_1", email: null, name: "Ann", tier: "standard", merchant: null };
+  const held = { orderId: ORD, reference: "FT-7KQ2MX", until: null, coupon: "Welcome gift", onlyFor: null, points: 0 };
+  const coupon = { name: "Welcome gift", discount: usd("20.00"), onlyFor: null };
+  const at = "2026-12-10T08:00:00Z";
+  const refund = { type: "refund", at, amount: usd("20.00"), status: "pending", succeededAt: null, points: null };
+  const drop = { type: "price_lowered", at, saved: usd("20.00"), returned: null, was: null };
+
+  const required: [string, z.ZodType, Record<string, unknown>, string[]][] = [
+    ["account", meResult, account, ["tier", "merchant"]],
+    ["accountCoupon", accountCoupon, fixture("search-coupons").coupons[0], ["onlyFor", "firstOrderOnly"]],
+    ["heldByOrder", heldByOrder, held, ["onlyFor"]],
+    ["offerCoupon", offerCoupon, { ...coupon, total: usd("112.40") }, ["onlyFor"]],
+    ["orderCoupon", orderCoupon, { ...coupon, returned: null }, ["onlyFor", "returned"]],
+    ["order", order, orderFixture, ["subtotal", "coupon", "billing", "history"]],
+    ["refund", orderEvent, refund, ["points"]],
+    ["price_lowered", orderEvent, drop, ["returned", "was"]],
+    ["hotels", date.hotels.element, offers.hotels[0]!, ["fromTotal"]],
+    ["unavailable", date.unavailable.element, offers.unavailable[0]!, ["fromTotal", "name", "localName"]],
+    ["search", searchResult, searchFixture, ["coupons"]],
+  ];
+  for (const [name, schema, value, fields] of required) {
+    for (const field of fields) {
+      it(`${name}.${field} is required`, () => {
+        parsesBoth(schema, value);
+        const { [field]: _, ...without } = value;
+        assert.equal(schema.safeParse(without).success, false);
+        assert.equal(strictOutput(schema).safeParse(without).success, false);
+      });
+    }
+  }
+
+  it("no description speaks of an older server or version", () => {
+    const outdated = /server before|older server|before 9\.0|upgrade the CLI/i;
+    for (const [name, schema] of Object.entries(OUTPUT_SCHEMAS)) {
+      assert.doesNotMatch(JSON.stringify(jsonSchemaOf(schema)), outdated, name);
+    }
+    for (const { name, input } of TOOLS) {
+      assert.doesNotMatch(JSON.stringify(z.toJSONSchema(input, { io: "input" })), outdated, name);
+    }
+  });
+});
+
 describe("v1 response fixtures parse, open and strict", () => {
   it("search, with a place and with a point destination", () => {
     parsesBoth(searchResult, searchFixture);
@@ -481,7 +534,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(orderList, { data: [orderFixture], nextCursor: null });
   });
   it("an order requires a coupon's name and keeps the redeem code on the refusal", () => {
-    const coupon = { name: "Welcome gift", discount: usd("20.00") };
+    const coupon = { name: "Welcome gift", discount: usd("20.00"), onlyFor: null, returned: null };
     const couponRefused = { code: "SPRING10", reason: "category_unsupported" };
     parsesBoth(order, { ...orderFixture, coupon, couponRefused });
     assert.equal(order.safeParse({ ...orderFixture, coupon: { ...coupon, name: null } }).success, false);
@@ -811,9 +864,9 @@ describe("v1 response fixtures parse, open and strict", () => {
       parsesBoth(offerChange, { field, previous: value, current: value, worse: false });
     }
     parsesBoth(offerChange, totalChange);
-    const coupon = { name: "Welcome coupon", discount: usd("10.00"), total: usd("122.40") };
+    const coupon = { name: "Welcome coupon", discount: usd("10.00"), total: usd("122.40"), onlyFor: null };
     parsesBoth(offerChange, { field: "coupon", previous: coupon, current: null, worse: true });
-    // The field is the offer's key that changed: the 5.x names read as unknown ones.
+    // An unrecognized field still reads as a change.
     for (const field of ["price", "pay_at_property"]) {
       const change = { field, previous: 1, current: 2, worse: false };
       assert.ok(offerChange.safeParse(change).success, field);
@@ -821,7 +874,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
   it("account", () => {
-    parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann" });
     parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann", tier: "standard", merchant: null });
     parsesBoth(meResult, {
       userId: "user_2",
@@ -1334,7 +1386,7 @@ describe("price match", () => {
   });
 
   // Null says "does not apply" or "not on record"; a field left out is a broken answer.
-  it("a price match and a price seen always have every field, but for the two a server before 9.0 doesn't send", () => {
+  it("a price match and a price seen require every field except the coupon and points", () => {
     const strict = strictOutput(priceMatch);
     const matched = fixture("price-match-matched");
     assert.equal(strict.safeParse(matched).success, true);
@@ -1458,11 +1510,14 @@ describe("the 9.0 order", () => {
     assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
   });
 
-  it("gives each item the offer it was ordered from, or null on an order older than offer ids", () => {
-    const { offerId: _gone, ...without } = hotelItemFixture;
-    assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false);
-    // An order moved on 12-03 holds "moved:<old id>" on the server, which reaches the order as null.
-    assert.ok(strictOutput(order).safeParse({ ...orderFixture, items: [{ ...hotelItemFixture, offerId: null }] }).success);
+  it("an item's offerId is not null", () => {
+    const { offerId, ...without } = hotelItemFixture;
+    assert.equal(order.parse(orderFixture).items[0]!.offerId, offerId);
+    for (const item of [without, { ...without, offerId: null }]) {
+      const value = { ...orderFixture, items: [item] };
+      assert.equal(order.safeParse(value).success, false);
+      assert.equal(strictOutput(order).safeParse(value).success, false);
+    }
   });
 
   it("takes more than ten items: the limit is the input's, so a later version can raise it", () => {
@@ -1509,10 +1564,12 @@ describe("an account's coupon", () => {
     off: { kind: "amount", amount: { amount: "20.00", currency: "USD" } },
     minSpend: { amount: "100.00", currency: "USD" },
     expiresAt: null,
+    onlyFor: null,
+    firstOrderOnly: false,
   };
 
-  it("onlyFor can name one booking, be null or be absent", () => {
-    for (const onlyFor of ["Superior King, Novotel Bangkok, Jan 19-21", null, undefined])
+  it("onlyFor can name one booking or be null", () => {
+    for (const onlyFor of ["Superior King, Novotel Bangkok, Jan 19-21", null])
       assert.ok(strictOutput(accountCoupon).safeParse({ ...coupon, onlyFor }).success);
     assert.equal(accountCoupon.safeParse({ ...coupon, onlyFor: true }).success, false);
   });

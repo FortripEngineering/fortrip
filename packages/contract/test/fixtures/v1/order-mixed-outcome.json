@@ -224,7 +224,8 @@
         "amount": "20.00",
         "currency": "USD"
       },
-      "returned": "back"
+      "returned": "back",
+      "onlyFor": null
     },
     "payment": {
       "status": "paid",
@@ -295,6 +296,7 @@
           "currency": "USD"
         }
       }
-    ]
+    ],
+    "billing": "guest"
   }
 }
