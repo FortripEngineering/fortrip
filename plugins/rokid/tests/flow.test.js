@@ -1526,6 +1526,33 @@ test('stays the user weighs are all priced before any is listed, and compared', 
   assert.match(even.screen().lines.join('\n'), /10 家一样价/);
 });
 
+test('a stay priced for an earlier question is priced again to be weighed', async () => {
+  const one = (stay) => call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay });
+  // The model asks for the stay it has not asked for yet, or for the one it has.
+  for (const next of [NOV_21, NOV_14]) {
+    const a = app({ said: ['湖边0号和1号酒店，11月14号住两晚，两个人', '11月14号或者21号，两个人，哪个便宜'], script: [one(NOV_14), one(next)], stays: [NOV_14, NOV_21] });
+    a.server.answers.get_hotel_offers = byDate;
+    await begun(a);
+    await a.pick('换个要求');
+    assert.match(a.screen().lines.join('\n'), /^11月14日到11月16日.*\n11月14日比11月21日便宜$/);
+    assert.equal(a.sent('get_hotel_offers').length, 3);
+  }
+});
+
+test('a stay asked for first whose prices were not read is not told as sold out', async () => {
+  for (const [reason, words] of [['offers_unreadable', '11月14日的价格没有读到'], ['temporarily_unavailable', '11月14日的价格没有读到'], ['sold_out', '11月14日没有可订的']]) {
+    const a = app({ said: ['湖边0号和1号酒店，11月14号或者21号住两晚，两个人，哪个便宜'], script: [call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: NOV_14 })], stays: [NOV_14, NOV_21] });
+    a.server.answers.get_hotel_offers = (input) => {
+      const { hotelIds, stay } = byStay(input);
+      if (stay.checkIn === NOV_21.checkIn) return byDate(input);
+      return offersText({ ...data.offers, stay, hotels: [], unavailable: hotelIds.map((hotelId) => ({ hotelId, name: '店', localName: null, reason, omitted: null, fromTotal: null, roomTypes: null })) });
+    };
+    await begun(a);
+    assert.equal(a.screen().lines.join('\n').split('\n').at(-1), words);
+    assert.match(a.screen().lines[0], /^11月21日到11月23日/);
+  }
+});
+
 test('days weighed against each other, as people say it', () => {
   for (const text of ['11月14号或者21号住两晚', '14号还是21号便宜', '14号和21号哪天便宜', '1月14号，21号，哪个便宜', '这周五或者下周五', '14到16号或21到23号']) assert.equal(weighsDays([text]), true, text);
   for (const text of ['1月14号到16号', '西湖或者断桥附近，14号住两晚', '14号住两晚还是三晚', '14号入住，16号退房', '一个人或者两个人，14号', '地铁2号线或者1号线附近，14号']) assert.equal(weighsDays([text]), false, text);

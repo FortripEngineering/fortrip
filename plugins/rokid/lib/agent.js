@@ -121,13 +121,16 @@ export function createAgent({ mcp, api, model, today }) {
   // of them whose prices could not be read.
   let weighed = null;
   let unpricedStays = [];
+  // The hotels priced for this question, each with its stay.
+  let pricedNow = new Set();
   let me = null;
   // The question or the look-up being worked on. One the user left goes on
   // until its answer comes, and must then touch nothing of the next.
   let asking = null;
 
-  const seenFor = (hotelId, stay) => `${hotelId} ${JSON.stringify(stay)}`;
+  const seenFor = (hotelId, stay) => `${hotelId} ${stay ? `${stay.checkIn} ${stay.checkOut} ${JSON.stringify(stay.rooms)}` : ''}`;
   const see = (hotelIds, stay) => hotelIds.forEach((hotelId) => seen.add(seenFor(hotelId, stay)));
+  const pricedFor = (hotelIds, stay) => hotelIds.every((hotelId) => pricedNow.has(seenFor(hotelId, stay)));
   const unseen = (hotelIds, stay) => hotelIds.filter((hotelId) => !seen.has(seenFor(hotelId, stay)));
 
   /** Runs `work` as the only one. */
@@ -224,6 +227,7 @@ export function createAgent({ mcp, api, model, today }) {
     fresh = [];
     weighed = null;
     unpricedStays = [];
+    pricedNow = new Set();
     unpriced = null;
     failed = false;
     pointed = false;
@@ -378,7 +382,7 @@ export function createAgent({ mcp, api, model, today }) {
     const without = (weighed ?? []).filter((_, i) => !priced.has(asked[i]));
     const lines = [
       said.length === 1 && !even ? `${short(said[0][0])}${all.length > 2 ? '最' : `比${short(all.find((one) => one !== said[0][0]))}`}便宜` : [...said.map(([one, n]) => `${n} 家${short(one)}便宜`), ...(even ? [`${even} 家一样价`] : [])].join('，'),
-      ...without.map((stay) => `${short(asked[weighed.indexOf(stay)])}${unpricedStays.includes(stay) ? '的价格没有读到' : '没有可订的'}`),
+      ...without.map((stay) => `${short(asked[weighed.indexOf(stay)])}${unpricedStays.some((other) => sameDays(stay, other)) ? '的价格没有读到' : '没有可订的'}`),
       weighed?.length === 1 && !said.length && !even && `只查了${short(asked[0])}`,
     ].filter(Boolean);
     return lines.join('，') || null;
@@ -557,12 +561,14 @@ export function createAgent({ mcp, api, model, today }) {
         unpriced = null;
         settled = true;
       }
-      if (name === 'get_hotel_offers' && weighed?.some((stay) => sameDays(stay, sent.stay)) && fresh.some(({ query }) => query?.stay && JSON.stringify(query.stay) === JSON.stringify(sent.stay)) && !unseen(sent.hotelIds, sent.stay).length)
+      if (name === 'get_hotel_offers' && weighed && pricedFor(sent.hotelIds, sent.stay))
         return { text: '这组日期的价格刚才已经一起查过了，看上面的结果。' };
       const answer = await read(name, sent);
       if (name === 'get_hotel_offers' && !answer.isError) {
         const { hotelIds, stay, currency, filters } = sent;
         see(hotelIds, stay);
+        hotelIds.forEach((hotelId) => pricedNow.add(seenFor(hotelId, stay)));
+        if (unread(answer)) unpricedStays.push(stay);
         if (listing.length > 1 || weighed || weighsDays(trip())) answer.text += await others(sent, listing, ui);
         // The next page is priced for the same stay, and held to what a list was.
         search = { stay, currency, filters: hotelIds.length > 1 ? filters : search.filters };
@@ -599,7 +605,7 @@ export function createAgent({ mcp, api, model, today }) {
     let text = '';
     for (const days of weighed) {
       const stay = { ...days, rooms: sent.stay.rooms };
-      if (sameDays(days, sent.stay) || !unseen(sent.hotelIds, stay).length) continue;
+      if (pricedFor(sent.hotelIds, stay)) continue;
       ui.step(`查${shortDay(days.checkIn)}入住的房价`);
       const answer = await read('get_hotel_offers', { ...sent, stay }).catch((error) => {
         if (error.code === 'left') throw error;
@@ -607,6 +613,7 @@ export function createAgent({ mcp, api, model, today }) {
       });
       if (unread(answer)) unpricedStays.push(days);
       if (!answer.isError) see(sent.hotelIds, stay);
+      sent.hotelIds.forEach((hotelId) => pricedNow.add(seenFor(hotelId, stay)));
       text += `\n\n${answer.text}`;
     }
     return text;
