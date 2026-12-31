@@ -394,6 +394,7 @@ export type GetHotelInput = z.input<typeof getHotelInput>;
 const hotelIdsError = `hotelIds must list 1 to ${LIMITS.offersHotels} distinct hotelIds`;
 
 const datesError = `dates must list 1 to ${LIMITS.offersDates} stays`;
+const staysError = `A call prices at most ${LIMITS.offersStays} stays, one for each hotel on each date`;
 
 const roomTypeIdsError = `roomTypeIds must list 1 to ${LIMITS.offersRoomTypes} distinct roomTypeIds`;
 
@@ -436,7 +437,7 @@ export const hotelOffersInput = strictInput({
   dates: z
     .array(offerDates, { error: datesError })
     .min(1, { error: datesError })
-    .max(LIMITS.offersDates, { error: datesError })
+    .max(LIMITS.offersDates, { error: `${staysError}. Send the rest in another call.` })
     .superRefine((dates, ctx) => {
       if (dates.length > LIMITS.offersDates) return;
       const seen = new Set<string>();
@@ -500,7 +501,7 @@ export const hotelOffersInput = strictInput({
     ctx.addIssue({
       code: "custom",
       path: ["dates"],
-      message: `A call prices at most ${LIMITS.offersStays} stays, one for each hotel on each date: ${hotels} hotels on ${dates} dates are ${stays}. Send at most ${maxDates} ${maxDates === 1 ? "date" : "dates"} in a call with these hotels, and the rest in another.`,
+      message: `${staysError}: ${hotels} hotels on ${dates} dates are ${stays}. Send at most ${maxDates} ${maxDates === 1 ? "date" : "dates"} a call with these hotels.`,
     });
   }
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {

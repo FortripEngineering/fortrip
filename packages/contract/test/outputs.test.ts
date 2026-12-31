@@ -30,7 +30,6 @@ import {
 import { place } from "../src/outputs/place.ts";
 import { priceMatch } from "../src/outputs/price-match.ts";
 import { SEARCH_NOTE_CODES, SEARCH_NOTE_DETAILS, searchResult } from "../src/outputs/search.ts";
-import { TOOLS } from "../src/tools.ts";
 import { jsonSchemaOf, OUTPUT_SCHEMAS, type JsonSchema } from "./output-schemas.ts";
 
 // ---------------------------------------------------------------------------
@@ -429,16 +428,6 @@ describe("required response fields", () => {
       });
     }
   }
-
-  it("no description speaks of an older server or version", () => {
-    const outdated = /server before|older server|before 9\.0|upgrade the CLI/i;
-    for (const [name, schema] of Object.entries(OUTPUT_SCHEMAS)) {
-      assert.doesNotMatch(JSON.stringify(jsonSchemaOf(schema)), outdated, name);
-    }
-    for (const { name, input } of TOOLS) {
-      assert.doesNotMatch(JSON.stringify(z.toJSONSchema(input, { io: "input" })), outdated, name);
-    }
-  });
 });
 
 describe("v1 response fixtures parse, open and strict", () => {

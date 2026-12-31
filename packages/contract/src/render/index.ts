@@ -98,7 +98,8 @@ function howToPresent(tool: RenderedTool, data: unknown, onCard?: boolean): stri
  * rule. The order is read as if it could not be paid by token.
  *
  * `options.onCard`, for a client whose user sees Fortrip's hotels and orders on
- * its own cards: the card lays a hotel out, so the hint says nothing of that,
+ * its own cards: the card lays a hotel out, so the hint says nothing of that
+ * (offers for several dates have no card, and keep it),
  * and pressing an order's Pay button is the yes, so the consent rule is left
  * out. The cancel rule and the pay rule stay: no button stands for either.
  *

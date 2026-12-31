@@ -677,12 +677,17 @@ describe("hotelOffersInput", () => {
   it("refuses 3 hotels on 6 dates and says how to split", () => {
     assert.deepEqual(refusalOf(hotelOffersInput, { ...base, hotelIds: ids(3), dates: dates(6) }), [{
       path: "dates",
-      message: "A call prices at most 15 stays, one for each hotel on each date: 3 hotels on 6 dates are 18. Send at most 5 dates in a call with these hotels, and the rest in another.",
+      message: "A call prices at most 15 stays, one for each hotel on each date: 3 hotels on 6 dates are 18. Send at most 5 dates a call with these hotels.",
     }]);
     assert.match(
       refusalOf(hotelOffersInput, { ...base, hotelIds: ids(4), dates: dates(4) })[0]!.message,
       /4 hotels on 4 dates are 16\. Send at most 3 dates/,
     );
+    // More calls than two: what is said of one holds for each.
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, hotelIds: ids(8), dates: dates(3) }), [{
+      path: "dates",
+      message: "A call prices at most 15 stays, one for each hotel on each date: 8 hotels on 3 dates are 24. Send at most 1 date a call with these hotels.",
+    }]);
   });
 
   it("refuses the same dates twice, at the second", () => {
@@ -695,7 +700,7 @@ describe("hotelOffersInput", () => {
 
   it("reports only the length error for 16 identical pairs", () => {
     assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: Array(16).fill({ checkIn, checkOut }) }), [
-      { path: "dates", message: "dates must list 1 to 15 stays" },
+      { path: "dates", message: "A call prices at most 15 stays, one for each hotel on each date. Send the rest in another call." },
     ]);
   });
 
@@ -707,11 +712,12 @@ describe("hotelOffersInput", () => {
     }
   });
 
-  it("refuses no dates, and 16", () => {
-    for (const n of [0, 16]) {
-      assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: dates(n) }), [
-        { path: "dates", message: "dates must list 1 to 15 stays" },
-      ]);
+  it("refuses no dates, and says of 16 to send the rest in another call", () => {
+    for (const [n, message] of [
+      [0, "dates must list 1 to 15 stays"],
+      [16, "A call prices at most 15 stays, one for each hotel on each date. Send the rest in another call."],
+    ] as const) {
+      assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: dates(n) }), [{ path: "dates", message }]);
     }
   });
 
@@ -802,11 +808,9 @@ describe("hotelOffersInput", () => {
 
   it("holds hotelIds to 1 to 15, distinct", () => {
     assertRefusedAt(hotelOffersInput, { ...base, hotelIds: [] }, "hotelIds");
-    assertRefusedAt(
-      hotelOffersInput,
-      { ...base, hotelIds: ids(16) },
-      "hotelIds",
-    );
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, hotelIds: ids(16) }), [
+      { path: "hotelIds", message: "hotelIds must list 1 to 15 distinct hotelIds" },
+    ]);
     assertRefusedAt(
       hotelOffersInput,
       { ...base, hotelIds: [hotel, hotel] },
@@ -951,13 +955,6 @@ describe("createOrderInput", () => {
         message: "guests must list at least one guest per room, and rooms one entry per room of the offer, not one per adult",
       },
     ]);
-    const shape = z.toJSONSchema(createOrderInput, { io: "input" }) as any;
-    const hotelRooms = shape.properties.items.items.properties.hotel.properties.rooms;
-    assert.equal(hotelRooms.description, "One entry per room of the offer, in order, not one per adult.");
-    assert.equal(
-      hotelRooms.items.properties.guests.description,
-      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
-    );
   });
 
   const item = {
@@ -1104,11 +1101,6 @@ describe("createOrderInput", () => {
 
   it("searches eSIMs in every currency", () => {
     for (const currency of CURRENCIES) assertAccepted(searchEsimsInput, { countries: ["DE"], currency });
-  });
-
-  it("says the user can pick another currency on an order's payment page", () => {
-    const { properties } = z.toJSONSchema(hotelOffersInput, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-    assert.match(properties.currency.description, /unless the user picks another on its payment page/);
   });
 
   it("takes the contact's name as one field, in any script, trimmed", () => {

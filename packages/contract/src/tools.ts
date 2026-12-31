@@ -194,7 +194,8 @@ export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
  * needs, and `renderToolResult` adds it; nothing else does. With `onCard`,
  * only what holds however a hotel is shown: the layout is the card's.
  * `priced`: whether a search shows any price.
- * With `severalDates`, `get_hotel_offers` compares more than one date.
+ * With `severalDates`, `get_hotel_offers` compares more than one date. No
+ * card shows those: the layout is said with `onCard` too.
  */
 export function presentationHint(
   tool: HotelTool,
@@ -208,7 +209,7 @@ export function presentationHint(
     get_hotel:
       "show the hotel as a card if your interface can draw one, with only what Fortrip's tools returned in this conversation, and a map only from the coordinates above.",
     get_hotel_offers: severalDates
-      ? "compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Give a date that couldn't be fetched as unknown, not as full."
+      ? "compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Say where the terms or the number of nights behind two prices differ. Give a date that couldn't be fetched as unknown, not as full."
       : "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
   }[tool];
   const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to ${LIMITS.offersStays} stays in one call, hotels times dates: some will be full, so price more than you mean to show.`;
@@ -219,7 +220,7 @@ export function presentationHint(
   const terms =
     tool === "get_hotel_offers" &&
     "No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day.";
-  return (onCard ? [price, terms, words] : [`Presentation: ${layout}`, price, terms, choices, words]).filter(Boolean).join(" ");
+  return (onCard && !severalDates ? [price, terms, words] : [`Presentation: ${layout}`, price, terms, choices, words]).filter(Boolean).join(" ");
 }
 
 const READ = {

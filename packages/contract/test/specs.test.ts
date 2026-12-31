@@ -680,14 +680,10 @@ describe("TOOLS", () => {
     assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.");
   });
 
-  it("get_hotel_offers names the stay limit from the code, and its limitPerHotel field the default offers per hotel", () => {
+  it("get_hotel_offers names the stay limit from the code", () => {
     const { description } = tool("get_hotel_offers");
     assert.ok(description.includes(`for up to ${LIMITS.offersStays} stays: hotels times dates. When the user is choosing between dates, send them all in one call.`), description);
     assert.match(description, /listed cheapest first for each date\.$/);
-    assert.equal(
-      jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
-      `Offers of a hotel for each date, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
-    );
   });
 
   it("the offers text says a call for one hotel lists every room type, and its Room types line that roomTypeIds asks for them", () => {
@@ -703,7 +699,6 @@ describe("TOOLS", () => {
       textOf("offers-one-hotel-room-types"),
       /^Room types with an offer for this stay: all of them under the request's filters, shown or not\. Each price is the lowest quoted for that room type and the whole stay, before any coupon or points\. It is not an offer: nothing can be ordered from it\. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to \d+\.$/m,
     );
-    assert.match(jsonOf(hotelOffersInput).properties?.roomTypeIds?.description ?? "", /^The room types to return offers for, by their ids from a recent answer for this hotel/);
   });
 
   // C2: the result is an unpaid order with a payment link.
@@ -715,9 +710,9 @@ describe("TOOLS", () => {
     // error's own text.
     const rooms = fieldOf(jsonOf(createOrderInput), "items.hotel.rooms");
     assert.equal(rooms?.description, "One entry per room of the offer, in order, not one per adult.");
-    assert.match(
-      rooms?.items?.properties?.guests?.description ?? "",
-      /^Guests staying in this room: at least one, no more than the room sleeps\. List only the guests the user named; one is enough, even when more adults share the room\./,
+    assert.equal(
+      rooms?.items?.properties?.guests?.description,
+      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
     );
     const { data } = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8"));
     const offer = data.dates[0].hotels[0].offers[0];
@@ -778,7 +773,6 @@ describe("TOOLS", () => {
       textOf("order-awaiting-payment"),
       /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", expectedStatus: "awaiting_payment", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
     );
-    assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an unpaid order\.$/);
     assert.match(textOf("order-closed"), /can't be paid any more/);
     // What blocks a cancellation is the error's to say.
     assert.match(

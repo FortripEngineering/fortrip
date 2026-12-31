@@ -35,7 +35,7 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * being both limits: 30,398.
  * Raised 2026-12-31 to 30,632 for the dates list, the shared rooms and the per-date offer limit
  * on get_hotel_offers.
- * Raised 2026-12-31 to 30,720 for when to compare dates in one call and how its offers are sorted.
+ * Raised 2026-12-31 to 30,757 for when to compare dates in one call and how its offers are sorted.
  * The ceiling is that, rounded up to the next 100.
  */
 const CEILING = 30_800;

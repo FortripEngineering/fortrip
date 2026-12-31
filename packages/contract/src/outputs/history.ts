@@ -26,7 +26,7 @@ export const historyCall = openObject({
     children: z.number().int(),
   }).nullable(),
   datesCompared: z.number().int().nullable().describe("How many dates the call compared, of which stay is the cheapest by the night. null otherwise."),
-  from: money.nullable().describe("The lowest total shown at the time, before any coupon and points. null when none was shown."),
+  from: money.nullable().describe("The lowest total shown for stay at the time, before any coupon and points. null when none was shown."),
   order: openObject({ orderId, reference: orderReference }).nullable().describe("The order made, if any. Read it again for its current status."),
 });
 

@@ -447,6 +447,13 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
     }
   });
 
+  it("with onCard, still says how to lay out several dates: they draw no card", () => {
+    const { data } = fixtures.find((f) => f.tool === "get_hotel_offers" && (f.data as { dates: unknown[] }).dates.length > 1)!;
+    const text = renderToolResult("get_hotel_offers", data, "mcp", { onCard: true });
+    assert.match(text, /\n\nPresentation: compare the dates in words or a small table first: /);
+    assert.equal(text, renderToolResult("get_hotel_offers", data));
+  });
+
   it("each tool's says only what its own answer shows", () => {
     assert.equal(
       presentationHint("search_hotels"),

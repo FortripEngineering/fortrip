@@ -153,7 +153,7 @@ const roomTypes = z
   );
 
 const hotelFromTotal = money.describe(
-  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them.",
+  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without filters and without room types named returns them.",
 );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);

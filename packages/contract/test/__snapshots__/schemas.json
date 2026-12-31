@@ -979,7 +979,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                      "description": "The lowest total shown for stay at the time, before any coupon and points. null when none was shown."
                     },
                     "order": {
                       "anyOf": [
@@ -6347,7 +6347,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                      "description": "The lowest total shown for stay at the time, before any coupon and points. null when none was shown."
                     },
                     "order": {
                       "anyOf": [
@@ -8035,7 +8035,7 @@
                       "currency"
                     ],
                     "additionalProperties": {},
-                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them."
+                    "description": "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without filters and without room types named returns them."
                   },
                   "roomTypes": {
                     "anyOf": [
@@ -19561,7 +19561,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The lowest total shown at the time, before any coupon and points. null when none was shown."
+                      "description": "The lowest total shown for stay at the time, before any coupon and points. null when none was shown."
                     },
                     "order": {
                       "anyOf": [

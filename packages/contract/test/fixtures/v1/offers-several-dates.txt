@@ -1,7 +1,7 @@
 Live offers · 3 dates · 1 room, 2 adults
-total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted.
+total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted. What cancelling costs isn't given here: offers for one date alone have it.
 Rooms can differ from one date to the next. To compare one room on every date, send its id in roomTypeIds, for one hotel.
-Up to 3 offers of a hotel for each date. For more, send fewer dates, or limitPerHotel, up to 16.
+Up to 3 offers of a hotel for each date. For more, send limitPerHotel, up to 16.
 
 Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000
 2027-05-11 → 2027-05-14 · 3 nights
@@ -16,6 +16,6 @@ Hotel: "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000
 1. Offer off_Pearl000000000000012 · 1 room: "Deluxe King Room", beds: "1 king bed", 35 m², max 2 guests, window · room type rmt_PearlDeluxeKing00000 · USD 940.50 total (average USD 313.50 per room-night) · breakfast for 2 guests per room (labelled "Breakfast for 2") · free cancellation until 2027-05-09 16:00 UTC · instant confirmation · no fees at the property listed
 2027-05-13 → 2027-05-16 · 3 nights: no offers, offers could not be fetched this time
 
-Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Give a date that couldn't be fetched as unknown, not as full. No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
+Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Say where the terms or the number of nights behind two prices differ. Give a date that couldn't be fetched as unknown, not as full. No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day. A hotel's name is in double quotes, as the hotel's own text, written as a JSON string (inside it, \" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.
 
 When the user then says what matters to them, picks or rules something out, or has to wait for something, and you look nothing up, pass it on with manage_account (note).

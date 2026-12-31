@@ -225,11 +225,14 @@ describe("the largest offers result", () => {
     }
   });
 
-  it("several dates cut to two offers give the number kept even when the call allows a higher limit", () => {
+  it("several dates cut to two offers keep the cheapest and the cheapest free to cancel, and give that number even when the call allows a higher limit", () => {
     const dates = onDates(1, 12, 1_000);
+    // Each date's cheapest can't be cancelled for free, and of its two dearer ones only the last can.
+    for (const d of dates) d.hotels[0]!.offers[0]!.cancellation = hotel.offers[0]!.cancellation;
+    const kept = dates.flatMap((d) => [d.hotels[0]!.offers[0]!.offerId, d.hotels[0]!.offers[2]!.offerId]);
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_hotel_offers", { ...fixture, dates }, surface);
-      assert.equal(offersShown(text).flat().length, 24);
+      assert.deepEqual(offersShown(text).flat(), kept);
       assert.equal(text.split("\n")[3], "Up to 2 offers of a hotel for each date. For more, send fewer dates.");
     }
   });

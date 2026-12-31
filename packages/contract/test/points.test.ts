@@ -468,12 +468,12 @@ describe("a search with points", () => {
     const search = data("search-points");
     const rendered = text("search_hotels", search);
     // What an order does with the two is said once, after both.
-    assert.match(rendered, /\n\nCoupons in the user's account, .*\nPoints the user can use now, .*\nBy itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest; live offers show each total after what comes off it\. Mention these to the user once, not at every search\.\n/);
+    assert.match(rendered, /\n\nCoupons in the user's account, .*\nPoints the user can use now, .*\nBy itself, an order takes the one coupon that takes the most off it, then points for at most half of the rest; live offers for one date show each total after what comes off it\. Mention these to the user once, not at every search\.\n/);
     assert.equal(rendered.split(TELL).length, 2);
     assert.equal(line(rendered, "Points "), LINE);
     assert.equal(line(text("search_hotels", search, "cli"), "Points "), LINE);
     const alone = { ...search, coupons: [] };
-    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, .*\nBy itself, an order takes points for at most half of its price; live offers show each total after what comes off it\. Mention /);
+    assert.match(text("search_hotels", alone), /\nLast page\.\n\nPoints the user can use now, .*\nBy itself, an order takes points for at most half of its price; live offers for one date show each total after what comes off it\. Mention /);
     search.points.lastDay = null;
     assert.match(text("search_hotels", search), /: 16,500\.$/m);
     for (const h of search.data) h.indicativePrice = null;
@@ -908,7 +908,7 @@ function atEveryPlace(value: unknown, put: (key: "points" | "earns" | "returnsPo
   }
   if (has("orderId", "items", "payment") || has("coverage", "pricing")) out.points = put("points");
   if (has("orderId", "items", "payment")) out.moreThanOffered = put("moreThanOffered");
-  if (has("coverage", "pricing") || has("hotels", "unavailable") || Array.isArray(v.offers)) out.held = put("held");
+  if (has("coverage", "pricing") || has("dates", "rooms") || has("addsTo", "offers")) out.held = put("held");
   if (has("blockedBy", "penalty")) out.returnsPoints = put("returnsPoints");
   if (has("at", "penalty", "refund") && !("type" in v)) out.returnedPoints = put("returnedPoints");
   if (v.type === "refund") out.points = put("points") ?? null;

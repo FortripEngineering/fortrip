@@ -6,6 +6,7 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { cancelOrderInput } from "../src/inputs.ts";
 import { errorEnvelope } from "../src/outputs/error-details.ts";
 import { cancellation, hotelOffersResult } from "../src/outputs/offer.ts";
+import { noteHint } from "../src/render/history.ts";
 import { renderError, renderToolResult } from "../src/render/index.ts";
 import { renderOrder, renderOrderList } from "../src/render/order.ts";
 import { CANCEL_BLOCKERS, COUPON_REFUSALS, FAILURE_REASONS, type Order, ORDER_STATUSES, PAYMENT_METHOD_UNAVAILABLE_REASONS, PAYMENT_STATUSES } from "../src/outputs/order.ts";
@@ -317,7 +318,7 @@ describe("search results", () => {
     const text = render(fixture);
     assert.match(
       text,
-      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off it; live offers show each total after what comes off it\. Mention these to the user once, not at every search\.\n/,
+      /\nLast page\.\n\nCoupons in the user's account, not taken off the prices above: USD 20\.00 off one of an order's hotels, when it comes to USD 100\.00 or more, named "Welcome coupon", until 2027-01-31; 10% off an order's hotels and eSIMs \(USD 50\.00 off at most\), named "Member discount"\.\nBy itself, an order takes the one coupon that takes the most off it; live offers for one date show each total after what comes off it\. Mention these to the user once, not at every search\.\n/,
     );
     // The same words on the CLI: they name no tool and no flag.
     assert.ok(renderToolResult("search_hotels", data, "cli").includes(text.split("\n").find((l) => l.startsWith("Coupons"))!));
@@ -1354,7 +1355,7 @@ describe("offers", () => {
     const unknown = third + ": no offers, offers could not be fetched this time";
     const bund = 'Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000';
     const pearl = 'Hotel: "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000';
-    const layout = "Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Give a date that couldn't be fetched as unknown, not as full.";
+    const layout = "Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Say where the terms or the number of nights behind two prices differ. Give a date that couldn't be fetched as unknown, not as full.";
 
     it("every hotel has a line for every date, in the order asked", () => {
       const data = answer();
@@ -1377,6 +1378,9 @@ describe("offers", () => {
     it("no line has a coupon, points, what a booking earns or a cancelling cost", () => {
       const data = answer();
       data.held = (load("offers-points-held") as ToolFixture).data.held;
+      for (const { hotels } of data.dates) {
+        for (const hotel of hotels) for (const key of Object.keys(hotel.omitted)) hotel.omitted[key] = 2;
+      }
       const before = copy(data);
       for (const surface of ["mcp", "cli"] as const) {
         const rendered = text(data, surface);
@@ -1384,16 +1388,13 @@ describe("offers", () => {
         assert.equal(lines.length, 3);
         assert.match(lines[0]!, /USD 990\.12 total \(average USD 330\.04 per room-night\).*free cancellation until 2027-05-08 16:00 UTC · instant confirmation/);
         assert.doesNotMatch(lines.join("\n"), /after|coupon|points|cancelling costs|earns/);
-        assert.doesNotMatch(rendered, /Unpaid order|Not shown:|Limit:/);
+        assert.doesNotMatch(rendered, /Unpaid order|Not shown|Limit:|Left out|would show|more offer|removed by/);
         assert.equal(text(data, surface), rendered);
         assert.deepEqual(data, before);
       }
     });
 
-    for (const [byRoomTypes, line] of [
-      [0, `${first}: from USD 610.00 without the filters`],
-      [1, `${first}: from USD 610.00 without the filters and the room types named`],
-    ] as const) {
+    for (const byRoomTypes of [0, 1]) {
       it(`a cheaper price the filters hid is on its date's line (byRoomTypes = ${byRoomTypes})`, () => {
         const data = answer();
         const [a, b] = data.dates;
@@ -1408,8 +1409,8 @@ describe("offers", () => {
         data.dates = [{ ...a, hotels: [hotel] }, { ...b, hotels: [] }];
         for (const surface of ["mcp", "cli"] as const) {
           assert.deepEqual(text(data, surface).split("\n").filter((l) => l.startsWith("2027-")), [
-            line,
-            `${second}: no offers, no offer matches the filters; without them from USD 880.00`,
+            `${first}: from USD 610.00 without filters and without room types named`,
+            `${second}: no offers, no offer matches the filters; from USD 880.00 without filters and without room types named`,
           ]);
         }
       });
@@ -1426,8 +1427,8 @@ describe("offers", () => {
       for (const surface of ["mcp", "cli"] as const) {
         assert.deepEqual(text(data, surface).split("\n").slice(0, 5), [
           "Live offers · 2 dates · 1 room, 2 adults",
-          "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted.",
-          "No offers on these dates at these 3 hotels. Other hotels may have rooms: get offers for more of the search's.",
+          "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted. What cancelling costs isn't given here: offers for one date alone have it.",
+          "No offers on these dates at these 3 hotels where they could be fetched. Other hotels may have rooms: get offers for more of the search's.",
           "",
           bund,
         ]);
@@ -1442,9 +1443,13 @@ describe("offers", () => {
         data.dates = [{ ...c, unavailable: [c.unavailable[0]] }, { ...b, hotels: [] }];
         const header = () => text(data, surface).split("\n")[2];
         hotel.reason = "may_not_be_on_sale_yet";
-        assert.equal(header(), "No offers on these dates at this hotel. Other hotels may have rooms: get offers for more of the search's.");
+        assert.equal(header(), "No offers on these dates at this hotel where they could be fetched. Other hotels may have rooms: get offers for more of the search's.");
         hotel.reason = "stay_in_past";
+        assert.equal(header(), "No offers on these dates at this hotel where they could be fetched.");
+        const [unread] = data.dates[0].unavailable;
+        unread.reason = "stay_in_past";
         assert.equal(header(), "No offers on these dates at this hotel.");
+        unread.reason = "temporarily_unavailable";
         hotel.reason = "no_matching_offers";
         hotel.omitted.byFilters = 2;
         hotel.fromTotal = { amount: "880.00", currency: "USD" };
@@ -1452,38 +1457,76 @@ describe("offers", () => {
       }
     });
 
-    it("counts only stays with offers when giving the limit and how to get more", () => {
+    it("the room named is on no date: the hotel has others, and each date says from what price", () => {
       const data = answer();
-      const line = () => text(data).split("\n")[3];
-      assert.equal(line(), "Up to 3 offers of a hotel for each date. For more, send fewer dates, or limitPerHotel, up to 16.");
-      data.limitPerHotel = 10;
-      assert.equal(line(), "Up to 10 offers of a hotel for each date. For more, send fewer dates, or limitPerHotel, up to 16.");
-      data.limitPerHotel = 30;
-      assert.equal(line(), "Up to 16 offers of a hotel for each date. For more, send fewer dates.");
+      const [a, b] = data.dates;
+      const [full] = b.unavailable;
+      const other = { ...full, reason: "no_matching_offers", omitted: { ...full.omitted, byRoomTypes: 9 }, fromTotal: { amount: "700.00", currency: "USD" } };
+      data.dates = [{ ...a, hotels: [], unavailable: [other] }, { ...b, hotels: [], unavailable: [full] }];
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = text(data, surface);
+        assert.equal(rendered.split("\n")[2], "No offers to show for this request.");
+        assert.doesNotMatch(rendered, /Other hotels may have rooms/);
+        assert.deepEqual(rendered.split("\n").filter((l) => l.startsWith("2027-")), [
+          `${first}: no offers, no offer of the room types named; other rooms from USD 700.00`,
+          `${second}: no offers, sold out`,
+        ]);
+      }
+      // The filters left some out too: the price can be of one they dropped.
+      other.omitted.byFilters = 2;
+      assert.ok(text(data).includes(`${first}: no offers, no offer of the room types named under the filters; from USD 700.00 without filters and without room types named\n`));
+    });
+
+    it("says how to get more offers of a hotel only where it gets more", () => {
+      const line = (limitPerHotel: number | null, stays: number, surface: "mcp" | "cli" = "mcp") => {
+        const data = answer();
+        const [a] = data.dates;
+        data.limitPerHotel = limitPerHotel;
+        data.dates = Array.from({ length: Math.max(2, stays) }, (_, i) => ({ ...a, hotels: i < stays ? a.hotels.slice(0, 1) : [] }));
+        return text(data, surface).split("\n")[3];
+      };
+      const upTo = (n: number) => `Up to ${n} offers of a hotel for each date.`;
+      // Each stay has the limit asked for, or the default one: a higher limit, while the call can have one.
+      assert.equal(line(null, 3), `${upTo(3)} For more, send limitPerHotel, up to 16.`);
+      assert.equal(line(null, 3, "cli"), `${upTo(3)} For more, send --limit-per-hotel, up to 16.`);
+      assert.equal(line(null, 1), `${upTo(3)} For more, send limitPerHotel, up to 30.`);
+      assert.equal(line(10, 3), `${upTo(10)} For more, send limitPerHotel, up to 16.`);
+      // The call can have none: both.
+      assert.equal(line(16, 3), `${upTo(16)} For more, send fewer dates with a higher limitPerHotel.`);
+      assert.equal(line(null, 14), `${upTo(3)} For more, send fewer dates with a higher limitPerHotel.`);
+      assert.equal(line(null, 14, "cli"), `${upTo(3)} For more, send fewer dates with a higher --limit-per-hotel.`);
+      // The call's budget gave less than the limit asked for.
+      assert.equal(line(30, 3), `${upTo(16)} For more, send fewer dates.`);
+      assert.equal(line(4, 14), `${upTo(3)} For more, send fewer dates.`);
+      // A stay has the most there is.
+      assert.equal(line(30, 1), upTo(30));
     });
 
     it("on the CLI the hints name --room-type and --limit-per-hotel", () => {
       assert.deepEqual(text(answer(), "cli").split("\n").slice(2, 4), [
         "Rooms can differ from one date to the next. To compare one room on every date, send its id in --room-type, for one hotel.",
-        "Up to 3 offers of a hotel for each date. For more, send fewer dates, or --limit-per-hotel, up to 16.",
+        "Up to 3 offers of a hotel for each date. For more, send --limit-per-hotel, up to 16.",
       ]);
     });
 
-    it("does not name show", () => {
+    it("does not name the tool show", () => {
       for (const surface of ["mcp", "cli"] as const) {
         const rendered = text(answer(), surface);
         assert.match(rendered, /^Live offers · 3 dates · 1 room, 2 adults/);
-        assert.doesNotMatch(rendered, /\bshow\b/);
+        assert.doesNotMatch(rendered, /`show`|\b(?:call|use|with) show\b/i);
       }
     });
 
     it("howToPresent reads the hotels of every date; a call where none has an offer gets no hint", () => {
       const data = answer();
-      const [, b, c] = data.dates;
-      data.dates = [c, b];
-      assert.ok(text(data).includes(layout));
-      assert.ok(text(data).includes("\n\n" + presentationHint("get_hotel_offers", { severalDates: true }) + "\n\n"));
-      assert.ok(renderToolResult("get_hotel_offers", data, "mcp", { onCard: true }).includes("No room can be held for later:"));
+      const [a, b, c] = data.dates;
+      // Only the last date has a hotel with offers.
+      data.dates = [c, { ...a, hotels: [], unavailable: c.unavailable }, b];
+      const hint = presentationHint("get_hotel_offers", { severalDates: true });
+      assert.ok(hint.startsWith(layout + " No room can be held for later:"));
+      for (const onCard of [false, true]) {
+        assert.deepEqual(renderToolResult("get_hotel_offers", data, "mcp", { onCard }).split("\n\n").slice(-2), [hint, noteHint("mcp")], String(onCard));
+      }
       b.hotels = [];
       b.unavailable.push({ ...c.unavailable[1], reason: "stay_in_past" });
       assert.ok(text(data).includes(second + ": no offers, check-in is already past"));
@@ -1937,7 +1980,7 @@ describe("unknowns carry their own negation inline", () => {
   /*
    * A filter leaves out a hotel's cheaper offers. The hotel's lowest total (`fromTotal`) is
    * before the filters, so when it is lower than everything the answer shows, the text gives it:
-   * the user hears of the cheaper price, and a call without the filters returns its offer.
+   * the user hears of the cheaper price, and a call without filters and without room types named returns its offer.
    */
   describe("a hotel's lowest price shows when the filters left its offer out", () => {
     const USD = (amount: string) => ({ amount, currency: "USD" });
@@ -1952,7 +1995,7 @@ describe("unknowns carry their own negation inline", () => {
     };
     // 99.00 is under 320.00 as a number and not as text.
     const LINE =
-      "Cheaper without the filters: this hotel has offers from USD 99.00 for this stay, before any coupon or points — tell the user. That is a price, not an offer: call again without the filters to get its offers.";
+      "Cheaper without the filters: this hotel has offers from USD 99.00 for this stay, before any coupon or points — tell the user. That is a price, not an offer: call again without filters and without room types named to get its offers.";
 
     it("lower than every offer shown: one line, after the offers and before what was left out", () => {
       for (const surface of ["mcp", "cli"] as const) {
@@ -1984,10 +2027,7 @@ describe("unknowns carry their own negation inline", () => {
       hotel.fromTotal = USD(lowest.toFixed(2));
       assert.doesNotMatch(render(fixture), /Cheaper without the filters/);
       hotel.fromTotal = USD((lowest - 1).toFixed(2));
-      assert.match(render(fixture), /^Cheaper without the filters: .* call again without the filters to get its offers\.$/m);
-      // Room types were named: the cheaper offers can be of another one.
-      hotel.omitted.byRoomTypes = 2;
-      assert.match(render(fixture), /^Cheaper without the filters: .* call again without the filters and the room types named to get its offers\.$/m);
+      assert.match(render(fixture), /^Cheaper without the filters: .* call again without filters and without room types named to get its offers\.$/m);
     });
 
     it("a hotel the filters left with no offer says what it starts at without them", () => {
@@ -2002,7 +2042,7 @@ describe("unknowns carry their own negation inline", () => {
       };
       assert.equal(
         line(USD("54.73"), 4),
-        named + ": no offer matches the filters (4 removed by the filters; without the filters it has offers from USD 54.73 for this stay, before any coupon or points — tell the user)",
+        named + ": no offer matches the filters (4 removed by the filters; without filters and without room types named it has offers from USD 54.73 for this stay, before any coupon or points — tell the user)",
       );
       assert.equal(line(null, 4), named + ": no offer matches the filters (4 removed by the filters)");
       assert.equal(line(USD("54.73"), 0), named + ": no offer matches the filters");
@@ -2033,6 +2073,13 @@ describe("unknowns carry their own negation inline", () => {
           .split("\n")
           .includes("No offers for this stay at these 2 hotels. Other hotels may have rooms: get offers for more of the search's."),
       );
+      // One of them wasn't fetched: it may have rooms.
+      firstDate(fixture).unavailable[1]!.reason = "temporarily_unavailable";
+      assert.ok(
+        render(fixture)
+          .split("\n")
+          .includes("No offers for this stay at these 2 hotels where they could be fetched. Other hotels may have rooms: get offers for more of the search's."),
+      );
     });
 
     it("a room type listed under the hotel at that price already shows it: no clause", () => {
@@ -2041,9 +2088,9 @@ describe("unknowns carry their own negation inline", () => {
       u.omitted.byFilters = 2;
       const lowest = Math.min(...(u.roomTypes as { fromTotal: { amount: string } }[]).map((r) => Number(r.fromTotal.amount)));
       u.fromTotal = USD(lowest.toFixed(2));
-      assert.doesNotMatch(render(fixture), /without the filters it has offers/);
+      assert.doesNotMatch(render(fixture), /it has offers from/);
       u.fromTotal = USD((lowest - 1).toFixed(2));
-      assert.match(render(fixture), /without the filters it has offers from USD /);
+      assert.match(render(fixture), /without filters and without room types named it has offers from USD /);
     });
   });
 

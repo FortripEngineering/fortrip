@@ -544,10 +544,14 @@ describe("hotels offers dates", () => {
   it("points to the offending --dates when a later pair repeats or ends too early", () => {
     const args = ["--hotel", HOTEL, "--room", "2", "--dates", "2027-04-09:2027-04-11", "--dates", "2027-04-10:2027-04-12"];
     assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-09:2027-04-11"])), [
-      { pointer: "/dates/2", message: "--dates: These dates are already listed" },
+      { pointer: "/dates/2", message: "--dates 2027-04-09:2027-04-11: These dates are already listed" },
     ]);
     assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-12:2027-04-14", "--dates", "2027-05-11:2027-05-10"])), [
-      { pointer: "/dates/3/checkOut", message: "--dates: checkOut must be after the check-in date" },
+      { pointer: "/dates/3/checkOut", message: "--dates 2027-05-11:2027-05-10: checkOut must be after the check-in date" },
+    ]);
+    // Given once, the flag says which.
+    assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", HOTEL, "--room", "2", "--dates", "2027-05-11:2027-05-10"])), [
+      { pointer: "/dates/0/checkOut", message: "--dates: checkOut must be after the check-in date" },
     ]);
   });
 
@@ -562,7 +566,7 @@ describe("hotels offers dates", () => {
     };
     assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify(input)])), [{
       pointer: "/dates",
-      message: "A call prices at most 15 stays, one for each hotel on each date: 8 hotels on 2 dates are 16. Send at most 1 date in a call with these hotels, and the rest in another.",
+      message: "A call prices at most 15 stays, one for each hotel on each date: 8 hotels on 2 dates are 16. Send at most 1 date a call with these hotels.",
     }]);
   });
 });
@@ -655,6 +659,31 @@ describe("a request the contract refuses is not sent", () => {
       assert.deepEqual(issuesOf(() => parse("orders pay", [ORDER, "--token", "spt_1", "--total", "12,50"])), [
         { pointer: "/total/amount", message: "--total: amount must be a decimal string such as 132.40" },
       ]);
+    });
+
+    it("a flag given more than once: the message has the value as it was typed", () => {
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", HOTEL, "--hotel", "266000", ...DATES, "--room", "2", "--room", " 2:18"])), [
+        { pointer: "/hotelIds/1", message: "--hotel 266000: hotelId must be htl_ followed by letters or digits" },
+        { pointer: "/rooms/1/childrenAges/0", message: "--room  2:18: Each child's age must be a whole number from 0 to 17" },
+      ]);
+      // A rule about all its values is about no one of them.
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", HOTEL, "--hotel", HOTEL, ...DATES, "--room", "2"])), [
+        { pointer: "/hotelIds", message: "--hotel: hotelIds must list 1 to 15 distinct hotelIds" },
+      ]);
+    });
+
+    it("a flag of one --offer among several: the value typed for that offer", () => {
+      const order = (...argv: string[]) => issuesOf(() => parse("orders create", [...argv, ...CONTACT]));
+      assert.deepEqual(order("--offer", OFFER, "--guest", "1:A:B", "--offer", "266000", "--guest", "1:A:B"), [
+        { pointer: "/items/1/offerId", message: "--offer 266000: offerId must be off_ followed by letters or digits" },
+      ]);
+      // The second guest of room 1, typed after room 2's.
+      const names = order("--offer", OFFER, "--guest", "1:A:B", "--offer", `${OFFER}2`, "--guest", "1:A:B", "--guest", "2:C:D", "--guest", " 1:J0hn:Smith");
+      assert.deepEqual(names.map((issue) => [issue.pointer, issue.message.split(": ")[0]]), [
+        ["/items/1/hotel/rooms/0/guests/1/firstName", "--guest  1:J0hn:Smith"],
+      ]);
+      const counts = order("--offer", OFFER, "--quantity", "2", "--offer", `${OFFER}2`, "--quantity", "99");
+      assert.ok(counts.some((issue) => issue.pointer === "/items/1/quantity" && issue.message.startsWith("--quantity 99: ")), JSON.stringify(counts));
     });
 
     it("a required value that is missing: the flag that gives it is required", () => {
