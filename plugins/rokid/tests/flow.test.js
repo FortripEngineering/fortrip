@@ -1181,6 +1181,25 @@ test('a phone number and an address are the user\'s to the last character', asyn
   assert.match(b.sessions[0].prompts.at(-1), /和用户说的对不上/);
 });
 
+test('a phone number and an address said one after the other are each the user\'s', async () => {
+  const mail = 'zhang@example.com';
+  const TRIP = '11月14号住两晚，两个人，入住人张伟，订外滩江畔大床房';
+  for (const [said, phone, email] of [
+    [[TRIP, '13800138000', mail], '+8613800138000', mail],
+    [[TRIP, `邮箱${mail}`, '13800138000'], '+8613800138000', mail],
+    [[TRIP, '13800138000', mail, mail], '+8613800138000', mail],
+    [['11月14号住两晚，入住人张伟，订外滩江畔大床房', '2', '090 1234 5678'], '+819012345678', 'kenji@example.com'],
+    [[TRIP, '415 555 0123', '2'], '+14155550123', 'kenji@example.com'],
+  ]) {
+    const order = { ...ORDER, contact: { ...ORDER.contact, phone, email } };
+    const a = await talk({ said: [...said], script: [...said.slice(1).map(() => ({ text: '还有呢？' })), PRICES, call('create_order', order), { text: '请再说一遍' }] });
+    for (const _ of said.slice(1)) await a.pick('继续说');
+    assert.match(a.screen().title, /核对订单/, said.join(' | '));
+    const all = await a.pages();
+    assert.ok(all.includes(phone) && all.includes(email), all);
+  }
+});
+
 test('no to any other change does not make it', async () => {
   for (const [tool, input] of [['manage_account', { redeem: 'ABC123' }], ['watch_price', { offerId: OFFER }], ['request_price_match', { offerId: OFFER, site: 'example.com' }]]) {
     for (const no of [(a) => a.pick('不要'), async (a) => { a.flow.back(); await settle(); }]) {

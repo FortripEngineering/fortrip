@@ -586,14 +586,16 @@ export function createAgent({ mcp, api, model, today }) {
     if (strangers.length) return refuse(`用户没说过入住人 ${strangers.map(({ firstName, lastName }) => `${lastName} ${firstName}`).join('、')}，先问用户入住人的姓名。`);
     const heard = said.join('\n');
     const contact = { ...input.contact };
-    const contacts = results.flatMap((text) => text.split('\n').filter((line) => line.startsWith('Contact:'))).join('\n');
+    const contacts = results.flatMap((text) => text.split('\n').filter((line) => line.startsWith('Contact:')));
+    // One saying at a time: the end of one and the start of the next are no number or address.
+    const told = [...said, ...contacts];
     if (contact.phone) {
-      if (![heard, contacts].some((text) => saysPhone(text, contact.phone))) return refuse('这个电话不是用户说的，先问用户的联系电话。');
+      if (!told.some((text) => saysPhone(text, contact.phone))) return refuse('这个电话不是用户说的，先问用户的联系电话。');
     } else if (chosen.some(({ isHotel }) => isHotel)) return refuse('酒店订单要有联系电话，先问用户。');
     if (contact.phone) contact.phone = dialled(contact.phone);
     // Another address than the account's only when the user gave it: whoever
     // reads the email can pay the order and see it.
-    if (contact.email !== me.email && !(contact.email && [heard, contacts].some((text) => saysEmail(text, contact.email)))) {
+    if (contact.email !== me.email && !(contact.email && told.some((text) => saysEmail(text, contact.email)))) {
       if (contact.email && hasEmail(heard)) return refuse(`邮箱 ${contact.email} 和用户说的对不上，请用户再说一遍${me.email ? `，或者用账号邮箱 ${me.email}` : ''}。`);
       contact.email = me.email;
     }
