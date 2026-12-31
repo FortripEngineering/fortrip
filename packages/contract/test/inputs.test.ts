@@ -690,18 +690,13 @@ describe("hotelOffersInput", () => {
     }]);
   });
 
-  it("refuses the same dates twice, at the second", () => {
+  it("prices the same dates once, and counts them once", () => {
+    const [first, second] = dates(2);
+    assert.deepEqual(hotelOffersInput.parse({ ...base, dates: [first, second, first] }).dates, [first, second]);
     const other = { checkIn, checkOut: addIsoDateDays(checkOut, 1) };
-    assertAccepted(hotelOffersInput, { ...base, dates: [{ checkIn, checkOut }, other] });
-    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: [{ checkIn, checkOut }, other, { checkIn, checkOut }] }), [
-      { path: "dates.2", message: "These dates are already listed" },
-    ]);
-  });
-
-  it("reports only the length error for 16 identical pairs", () => {
-    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: Array(16).fill({ checkIn, checkOut }) }), [
-      { path: "dates", message: "A call prices at most 15 stays, one for each hotel on each date. Send the rest in another call." },
-    ]);
+    assert.deepEqual(hotelOffersInput.parse({ ...base, dates: [{ checkIn, checkOut }, other] }).dates.length, 2);
+    assertAccepted(hotelOffersInput, { ...base, dates: [...dates(15), first] });
+    assertAccepted(hotelOffersInput, { ...base, hotelIds: ids(3), dates: [...dates(5), second] });
   });
 
   it("refuses a check-out not after its check-in, at its date", () => {
@@ -712,10 +707,10 @@ describe("hotelOffersInput", () => {
     }
   });
 
-  it("refuses no dates, and says of 16 to send the rest in another call", () => {
+  it("refuses no dates, and says of 16 to send the rest in other calls", () => {
     for (const [n, message] of [
       [0, "dates must list 1 to 15 stays"],
-      [16, "A call prices at most 15 stays, one for each hotel on each date. Send the rest in another call."],
+      [16, "A call prices at most 15 stays, one for each hotel on each date. Send the rest in other calls."],
     ] as const) {
       assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: dates(n) }), [{ path: "dates", message }]);
     }

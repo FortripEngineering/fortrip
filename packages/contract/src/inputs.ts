@@ -437,20 +437,11 @@ export const hotelOffersInput = strictInput({
   dates: z
     .array(offerDates, { error: datesError })
     .min(1, { error: datesError })
-    .max(LIMITS.offersDates, { error: `${staysError}. Send the rest in another call.` })
-    .superRefine((dates, ctx) => {
-      if (dates.length > LIMITS.offersDates) return;
-      const seen = new Set<string>();
-      dates.forEach(({ checkIn, checkOut }, i) => {
-        const key = `${checkIn}:${checkOut}`;
-        if (seen.has(key)) {
-          ctx.addIssue({ code: "custom", path: [i], message: "These dates are already listed" });
-        }
-        seen.add(key);
-      });
-    })
+    // Two orders of a trip can have a stay in common: each is priced once.
+    .overwrite((dates) => dates.filter((a, i) => dates.findIndex((b) => a.checkIn === b.checkIn && a.checkOut === b.checkOut) === i))
+    .max(LIMITS.offersDates, { error: `${staysError}. Send the rest in other calls.` })
     .describe(
-      `The stays to price, 1 to ${LIMITS.offersDates}, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most ${LIMITS.offersStays}.`,
+      `The stays to price, 1 to ${LIMITS.offersDates}: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most ${LIMITS.offersStays}.`,
     ),
   rooms: stay.shape.rooms.describe(
     "The party (adults, children's ages), the same in every room and on every date. Rooms that differ take a call per party, and go in one order.",

@@ -62,7 +62,7 @@ One offers call answers a bounded number of offers, however many hotels and date
 
 Every hotel gets the same cap on every date it has offers for: the per-hotel limit, or an even share of the call's total when that is smaller. Each keeps a spread of choices: the cheapest, the cheapest free to cancel, the cheapest with breakfast, and other rooms, listed cheapest first.
 
-To see more, call again with fewer hotels or dates, or with one hotel, one date and a higher `limitPerHotel`. Each hotel's `omitted` counts what the call left out on that date: `byLimit` for the limit per hotel, `byCallLimit` for the call's total.
+Each hotel's `omitted` counts what the call left out on that date. For those in `byLimit`, call again with a higher `limitPerHotel`; for those in `byCallLimit`, the call's total, with fewer hotels or dates.
 
 **Lowest price.** Each hotel's `fromTotal` is the lowest total quoted for the stay, before a coupon and points, and before the call's filters, room types and limit. It is a quote, not an offer: nothing can be ordered from it. In a call that sent filters, when it is lower than the `total` of every offer returned and the `fromTotal` of every room type listed, the filters left the cheaper offers out: tell the user, and call again without filters and without room types named to get the offer. A hotel that is `unavailable` because the filters or the room types named left it no offer has it too.
 

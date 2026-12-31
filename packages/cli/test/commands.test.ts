@@ -541,11 +541,8 @@ describe("hotels offers dates", () => {
     }
   });
 
-  it("points to the offending --dates when a later pair repeats or ends too early", () => {
+  it("points to the offending --dates when a later pair ends too early", () => {
     const args = ["--hotel", HOTEL, "--room", "2", "--dates", "2027-04-09:2027-04-11", "--dates", "2027-04-10:2027-04-12"];
-    assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-09:2027-04-11"])), [
-      { pointer: "/dates/2", message: "--dates 2027-04-09:2027-04-11: These dates are already listed" },
-    ]);
     assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-12:2027-04-14", "--dates", "2027-05-11:2027-05-10"])), [
       { pointer: "/dates/3/checkOut", message: "--dates 2027-05-11:2027-05-10: checkOut must be after the check-in date" },
     ]);

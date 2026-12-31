@@ -105,7 +105,7 @@
   "A room type: its name and facts, each null when not on record.": "一个房型：名称和基本信息，没有记录的为 null。",
   "Hotels to price, 1 to 15, no repeats.": "要报价的酒店，1 到 15 家，不能重复。",
   "The party (adults, children's ages), the same in every room and on every date. Rooms that differ take a call per party, and go in one order.": "入住人员（成人数和儿童年龄），每间房、每组日期都相同。各房间不同时，每种组合调用一次，再放进同一个订单。",
-  "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.": "要报价的各组日期，1 到 15 组，不能重复：日期已定时传一组，用户还在几组日期之间选择时全部传上，各组晚数可以不同。酒店数乘日期数最多 15。",
+  "The stays to price, 1 to 15: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.": "要报价的各组日期，1 到 15 组：日期已定时传一组，用户还在几组日期之间选择时全部传上，各组晚数可以不同。酒店数乘日期数最多 15。",
   "Filters every offer must pass.": "每个报价都必须满足的筛选条件。",
   "Keep only offers that include breakfast. Only when the user requires breakfast: it leaves out the hotel's cheaper offers, and at the default limit a hotel's offers already include its cheapest with breakfast.": "只保留含早餐的报价。只在用户必须要早餐时使用：它会排除酒店更便宜的报价，而默认条数下，每家酒店的报价已经包含含早餐中最便宜的一个。",
   "Keep only offers that can still be cancelled free of charge. Only when the user requires free cancellation: it leaves out the hotel's cheaper offers, and at the default limit a hotel's offers already include its cheapest that is free to cancel.": "只保留现在仍可免费取消的报价。只在用户必须要免费取消时使用：它会排除酒店更便宜的报价，而默认条数下，每家酒店的报价已经包含可免费取消中最便宜的一个。",

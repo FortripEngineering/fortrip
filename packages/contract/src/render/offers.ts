@@ -475,15 +475,17 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
 }
 
 /** What gets more than `limit` offers of a hotel on each of several dates,
- *  null when nothing does. Fewer dates do where the text was `cut` or the
- *  call's `stays` share its offers; a stay that has the limit it was asked
- *  for (`sent`, or the default one) needs a higher limit. */
-function moreOffers(limit: number, cut: boolean, sent: number | null, stays: number, surface: RenderSurface): Ours | null {
+ *  null when nothing does. Fewer stays do where the text was `cut` or the
+ *  call's `stays` share its offers, and fewer dates alone may not when it has
+ *  several `hotels`: they can all have their offers on one. A stay that has
+ *  the limit it was asked for (`sent`, or the default one) needs a higher one. */
+function moreOffers(limit: number, cut: boolean, sent: number | null, stays: number, hotels: number, surface: RenderSurface): Ours | null {
   const name = limitName(surface);
-  if (cut || limit < (sent ?? LIMITS.offersPerDateDefault)) return ours`send fewer dates`;
+  const fewer = hotels > 1 ? ours`send fewer hotels or dates` : ours`send fewer dates`;
+  if (cut || limit < (sent ?? LIMITS.offersPerDateDefault)) return fewer;
   const most = offersPerHotel(LIMITS.offersPerHotelMax, stays, true);
   if (limit < most) return ours`send ${name}, up to ${most}`;
-  return limit < LIMITS.offersPerHotelMax ? ours`send fewer dates with a higher ${name}` : null;
+  return limit < LIMITS.offersPerHotelMax ? ours`${fewer} with a higher ${name}` : null;
 }
 
 /** Compare whole stays before discounts. Cancellation costs depend on what the order pays. */
@@ -530,7 +532,7 @@ function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve:
       const roomType = surface === "cli" ? ours`--room-type` : ours`roomTypeIds`;
       const cut = keep < longest;
       const limit = cut ? keep : offersPerHotel(r.limitPerHotel ?? undefined, priced.length, true);
-      const more = moreOffers(limit, cut, r.limitPerHotel, priced.length, surface);
+      const more = moreOffers(limit, cut, r.limitPerHotel, priced.length, groups.size, surface);
       header.push(
         ours`Rooms can differ from one date to the next. To compare one room on every date, send its id in ${roomType}, for one hotel.`,
         joined([ours`Up to ${plural(limit, "offer")} of a hotel for each date.`, more && ours`For more, ${more}.`], " "),

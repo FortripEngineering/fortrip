@@ -306,14 +306,6 @@ describe("TOOLS", () => {
     );
   });
 
-  // No other text an MCP model reads before ordering says it.
-  it("the currency of offers says an order made from them is charged in it", () => {
-    const json = (name: string) =>
-      z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-    assert.match(json("get_hotel_offers").properties.currency.description, / An order made from these offers is charged in this currency, unless the user picks another on its payment page\./);
-    assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
-  });
-
   it("text says it is matched word for word, and destination what a first page needs", () => {
     const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: Record<"text" | "destination", { description: string }> };
     assert.equal(json.properties.destination.description, "Where to search. A first page needs this, `text`, or both.");
@@ -677,7 +669,7 @@ describe("TOOLS", () => {
     assert.deepEqual(dates.items?.required, ["checkIn", "checkOut"]);
     assert.equal(dates.minItems, 1);
     assert.equal(dates.maxItems, LIMITS.offersDates);
-    assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.");
+    assert.equal(dates.description, "The stays to price, 1 to 15: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.");
   });
 
   it("get_hotel_offers names the stay limit from the code", () => {

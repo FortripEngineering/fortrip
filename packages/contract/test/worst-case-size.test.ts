@@ -245,7 +245,7 @@ describe("the largest offers result", () => {
       for (const surface of ["mcp", "cli"] as const) {
         const text = renderToolResult("get_hotel_offers", data, surface);
         assert.ok(text.length < BUDGET_CHARS, `${hotels} hotels on ${dates.length} dates: ${text.length} characters`);
-        assert.equal(text.split("\n")[3], "Up to 1 offer of a hotel for each date. For more, send fewer dates.");
+        assert.equal(text.split("\n")[3], `Up to 1 offer of a hotel for each date. For more, send fewer ${hotels > 1 ? "hotels or dates" : "dates"}.`);
         const groups = text.split("\nHotel: ").slice(1);
         assert.equal(groups.length, hotels);
         groups.forEach((group, h) => {

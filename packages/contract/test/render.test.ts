@@ -1500,6 +1500,13 @@ describe("offers", () => {
       assert.equal(line(4, 14), `${upTo(3)} For more, send fewer dates.`);
       // A stay has the most there is.
       assert.equal(line(30, 1), upTo(30));
+      // Two hotels with offers on the same date alone: another date less changes nothing.
+      const data = answer();
+      const [a] = data.dates;
+      const [hotel] = a.hotels;
+      data.limitPerHotel = 30;
+      data.dates = [{ ...a, hotels: [hotel, { ...hotel, hotelId: "htl_Other000000000000000" }] }, { ...a, hotels: [] }];
+      assert.equal(text(data).split("\n")[3], `${upTo(25)} For more, send fewer hotels or dates.`);
     });
 
     it("on the CLI the hints name --room-type and --limit-per-hotel", () => {
