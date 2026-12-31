@@ -181,6 +181,7 @@ export type Omitted = z.infer<typeof omitted>;
 
 export const UNAVAILABLE_REASONS = [
   "sold_out",
+  "may_not_be_on_sale_yet",
   "no_matching_offers",
   "nationality_restricted",
   "offers_unreadable",
@@ -218,7 +219,7 @@ export const hotelOffersResult = openObject({
         .describe("The hotel's name; null when Fortrip has no hotel with this hotelId."),
       localName: localName.optional(),
       reason: openEnum(UNAVAILABLE_REASONS).describe(
-        "Why the hotel has no offers: sold_out (nothing left for the stay), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
+        "Why the hotel has no offers: sold_out (nothing left for the stay), may_not_be_on_sale_yet (nothing for the stay now, and it is far ahead: the hotel may not have opened those dates, so it is not known to be sold out), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       fromTotal: money

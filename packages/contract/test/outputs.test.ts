@@ -845,6 +845,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "no_match", name: "Atlantis", countryCode: "GR", nameAsText: 0 }));
     parsesBoth(errorEnvelope, envelope("destination_not_found", { reason: "unknown_id", placeId: "plc_9" }));
     parsesBoth(errorEnvelope, envelope("stay_unsupported", { reason: "mixed_occupancy" }));
+    parsesBoth(errorEnvelope, envelope("stay_unsupported", { reason: "too_far_ahead", latestCheckIn: "2027-12-30" }));
   });
 });
 
@@ -972,7 +973,7 @@ const PUBLIC_KEYS = new Set([
   "firstName", "freeCancellationEndsAt", "from", "fromPerRoomNight", "fromPerRoomStay", "fromTotal",
   "given", "guests", "guestsCoveredPerRoom", "handler", "hotel", "hotelId", "hotels", "id", "included", "includes", "indicativePrice",
   "issuer", "issues", "items", "kind", "known", "label", "lastName", "lat", "line",
-  "lng", "localName", "locale", "localities", "locality", "localityTotal", "location",
+  "latestCheckIn", "lng", "localName", "locale", "localities", "locality", "localityTotal", "location",
   "manageUrl", "mandatory", "matched", "max", "maxOccupancy", "meals", "members",
   "message", "min", "mode", "more", "name", "nameAsText", "nextCursor",
   "notes", "offer", "offerCount", "offerId", "offers", "omitted", "orderId", "otherMatches",
@@ -1207,6 +1208,7 @@ describe("field descriptions", () => {
     const text = descriptionAt(hotelOffersResult, "unavailable.reason") ?? "";
     for (const reason of UNAVAILABLE_REASONS) assert.ok(text.includes(reason), reason);
     assert.match(text, /nationality_restricted \([^)]*nationalities[^)]*Fortrip can't book/);
+    assert.match(text, /may_not_be_on_sale_yet \([^)]*far ahead[^)]*not known to be sold out/);
   });
 
   it("an offer's perRoomNight is the total divided by rooms and nights, for comparison only", () => {
