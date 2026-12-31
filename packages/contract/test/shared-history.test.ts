@@ -93,6 +93,16 @@ describe("what the user's assistants did and noted", () => {
     assert.equal(historyCall.shape.datesCompared.description, "How many dates the call compared, of which stay is the cheapest by the night. null where it was about one stay or none.");
   });
 
+  it("keeps the stay without calling it cheapest when the comparison has no price", () => {
+    const compared = { ...call, action: "get_hotel_offers", stay, datesCompared: 12, from: null };
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.deepEqual(sharedHistoryLines({ calls: [compared], notes: [] }, surface), [
+        did,
+        '- 2026-12-26 Guide: looked at the rooms of "Cross Hotel Kyoto", 2027-01-23 to 2027-01-25',
+      ]);
+    }
+  });
+
   it("says that the price it gives is the one before discounts", () => {
     assert.match(historyCall.shape.from.description!, /, before any coupon and points\./);
   });

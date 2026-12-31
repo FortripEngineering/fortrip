@@ -188,35 +188,61 @@ function sizes(limitPerHotel: number | undefined, fill = false) {
 }
 
 describe("the largest offers result", () => {
-  it("15 dates of one hotel and 3 hotels on 5 dates keep every date and its cheapest total under the budget", () => {
-    const count = LIMITS.offersStays;
-    const each = offersPerHotel(undefined, count, true);
-    for (const hotels of [1, 3]) {
-      const dates = Array.from({ length: count / hotels }, (_, d) => ({
-        checkIn: `2027-05-${10 + d}`,
-        checkOut: `2027-05-${13 + d}`,
-        hotels: Array.from({ length: hotels }, (_, h) => ({
-          ...hotel,
+  const UNKNOWN =
+    "\nUnknown under a hotel = some of its offers don't state that term: don't say of all its offers that they include breakfast, that none does, that all are room only, that none is free to cancel or that all are refundable.\n";
+
+  function onDates(hotels: number, dateCount: number, roomName: number) {
+    const each = offersPerHotel(undefined, hotels * dateCount, true);
+    return Array.from({ length: dateCount }, (_, d) => ({
+      checkIn: `2027-05-${10 + d}`,
+      checkOut: `2027-05-${13 + d}`,
+      hotels: Array.from({ length: hotels }, (_, h) => ({
+        ...hotel,
+        hotelId: id("htl", h),
+        name: "N".repeat(FAR_BEYOND.hotelName),
+        fromTotal: usd(810),
+        offers: Array.from({ length: each }, (_, o) => ({
+          ...offerWith(o === 0 ? PLAIN : EVERY, o, { ...FAR_BEYOND, roomName }),
           hotelId: id("htl", h),
-          name: "N".repeat(FAR_BEYOND.hotelName),
-          fromTotal: usd(810),
-          offers: Array.from({ length: each }, (_, o) => ({
-            ...offerWith(o === 0 ? PLAIN : EVERY, o, { ...FAR_BEYOND, roomName: 1_000 }),
-            hotelId: id("htl", h),
-            offerId: id("off", (d * hotels + h) * each + o),
-            // The higher total costs less after a coupon and points.
-            total: usd(o === 0 ? 810 : 900),
-            perRoomNight: usd(o === 0 ? 270 : 300),
-          })),
+          offerId: id("off", (d * hotels + h) * each + o),
+          // The higher total costs less after a coupon and points.
+          total: usd(o === 0 ? 810 : 900),
+          perRoomNight: usd(o === 0 ? 270 : 300),
         })),
-        unavailable: [],
-      }));
+      })),
+      unavailable: [],
+    }));
+  }
+
+  it("several dates keep every offer by explaining unknown terms once", () => {
+    const dates = onDates(1, LIMITS.offersStays, 335);
+    const ids = dates.flatMap((d) => d.hotels.flatMap((h) => h.offers.map((o) => o.offerId)));
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderToolResult("get_hotel_offers", { ...fixture, dates }, surface);
+      assert.equal(text.split(UNKNOWN).length - 1, 1);
+      assert.deepEqual(offersShown(text).flat(), ids);
+      assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
+    }
+  });
+
+  it("several dates cut to two offers give the number kept even when the call allows a higher limit", () => {
+    const dates = onDates(1, 12, 1_000);
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderToolResult("get_hotel_offers", { ...fixture, dates }, surface);
+      assert.equal(offersShown(text).flat().length, 24);
+      assert.equal(text.split("\n")[3], "Up to 2 offers of a hotel for each date. For more, send fewer dates.");
+    }
+  });
+
+  it("15 dates of one hotel and 3 hotels on 5 dates keep every date and its cheapest total under the budget", () => {
+    for (const hotels of [1, 3]) {
+      const dates = onDates(hotels, LIMITS.offersStays / hotels, 1_000);
       const data = { ...fixture, dates };
       strictOutput(hotelOffersResult).parse(data);
       for (const surface of ["mcp", "cli"] as const) {
         const text = renderToolResult("get_hotel_offers", data, surface);
         assert.ok(text.length < BUDGET_CHARS, `${hotels} hotels on ${dates.length} dates: ${text.length} characters`);
-        assert.equal(text.split("\n")[3], "Up to 3 offers of a hotel for each date. For more, send fewer dates.");
+        assert.equal(text.split("\n")[3], "Up to 1 offer of a hotel for each date. For more, send fewer dates.");
         const groups = text.split("\nHotel: ").slice(1);
         assert.equal(groups.length, hotels);
         groups.forEach((group, h) => {
@@ -303,8 +329,6 @@ describe("the largest offers result", () => {
     const times = (whole: string, part: string) => whole.split(part).length - 1;
     const names = NAMES.slice(0, 2);
     const COUPONS = `\ncoupon #1 = "${names[0]}".\ncoupon #2 = "${names[1]}".\n`;
-    const UNKNOWN =
-      "\nUnknown under a hotel = some of its offers don't state that term: don't say of all its offers that they include breakfast, that none does, that all are room only, that none is free to cancel or that all are refundable.\n";
     const EARNS = "\nLeft out to fit: the points each booking earns.\n";
     const every = { names, points: true, earns: true };
 

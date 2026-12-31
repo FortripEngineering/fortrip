@@ -1381,20 +1381,66 @@ describe("offers", () => {
       }
     });
 
-    it("a cheaper price the filters hid is on its date's line", () => {
+    for (const [byRoomTypes, line] of [
+      [0, `${first}: from USD 610.00 without the filters`],
+      [1, `${first}: from USD 610.00 without the filters and the room types named`],
+    ] as const) {
+      it(`a cheaper price the filters hid is on its date's line (byRoomTypes = ${byRoomTypes})`, () => {
+        const data = answer();
+        const [a, b] = data.dates;
+        const hotel = a.hotels[0];
+        hotel.omitted.byFilters = 2;
+        hotel.omitted.byRoomTypes = byRoomTypes;
+        hotel.fromTotal = { amount: "610.00", currency: "USD" };
+        const unavailable = b.unavailable[0];
+        unavailable.reason = "no_matching_offers";
+        unavailable.omitted.byFilters = 2;
+        unavailable.fromTotal = { amount: "880.00", currency: "USD" };
+        data.dates = [{ ...a, hotels: [hotel] }, { ...b, hotels: [] }];
+        for (const surface of ["mcp", "cli"] as const) {
+          assert.deepEqual(text(data, surface).split("\n").filter((l) => l.startsWith("2027-")), [
+            line,
+            `${second}: no offers, no offer matches the filters; without them from USD 880.00`,
+          ]);
+        }
+      });
+    }
+
+    it("with no offers on any date, counts hotels once and suggests others when one is full", () => {
       const data = answer();
-      const [a, b] = data.dates;
-      const hotel = a.hotels[0];
-      const unavailable = b.unavailable[0];
-      unavailable.reason = "no_matching_offers";
-      for (const h of [hotel, unavailable]) {
-        h.omitted.byFilters = 2;
-        h.fromTotal = { amount: "880.00", currency: "USD" };
+      const [, b, c] = data.dates;
+      const another = { ...c.unavailable[0], hotelId: "htl_Unknown0000000000000", name: null, localName: null, reason: "not_found" };
+      data.dates = [
+        { ...c, unavailable: [...c.unavailable, another] },
+        { ...b, hotels: [], unavailable: [b.unavailable[0], c.unavailable[1], another] },
+      ];
+      for (const surface of ["mcp", "cli"] as const) {
+        assert.deepEqual(text(data, surface).split("\n").slice(0, 5), [
+          "Live offers · 2 dates · 1 room, 2 adults",
+          "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted.",
+          "No offers on these dates at these 3 hotels. Other hotels may have rooms: get offers for more of the search's.",
+          "",
+          bund,
+        ]);
       }
-      assert.deepEqual(text(data).split("\n").filter((line) => line.includes("880.00")), [
-        first + ": without the filters from USD 880.00",
-        second + ": no offers, no offer matches the filters; without them from USD 880.00",
-      ]);
+    });
+
+    it("with no offers on any date, distinguishes a full hotel, an unknown date and a hidden price", () => {
+      for (const surface of ["mcp", "cli"] as const) {
+        const data = answer();
+        const [, b, c] = data.dates;
+        const hotel = b.unavailable[0];
+        data.dates = [{ ...c, unavailable: [c.unavailable[0]] }, { ...b, hotels: [] }];
+        const header = () => text(data, surface).split("\n")[2];
+        hotel.reason = "may_not_be_on_sale_yet";
+        assert.equal(header(), "No offers on these dates at this hotel. Other hotels may have rooms: get offers for more of the search's.");
+        hotel.reason = "stay_in_past";
+        assert.equal(header(), "No offers on these dates at this hotel.");
+        hotel.reason = "no_matching_offers";
+        hotel.omitted.byFilters = 2;
+        hotel.fromTotal = { amount: "880.00", currency: "USD" };
+        assert.equal(header(), "No offers to show for this request.");
+      }
     });
 
     it("counts only stays with offers when giving the limit and how to get more", () => {

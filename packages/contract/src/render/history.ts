@@ -29,7 +29,7 @@ function what(call: History["calls"][number], surface: RenderSurface): Ours {
   if (action === "get_hotel") return joined([ours`looked up`, hotels, where], " ");
   if (action === "get_hotel_offers") {
     const rooms = hotels ? ours`looked at the rooms of ${hotels}` : joined([ours`looked at rooms`, where], " ");
-    const cheapest = stay && datesCompared !== null && ours`the cheapest by the night of ${plural(datesCompared, "date")}`;
+    const cheapest = from && stay && datesCompared !== null && ours`the cheapest by the night of ${plural(datesCompared, "date")}`;
     return joined([from ? ours`${rooms} (from ${money(from)})` : rooms, dates, cheapest], ", ");
   }
   if (action === "search_esims") return places ? ours`searched eSIMs for ${places}` : ours`searched eSIMs`;

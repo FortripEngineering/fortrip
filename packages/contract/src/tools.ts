@@ -194,6 +194,7 @@ export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
  * needs, and `renderToolResult` adds it; nothing else does. With `onCard`,
  * only what holds however a hotel is shown: the layout is the card's.
  * `priced`: whether a search shows any price.
+ * With `severalDates`, `get_hotel_offers` compares more than one date.
  */
 export function presentationHint(
   tool: HotelTool,
