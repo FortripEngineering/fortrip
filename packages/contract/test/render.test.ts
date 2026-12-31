@@ -745,6 +745,21 @@ describe("search results", () => {
     assert.ok(beds[0]!.includes(" · estimate from CNY 34.00/night for beds in a shared room (CNY 68.00 for the stay) · "));
   });
 
+  it("an estimate for several rooms says what they all come to", () => {
+    const fixture = copy(load("search-shanghai-area")) as ToolFixture;
+    const data = fixture.data as { stay: { rooms: unknown[] }; data: { indicativePrice: Record<string, unknown> }[] };
+    data.data[0]!.indicativePrice = {
+      fromPerRoomNight: { amount: "181.95", currency: "USD" },
+      fromPerRoomStay: { amount: "545.85", currency: "USD" },
+    };
+    const estimate = (rooms: number) => {
+      data.stay.rooms = Array.from({ length: rooms }, () => ({ adults: 2, childrenAges: [] }));
+      return render(fixture).match(/estimate from USD 181\.95.*?\)/)?.[0];
+    };
+    assert.equal(estimate(1), "estimate from USD 181.95/room-night (USD 545.85 per room for the stay)");
+    assert.equal(estimate(3), "estimate from USD 181.95/room-night (USD 545.85 per room for the stay, USD 1637.55 for the 3 rooms)");
+  });
+
   it("says a next page also takes limit and reason", () => {
     const text = render(load("search-shanghai-area"));
     assert.ok(

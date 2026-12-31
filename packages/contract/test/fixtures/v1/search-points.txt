@@ -3,9 +3,9 @@ Stay 2026-12-20 → 2026-12-27 (7 nights), 2 rooms, each 2 adults and 1 child (a
 Distances from "Phuket" plc_9200002 (the locality).
 Counts: 2,752 matched, 2,752 checked for a price, 1,403 have one.
 
-1. Hotel: "Old Town Guesthouse" · 2★ · 1.1 km · estimate from USD 18.40/room-night (USD 128.80 per room for the stay) · "12 Thalang Road, Talat Yai" · "Phuket Province", TH · htl_PhuketOldTown0000000
-2. Hotel: "Karon Hill Residence" · 3★ · 12.3 km · estimate from USD 33.00/room-night (USD 231.00 per room for the stay) · "45 Patak Road, Karon" · "Phuket Province", TH · htl_KaronHill00000000000
-3. Hotel: "Kata Beach Resort" · 4★ · 13.5 km · estimate from USD 88.25/room-night (USD 617.75 per room for the stay) · "1 Pakbang Road, Kata" · "Phuket Province", TH · htl_KataBeach00000000000
+1. Hotel: "Old Town Guesthouse" · 2★ · 1.1 km · estimate from USD 18.40/room-night (USD 128.80 per room for the stay, USD 257.60 for the 2 rooms) · "12 Thalang Road, Talat Yai" · "Phuket Province", TH · htl_PhuketOldTown0000000
+2. Hotel: "Karon Hill Residence" · 3★ · 12.3 km · estimate from USD 33.00/room-night (USD 231.00 per room for the stay, USD 462.00 for the 2 rooms) · "45 Patak Road, Karon" · "Phuket Province", TH · htl_KaronHill00000000000
+3. Hotel: "Kata Beach Resort" · 4★ · 13.5 km · estimate from USD 88.25/room-night (USD 617.75 per room for the stay, USD 1235.50 for the 2 rooms) · "1 Pakbang Road, Kata" · "Phuket Province", TH · htl_KataBeach00000000000
 
 Last page.
 

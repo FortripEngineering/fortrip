@@ -1024,6 +1024,21 @@ describe("renderText", () => {
   });
 });
 
+describe("a client that signs nobody in", () => {
+  it("gets no word of signing in, and otherwise the same guide", () => {
+    const without = renderGuide("mcp", "main", { signIn: false });
+    assert.doesNotMatch(without, /sign(?:ed)?[ -]in/i);
+    assert.equal(
+      without,
+      renderGuide("mcp", "main").replace(
+        "Sign-in happens only in the browser. Never ask the user to paste a token.\nIf a tool says the user isn't signed in, have them sign in to Fortrip in their app, then make the call again.\n\n",
+        "",
+      ),
+    );
+    assert.equal(renderGuide("mcp", "main", { signIn: true }), renderGuide("mcp", "main"));
+  });
+});
+
 describe("a client not offered payment by token", () => {
   const MENTIONS = /pay_order|orders pay|shared payment token|by token|Pay one way only/i;
 

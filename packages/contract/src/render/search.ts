@@ -4,7 +4,7 @@ import { type PointsBalance, pointsBalance } from "../outputs/points.ts";
 import { type HotelSummary, type SearchNote, type SearchNoteCode, searchNote, type SearchResult, searchResult } from "../outputs/search.ts";
 import type { RenderSurface } from "../tools.ts";
 import { couponWords } from "./coupon.ts";
-import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
+import { km, label, money, named, num, party, plural, stayLine, sum } from "./format.ts";
 import { sharedHistoryLines } from "./history.ts";
 import { balanceText, heldLines, POINTS_NOW, takesText } from "./points.ts";
 import { isObject, readOrNull, withoutUnread } from "./readable.ts";
@@ -183,14 +183,19 @@ export function localitiesLines(
   return lines;
 }
 
-function priceWords(h: HotelSummary, status: string | null): Ours {
+function priceWords(h: HotelSummary, { pricing: { status }, stay }: SearchResult): Ours {
   const p = h.indicativePrice;
   if (p === null) {
     return status === "ok" ? ours`no price estimate` : ours`price unavailable this time`;
   }
-  return p.forBeds
-    ? ours`estimate from ${money(p.fromPerRoomNight)}/night for beds in a shared room (${money(p.fromPerRoomStay)} for the stay)`
-    : ours`estimate from ${money(p.fromPerRoomNight)}/room-night (${money(p.fromPerRoomStay)} per room for the stay)`;
+  if (p.forBeds) {
+    return ours`estimate from ${money(p.fromPerRoomNight)}/night for beds in a shared room (${money(p.fromPerRoomStay)} for the stay)`;
+  }
+  const rooms = stay?.rooms ?? [];
+  const all = rooms.length > 1 && sum(rooms.map(() => p.fromPerRoomStay));
+  return ours`estimate from ${money(p.fromPerRoomNight)}/room-night (${money(p.fromPerRoomStay)} per room for the stay${
+    all ? ours`, ${money(all)} for the ${num(rooms.length)} rooms` : ""
+  })`;
 }
 
 function hotelLine(h: HotelSummary, i: number, r: SearchResult): Ours {
@@ -204,7 +209,7 @@ function hotelLine(h: HotelSummary, i: number, r: SearchResult): Ours {
         : h.distanceMeters === null
           ? ours`distance unknown`
           : km(h.distanceMeters),
-      r.pricing.mode === "none" ? "" : priceWords(h, r.pricing.status),
+      r.pricing.mode === "none" ? "" : priceWords(h, r),
       h.address.line ? theirs(h.address.line.text) : ours`address not listed`,
       joined([region && theirs(region.name), h.address.countryCode && token("country", h.address.countryCode)], ", "),
       h.photo ? ours`photo ${token("url", h.photo.url)}` : "",
