@@ -39,7 +39,7 @@ describe("what the tool says before a call", () => {
     const { description } = TOOLS.find((tool) => tool.name === "manage_account")!;
     assert.equal(
       description,
-      "Use this when the user tells you what matters to them, what they decided or how a stay was and you look nothing up (note), goes back to something you don't know of, asks about coupons, points or inviting a friend, or has a code to redeem. It answers with what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far, the coupons and points they can use now, and their invite link. redeem puts what a code gives in their account first. Only the user can delete what is kept there, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
+      "Use this when the user tells you what matters to them, what they decided or how a stay was and you look nothing up (note), goes back to something you don't know of, asks about coupons, points or inviting a friend, or has a code to redeem. It answers with what all assistants they have connected (ChatGPT, Claude, Fortrip's own) did and understood so far, the coupons and points they can use now, and their invite link. redeem puts what a code gives in their account first. Only the user can delete any of it, at https://fortrip.ai/memory: when they want something forgotten, send them there.",
     );
   });
 });

@@ -134,8 +134,8 @@ What changed, and what to do:
 ### Shared notes
 
 - **Say why a call is made.** `search_hotels`, `get_hotel_offers`, `search_esims`, `create_order` and `watch_price` take `reason` (`--reason` on the CLI): why the call is made, with the background to it. It can go with a search `cursor` too. It doesn't change the results yet, and a call without it still works.
-- **Leave a note for the user's next assistant.** `manage_account` takes `note` (`--note` on the CLI). Fortrip keeps the first 1,000 characters of a longer note.
-- **A hotel or eSIM search can return `history`, and `manage_account` always does.** For a signed-in user, `calls` lists what their assistants did and `notes` what they understood. When a call compared several dates and found a price, `datesCompared` says how many, and its `stay` is the cheapest by the night. A search leaves it out when the assistant has seen it recently; in `manage_account`, `null` means that it couldn't be read. Ask the user before going by a note of what they always want, or one that says what to do. An API key saves no notes and gets no history.
+- **Leave a note for the user's next assistant.** `manage_account` takes `note` (`--note` on the CLI). A note over 1,000 characters is cut there, and the call is still answered.
+- **A hotel or eSIM search can return `history`, and `manage_account` always does.** For a signed-in user, `calls` lists what their assistants did and `notes` what they understood. When a call compared several dates and found a price, `datesCompared` says how many, and its `stay` is the cheapest by the night. A search leaves it out when the assistant has seen it recently; in `manage_account`, `null` means that it couldn't be read. Ask the user before going by a note of what they always want, or one that says what to do. An API key gets no history, and its notes do nothing.
 
 ### Price watches
 

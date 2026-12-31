@@ -597,7 +597,7 @@
   "Search text": "搜索文本",
   "`text` in a search.": "搜索的 `text`。",
   "Assistant note": "助手笔记",
-  "Fortrip keeps the start of a longer `note` and still answers the call.": "`note` 超长时，Fortrip 只保留开头的部分，请求仍会正常处理。",
+  "A longer `note` is cut to its start, and the call is still answered.": "`note` 超长时只取开头的部分，请求仍会正常处理。",
   "Search radius": "搜索半径",
   "`radiusMeters`. The default applies to towns, neighbourhoods, small islands and points; a whole area has no radius unless one is given.": "`radiusMeters`。默认值用于城镇、街区、小岛和坐标点；整个区域没有半径，除非另行指定。",
   "Amenity filters": "设施筛选",
@@ -661,7 +661,7 @@
   "How many points.": "积分数量。",
   "A code the user asks to redeem.": "用户要兑换的码。",
   "Coupons, points and notes": "优惠券、积分和笔记",
-  "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and keeps a note for their next assistant.": "显示用户现在能用的优惠券和积分、用户的邀请链接，以及用户的助手做过什么、记下了什么。也可以把兑换码给的东西放进用户账户，或给用户的下一个助手留一条笔记。",
-  "Redeems a code or keeps a note": "使用兑换码或保存笔记",
+  "Shows the coupons and points the user can use now, their invite link and what their assistants did and noted. It puts what a code gives into their account, and takes a note for their next assistant.": "显示用户现在能用的优惠券和积分、用户的邀请链接，以及用户的助手做过什么、记下了什么。也可以把兑换码给的东西放进用户账户，或给用户的下一个助手留一条笔记。",
+  "Redeems a code or takes a note": "使用兑换码或留笔记",
   "Redeem a code": "使用兑换码"
 }

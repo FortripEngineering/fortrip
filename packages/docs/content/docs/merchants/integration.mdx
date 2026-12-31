@@ -153,5 +153,5 @@ As for [any paid order](/payments#cancel-paid): read the order's `cancel`, get t
 | [`watch_price`](/reference/watch_price) | `refused`, with `reason: "unsupported"` |
 | [`manage_account`](/reference/manage_account) | No coupons, points, invite link or history; a code sent as `redeem` is `refused`, with `reason: "merchant_account"` |
 | [`create_order`](/reference/create_order) with a `couponCode` | The order is made and billed at its full price; `couponRefused` has `reason: "merchant_order"` |
-| [`manage_account`](/reference/manage_account) with a `note` | The call is answered as usual, and the note isn't kept |
+| [`manage_account`](/reference/manage_account) with a `note` | The call is answered as usual, and the note does nothing |
 | Any search | No `history` in the answer |
