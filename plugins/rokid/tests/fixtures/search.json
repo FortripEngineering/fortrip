@@ -1,0 +1,316 @@
+{
+  "tool": "search_hotels",
+  "args": {
+    "destination": {
+      "kind": "place_name",
+      "name": "Shanghai",
+      "countryCode": "CN"
+    },
+    "stay": {
+      "checkIn": "2026-11-14",
+      "checkOut": "2026-11-16",
+      "rooms": [
+        {
+          "adults": 2,
+          "childrenAges": []
+        }
+      ]
+    }
+  },
+  "data": {
+    "destination": {
+      "kind": "place",
+      "place": {
+        "placeId": "plc_9100001",
+        "name": "Shanghai",
+        "localName": "上海",
+        "kind": "region",
+        "cityLike": true,
+        "population": 24874500,
+        "region": null,
+        "countryCode": "CN",
+        "location": {
+          "lat": 31.22222,
+          "lng": 121.45806
+        }
+      },
+      "resolution": "only_match",
+      "otherMatches": 0,
+      "scope": "area",
+      "center": {
+        "location": {
+          "lat": 31.22222,
+          "lng": 121.45806
+        },
+        "place": {
+          "placeId": "plc_9100002",
+          "name": "Shanghai",
+          "localName": "上海"
+        },
+        "basis": "seat"
+      },
+      "radiusMeters": null,
+      "radiusSource": null
+    },
+    "text": null,
+    "stay": {
+      "checkIn": "2026-11-14",
+      "checkOut": "2026-11-16",
+      "rooms": [
+        {
+          "adults": 2,
+          "childrenAges": []
+        }
+      ]
+    },
+    "pricing": {
+      "mode": "indicative",
+      "covers": "page",
+      "status": "ok"
+    },
+    "sort": "popularity",
+    "coverage": {
+      "matched": 31205,
+      "priced": 4,
+      "withPrice": 3,
+      "poolRadiusMeters": null,
+      "excludedNoPrice": null,
+      "excludedNoFacilityData": null,
+      "withinMaxRadius": null,
+      "textAnywhere": null,
+      "localities": {
+        "items": [
+          {
+            "place": {
+              "placeId": "plc_9100002",
+              "name": "Shanghai",
+              "localName": "上海"
+            },
+            "count": 6953,
+            "localityTotal": 6953,
+            "includes": [
+              {
+                "place": {
+                  "placeId": "plc_9100011",
+                  "name": "Jing'an",
+                  "localName": "静安"
+                },
+                "members": 512
+              },
+              {
+                "place": {
+                  "placeId": "plc_9100012",
+                  "name": "Huangpu",
+                  "localName": "黄浦"
+                },
+                "members": 488
+              },
+              {
+                "place": {
+                  "placeId": "plc_9100013",
+                  "name": "Xujiahui",
+                  "localName": "徐家汇"
+                },
+                "members": 301
+              }
+            ]
+          },
+          {
+            "place": {
+              "placeId": "plc_9100021",
+              "name": "Pudong",
+              "localName": "浦东"
+            },
+            "count": 4120,
+            "localityTotal": 4120,
+            "includes": [
+              {
+                "place": {
+                  "placeId": "plc_9100022",
+                  "name": "Lujiazui",
+                  "localName": "陆家嘴"
+                },
+                "members": 359
+              }
+            ]
+          },
+          {
+            "place": {
+              "placeId": "plc_9100031",
+              "name": "Minhang",
+              "localName": "闵行"
+            },
+            "count": 2210,
+            "localityTotal": 2210,
+            "includes": []
+          },
+          {
+            "place": {
+              "placeId": "plc_9100041",
+              "name": "Songjiang",
+              "localName": "松江"
+            },
+            "count": 1306,
+            "localityTotal": 1306,
+            "includes": [
+              {
+                "place": {
+                  "placeId": "plc_9100042",
+                  "name": "Sheshan",
+                  "localName": "佘山"
+                },
+                "members": 64
+              }
+            ]
+          }
+        ],
+        "unassigned": 351,
+        "more": 112
+      },
+      "nameAsText": null
+    },
+    "data": [
+      {
+        "hotelId": "htl_BundRiverside0000000",
+        "name": "The Bund Riverside Hotel",
+        "localName": "外滩江畔酒店",
+        "stars": 5,
+        "address": {
+          "line": {
+            "text": "88 Zhongshan East 1st Road, Huangpu",
+            "locale": "en"
+          },
+          "countryCode": "CN",
+          "region": {
+            "placeId": "plc_9100001",
+            "name": "Shanghai",
+            "localName": "上海"
+          }
+        },
+        "location": {
+          "lat": 31.2381,
+          "lng": 121.4905
+        },
+        "timeZone": "Asia/Shanghai",
+        "distanceMeters": 640,
+        "indicativePrice": {
+          "fromPerRoomNight": {
+            "amount": "182.50",
+            "currency": "USD"
+          },
+          "fromPerRoomStay": {
+            "amount": "365.00",
+            "currency": "USD"
+          }
+        },
+        "photo": null
+      },
+      {
+        "hotelId": "htl_JinganCourt000000000",
+        "name": "Jing'an Court Hotel",
+        "localName": "静安阁酒店",
+        "stars": 4.5,
+        "address": {
+          "line": {
+            "text": "1200 Nanjing West Road, Jing'an",
+            "locale": "en"
+          },
+          "countryCode": "CN",
+          "region": {
+            "placeId": "plc_9100001",
+            "name": "Shanghai",
+            "localName": "上海"
+          }
+        },
+        "location": {
+          "lat": 31.2295,
+          "lng": 121.4553
+        },
+        "timeZone": "Asia/Shanghai",
+        "distanceMeters": 1830,
+        "indicativePrice": {
+          "fromPerRoomNight": {
+            "amount": "96.10",
+            "currency": "USD"
+          },
+          "fromPerRoomStay": {
+            "amount": "192.20",
+            "currency": "USD"
+          }
+        },
+        "photo": null
+      },
+      {
+        "hotelId": "htl_NoAddress00000000000",
+        "name": "Riverside Inn",
+        "localName": null,
+        "stars": null,
+        "address": {
+          "line": null,
+          "countryCode": "CN",
+          "region": {
+            "placeId": "plc_9100001",
+            "name": "Shanghai",
+            "localName": "上海"
+          }
+        },
+        "location": null,
+        "timeZone": "Asia/Shanghai",
+        "distanceMeters": null,
+        "indicativePrice": null,
+        "photo": null
+      },
+      {
+        "hotelId": "htl_ZhOnlyName0000000000",
+        "name": "静安小筑",
+        "localName": null,
+        "stars": 2,
+        "address": {
+          "line": {
+            "text": "上海市静安区愚园路 168 号",
+            "locale": "zh"
+          },
+          "countryCode": "CN",
+          "region": {
+            "placeId": "plc_9100001",
+            "name": "Shanghai",
+            "localName": "上海"
+          }
+        },
+        "location": {
+          "lat": 31.2241,
+          "lng": 121.4412
+        },
+        "timeZone": "Asia/Shanghai",
+        "distanceMeters": 2410,
+        "indicativePrice": {
+          "fromPerRoomNight": {
+            "amount": "41.00",
+            "currency": "USD"
+          },
+          "fromPerRoomStay": {
+            "amount": "82.00",
+            "currency": "USD"
+          }
+        },
+        "photo": null
+      }
+    ],
+    "nextCursor": "c_shanghai_area_page_2",
+    "notes": [
+      {
+        "code": "area_absorbed",
+        "message": "The search covers the whole municipality of Shanghai, including the same-name Shanghai (settlement, plc_9100002). Distances are measured from the city center.",
+        "details": {
+          "places": [
+            {
+              "placeId": "plc_9100002",
+              "name": "Shanghai",
+              "kind": "settlement"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

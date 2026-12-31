@@ -195,13 +195,17 @@ function commandTexts(): Text[] {
   ];
 }
 
+/** The code of the app for Rokid glasses: of its files, only AGENTS.md is read
+ *  by an agent. */
+const isAppCode = (file: string) => file.startsWith(join("plugins", "rokid", "/")) && file !== join("plugins", "rokid", "AGENTS.md");
+
 /** Each source of agent texts, by name. */
 export function agentSources(): Record<string, Text[]> {
-  const pluginFiles = textFiles("plugins");
+  const pluginFiles = textFiles("plugins").filter((file) => !isAppCode(file));
   const skillFiles = textFiles("skills");
-  // Every file under plugins/ is text or an image.
+  // Every other file under plugins/ is text or an image.
   for (const file of readdirSync(join(ROOT, "plugins"), { recursive: true, encoding: "utf8" })) {
-    if (statSync(join(ROOT, "plugins", file)).isFile()) assert.match(file, /\.(?:md|json|png)$/, file);
+    if (!isAppCode(join("plugins", file)) && statSync(join(ROOT, "plugins", file)).isFile()) assert.match(file, /\.(?:md|json|png)$/, file);
   }
   assert.ok(skillFiles.includes("skills/fortrip-cli/SKILL.md"), skillFiles.join(", "));
   assert.ok(pluginFiles.includes("plugins/claude/skills/fortrip/SKILL.md"), pluginFiles.join(", "));
