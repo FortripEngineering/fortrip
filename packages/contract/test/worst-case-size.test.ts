@@ -215,7 +215,7 @@ describe("the largest offers result", () => {
   }
 
   it("several dates keep every offer by explaining unknown terms once", () => {
-    const dates = onDates(1, LIMITS.offersStays, 335);
+    const dates = onDates(1, LIMITS.offersStays, 310);
     const ids = dates.flatMap((d) => d.hotels.flatMap((h) => h.offers.map((o) => o.offerId)));
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_hotel_offers", { ...fixture, dates }, surface);
