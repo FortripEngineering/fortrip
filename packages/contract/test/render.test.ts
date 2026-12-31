@@ -1632,11 +1632,22 @@ describe("unknowns carry their own negation inline", () => {
     const line = offerLines(text).find((l) => l.includes("off_BundNonRefundable000"))!;
     assert.ok(
       line.endsWith(
-        " · fees not in the total: tax CNY 15.00, mandatory; fee of a kind not stated, amount not stated, optional; fees not fully disclosed (fees or amounts may be missing)",
+        " · fees not in the total: tax or fee CNY 15.00, mandatory; fee of a kind not stated, amount not stated, optional; fees not fully disclosed (fees or amounts may be missing)",
       ),
       line,
     );
     assert.match(render(load("order-confirmed")), /fees not in the total: resort fee CNY 80\.00, mandatory/);
+  });
+
+  it("says that the property may charge its fees in its own currency, not that they are in it", () => {
+    const text = render(load("offers-two-hotels-one-unavailable"));
+    assert.ok(
+      text.split("\n")[1]!.endsWith(
+        " Fees not in the total may be charged in the property's own currency.",
+      ),
+      text,
+    );
+    assert.doesNotMatch(text, /not converted/);
   });
 
   it("words every fee kind, and shows one it does not know as it came", () => {
@@ -1651,7 +1662,7 @@ describe("unknowns carry their own negation inline", () => {
     assert.ok(
       line.endsWith(
         " · fees not in the total: " +
-          ["tax", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
+          ["tax or fee", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
             .map((kind) => `${kind} CNY 50.00, mandatory`)
             .join("; "),
       ),

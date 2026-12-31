@@ -83,7 +83,8 @@ export function cancellationText(c: Omit<Cancellation, "penalties"> & { penaltie
 }
 
 const FEE_KINDS: Record<string, string> = {
-  tax: "tax",
+  // Suppliers list some resort fees as taxes too.
+  tax: "tax or fee",
   resort_fee: "resort fee",
   other: "other fee",
   unknown: "fee of a kind not stated",
@@ -493,7 +494,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     : ours``;
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
-    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
+    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total may be charged in the property's own currency.`,
   ];
   if (comeOff) lines.push(comeOff);
   lines.push(...uncountedLines(r.held));
