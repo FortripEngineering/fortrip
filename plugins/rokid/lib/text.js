@@ -91,6 +91,7 @@ export function readOffers(text, offers) {
       stay = {
         full: `${dates[1]}（周${weekday(dates[1])}）入住，${dates[2].slice(5)}（周${weekday(dates[2])}）退房，${dates[3]} 晚，${party.replace(/^1 间房，/, '')}`,
         brief: `${shortDay(dates[1])}到${shortDay(dates[2])}，${dates[3]} 晚，${party.replace(/^1 间房，/, '')}`,
+        nights: Number(dates[3]),
         roomNights: Number(dates[3]) * (Number(/^\d+/.exec(dates[4])?.[0]) || 1),
       };
       continue;
@@ -110,6 +111,9 @@ export function readOffers(text, offers) {
     const [currency, amount] = [total.slice(0, 3), Number(total.slice(4).replace(/,/g, ''))];
     const terms = parts.slice(at + 1);
     const until = /^free cancellation until \D*(\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(terms.find((part) => part.startsWith('free cancellation')) ?? '');
+    const each = isHotel ? amount / stay.roomNights : amount;
+    const per = isHotel ? `${stay.roomNights > stay.nights ? '每间' : ''}${stay.nights > 1 ? '每晚' : ''}` : '';
+    const beside = [per && `${per}约 ${currency} ${each.toFixed(2)}`, before && `优惠前 ${before}`].filter(Boolean).join('，');
     const offer = {
       id,
       isHotel,
@@ -119,8 +123,10 @@ export function readOffers(text, offers) {
       name: isHotel ? `${hotel.name} · ${room}` : room,
       total,
       currency,
+      amount,
       // What one room costs a night, or one eSIM.
-      each: isHotel ? amount / stay.roomNights : amount,
+      each,
+      ...(isHotel && { nights: stay.nights, per }),
       ...(until && { until: `${shortDay(until[1])}${until[2]}` }),
       // What sets it apart from another of its room: not its price, nor a
       // penalty of all of it, nor how soon it is confirmed.
@@ -128,7 +134,7 @@ export function readOffers(text, offers) {
       flags: terms.map((part) => (/^breakfast/.test(part) ? '含早' : /^free cancellation/.test(part) ? '可免费取消' : /^non-refundable/.test(part) ? '不可退' : '')).filter(Boolean),
       lines: [
         ...(isHotel ? [stay.full] : [parts.slice(2, at).map(term).join('，')]),
-        `总价 ${total}${before ? `（优惠前 ${before}）` : ''}`,
+        `总价 ${total}${beside && `（${beside}）`}`,
         savedText(parts[at]),
         ...terms.map(term),
       ].filter(Boolean),
@@ -146,8 +152,13 @@ export const readHotels = (text) => text.split('\n').filter((line) => /^\d+\. Ho
   stars: / · ([\d.]+)★/.exec(line)?.[1],
 })).filter(({ hotelId, name }) => hotelId && name);
 
-/** 198元, for a list: the cents are on the next pages. */
-export const about = ({ currency, each }) => (currency === 'CNY' ? `${Math.round(each)}元` : `${currency} ${each.toFixed(2)}`);
+const round = (currency, n) => (currency === 'CNY' ? String(Math.round(n)) : n.toFixed(2));
+const rounded = (currency, n) => (currency === 'CNY' ? `${round(currency, n)}元` : `${currency} ${round(currency, n)}`);
+/** 198元, for a list: the cents are on the next pages. A price is of the whole
+ *  stay and every room, as the server gives it: 1400元（每晚200）. */
+export const about = ({ currency, amount, each, per }, from = '') => `${rounded(currency, amount)}${from}${per ? `（${per}${round(currency, each)}）` : ''}`;
+/** The same to be read out. */
+export const aboutSaid = ({ currency, amount, each, per, nights }) => (per ? `${nights} 晚共 ${rounded(currency, amount)}，${per}约 ${rounded(currency, each)}` : `每晚 ${rounded(currency, amount)}`);
 
 const partyText = (party) => party
   .replace(/(\d+) rooms?/, '$1 间房').replace(/(\d+) adults?/g, '$1 成人').replace(/(\d+) (?:children|child)/g, '$1 儿童')

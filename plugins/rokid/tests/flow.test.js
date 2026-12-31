@@ -6,7 +6,7 @@ import { createApi } from '../lib/api.js';
 import { createFlow } from '../lib/flow.js';
 import { createMcp } from '../lib/mcp.js';
 import { ahead, budgetOf, calendarOf, PARTY, saysDay, saysEmail, saysPhone } from '../lib/heard.js';
-import { amounts, fitTo, heightOf, packed, promises, readable, readOffers, rowsOn, screenfuls } from '../lib/text.js';
+import { about, amounts, fitTo, heightOf, packed, promises, readable, readOffers, rowsOn, screenfuls } from '../lib/text.js';
 import { contract, data, priceList, texts, tools } from './fixtures.js';
 import { createServer } from './server.js';
 
@@ -224,7 +224,7 @@ test('the coupon and the points that come off are named before ordering', async 
   await settle();
   await a.pick('酒店预订');
   assert.match(a.screen().title, /核对订单/);
-  assert.match(await a.pages(), /总价 CNY 199\.19（优惠前 CNY 221\.32）[\s\S]*优惠券“新人九折 · 首单”减 CNY 22\.13/);
+  assert.match(await a.pages(), /总价 CNY 199\.19（每晚约 CNY 99\.59，优惠前 CNY 221\.32）[\s\S]*优惠券“新人九折 · 首单”减 CNY 22\.13/);
 });
 
 test('a name in Chinese, in one piece or left out is spelled by the app, not asked for again', async () => {
@@ -1198,6 +1198,51 @@ test('a phone number and an address said one after the other are each the user\'
     const all = await a.pages();
     assert.ok(all.includes(phone) && all.includes(email), all);
   }
+});
+
+/** `prices` a night, of hotels for a stay, as the server words them. */
+function stayPrices(prices, stay, coupon) {
+  const [hotel] = data.offers.hotels;
+  const nights = (Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86_400_000;
+  const money = (n) => ({ amount: n.toFixed(2), currency: 'CNY' });
+  return contract.renderToolResult('get_hotel_offers', {
+    ...data.offers, stay, unavailable: [],
+    hotels: prices.map((price, i) => {
+      const total = price * nights * stay.rooms.length;
+      return {
+        ...hotel, hotelId: `htl_No${i}`, name: `湖边${i}号酒店`, localName: null,
+        offers: [{
+          ...hotel.offers[1], offerId: `off_No${i}x0`, hotelId: `htl_No${i}`, roomCount: stay.rooms.length, total: money(total), perRoomNight: money(price),
+          ...(coupon && { coupon: { couponId: 'cpn_A', name: '首单礼', discount: money(coupon), total: money(total - coupon) } }),
+        }],
+      };
+    }),
+  }, 'mcp', {});
+}
+
+test('a price is of the whole stay, with what a night comes to beside it', async () => {
+  const room = { adults: 1, childrenAges: [] };
+  const week = { checkIn: '2027-01-20', checkOut: '2027-01-27', rooms: [room] };
+  const look = (stay) => [call('search_hotels', { destination: WEST_LAKE, stay }), call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay })];
+  const a = app({ said: ['杭州靠近西湖，200元一晚，一个人，1月20到27号'], script: look(week) });
+  a.server.answers.get_hotel_offers = () => stayPrices([200, 210], week);
+  await begun(a);
+  assert.deepEqual(a.screen().items.slice(0, 2), ['1400元（每晚200） 湖边0号酒店', '1470元（每晚210） 湖边1号酒店']);
+  assert.match(a.spoken.at(-1), /湖边0号酒店，7 晚共 1400元，每晚约 200元/);
+  await a.pick('湖边0号酒店');
+  assert.match(a.screen().lines[0], /7 晚，1 成人，总价$/);
+  assert.match(a.screen().items[0], /^1400元（每晚200） Deluxe King Room/);
+  await a.pick('1400元');
+  assert.match(await a.pages(), /总价 CNY 1400\.00（每晚约 CNY 200\.00）/);
+
+  const lineOf = (stay, coupon) => readOffers(stayPrices([200], stay, coupon), new Map())[0];
+  assert.ok(lineOf(week, 70).lines.includes('总价 CNY 1330.00（每晚约 CNY 190.00，优惠前 CNY 1400.00）'));
+  // One night is its own total; two rooms are both in it.
+  const night = { ...week, checkOut: '2027-01-21' };
+  assert.ok(lineOf(night).lines.includes('总价 CNY 200.00'));
+  assert.equal(about(lineOf(night)), '200元');
+  assert.equal(about(lineOf({ ...week, rooms: [room, room] })), '2800元（每间每晚200）');
+  assert.equal(about(lineOf({ ...night, rooms: [room, room] }), '起'), '400元起（每间200）');
 });
 
 test('no to any other change does not make it', async () => {

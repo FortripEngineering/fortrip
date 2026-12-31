@@ -3,7 +3,7 @@
 // (agent.js). A screen is { title, lines, items }; keys come back as `move`,
 // `choose` and `back`.
 import { budgetText } from './heard.js';
-import { about, errorText, oneLine, orderLines, plain, screenfuls, statusText } from './text.js';
+import { about, aboutSaid, errorText, oneLine, orderLines, plain, screenfuls, statusText } from './text.js';
 
 const FOLLOW_MS = 15_000;
 // Hotels on one screen, with room for the choices below them.
@@ -233,7 +233,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     show({
       title: '选一家酒店',
       lines: [dated ? [best.brief, wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
-      say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，每晚 ${about(best)}` : ''}。请选择一家。` : undefined,
+      say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，${aboutSaid(best)}` : ''}。请选择一家。` : undefined,
       items: [
         ...hotels.slice(from, from + SHOWN).map((hotel) => item(oneLine(`${dated ? about(hotel) : hotel.stars ? `${hotel.stars}星` : ''} ${hotel.name}`.trim()), () => pick(hotel))),
         from + SHOWN < hotels.length
@@ -277,10 +277,10 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
       const last = from + ROOMS >= rooms.length;
       show({
         title: oneLine(hotel.name),
-        lines: rooms.length ? [`${hotel.brief}，每晚价格`] : ['现在没有可订的房型，请换一家。'],
+        lines: rooms.length ? [`${hotel.brief}，总价`] : ['现在没有可订的房型，请换一家。'],
         items: [
           ...rooms.slice(from, from + ROOMS).map(({ room, ways }) => item(
-            oneLine(ways.length > 1 ? `${about(ways[0])}起 ${room}` : [about(ways[0]), room, ...ways[0].flags].join(' ')),
+            oneLine(ways.length > 1 ? `${about(ways[0], '起')} ${room}` : [about(ways[0]), room, ...ways[0].flags].join(' ')),
             () => (ways.length > 1 ? wayList(room, ways, hotel, again) : offerPage(ways[0], again)),
           )),
           ...(last ? [] : [item('更多房型', () => list(from + ROOMS))]),
@@ -298,7 +298,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     const again = () => wayList(room, ways, hotel, leave, from);
     show({
       title: oneLine(room),
-      lines: [`${hotel.brief}，每晚价格`],
+      lines: [`${hotel.brief}，总价`],
       items: [
         ...ways.slice(from, from + ROOMS).map((way) => item(`${about(way)} ${way.flags.map((flag) => (way.until && flag === '可免费取消' ? `${way.until}前${flag}` : flag)).join('，') || '条件见下一页'}`, () => offerPage(way, again))),
         ...(from + ROOMS < ways.length ? [item('更多', () => wayList(room, ways, hotel, leave, from + ROOMS))] : []),

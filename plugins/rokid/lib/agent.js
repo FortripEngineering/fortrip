@@ -308,9 +308,9 @@ export function createAgent({ mcp, api, model, today }) {
   /** The hotels of `list`, each at its lowest price. */
   function lowest(list) {
     const hotels = new Map();
-    for (const { isHotel, hotelId, hotel, brief, each, currency, flags } of list) {
+    for (const { isHotel, hotelId, hotel, brief, amount, each, per, nights, currency, flags } of list) {
       const known = hotels.get(hotelId);
-      if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, each, currency, flags });
+      if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, amount, each, per, nights, currency, flags });
     }
     return [...hotels.values()];
   }
