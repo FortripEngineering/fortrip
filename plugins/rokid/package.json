@@ -1,0 +1,19 @@
+{
+  "name": "fortrip-rokid",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "contract": "node tools/contract.mjs",
+    "test": "node --test tests/*.test.js",
+    "demo": "node tools/demo.mjs",
+    "pack": "node -e \"fs.mkdirSync('dist',{recursive:true})\" && node node_modules/@yodaos-pkg/aix-cli/dist/cli.js pack . -o dist/fortrip-rokid.aix",
+    "preview": "npm run demo && node node_modules/@yodaos-pkg/aix-cli/dist/cli.js preview dist/demo"
+  },
+  "devDependencies": {
+    "@fortrip/agent-contract": "9.0.0-rc.42",
+    "@yodaos-pkg/aix-cli": "1.0.0",
+    "esbuild": "0.28.2",
+    "zod": "4.4.3"
+  }
+}

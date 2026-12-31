@@ -1,0 +1,199 @@
+{
+  "tool": "create_order",
+  "args": {
+    "contact": {
+      "name": "Kenji Sato",
+      "email": "kenji.sato@example.com",
+      "phone": "+81 90 1234 5678"
+    },
+    "items": [
+      {
+        "offerId": "off_BundKingBreakfast000",
+        "hotel": {
+          "rooms": [
+            {
+              "guests": [
+                {
+                  "firstName": "Kenji",
+                  "lastName": "Sato"
+                },
+                {
+                  "firstName": "Tom",
+                  "lastName": "Sato"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "data": {
+    "orderId": "ord_BundTokenPay00000000",
+    "reference": "FT-T6KN2P",
+    "status": "awaiting_payment",
+    "createdAt": "2026-11-01T09:05:00Z",
+    "updatedAt": "2026-11-01T09:05:00Z",
+    "contact": {
+      "name": "Kenji Sato",
+      "email": "kenji.sato@example.com",
+      "phone": "+81 90 1234 5678"
+    },
+    "items": [
+      {
+        "itemId": "itm_BundTokenPay00000000",
+        "type": "hotel",
+        "offerId": "off_BundKingBreakfast000",
+        "status": "awaiting_payment",
+        "display": {
+          "title": "The Bund Riverside Hotel",
+          "subtitle": "Deluxe King Room · 2 nights",
+          "startsAt": "2026-11-14",
+          "endsAt": "2026-11-16",
+          "timeZone": "Asia/Shanghai",
+          "place": "Shanghai, China"
+        },
+        "total": {
+          "amount": "365.00",
+          "currency": "USD"
+        },
+        "cancel": {
+          "blockedBy": "order_status",
+          "penalty": null,
+          "refund": null,
+          "returnsCoupon": null
+        },
+        "cancelled": null,
+        "failure": null,
+        "hotel": {
+          "hotelId": "htl_BundRiverside0000000",
+          "name": "The Bund Riverside Hotel",
+          "localName": "外滩江畔酒店",
+          "checkIn": "2026-11-14",
+          "checkOut": "2026-11-16",
+          "timeZone": "Asia/Shanghai",
+          "rooms": [
+            {
+              "adults": 2,
+              "childrenAges": [],
+              "guests": [
+                {
+                  "firstName": "Kenji",
+                  "lastName": "Sato"
+                },
+                {
+                  "firstName": "Tom",
+                  "lastName": "Sato"
+                }
+              ],
+              "roomType": {
+                "name": {
+                  "text": "Deluxe King Room",
+                  "locale": "en"
+                },
+                "beds": {
+                  "text": "1 king bed",
+                  "locale": "en"
+                },
+                "areaSqm": {
+                  "min": 32,
+                  "max": 32
+                },
+                "maxOccupancy": 2,
+                "window": "yes"
+              },
+              "meals": {
+                "known": true,
+                "included": ["breakfast"],
+                "unspecifiedMainMeals": 0,
+                "allInclusive": false,
+                "guestsCoveredPerRoom": 2,
+                "label": {
+                  "text": "Breakfast for 2",
+                  "locale": "en"
+                }
+              }
+            }
+          ],
+          "specialRequests": null,
+          "cancellation": {
+            "status": "free",
+            "readAt": "2026-11-01T09:00:00Z",
+            "freeCancellationEndsAt": "2026-11-12T16:00:00Z",
+            "penalties": [
+              {
+                "startsAt": "2026-11-12T16:00:00Z",
+                "amount": {
+                  "amount": "182.50",
+                  "currency": "USD"
+                }
+              }
+            ]
+          },
+          "confirmation": {
+            "mode": "instant",
+            "withinMinutes": null
+          },
+          "payAtProperty": {
+            "disclosure": "complete",
+            "items": []
+          },
+          "confirmationNumber": null
+        },
+        "discount": null
+      }
+    ],
+    "total": {
+      "amount": "365.00",
+      "currency": "USD"
+    },
+    "payment": {
+      "status": "unpaid",
+      "charged": null,
+      "url": "https://fortrip.ai/pay/ord_BundTokenPay00000000?s=pls_test_e5F6g7H8",
+      "expiresAt": "2026-11-01T12:50:00Z",
+      "tokenRequest": {
+        "handler": {
+          "id": "stripe_payments",
+          "type": "com.stripe.payments",
+          "version": "2026-06-25",
+          "spec": "https://docs.stripe.com/agentic-commerce/ucp/stripe-payments-handler",
+          "schema": "https://ucp.stripe.com/payments/2026-06-25/schema.json",
+          "available_instruments": [
+            {
+              "type": "card"
+            },
+            {
+              "type": "link",
+              "config": {
+                "business_profile": "profile_test_1"
+              }
+            }
+          ],
+          "config": {
+            "environment": "testmode",
+            "business_profile": "profile_test_1"
+          }
+        },
+        "usageLimits": {
+          "max_amount": 36500,
+          "currency": "usd",
+          "expires_at": 1793537400
+        }
+      }
+    },
+    "cancel": {
+      "blockedBy": null,
+      "penalty": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "refund": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "returnsCoupon": null
+    },
+    "manageUrl": "https://fortrip.ai/orders/ord_BundTokenPay00000000"
+  }
+}

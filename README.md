@@ -67,7 +67,7 @@ Reuse an existing Fortrip connection. Prefer remote MCP even when the agent can 
 | [`packages/cli`](packages/cli) | The `fortrip` command-line tool, and the local MCP bridge, `fortrip mcp`. On npm as [`fortrip`](https://www.npmjs.com/package/fortrip). |
 | [`packages/contract`](packages/contract) | The contract every surface shares: schemas, limits, error codes, the specs of the MCP tools and CLI commands, and the agent guide. On npm as [`@fortrip/agent-contract`](https://www.npmjs.com/package/@fortrip/agent-contract). |
 | [`packages/docs`](packages/docs) | The site at [docs.fortrip.ai](https://docs.fortrip.ai). |
-| [`plugins`](plugins) | The listings for Claude, ChatGPT and Codex, WorkBuddy and the MCP Registry. |
+| [`plugins`](plugins) | The listings for Claude, ChatGPT and Codex, WorkBuddy and the MCP Registry, and the app for Rokid glasses. |
 | [`skills/fortrip-cli`](skills/fortrip-cli) | The skill for agents with a shell. |
 
 ## Development
