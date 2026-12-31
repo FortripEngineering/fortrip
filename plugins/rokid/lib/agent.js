@@ -69,6 +69,12 @@ function fitted(schema, value) {
   return Object.fromEntries(kept.map(([key, one]) => [key, fitted(schema.properties[key], one)]));
 }
 
+// The app lists one stay's prices at a time, and keeps a call for offers by
+// that stay. The server takes it as dates and rooms, or, till its new
+// definition is live, as the stay.
+const byStay = ({ dates: [dates], rooms, ...rest }) => ({ ...rest, stay: { ...dates, rooms } });
+const byDates = ({ stay: { rooms, ...dates }, ...rest }) => ({ ...rest, dates: [dates], rooms });
+
 // Room types one call may ask for, and the most offers it may ask of a hotel.
 const TYPES = 10;
 const OFFERS = 30;
@@ -94,6 +100,8 @@ export function createAgent({ mcp, api, model, today }) {
   let seen = new Set();
   // The call that prices them, until it is made.
   let unpriced = null;
+  // Whether the server takes offers by dates.
+  let dated = false;
   // Whether the last search failed, and whether a point was asked for.
   let failed = false;
   let pointed = false;
@@ -188,6 +196,7 @@ export function createAgent({ mcp, api, model, today }) {
     };
     const opened = await still(mcp.open());
     const tools = opened.tools.filter(({ name }) => !HIDDEN.includes(name));
+    dated = tools.some(({ name, inputSchema }) => name === 'get_hotel_offers' && inputSchema.properties?.dates);
     // New dates after a trip was priced are another trip: who came along on
     // the last one, its price and its place are not this one's.
     if (settled && !context && saysDay(question) && !SAME.test(question)) {
@@ -217,7 +226,7 @@ export function createAgent({ mcp, api, model, today }) {
         if (!ui.alive()) return leave();
         session.chars += input.length + text.length;
         // The model often stops at the search's estimates, which nobody can book.
-        const calls = !asks.length && unpriced ? [{ name: 'get_hotel_offers', input: unpriced }] : asks;
+        const calls = !asks.length && unpriced ? [{ name: 'get_hotel_offers', input: asTaken('get_hotel_offers', unpriced) }] : asks;
         console.log('[agent]', calls.map(({ name }) => name).join(', ') || (promises(text) ? 'said it would look, but did not' : 'answered'));
         if (!calls.length && promises(text)) {
           if (++nudges > NUDGES) throw { code: 'stuck' };
@@ -447,13 +456,17 @@ export function createAgent({ mcp, api, model, today }) {
 
   const refuse = (text) => ({ text: `没有执行：${text}` });
 
+  const asTaken = (name, input) => (dated && name === 'get_hotel_offers' && input.stay ? byDates(input) : input);
+
   /** Runs one call of the model's, or says why not. */
   async function use(tool, name, asked, ui) {
     if (!tool) return refuse(`没有 ${name} 这个工具。`);
     if (asked === null || typeof asked !== 'object') return refuse('参数不是有效的 JSON 对象，请重新调用。');
     const { note, ...rest } = fitted(tool.inputSchema, asked);
     const properties = tool.inputSchema.properties ?? {};
-    const input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
+    let input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
+    if (name === 'get_hotel_offers' && input.dates?.length > 1) return refuse('应用一次只列一组日期的房价。dates 只填一组，要比较别的日期就分开查。');
+    if (name === 'get_hotel_offers' && input.dates?.length) input = byStay(input);
     const heard = trip().join('\n');
     if (input.stay && !saysDay(heard)) {
       if (name !== 'search_hotels') return refuse('用户还没说入住日期，先问用户哪天入住、住几晚；没说过人数就一起问。');
@@ -514,7 +527,8 @@ export function createAgent({ mcp, api, model, today }) {
     return { text, isError: answer.isError, error: answer.error };
   };
 
-  async function read(name, input) {
+  async function read(name, asked) {
+    const input = asTaken(name, asked);
     try {
       return keep(await still(mcp.call(name, input)));
     } catch (error) {

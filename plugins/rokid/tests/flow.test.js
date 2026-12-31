@@ -7,7 +7,7 @@ import { createFlow } from '../lib/flow.js';
 import { createMcp } from '../lib/mcp.js';
 import { ahead, budgetOf, calendarOf, PARTY, saysDay, saysEmail, saysPhone } from '../lib/heard.js';
 import { about, amounts, fitTo, heightOf, packed, promises, readable, readOffers, rowsOn, screenfuls } from '../lib/text.js';
-import { contract, data, priceList, texts, tools } from './fixtures.js';
+import { asCall, byStay, contract, data, dated, offersText, priceList, texts, tools } from './fixtures.js';
 import { createServer } from './server.js';
 
 const settle = async (times = 12) => { for (let i = 0; i < times; i++) await new Promise(setImmediate); };
@@ -21,7 +21,7 @@ const signedIn = (expiresAt = Date.now() + 3_600_000) =>
 
 const OFFER = 'off_BundKingBreakfast000';
 const STAY = { checkIn: '2026-11-14', checkOut: '2026-11-16', rooms: [{ adults: 2, childrenAges: [] }] };
-const call = (name, input = {}) => ({ calls: [{ name, input }] });
+const call = (name, input = {}) => ({ calls: [{ name, input: asCall(name, input) }] });
 const PRICES = call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000'], stay: STAY });
 const ORDER = {
   items: [{ offerId: OFFER, hotel: { rooms: [{ guests: [{ firstName: 'Wei', lastName: 'Zhang' }] }] } }],
@@ -84,7 +84,7 @@ function app({ storage = signedIn(), said = [], script: turns = [], quotes = ['�
     }
     return all.join('\n');
   };
-  const sent = (name) => server.calls.filter((one) => one.name === name).map(({ input }) => input);
+  const sent = (name) => server.calls.filter((one) => one.name === name).map(({ input }) => byStay(input));
   return { server, api, flow, said, storage, sessions, spoken, mic, pick, pages, sent, screen: () => screen };
 }
 
@@ -210,9 +210,9 @@ test('a guest, a phone number or an offer nobody gave is never ordered', async (
 test('the coupon and the points that come off are named before ordering', async () => {
   const money = (amount) => ({ amount, currency: 'CNY' });
   const [hotel] = data.offers.hotels;
-  const coupon = { couponId: 'cpn_A', name: '新人九折 · 首单', discount: money('22.13'), total: money('199.19') };
+  const coupon = { couponId: 'cpn_A', name: '新人九折 · 首单', discount: money('22.13'), total: money('199.19'), onlyFor: null };
   const points = { used: 1500, off: money('5.00'), total: money('194.19') };
-  const textOf = (extra) => contract.renderToolResult('get_hotel_offers', { ...data.offers, hotels: [{ ...hotel, offers: [{ ...hotel.offers[1], total: money('221.32'), perRoomNight: money('221.32'), ...extra }] }] }, 'mcp', {});
+  const textOf = (extra) => offersText({ ...data.offers, hotels: [{ ...hotel, offers: [{ ...hotel.offers[1], total: money('221.32'), perRoomNight: money('221.32'), ...extra }] }] });
   const linesOf = (extra) => readOffers(textOf(extra), new Map())[0].lines;
   const savedOf = (extra) => linesOf(extra).find((line) => /^优惠券|积分抵/.test(line));
   assert.equal(savedOf({ coupon, points: null }), '优惠券“新人九折 · 首单”减 CNY 22.13');
@@ -226,6 +226,15 @@ test('the coupon and the points that come off are named before ordering', async 
   await a.pick('酒店预订');
   assert.match(a.screen().title, /核对订单/);
   assert.match(await a.pages(), /总价 CNY 199\.19（每晚约 CNY 99\.59，优惠前 CNY 221\.32）[\s\S]*优惠券“新人九折 · 首单”减 CNY 22\.13/);
+});
+
+test('prices of several dates are asked for one stay at a time', { skip: !dated && 'the contract at hand takes one stay' }, async () => {
+  const later = { ...STAY, checkIn: '2026-11-21', checkOut: '2026-11-23' };
+  const [one, two] = [STAY, later].map((stay) => call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000'], stay }));
+  const both = { ...one.calls[0].input, dates: [one, two].flatMap(({ calls: [{ input }] }) => input.dates) };
+  const a = await talk({ said: ['上海外滩江畔，11月14号或者21号住两晚，两个人，哪个便宜'], script: [call('get_hotel_offers', both), one, two, { text: '一样' }] });
+  assert.deepEqual(a.sent('get_hotel_offers').map(({ stay }) => stay.checkIn), ['2026-11-14', '2026-11-21']);
+  assert.match(a.sessions[0].prompts[1], /没有执行：应用一次只列一组日期的房价/);
 });
 
 test('a name in Chinese, in one piece or left out is spelled by the app, not asked for again', async () => {
@@ -348,7 +357,7 @@ test('a day without a year is the next one, and a price a night is about that pr
   assert.deepEqual(search.filters.price, { maxPerRoomNight: { amount: '230', currency: 'CNY' }, minPerRoomNight: { amount: '140', currency: 'CNY' } });
   assert.equal(search.destination.radiusMeters, undefined);
   const [offers] = a.sent('get_hotel_offers');
-  contract.hotelOffersInput.parse(offers);
+  contract.hotelOffersInput.parse(asCall('get_hotel_offers', offers));
   assert.equal(offers.stay.checkOut, '2027-01-21');
   assert.equal(offers.currency, 'CNY');
   // The nearest to 200 first, the cheapest not at all, and no waiting for the model.
@@ -376,7 +385,7 @@ test('a hotel, a room and the order are picked with keys', async () => {
   await a.pick('酒店预订');
   await a.pick('湖边0号');
   const rooms = a.sent('get_hotel_offers')[1];
-  contract.hotelOffersInput.parse(rooms);
+  contract.hotelOffersInput.parse(asCall('get_hotel_offers', rooms));
   assert.deepEqual(rooms.hotelIds, ['htl_No0']);
   assert.equal(rooms.stay.checkIn, '2027-01-20');
   assert.equal(rooms.limitPerHotel, undefined);
@@ -426,7 +435,7 @@ test('hotels the model only gave estimates of are priced all the same, and can b
   await settle();
   await a.pick('酒店预订');
   const [offers] = a.sent('get_hotel_offers');
-  contract.hotelOffersInput.parse(offers);
+  contract.hotelOffersInput.parse(asCall('get_hotel_offers', offers));
   assert.equal(offers.stay.checkIn, '2027-01-20');
   assert.equal(offers.currency, 'CNY');
   assert.equal(a.screen().title, '选一家酒店');
@@ -556,7 +565,7 @@ test('without dates the hotels are listed, and the one picked is priced once the
   assert.match(a.sessions[0].prompts[1], /用户选中了酒店 htl_BundRiverside0000000/);
   await a.pick('继续说');
   const [offers] = a.sent('get_hotel_offers');
-  contract.hotelOffersInput.parse(offers);
+  contract.hotelOffersInput.parse(asCall('get_hotel_offers', offers));
   assert.equal(offers.limitPerHotel, undefined);
   assert.equal(a.sent('get_hotel_offers').length, 1);
   assert.equal(a.screen().title, '湖边0号酒店');
@@ -589,7 +598,7 @@ test('more hotels are those left of the page, then of the next, without the mode
   assert.equal(a.sessions[0].prompts.length, prompts);
   assert.deepEqual(a.sent('search_hotels')[1], { cursor: 'c_two' });
   const [, rest, second] = a.sent('get_hotel_offers');
-  contract.hotelOffersInput.parse(second);
+  contract.hotelOffersInput.parse(asCall('get_hotel_offers', second));
   assert.deepEqual(rest.hotelIds, ['htl_No10', 'htl_No11']);
   assert.equal(second.hotelIds[0], 'htl_No12');
   assert.equal(second.stay.checkIn, '2027-01-20');
@@ -658,7 +667,7 @@ test('offers of a room that differ in their terms are all there to pick, told ap
     ...base, offerId: `off_Way${n}`, total: price(amount), perRoomNight: price(amount),
     cancellation: { ...base.cancellation, ...until },
   });
-  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, hotels: [{ ...hotel, offers: [offer(1, '200.00'), offer(2, '210.00'), offer(3, '220.00')] }] }, 'mcp', {});
+  const text = offersText({ ...data.offers, hotels: [{ ...hotel, offers: [offer(1, '200.00'), offer(2, '210.00'), offer(3, '220.00')] }] });
   // The third may be cancelled a week later, and each costs its own price once it may not.
   let n = 0;
   const words = text.replace(/free cancellation until (\S+ \S+ UTC), then cancelling costs [A-Z]{3} [\d.]+/g, () => `free cancellation until ${++n === 3 ? '2026-11-12' : '2026-11-05'} 14:00 UTC, then cancelling costs CNY ${['200.00', '210.00', '220.00'][n - 1]}`);
@@ -1206,7 +1215,7 @@ function stayPrices(prices, stay, coupon) {
   const [hotel] = data.offers.hotels;
   const nights = (Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86_400_000;
   const money = (n) => ({ amount: n.toFixed(2), currency: 'CNY' });
-  return contract.renderToolResult('get_hotel_offers', {
+  return offersText({
     ...data.offers, stay, unavailable: [],
     hotels: prices.map((price, i) => {
       const total = price * nights * stay.rooms.length;
@@ -1214,11 +1223,11 @@ function stayPrices(prices, stay, coupon) {
         ...hotel, hotelId: `htl_No${i}`, name: `湖边${i}号酒店`, localName: null,
         offers: [{
           ...hotel.offers[1], offerId: `off_No${i}x0`, hotelId: `htl_No${i}`, roomCount: stay.rooms.length, total: money(total), perRoomNight: money(price),
-          ...(coupon && { coupon: { couponId: 'cpn_A', name: '首单礼', discount: money(coupon), total: money(total - coupon) } }),
+          ...(coupon && { coupon: { couponId: 'cpn_A', name: '首单礼', discount: money(coupon), total: money(total - coupon), onlyFor: null } }),
         }],
       };
     }),
-  }, 'mcp', {});
+  });
 }
 
 test('a price is of the whole stay, with what a night comes to beside it', async () => {
@@ -1248,7 +1257,7 @@ test('a price is of the whole stay, with what a night comes to beside it', async
 
 test('rooms of one name are told apart by their type, and what the server says of a room is shown', async () => {
   const [hotel] = data.offers.hotels;
-  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] }, 'mcp', {});
+  const text = offersText({ ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] });
   const line = text.split('\n').find((one) => / Offer off_/.test(one));
   const facts = /1 room: .*? · room type rmt_\w+/;
   assert.match(line, facts);
@@ -1294,14 +1303,14 @@ test('more hotels, and their rooms, are held to what the user requires of an off
   const asked = a.sent('get_hotel_offers');
   assert.equal(asked.length, 3);
   for (const input of asked) {
-    contract.hotelOffersInput.parse(input);
+    contract.hotelOffersInput.parse(asCall('get_hotel_offers', input));
     assert.deepEqual(input.filters, filters);
   }
 });
 
 test('room types whose offers were left out of an answer are asked for and listed', async () => {
   const [hotel] = data.offers.hotels;
-  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] }, 'mcp', {});
+  const text = offersText({ ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] });
   const line = text.split('\n').find((one) => / Offer off_/.test(one));
   const offer = (n) => line.replace(/off_\w+/, `off_Type${n}`).replace(/rmt_\w+/, `rmt_Type${n}`).replace(/1 room: "[^"]*"/, `1 room: "房型${n}"`).replace(/[A-Z]{3} [\d.]+ total/, `CNY ${200 + n * 10}.00 total`);
   const types = Array.from({ length: 13 }, (_, n) => `- Room type rmt_Type${n} · "房型${n}" · from CNY ${200 + n * 10}.00 · 1 offer`);
@@ -1315,7 +1324,7 @@ test('room types whose offers were left out of an answer are asked for and liste
     await begun(a);
     await a.pick(a.screen().items.find((label) => /房型/.test(label)));
     const asked = a.sent('get_hotel_offers').filter(({ roomTypeIds }) => roomTypeIds);
-    for (const input of asked) contract.hotelOffersInput.parse(input);
+    for (const input of asked) contract.hotelOffersInput.parse(asCall('get_hotel_offers', input));
     if (down) {
       // Those that were read can still be booked.
       assert.equal(a.screen().items.length, 1);

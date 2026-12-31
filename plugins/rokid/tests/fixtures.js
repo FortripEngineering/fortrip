@@ -15,13 +15,36 @@ data.esims = {
   }],
 };
 
+export const tools = contract.toolsFor({ tokenPay: true }).map(({ name, title, description, annotations, input }) => ({
+  name, title, description, annotations, inputSchema: z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }),
+}));
+
+// Offers here are of one stay. The contract the app pins has the stay in the
+// call and in the answer, and the one in this repository dates and rooms.
+export const dated = 'dates' in tools.find(({ name }) => name === 'get_hotel_offers').inputSchema.properties;
+/** A call for offers as the contract at hand takes it, and any other as it is. */
+export const asCall = (name, input) => {
+  if (!dated || name !== 'get_hotel_offers' || !input.stay) return input;
+  const { stay: { rooms, ...dates }, ...rest } = input;
+  return { ...rest, dates: [dates], rooms };
+};
+/** The other way: a call that was sent, by its stay. */
+export const byStay = (input) => {
+  if (!input.dates) return input;
+  const { dates: [dates], rooms, ...rest } = input;
+  return { ...rest, stay: { ...dates, rooms } };
+};
+/** Live offers of one stay, as the server words them. */
+export const offersText = ({ stay: { rooms, ...dates }, hotels, unavailable, ...rest }) =>
+  contract.renderToolResult('get_hotel_offers', dated ? { ...rest, rooms, dates: [{ ...dates, hotels, unavailable }] } : { ...rest, stay: { ...dates, rooms }, hotels, unavailable }, 'mcp', {});
+
 // With pay_order, which the server offers to the CLI alone, to test that the
 // app would not offer it.
 const words = (tool, value) => contract.renderToolResult(tool, value, 'mcp', { tokenPay: true });
 export const texts = {
   search_hotels: words('search_hotels', data.search),
   get_hotel: words('get_hotel', data.hotel),
-  get_hotel_offers: words('get_hotel_offers', data.offers),
+  get_hotel_offers: offersText(data.offers),
   search_esims: words('search_esims', data.esims),
   get_order: words('get_order', data.confirmed),
   list_orders: words('list_orders', { data: [data.confirmed], nextCursor: null }),
@@ -31,14 +54,11 @@ export const texts = {
   manage_account: 'Coupons: none.',
 };
 
-export const tools = contract.toolsFor({ tokenPay: true }).map(({ name, title, description, annotations, input }) => ({
-  name, title, description, annotations, inputSchema: z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }),
-}));
 /** Live offers of hotels at these prices for one night, as the server words them. */
 export function priceList(prices, currency = 'CNY') {
   const [hotel] = data.offers.hotels;
   const price = (amount) => ({ amount: amount.toFixed(2), currency });
-  return contract.renderToolResult('get_hotel_offers', {
+  return offersText({
     ...data.offers,
     stay: { checkIn: '2027-01-20', checkOut: '2027-01-21', rooms: [{ adults: 1, childrenAges: [] }] },
     unavailable: [],
@@ -46,6 +66,6 @@ export function priceList(prices, currency = 'CNY') {
       ...hotel, hotelId: `htl_No${i}`, name: `湖边${i}号酒店`, localName: null,
       offers: hotel.offers.slice(1).map((offer, j) => ({ ...offer, offerId: `off_No${i}x${j}`, hotelId: `htl_No${i}`, total: price(amount + j * 30), perRoomNight: price(amount + j * 30) })),
     })),
-  }, 'mcp', {});
+  });
 }
 export { contract };
