@@ -428,7 +428,7 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   const WORDS =
     'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
   const ESTIMATE =
-    'Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and its price, up to 15 stays a call, hotels times dates. Some are full: price more than you show. ';
+    'Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 stays in one call, hotels times dates: some will be full, so price more than you mean to show. ';
   const TERMS =
     "No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day. ";
   const ON_CARD = {

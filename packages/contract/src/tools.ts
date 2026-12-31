@@ -211,7 +211,7 @@ export function presentationHint(
       ? "compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Give a date that couldn't be fetched as unknown, not as full."
       : "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
   }[tool];
-  const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and its price, up to ${LIMITS.offersStays} stays a call, hotels times dates. Some are full: price more than you show.`;
+  const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to ${LIMITS.offersStays} stays in one call, hotels times dates: some will be full, so price more than you mean to show.`;
   // A search near a point shows that point's coordinates.
   const choices =
     tool === "search_hotels" &&

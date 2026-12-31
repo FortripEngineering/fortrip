@@ -139,7 +139,7 @@ describe("renderGuide", () => {
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
     assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate, for a room or for beds as its line says\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
     // Eight hotels on two dates are refused: the limit is of stays, not of hotels.
-    assert.ok(hint("search-shanghai-area").includes(" Only get_hotel_offers says which hotels have a room and its price, up to 15 stays a call, hotels times dates. Some are full: price more than you show. "));
+    assert.ok(hint("search-shanghai-area").includes(" Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 stays in one call, hotels times dates: some will be full, so price more than you mean to show. "));
     // What a total is stands above the offers, and is said once.
     assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. No room can be held for later: .* A hotel's name is /);
   });
