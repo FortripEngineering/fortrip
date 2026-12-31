@@ -1361,7 +1361,18 @@ test('an eSIM says what cannot be undone and what happens when a day\'s data is 
   const added = { itemId: 'itm_JapanEsim10000000000', title: 'Japan 10 GB' };
   const topUp = { installWithinDays: null, coupon: null };
   assert.match(linesOf(topUp, added), /立即生效，不能取消，也不能退款/);
+  assert.doesNotMatch(linesOf(topUp, added), /全额退款|支持 eSIM/);
+  assert.match(linesOf({}), /安装前可全额退款，装好或过了安装期限就不能退/);
+  assert.match(linesOf({}), /手机要支持 eSIM、没有锁运营商；只有流量，没有号码、电话和短信/);
   assert.doesNotMatch(linesOf({}), /不能取消/);
+  assert.match(linesOf({ refundable: false }), /付款后不可退款/);
+  assert.doesNotMatch(linesOf({ refundable: false }), /全额退款/);
+  const plan = await talk({ said: ['日本流量卡', '订一张'], script: [call('search_esims', { countries: ['JP'] }), call('create_order', { items: [{ offerId: esim.offerId }], contact: { name: 'x', email: 'kenji@example.com' } })] });
+  await plan.pick(plan.screen().items[0]);
+  assert.match(await plan.pages(), /安装前可全额退款/);
+  await plan.pick('预订');
+  assert.match(plan.screen().title, /核对订单/);
+  assert.match(await plan.pages(), /安装前可全额退款/);
   const a = app({ said: ['给流量卡加 5GB'], script: [call('search_esims', { addTo: added.itemId }), call('create_order', { items: [{ offerId: esim.offerId, addTo: added.itemId }], contact: { name: 'x', email: 'kenji@example.com' } })] });
   a.server.answers.search_esims = () => contract.renderToolResult('search_esims', { ...data.esims, addsTo: added, offers: [{ ...esim, ...topUp }] }, 'mcp', {});
   await begun(a);

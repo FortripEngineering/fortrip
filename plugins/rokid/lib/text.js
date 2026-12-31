@@ -94,6 +94,11 @@ function factsOf(part) {
   ].filter(Boolean);
 }
 
+/** What the server says of eSIMs under its list, not on each offer. */
+const esimRules = (parts) => (parts.some((part) => /^\d+ more days?$/.test(part))
+  ? ['加到流量卡上立即生效，不能取消，也不能退款']
+  : [!parts.includes('no refund once paid') && '安装前可全额退款，装好或过了安装期限就不能退', '手机要支持 eSIM、没有锁运营商；只有流量，没有号码、电话和短信']);
+
 /** What came off a price by itself, and by how much; '' for nothing. */
 function savedText(price) {
   const [, word, name, off] = /(coupon|discount) ("(?:\\.|[^"\\])*") \(-([A-Z]{3} [\d.,]+)\)/.exec(price) ?? [];
@@ -161,9 +166,8 @@ export function readOffers(text, offers) {
         ...(isHotel ? [stay.full, facts.join('，')] : [parts.slice(2, at).map(term).join('，')]),
         `总价 ${total}${beside && `（${beside}）`}`,
         savedText(parts[at]),
-        // The server says this under its list, not on the offer.
-        !isHotel && parts.some((part) => /^\d+ more days?$/.test(part)) && '加到流量卡上立即生效，不能取消，也不能退款',
         ...terms.map(term),
+        ...(isHotel ? [] : esimRules(parts)),
       ].filter(Boolean),
     };
     offers.set(id, offer);
