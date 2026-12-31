@@ -50,14 +50,14 @@ export const payAtProperty = openObject({
   items: z.array(
     openObject({
       kind: openEnum(FEE_KINDS).describe(
-        "What the fee is for: tax (a city, tourist or other tax the property collects), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated).",
+        "What the fee is for: tax (a city, tourist or other tax the property collects, or a fee the supplier lists as a tax, such as a resort fee), resort_fee (a resort, facility or amenity fee), other (a kind not in this list), unknown (the kind is not stated).",
       ),
       amount: money.nullable(),
       mandatory: z.boolean(),
     }),
   ),
 }).describe(
-  "Fees paid at the property, on top of the total, in the property's currency, not converted. disclosure incomplete: there may be fees not listed.",
+  "Fees paid at the property, on top of the total. An amount is as the supplier lists it: the property may charge it in its own currency, so what is paid there can differ. disclosure complete: items has every fee the supplier lists; empty, it means that none is listed, not that the property charges none. disclosure incomplete: there may be fees not listed.",
 );
 
 export const cancellation = openObject({

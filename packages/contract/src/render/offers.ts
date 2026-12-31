@@ -85,7 +85,8 @@ export function cancellationText(c: Omit<Cancellation, "penalties"> & { penaltie
 }
 
 const FEE_KINDS: Record<string, string> = {
-  tax: "tax",
+  // Suppliers list some resort fees as taxes too.
+  tax: "tax or fee",
   resort_fee: "resort fee",
   other: "other fee",
   unknown: "fee of a kind not stated",
@@ -524,7 +525,7 @@ function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve:
   function compare(once: boolean, keep: number): string {
     const header = [
       ours`Live offers · ${plural(r.dates.length, "date")} · ${who}`,
-      ours`total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted. What cancelling costs isn't given here: offers for one date alone have it.`,
+      ours`total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total may be charged in the property's own currency. What cancelling costs isn't given here: offers for one date alone have it.`,
     ];
     if (priced.length === 0) {
       header.push(noOffers(allUnavailable, groups.size, ours`on these dates`));
@@ -609,7 +610,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     : ours``;
   const lines: Ours[] = [
     ours`Live offers · ${stayLine(date.checkIn, date.checkOut)} · ${party(r.rooms)}`,
-    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total are in the property's currency, not converted.`,
+    ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total may be charged in the property's own currency.`,
   ];
   if (comeOff) lines.push(comeOff);
   lines.push(...uncountedLines(r.held));

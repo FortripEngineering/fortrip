@@ -1427,7 +1427,7 @@ describe("offers", () => {
       for (const surface of ["mcp", "cli"] as const) {
         assert.deepEqual(text(data, surface).split("\n").slice(0, 5), [
           "Live offers · 2 dates · 1 room, 2 adults",
-          "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted. What cancelling costs isn't given here: offers for one date alone have it.",
+          "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total may be charged in the property's own currency. What cancelling costs isn't given here: offers for one date alone have it.",
           "No offers on these dates at these 3 hotels where they could be fetched. Other hotels may have rooms: get offers for more of the search's.",
           "",
           bund,
@@ -1867,11 +1867,22 @@ describe("unknowns carry their own negation inline", () => {
     const line = offerLines(text).find((l) => l.includes("off_BundNonRefundable000"))!;
     assert.ok(
       line.endsWith(
-        " · fees not in the total: tax CNY 15.00, mandatory; fee of a kind not stated, amount not stated, optional; fees not fully disclosed (fees or amounts may be missing)",
+        " · fees not in the total: tax or fee CNY 15.00, mandatory; fee of a kind not stated, amount not stated, optional; fees not fully disclosed (fees or amounts may be missing)",
       ),
       line,
     );
     assert.match(render(load("order-confirmed")), /fees not in the total: resort fee CNY 80\.00, mandatory/);
+  });
+
+  it("says that the property may charge its fees in its own currency, not that they are in it", () => {
+    const text = render(load("offers-two-hotels-one-unavailable"));
+    assert.ok(
+      text.split("\n")[1]!.endsWith(
+        " Fees not in the total may be charged in the property's own currency.",
+      ),
+      text,
+    );
+    assert.doesNotMatch(text, /not converted/);
   });
 
   it("words every fee kind, and shows one it does not know as it came", () => {
@@ -1886,7 +1897,7 @@ describe("unknowns carry their own negation inline", () => {
     assert.ok(
       line.endsWith(
         " · fees not in the total: " +
-          ["tax", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
+          ["tax or fee", "resort fee", "other fee", "fee of a kind not stated", "parking_fee"]
             .map((kind) => `${kind} CNY 50.00, mandatory`)
             .join("; "),
       ),

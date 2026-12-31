@@ -1,5 +1,5 @@
 Live offers · 3 dates · 1 room, 2 adults
-total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total are in the property's currency, not converted. What cancelling costs isn't given here: offers for one date alone have it.
+total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total may be charged in the property's own currency. What cancelling costs isn't given here: offers for one date alone have it.
 Rooms can differ from one date to the next. To compare one room on every date, send its id in roomTypeIds, for one hotel.
 Up to 3 offers of a hotel for each date. For more, send limitPerHotel, up to 16.
 
