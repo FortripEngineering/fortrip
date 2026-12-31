@@ -20,9 +20,13 @@ export function countryName(countryCode: string): Ours {
   return name && name !== countryCode ? own(name) : theirs(countryCode);
 }
 
+// Making a formatter costs far more than using one, and a text can write
+// hundreds of numbers and times.
+const NUMBER = new Intl.NumberFormat("en-US");
+
 /** 31205 → "31,205". */
 export function num(n: number): Ours {
-  return own(n.toLocaleString("en-US"));
+  return own(NUMBER.format(n));
 }
 
 /** Meters as kilometres with one decimal: 9012 → "9.0 km". */
@@ -96,6 +100,9 @@ export function party(rooms: Room[]): Ours {
 const UTC = "UTC";
 /** The time zone of the text being written (`inTimeZone`). */
 let zone = UTC;
+/** The formatter of the last zone alone: a text has one, and a caller can name
+ *  a zone in any case, so one kept for each would have no limit. */
+let clock: { zone: string; format: Intl.DateTimeFormat } | undefined;
 
 /** What `render` writes, with its times in `timeZone`; in UTC when it is not
  *  a zone. A renderer is synchronous, so one text's zone is never another's. */
@@ -136,8 +143,11 @@ export function day(instant: string): Ours {
 function local(instant: string): string | null {
   const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(instant) ? Date.parse(instant) : Number.NaN;
   if (Number.isNaN(at)) return null;
-  // Swedish writes a date and a time as ISO 8601 does.
-  return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }).format(at);
+  if (clock?.zone !== zone) {
+    // Swedish writes a date and a time as ISO 8601 does.
+    clock = { zone, format: new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }) };
+  }
+  return clock.format.format(at);
 }
 
 /** The characters `JSON.stringify` leaves as they are that a reader or a

@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
+          node-version: "26"
           package-manager-cache: false
 
       - name: Check the tag matches both packages' versions
@@ -97,10 +97,10 @@ jobs:
         with:
           name: package
 
-      # Node 24 ships npm 11, which trusted publishing needs (>= 11.5.1).
+      # Node 26 ships npm 11, which trusted publishing needs (>= 11.5.1).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
+          node-version: "26"
           registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 

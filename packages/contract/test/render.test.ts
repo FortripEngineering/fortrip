@@ -745,10 +745,10 @@ describe("search results", () => {
     assert.ok(beds[0]!.includes(" · estimate from CNY 34.00/night for beds in a shared room (CNY 68.00 for the stay) · "));
   });
 
-  it("says a next page also takes limit and note", () => {
+  it("says a next page also takes limit and reason", () => {
     const text = render(load("search-shanghai-area"));
     assert.ok(
-      text.split("\n").includes('Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and note can go with it.'),
+      text.split("\n").includes('Next page: call again with { cursor: "c_shanghai_area_page_2" }. Only limit and reason can go with it.'),
       text,
     );
   });
@@ -3206,7 +3206,7 @@ describe("the CLI surface", () => {
     search.data.nextCursor = "c_search_2";
     assert.match(
       renderToolResult("search_hotels", search.data, "cli"),
-      /^Next page: run again with --cursor c_search_2\. Only --limit and --note can go with it\.$/m,
+      /^Next page: run again with --cursor c_search_2\. Only --limit and --reason can go with it\.$/m,
     );
   });
 

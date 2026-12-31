@@ -431,8 +431,8 @@ export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): s
     r.nextCursor === null
       ? ours`Last page.`
       : surface === "cli"
-        ? ours`Next page: run again with --cursor ${token("cursor", r.nextCursor)}. Only --limit and --note can go with it.`
-        : ours`Next page: call again with { cursor: ${theirs(r.nextCursor)} }. Only limit and note can go with it.`,
+        ? ours`Next page: run again with --cursor ${token("cursor", r.nextCursor)}. Only --limit and --reason can go with it.`
+        : ours`Next page: call again with { cursor: ${theirs(r.nextCursor)} }. Only limit and reason can go with it.`,
   );
   const priced = r.data.some((h) => h.indicativePrice !== null);
   const [coupons, points] = [r.coupons ?? [], r.points?.balance ? r.points : null];

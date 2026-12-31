@@ -65,7 +65,7 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   pageSizeMax: null,
   ordersPageSizeMax: null,
   textLength: (l) => ["Search text", `1–${l.textLength} characters`, "`text` in a search."],
-  noteLength: (l) => ["Assistant note", `${n(l.noteLength)} characters`, "Fortrip keeps the start of a longer `note` and still answers the call."],
+  noteLength: (l) => ["Assistant note", `${n(l.noteLength)} characters`, "A longer `note` is cut to its start, and the call is still answered."],
   radiusMetersMax: (l) => [
     "Search radius",
     `1–${n(l.radiusMetersMax)} m, default ${n(l.radiusMetersDefault)} m`,

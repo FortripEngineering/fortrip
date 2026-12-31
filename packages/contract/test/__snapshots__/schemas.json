@@ -865,7 +865,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -897,7 +897,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -1054,7 +1054,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -6233,7 +6233,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -6265,7 +6265,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -6422,7 +6422,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -19447,7 +19447,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -19479,7 +19479,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [
@@ -19636,7 +19636,7 @@
                           },
                           "name": {
                             "type": "string",
-                            "description": "The name as it was kept with the call, whatever the language of this one."
+                            "description": "The name as it was in that call, whatever the language of this one."
                           }
                         },
                         "required": [

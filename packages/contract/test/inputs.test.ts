@@ -76,23 +76,23 @@ const tokyo = {
 const hotel = "htl_aaaaaaaaaaaaaaaaaaaa";
 const offer = "off_aaaaaaaaaaaaaaaaaaaa";
 
-describe("a note for the next assistant", () => {
+describe("the reason of a call, and the note on the account", () => {
   const order = { items: [{ offerId: offer }], contact: { name: "Ada", email: "ada@example.com" } };
-  for (const [name, schema, input] of [
-    ["search_hotels", searchHotelsInput, { text: "Kyoto" }],
-    ["get_hotel_offers", hotelOffersInput, { hotelIds: [hotel], dates: [{ checkIn, checkOut }], rooms: [room] }],
-    ["search_esims", searchEsimsInput, { countries: ["JP"] }],
-    ["create_order", createOrderInput, order],
-    ["watch_price", watchPriceInput, { offerId: offer }],
-    ["manage_account", manageAccountInput, {}],
-    ["manage_account with a code", manageAccountInput, { redeem: "SPRING15" }],
+  for (const [name, schema, input, field] of [
+    ["search_hotels", searchHotelsInput, { text: "Kyoto" }, "reason"],
+    ["get_hotel_offers", hotelOffersInput, { hotelIds: [hotel], dates: [{ checkIn, checkOut }], rooms: [room] }, "reason"],
+    ["search_esims", searchEsimsInput, { countries: ["JP"] }, "reason"],
+    ["create_order", createOrderInput, order, "reason"],
+    ["watch_price", watchPriceInput, { offerId: offer }, "reason"],
+    ["manage_account", manageAccountInput, {}, "note"],
+    ["manage_account with a code", manageAccountInput, { redeem: "SPRING15" }, "note"],
   ] as const) {
-    it(`${name} accepts no note, an empty one or the whole text for the service to cut`, () => {
+    it(`${name} accepts no ${field}, an empty one or the whole text for the service to cut`, () => {
       assertAccepted(schema, input);
-      for (const note of ["", "要有电梯。", "x".repeat(5000)]) {
-        assert.equal(schema.parse({ ...input, note }).note, note);
+      for (const text of ["", "要有电梯。", "x".repeat(5000)]) {
+        assert.equal((schema.parse({ ...input, [field]: text }) as Record<string, unknown>)[field], text);
       }
-      assertRefusedAt(schema, { ...input, note: 1 }, "note");
+      assertRefusedAt(schema, { ...input, [field]: 1 }, field);
     });
   }
 
@@ -382,12 +382,12 @@ describe("searchHotelsInput", () => {
     );
   });
 
-  it("a next page takes only a cursor, a limit and a note", () => {
+  it("a next page takes only a cursor, a limit and a reason", () => {
     assertAccepted(searchHotelsInput, { cursor: "c" });
     assertAccepted(searchHotelsInput, { cursor: "c", limit: 10 });
-    assertAccepted(searchHotelsInput, { cursor: "c", note: "quiet" });
-    assertAccepted(searchHotelsInput, { cursor: "c", limit: 10, note: "" });
-    assertRefusedAt(searchHotelsInput, { cursor: "c", note: "quiet", sort: "distance" }, "sort");
+    assertAccepted(searchHotelsInput, { cursor: "c", reason: "quiet" });
+    assertAccepted(searchHotelsInput, { cursor: "c", limit: 10, reason: "" });
+    assertRefusedAt(searchHotelsInput, { cursor: "c", reason: "quiet", sort: "distance" }, "sort");
     assertRefusedAt(searchHotelsInput, { cursor: "c", text: "x" }, "text");
     assertRefusedAt(
       searchHotelsInput,
