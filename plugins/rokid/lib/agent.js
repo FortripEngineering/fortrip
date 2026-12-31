@@ -3,18 +3,16 @@
 // nothing is guessed for the user, nothing changes before they press a key,
 // and no price is shown that a tool didn't give.
 import { ORDERING } from './config.js';
-import { ahead, budgetOf, budgetText, calendarOf, DATE, PARTY } from './heard.js';
+import { ahead, budgetOf, budgetText, calendarOf, dialled, hasEmail, PARTY, saysDay, saysEmail, saysPhone } from './heard.js';
 import { amounts, blockerText, itemTitle, statusIn, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
 
 const ROUNDS = 10;
 // How often it may say that it will look before it does.
 const NUDGES = 3;
-// How far from "about 200" a price may be, and what the search is asked for:
-// from above it downwards, as live prices are mostly below its estimates.
+// How far from "about 200" a price may be, and the most the search is asked
+// for: live prices are mostly below its estimates.
 const NEAR = 0.3;
 const ABOVE = 1.15;
-// Sorted by price, the server's own radius brings in hotels far from the place.
-const LANDMARK_METERS = 3_000;
 const NEARBY = /靠近|附近|旁边|周边|周围|离.{1,12}近/;
 // Hotels priced at once, so that there are some to pick from.
 const PRICED = 10;
@@ -39,8 +37,11 @@ const STEPS = {
 // A guest's name as a hotel takes it.
 const LATIN = /^[A-Za-z][A-Za-z' .-]*$/;
 const SAME = /不变|一样|同样|照旧|还是|也是/;
-const DIGITS = { 零: 0, 〇: 0, 幺: 1, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-const digitsOf = (text) => [...text].map((c) => DIGITS[c] ?? c).join('').replace(/\D/g, '');
+// Errors that may come after the change was made.
+const unsure = ({ isError, error }) => isError && ['internal', 'service_unavailable'].includes(error?.code);
+// A price check that failed, for all or for the only hotel asked about.
+const unread = ({ isError, text }) => isError || /offers could not be fetched this time/.test(text);
+const thrown = ({ error }) => ({ code: error?.code ?? 'service_unavailable', retryAfter: error?.retryAfterSeconds });
 
 const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用户查酒店、订酒店、管理订单和买旅行流量卡。今天是 ${today}。${calendarOf(today.slice(0, 10))}
 - 用户没说的不要猜。没说日期也可以先用 search_hotels 搜，不要填 stay，应用会把酒店列给用户选。查实时价前必须知道入住日期、晚数和人数，缺什么就一次问全，不要问别的。
@@ -51,7 +52,7 @@ const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用
 - 用户说“200元一晚”是要 200 元左右的，不是越便宜越好；说“200元以内”才是上限；说“200到300元”就是这个范围。
 - 用户要订时，直接调用 create_order；要取消时，直接调用 cancel_order。应用会让用户按键确认，不要再用话确认。
 - 入住人姓名和电话必须由用户说出，没说过就问，不要编。用户说中文姓名就够了，你转成护照拼音，不要让用户拼。
-- 不能在眼镜上付款，也不要念链接：下单约 15 分钟后，付款链接会发到用户邮箱；想马上付款，就在手机打开 fortrip.ai/orders。
+- 不能在眼镜上付款，也不要念链接：下单后，付款链接会马上发到用户邮箱，让用户打开邮箱查看并付款。
 - 要查什么就立刻调用工具。不要只说“正在搜索”“请稍等”：不调用工具，就什么都没有发生。
 - 用户没问，就不要提他的其他订单、优惠券和历史记录。
 - 只有用户要求记住时，才填 note。
@@ -97,6 +98,29 @@ export function createAgent({ mcp, api, model, today }) {
   // The offers this question's tools gave.
   let fresh = [];
   let me = null;
+  // The question or the look-up being worked on. One the user left goes on
+  // until its answer comes, and must then touch nothing of the next.
+  let asking = null;
+
+  /** Runs `work` as the only one. */
+  async function alone(work) {
+    if (asking) end();
+    const mine = {};
+    asking = mine;
+    try {
+      return await work(mine);
+    } finally {
+      if (asking === mine) asking = null;
+    }
+  }
+
+  /** What `promise` answers, unless it was left meanwhile for another. */
+  async function still(promise) {
+    const mine = asking;
+    const answer = await promise;
+    if (mine !== asking) throw { code: 'left' };
+    return answer;
+  }
 
   function end() {
     session?.destroy();
@@ -104,6 +128,7 @@ export function createAgent({ mcp, api, model, today }) {
   }
 
   function forget() {
+    asking = null;
     end();
     said = [];
     tripFrom = 0;
@@ -132,19 +157,25 @@ export function createAgent({ mcp, api, model, today }) {
     if (session && session.chars < SESSION_CHARS) return;
     end();
     if (turns.length) carry = [...turns.slice(-KEPT), ...results.slice(-KEPT).map((text) => `之前的工具结果：\n${text}`), ...carry];
-    session = await model.start({ system: `${rules(today())}\n\nFortrip 的说明：\n${readable(instructions)}`, tools: tools.map(seenByModel) });
+    const mine = asking;
+    const started = await model.start({ system: `${rules(today())}\n\nFortrip 的说明：\n${readable(instructions)}`, tools: tools.map(seenByModel) });
+    if (mine !== asking) {
+      started.destroy();
+      throw { code: 'left' };
+    }
+    session = started;
     session.chars = 0;
   }
 
   /** `ui`: { step(text), locked(text), confirm(screen), alive() }. Answers
    *  { text } to read out, { order } the user just made or cancelled, or what
    *  they can pick from: { hotels } or { esims }. `context` is for the model. */
-  async function ask(question, ui, context) {
-    const opened = await mcp.open();
+  const ask = (question, ui, context) => alone(async (mine) => {
+    const opened = await still(mcp.open());
     const tools = opened.tools.filter(({ name }) => !HIDDEN.includes(name));
     // New dates after a trip was priced are another trip: who came along on
     // the last one, its price and its place are not this one's.
-    if (settled && !context && DATE.test(question) && !SAME.test(question)) {
+    if (settled && !context && saysDay(question) && !SAME.test(question)) {
       tripFrom = said.length;
       settled = false;
     }
@@ -167,7 +198,7 @@ export function createAgent({ mcp, api, model, today }) {
         await begin({ ...opened, tools });
         const input = [...carry.splice(0), next].join('\n\n');
         ui.step('正在思考');
-        const { text, calls: asks } = await session.prompt(input);
+        const { text, calls: asks } = await still(session.prompt(input));
         if (!ui.alive()) return end();
         session.chars += input.length + text.length;
         // The model often stops at the search's estimates, which nobody can book.
@@ -254,11 +285,13 @@ export function createAgent({ mcp, api, model, today }) {
       throw { code: 'too_long' };
     } catch (error) {
       // The session may be left between a question and its answer.
-      end();
-      if (!context) said.pop();
+      if (mine === asking) {
+        end();
+        if (!context) said.pop();
+      }
       throw error;
     }
-  }
+  });
 
   const fits = ({ each, currency }, budget) =>
     currency !== budget.currency || (budget.about ? Math.abs(each - budget.amount) <= budget.amount * NEAR : each <= budget.amount && each >= (budget.min ?? 0));
@@ -284,12 +317,13 @@ export function createAgent({ mcp, api, model, today }) {
   }
 
   /** The rooms of a hotel the user picked. No model in it. */
-  async function rooms({ hotelId }) {
+  const rooms = ({ hotelId }) => alone(async () => {
     fresh = [];
-    const { text } = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], locale: 'zh' });
-    carry.push(`用户点开了一家酒店，应用列出了它的房型：\n${text}`);
+    const answer = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], locale: 'zh' });
+    if (unread(answer)) throw thrown(answer);
+    carry.push(`用户点开了一家酒店，应用列出了它的房型：\n${answer.text}`);
     return roomsOf(fresh.filter((offer) => offer.hotelId === hotelId));
-  }
+  });
 
   /** `list` by room, cheapest first, each with its ways to be booked:
    *  { room, ways }. */
@@ -305,7 +339,7 @@ export function createAgent({ mcp, api, model, today }) {
 
   /** The search as the user meant it: the model asks for the cheapest unasked,
    *  and for a year gone by. Where the user said nothing the server decides. */
-  function meant({ name, inputSchema }, input) {
+  function meant(name, input) {
     const next = { ...input };
     if (next.stay) next.stay = ahead(next.stay, today().slice(0, 10), trip());
     // The model often prices two or three of the hotels it found.
@@ -320,15 +354,8 @@ export function createAgent({ mcp, api, model, today }) {
     if (name !== 'search_hotels') return next;
     const limit = (amount) => ({ amount: String(amount), currency: budget.currency });
     const min = budget.about ? Math.floor(budget.amount * (1 - NEAR)) : budget.min;
-    const ranged = 'minPerRoomNight' in (inputSchema.properties.filters?.properties?.price?.properties ?? {});
     next.currency = budget.currency;
-    next.filters = { ...next.filters, price: { maxPerRoomNight: limit(budget.about ? Math.ceil(budget.amount * ABOVE) : budget.amount), ...(ranged && min && { minPerRoomNight: limit(min) }) } };
-    // shortcut: contract rc.40 has no lowest price, so those near it are taken
-    // from the top down; delete this block once production has rc.42.
-    if (!ranged && (budget.about || budget.min >= budget.amount / 2)) {
-      next.sort = 'price_desc';
-      if (next.destination?.kind === 'point') next.destination = { radiusMeters: LANDMARK_METERS, ...next.destination };
-    }
+    next.filters = { ...next.filters, price: { maxPerRoomNight: limit(budget.about ? Math.ceil(budget.amount * ABOVE) : budget.amount), ...(min && { minPerRoomNight: limit(min) }) } };
     return next;
   }
 
@@ -342,14 +369,14 @@ export function createAgent({ mcp, api, model, today }) {
 
   /** More hotels of the last search, as `ask` answers them: those not seen of
    *  its page, then of the next. No model in it. Null when there are none. */
-  async function more() {
+  const more = () => alone(async () => {
     const budget = budgetOf(trip());
     for (let page = 0; page < PAGES; page++) {
       let left = searched.filter((hotelId) => !seen.has(hotelId));
       if (!left.length) {
         if (!cursor) return null;
         const answer = await read('search_hotels', { cursor });
-        if (answer.isError) return null;
+        if (answer.isError) throw thrown(answer);
         found(answer.text);
         if (!search.stay) {
           const hotels = readHotels(answer.text).filter(({ hotelId }) => !seen.has(hotelId));
@@ -361,20 +388,21 @@ export function createAgent({ mcp, api, model, today }) {
         if (!left.length) continue;
       }
       const { hotelIds, limitPerHotel, ...same } = pricing(left);
+      fresh = [];
+      const answer = await read('get_hotel_offers', { hotelIds, limitPerHotel, ...same, locale: 'zh' });
+      const hotels = hotelsOf(fresh);
+      if (!hotels.length && unread(answer)) throw thrown(answer);
       for (const hotelId of hotelIds) {
         seen.add(hotelId);
         priced.set(hotelId, { ...same });
       }
-      fresh = [];
-      const { text } = await read('get_hotel_offers', { hotelIds, limitPerHotel, ...same, locale: 'zh' });
-      const hotels = hotelsOf(fresh);
       if (hotels.length && (!budget || hotels.some((hotel) => fits(hotel, budget)))) {
-        carry.push(`应用又列出了这些酒店给用户选：\n${text}`);
+        carry.push(`应用又列出了这些酒店给用户选：\n${answer.text}`);
         return { hotels, budget };
       }
     }
     return null;
-  }
+  });
 
   const trip = () => said.slice(tripFrom);
 
@@ -388,7 +416,7 @@ export function createAgent({ mcp, api, model, today }) {
     const properties = tool.inputSchema.properties ?? {};
     const input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
     const heard = trip().join('\n');
-    if (input.stay && !DATE.test(heard)) {
+    if (input.stay && !saysDay(heard)) {
       if (name !== 'search_hotels') return refuse('用户还没说入住日期，先问用户哪天入住、住几晚；没说过人数就一起问。');
       // Dates of the model's own: searched without, as the server allows.
       delete input.stay;
@@ -404,7 +432,7 @@ export function createAgent({ mcp, api, model, today }) {
         if (!Object.keys(filters).length) delete input.filters;
       }
     }
-    if ((input.stay || (name === 'search_hotels' && DATE.test(heard))) && !PARTY.test(heard)) return refuse('用户还没说这次几个人住。不要沿用上一次的人数，也不要默认 1 人，先问用户。');
+    if ((input.stay || (name === 'search_hotels' && saysDay(heard))) && !PARTY.test(heard)) return refuse('用户还没说这次几个人住。不要沿用上一次的人数，也不要默认 1 人，先问用户。');
     if (name === 'search_hotels' && NEARBY.test(heard) && !input.cursor && input.destination?.kind !== 'point' && !pointed) {
       pointed = true;
       return refuse('用户要的是某个地方附近的酒店。destination 用 kind 为 point，location 填那个地方的 WGS84 坐标（lat、lng），不要填 text，马上重新调用。');
@@ -412,17 +440,15 @@ export function createAgent({ mcp, api, model, today }) {
     const changes = CHANGES[name]?.(input) ?? !tool.annotations?.readOnlyHint;
     if (!changes) {
       ui.step(STEPS[name] ?? tool.title ?? name);
-      const sent = meant(tool, input);
+      const sent = meant(name, input);
       if (name === 'get_hotel_offers') {
         unpriced = null;
         settled = true;
         const { hotelIds, limitPerHotel, roomTypeIds, ...same } = sent;
-        for (const hotelId of hotelIds ?? []) {
-          priced.set(hotelId, same);
-          seen.add(hotelId);
-        }
+        for (const hotelId of hotelIds ?? []) priced.set(hotelId, same);
       }
       const answer = await read(name, sent);
+      if (name === 'get_hotel_offers' && !answer.isError) for (const hotelId of sent.hotelIds ?? []) seen.add(hotelId);
       if (name === 'search_hotels') failed = answer.isError;
       if (name === 'search_hotels' && !answer.isError) {
         if (!sent.cursor) {
@@ -430,7 +456,7 @@ export function createAgent({ mcp, api, model, today }) {
           seen = new Set();
         }
         found(answer.text);
-        if (!search.stay && !DATE.test(heard)) undated = readHotels(answer.text);
+        if (!search.stay && !saysDay(heard)) undated = readHotels(answer.text);
         unpriced = search.stay && searched.length ? pricing(searched) : null;
       }
       return answer;
@@ -444,16 +470,16 @@ export function createAgent({ mcp, api, model, today }) {
     const text = readable(answer.text);
     results.push(text);
     fresh.push(...readOffers(text, offers));
-    return { text, isError: answer.isError };
+    return { text, isError: answer.isError, error: answer.error };
   };
 
   async function read(name, input) {
     try {
-      return keep(await mcp.call(name, input));
+      return keep(await still(mcp.call(name, input)));
     } catch (error) {
       if (!error.outcomeUnknown) throw error;
       // A read can be asked again.
-      return keep(await mcp.call(name, input));
+      return keep(await still(mcp.call(name, input)));
     }
   }
 
@@ -547,19 +573,21 @@ export function createAgent({ mcp, api, model, today }) {
       items = items.map((item, i) => (chosen[i].isHotel ? { ...item, hotel: { ...item.hotel, rooms: Array.from({ length: chosen[i].rooms }, (_, n) => ({ guests: [names[n]] })) } } : item));
     }
     const guests = guestsOf();
-    me ??= await api.me();
+    me ??= await still(api.me());
     if (strangers.length) return refuse(`用户没说过入住人 ${strangers.map(({ firstName, lastName }) => `${lastName} ${firstName}`).join('、')}，先问用户入住人的姓名。`);
     const heard = said.join('\n');
     const contact = { ...input.contact };
     const contacts = results.flatMap((text) => text.split('\n').filter((line) => line.startsWith('Contact:'))).join('\n');
     if (contact.phone) {
-      const tail = digitsOf(contact.phone).slice(-8);
-      if (tail.length < 6 || !(digitsOf(heard).includes(tail) || digitsOf(contacts).includes(tail))) return refuse('这个电话不是用户说的，先问用户的联系电话。');
+      if (![heard, contacts].some((text) => saysPhone(text, contact.phone))) return refuse('这个电话不是用户说的，先问用户的联系电话。');
     } else if (chosen.some(({ isHotel }) => isHotel)) return refuse('酒店订单要有联系电话，先问用户。');
-    // A mainland mobile number as people say it.
-    if (/^1[3-9]\d{9}$/.test(digitsOf(contact.phone ?? '')) && !contact.phone.trim().startsWith('+')) contact.phone = `+86${digitsOf(contact.phone)}`;
-    // Another address than the account's only when the user gave one.
-    if (me.email && !contacts.includes(contact.email) && !/邮箱|邮件|艾特|@/.test(heard)) contact.email = me.email;
+    if (contact.phone) contact.phone = dialled(contact.phone);
+    // Another address than the account's only when the user gave it: whoever
+    // reads the email can pay the order and see it.
+    if (contact.email !== me.email && !(contact.email && [heard, contacts].some((text) => saysEmail(text, contact.email)))) {
+      if (contact.email && hasEmail(heard)) return refuse(`邮箱 ${contact.email} 和用户说的对不上，请用户再说一遍${me.email ? `，或者用账号邮箱 ${me.email}` : ''}。`);
+      contact.email = me.email;
+    }
     if (!contact.email) return refuse('没有邮箱，付款链接发不出去，先问用户的邮箱。');
     contact.name ??= guests[0] ? `${guests[0].firstName} ${guests[0].lastName}` : me.name ?? contact.email;
     const { couponCode, ...rest } = input;
@@ -574,9 +602,9 @@ export function createAgent({ mcp, api, model, today }) {
         ...requests.map((text) => `给酒店的要求：${text}（不保证满足）`),
         ...(input.couponCode ? [`优惠码：${input.couponCode}`] : []),
         ...(contact.phone ? [`联系电话：${contact.phone}`] : []),
-        me.tier === 'merchant' ? `商户账号：下单即记入额度，不用付款；邮箱 ${contact.email}` : `下单不扣款，约 15 分钟后付款链接发到 ${contact.email}`,
+        `下单不扣款，下单后付款链接马上发到 ${contact.email}`,
       ],
-      say: `${chosen.length > 1 ? `共 ${chosen.length} 项` : `总价 ${chosen[0].total}`}，请核对后按键确认。`,
+      say: `${chosen.length > 1 ? `共 ${chosen.length} 项，总价以订单为准` : items[0].quantity > 1 ? `${items[0].quantity} 份，每份 ${chosen[0].total}，总价以订单为准` : `总价 ${chosen[0].total}`}，请核对后按键确认。`,
       yes: '确认下单',
       no: '稍后再订',
       yesFirst: true,
@@ -584,20 +612,24 @@ export function createAgent({ mcp, api, model, today }) {
     if (!agreed) return declined;
     for (;;) {
       ui.locked('正在下单，请不要离开');
+      let answer = null;
       try {
-        const answer = await mcp.call('create_order', order);
+        answer = await mcp.call('create_order', order);
+      } catch (error) {
+        if (!error.outcomeUnknown) throw error;
+      }
+      if (answer && !unsure(answer)) {
         if (answer.isError) {
           console.log('[order]', answer.text.split('\n').slice(0, 2).join(' ').replace(/"[^"]*"/g, '"…"').slice(0, 200));
           return { ...keep(answer), text: `没有下单成功，也没有扣款。Fortrip 说：\n${readable(answer.text)}\n\n先告诉用户没有下单成功和原因。用户说过的信息不要再问。` };
         }
         const made = await orderIn(answer.text);
         return { order: made, text: `已创建订单 ${made.reference}（${made.orderId}），${statusText(made.status)}` };
-      } catch (error) {
-        if (!error.outcomeUnknown) throw error;
-        // The same request again answers the order it made, never a second one.
-        const again = await ui.confirm({ title: '还不知道有没有下单成功', lines: ['网络断了。再试一次不会重复下单。'], yes: '再试一次', no: '不试了', yesFirst: true });
-        if (!again) return { text: '网络断了，不知道有没有下单成功。用 list_orders 查一下，再告诉用户。' };
       }
+      const why = answer ? 'Fortrip 出了点问题' : '网络断了';
+      // The same request again answers the order it made, never a second one.
+      const again = await ui.confirm({ title: '还不知道有没有下单成功', lines: [`${why}。再试一次不会重复下单。`], yes: '再试一次', no: '不试了', yesFirst: true, safe: true });
+      if (!again) return { text: `${why}，不知道有没有下单成功。用 list_orders 查一下，再告诉用户。` };
     }
   }
 
@@ -608,7 +640,11 @@ export function createAgent({ mcp, api, model, today }) {
       return await api.call('get_order', { orderId, locale: 'zh' });
     } catch {
       // It is made all the same: say what its text says.
-      return { orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status: statusIn(text), unread: true };
+      const status = statusIn(text);
+      return {
+        orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status,
+        unread: status === 'awaiting_payment' ? '订单已创建，付款链接已发送到你的邮箱，请打开邮箱查看并付款' : '订单已创建，详情暂时读不到，请稍后在“我的订单”里查看',
+      };
     }
   }
 
@@ -641,15 +677,22 @@ export function createAgent({ mcp, api, model, today }) {
     });
     if (!agreed) return declined;
     ui.locked('正在取消，请不要离开');
+    let answer = null;
     try {
-      const answer = await mcp.call('cancel_order', { orderId: order.orderId, expectedStatus: order.status, maximumPenalty: penalty, ...(some && { items: input.items }) });
-      if (answer.isError) return keep(answer);
+      answer = await mcp.call('cancel_order', { orderId: order.orderId, expectedStatus: order.status, maximumPenalty: penalty, ...(some && { items: input.items }) });
     } catch (error) {
       if (!error.outcomeUnknown) throw error;
     }
+    if (answer?.isError && !unsure(answer)) return keep(answer);
     // The order itself says whether it was cancelled.
-    const now = await api.call('get_order', { orderId: order.orderId, locale: 'zh' });
-    return { order: now, text: `订单 ${now.reference} 现在是：${statusText(now.status)}` };
+    try {
+      const now = await api.call('get_order', { orderId: order.orderId, locale: 'zh' });
+      return { order: now, text: `订单 ${now.reference} 现在是：${statusText(now.status)}` };
+    } catch {
+      const done = answer && !answer.isError;
+      const unread = done ? '取消已提交，详情暂时读不到，请稍后在“我的订单”里查看' : '还不知道有没有取消成功，请稍后在“我的订单”里查看';
+      return { order: { orderId: order.orderId, reference: order.reference, status: done ? statusIn(answer.text) : undefined, unread }, text: `订单 ${order.reference}：${unread}` };
+    }
   }
 
   return { ask, more, rooms, forget, started: () => turns.length > 0 };

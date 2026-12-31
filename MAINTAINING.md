@@ -142,12 +142,13 @@ Raise `version` in `connector-meta.json` with every upload.
 
 ### Rokid glasses app
 
-`plugins/rokid` is an app of its own, outside the pnpm workspace and CI: run
-`npm ci && npm test` in it after a change. It pins the contract, reads hotel
+`plugins/rokid` is an app of its own, outside the pnpm workspace. It reads hotel
 names, rooms and prices out of the text the MCP server renders, and takes no
-order for an offer it can't read. So run its tests against a new contract
-before the service moves to it. Its [README](plugins/rokid/README.md) says how
-to build it.
+order for an offer it can't read. So CI's `rokid` job runs its tests twice: on
+the contract it pins, and on the one in this repository. When only the second
+fails, the app needs a change, and a new review by Rokid, before the service
+moves to that contract. Its [README](plugins/rokid/README.md) says how to build
+it.
 
 ### MCP Registry
 

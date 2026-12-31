@@ -2,14 +2,26 @@
 import { LanguageModel } from 'language-model';
 import { promises } from './text.js';
 
+let hearing = null;
+/** Lets go of the microphone when the user leaves while it listens. */
+export function hush() {
+  hearing?.abort();
+  hearing = null;
+}
+
 /** One spoken answer as text. */
 export const listen = () => new Promise((resolve, reject) => {
+  hush();
   const recognition = new SpeechRecognition();
+  hearing = recognition;
   recognition.lang = 'zh-CN';
   recognition.onresult = ({ results, resultIndex }) => resolve(results[resultIndex][0].transcript);
   // After a result these change nothing: the promise is settled.
   recognition.onerror = () => reject({ code: 'no_speech' });
-  recognition.onend = () => reject({ code: 'no_speech' });
+  recognition.onend = () => {
+    if (hearing === recognition) hearing = null;
+    reject({ code: 'no_speech' });
+  };
   recognition.start();
 });
 

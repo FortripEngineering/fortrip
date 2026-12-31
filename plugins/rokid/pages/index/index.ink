@@ -8,7 +8,7 @@
 import { createAgent } from '../../lib/agent.js';
 import { createApi } from '../../lib/api.js';
 import { CLIENT_ID, request } from '../../lib/config.js';
-import { listen, model, say } from '../../lib/device.js';
+import { hush, listen, model, say } from '../../lib/device.js';
 import { createFlow } from '../../lib/flow.js';
 import { createMcp } from '../../lib/mcp.js';
 import { inBeijing } from '../../lib/heard.js';
@@ -30,6 +30,7 @@ export default {
       agent: createAgent({ mcp, api, model, today }),
       open: mcp.open,
       listen,
+      hush,
       say,
       wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       render: ({ title, lines, items, index, busy, steps }) => {

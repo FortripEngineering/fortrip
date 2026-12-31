@@ -189,8 +189,8 @@ export function orderLines({ reference, items, total, contact, coupon, points, p
     `总价 ${money(total)}，订单号 ${reference}`,
     ...(status === 'awaiting_payment'
       ? [
-        `付款链接约 15 分钟后发到 ${contact.email}`,
-        '想马上付款，在手机打开 fortrip.ai/orders',
+        `付款链接已发送到 ${contact.email}`,
+        '请打开邮箱查看并付款',
         ...(payment.expiresAt ? [`请在 ${when(payment.expiresAt)} 前付款`] : []),
       ]
       : []),

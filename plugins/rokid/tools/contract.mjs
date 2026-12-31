@@ -4,7 +4,7 @@
 import * as contract from "@fortrip/agent-contract";
 import { build } from "esbuild";
 
-const values = ["ACCOUNT_ROUTES", "HTTP_ROUTES", "PUBLIC_ORIGINS"];
+const values = ["ACCOUNT_ROUTES", "HTTP_ROUTES", "META_KEYS", "PUBLIC_ORIGINS"];
 const functions = ["routePath"];
 
 await build({

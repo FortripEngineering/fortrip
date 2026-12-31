@@ -122,6 +122,11 @@ var HTTP_ROUTES = {
     "queryFields": []
   }
 };
+var META_KEYS = {
+  "requestId": "ai.fortrip/requestId",
+  "replayed": "ai.fortrip/replayed",
+  "error": "ai.fortrip/error"
+};
 var PUBLIC_ORIGINS = {
   "api": "https://api.fortrip.ai",
   "mcp": "https://mcp.fortrip.ai"
@@ -141,6 +146,7 @@ function routePath(route2, input) {
 export {
   ACCOUNT_ROUTES,
   HTTP_ROUTES,
+  META_KEYS,
   PUBLIC_ORIGINS,
   routePath
 };

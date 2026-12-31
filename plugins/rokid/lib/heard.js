@@ -3,7 +3,7 @@
 const two = (n) => String(n).padStart(2, '0');
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-const DIGIT = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const DIGIT = { 零: 0, 〇: 0, 幺: 1, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const UNIT = { 十: 10, 百: 100, 千: 1000 };
 
 /** 两百五 is 250, 一千二百 is 1200. */
@@ -22,7 +22,11 @@ function numberOf(text) {
   return total + digit * (digit && unit > 10 && !/零/.test(text) ? unit / 10 : 1);
 }
 
-export const DATE = /\d+\s*[月号日]|[一二三四五六七八九十]+[月号日]|(?:周|星期|礼拜)[一二三四五六日天末]|[本下]周|今[天晚日]|明[天晚日]|后天|元旦|春节|除夕|五一(?!广场|路|大道|街)|国庆(?!路|街)|[清中端]\S?节|圣诞|月底|月初|下个?月|\d+[-/.]\d+/;
+const DATE = /\d+\s*[月号日]|[一二三四五六七八九十]+[月号日]|(?:周|星期|礼拜)[一二三四五六日天末]|[本下]周|今[天晚日]|明[天晚日]|后天|元旦|春节|除夕|五一(?!广场|路|大道|街)|国庆(?!路|街)|[清中端]\S?节|圣诞|月底|月初|下个?月|\d+[-/.]\d+/;
+// Numbers that are no day: a metro line or a house number, a score, a price, a distance.
+const NO_DAY = /评分\D{0,4}\d(?:\.\d)?|\d+(?:[-.]\d+)?\s*(?:分(?!钟)|星|公里|千米|米|折|元|块|G|个|人|位|天|晚)|(?:\d+|[一二三四五六七八九十]+)\s*号(?:线|楼|院|馆|门|店|桥|口|出口|航站楼|码头|公路|地铁|附近|旁|周边|周围)/gi;
+/** Whether `text` says a day. */
+export const saysDay = (text) => DATE.test(text.replace(NO_DAY, ' '));
 /** Who stays, as people say it: not the 人 of 人民币, nor the 家 of 几家酒店. */
 export const PARTY = /[\d一二两三四五六七八]\s*(?:个(?!晚|月|星期|礼拜|小时|房|单|双|标)|位|名|人(?!民)|大|口)|^\s*[\d一二两三四五六七八]\s*[。.]?\s*$|大人|成人|独自|自己|就我|夫妻|老婆|老公|情侣|女朋友|男朋友|孩|儿子|女儿|爸|妈|父母|家人|全家|一家|朋友|同事|俩|仨/m;
 
@@ -75,6 +79,27 @@ export function ahead(stay, today, said) {
   while (later(stay.checkIn, years) < today) years++;
   return { ...stay, checkIn: later(stay.checkIn, years), checkOut: stay.checkOut && later(stay.checkOut, years) };
 }
+
+/** The digits of `text`, those said in Chinese too. */
+const digitsOf = (text) => [...text].map((c) => DIGIT[c] ?? c).join('').replace(/\D/g, '');
+
+/** A phone number as an order takes it: +86 before a mainland mobile. */
+export const dialled = (phone) => (/^1[3-9]\d{9}$/.test(digitsOf(phone)) && !phone.trim().startsWith('+') ? `+86${digitsOf(phone)}` : phone);
+
+/** Whether `text` has the whole of `phone`, with or without its country code. */
+export function saysPhone(text, phone) {
+  const number = digitsOf(phone);
+  const mobile = /^(?:86)?(1[3-9]\d{9})$/.exec(number)?.[1];
+  if (mobile) return digitsOf(text).includes(mobile);
+  const said = ([...text].map((c) => DIGIT[c] ?? c).join('').match(/\d(?:[\s().-]*\d)*/g) ?? []).map((run) => digitsOf(run).replace(/^0+/, ''));
+  return number.length >= 7 && said.some((run) => run.length >= 6 && [0, 1, 2, 3].some((code) => number.slice(code).replace(/^0+/, '') === run));
+}
+
+/** `text` with an address as it is written: 艾特 is @, 点 a dot. */
+const spelledOut = (text) => [...text.toLowerCase()].map((c) => DIGIT[c] ?? c).join('').replace(/艾特|\bat\b/g, '@').replace(/点/g, '.').replace(/\s/g, '');
+export const saysEmail = (text, email) => spelledOut(text).includes(email.toLowerCase());
+/** Whether `text` has an address at all. */
+export const hasEmail = (text) => spelledOut(text).includes('@');
 
 export const shortDay = (date) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
 /** An instant in Beijing: { date, time }. Reckoned from UTC, as AIUI's own

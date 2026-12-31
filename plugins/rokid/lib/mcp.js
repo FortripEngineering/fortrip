@@ -1,4 +1,4 @@
-import { PUBLIC_ORIGINS } from './contract.js';
+import { META_KEYS, PUBLIC_ORIGINS } from './contract.js';
 
 const PROTOCOL = '2025-06-18';
 const TOOLS = 'fortrip.tools';
@@ -54,10 +54,11 @@ export function createMcp({ api, storage }) {
       return kept;
     },
 
-    /** The tool's text. `isError`: it was refused, and the text says why. */
+    /** The tool's text. `isError`: it was refused or failed, and the text says
+     *  why; `error` is the API's own error, with its code. */
     async call(name, input) {
-      const { content, isError } = await rpc('tools/call', { name, arguments: input });
-      return { isError: Boolean(isError), text: content.map(({ text }) => text ?? '').join('\n') };
+      const { content, isError, _meta } = await rpc('tools/call', { name, arguments: input });
+      return { isError: Boolean(isError), error: _meta?.[META_KEYS.error]?.error, text: content.map(({ text }) => text ?? '').join('\n') };
     },
   };
 }

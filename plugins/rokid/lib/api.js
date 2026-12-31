@@ -127,7 +127,6 @@ export function createApi({ request, storage, clientId, now = Date.now }) {
         userCode: body.user_code,
         url: body.verification_uri.replace('https://', ''),
         interval: body.interval ?? 5,
-        expiresAt: now() + body.expires_in * 1000,
       };
     },
 

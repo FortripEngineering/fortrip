@@ -11,7 +11,7 @@ const SHOWN = 5;
 const ROOMS = 6;
 const SETTLING = ['awaiting_payment', 'confirming', 'cancelling'];
 
-export function createFlow({ api, agent, open, listen, say, render, wait }) {
+export function createFlow({ api, agent, open, listen, hush, say, render, wait }) {
   let screen = { title: 'Fortrip', lines: [], items: [], index: 0 };
   // Work begun for a screen the user has left must not change what they see.
   let turn = 0;
@@ -26,6 +26,7 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
   function show(next) {
     turn++;
     busy = null;
+    hush();
     screen = { lines: [], items: [], index: 0, leave: home, ...next };
     draw();
     if (next.say) say(next.say);
@@ -160,9 +161,9 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
       alive,
       step: (text) => progress(text, false),
       locked: (text) => progress(text, true),
-      /** Resolves to true only by the key on `yes`. The cursor begins on
-       *  `no`, unless `yesFirst`. */
-      confirm: ({ title, lines, say: words, yes, no, yesFirst }) => new Promise((resolve) => {
+      /** Resolves to true only by the key on `yes`, which `yesFirst` puts on
+       *  top. The cursor begins on `no`, unless `safe`: yes can do no harm. */
+      confirm: ({ title, lines, say: words, yes, no, yesFirst, safe }) => new Promise((resolve) => {
         // The user left while what is asked about was being read.
         if (!alive()) return resolve(false);
         const answer = (value) => () => {
@@ -180,6 +181,7 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
             lines: all[at],
             // Agreed to only after the last page has been seen.
             items: last ? (yesFirst ? [...choices].reverse() : choices) : [item('下一页', () => page(at + 1)), choices[0]],
+            index: last && yesFirst && !safe ? 1 : 0,
             say: at ? undefined : words,
             leave: answer(false),
           });
@@ -276,7 +278,7 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
       const last = from + ROOMS >= rooms.length;
       show({
         title: oneLine(hotel.name),
-        lines: rooms.length ? [`${hotel.brief}，每晚价格`] : ['刚刚订满了，请换一家。'],
+        lines: rooms.length ? [`${hotel.brief}，每晚价格`] : ['现在没有可订的房型，请换一家。'],
         items: [
           ...rooms.slice(from, from + ROOMS).map(({ room, ways }) => item(
             oneLine(ways.length > 1 ? `${about(ways[0])}起 ${room}` : [about(ways[0]), room, ...ways[0].flags].join(' ')),
@@ -289,7 +291,7 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
       });
     };
     list();
-    say(rooms.length ? `有 ${rooms.length} 种房型，请选择。` : '刚刚订满了，请换一家。');
+    say(rooms.length ? `有 ${rooms.length} 种房型，请选择。` : '现在没有可订的房型，请换一家。');
   }
 
   /** One room's meals and ways to cancel, each at its price. */
@@ -328,11 +330,11 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
 
   function orderPage(order, spoken = true) {
     const { status, orderId } = order;
-    const lines = order.unread ? [`订单号 ${order.reference}`, status === 'awaiting_payment' ? '订单已创建，付款邮件约 15 分钟后发出，请在手机上付款' : '订单已创建，详情暂时读不到，请稍后在“我的订单”里查看'] : orderLines(order);
+    const lines = order.unread ? [`订单号 ${order.reference}`, order.unread] : orderLines(order);
     pages({
       title: statusText(status),
       lines,
-      say: spoken ? (status === 'awaiting_payment' ? '订单已创建。付款邮件大约15分钟后发出，请在手机上付款。' : `订单${statusText(status)}。`) : undefined,
+      say: spoken ? (status === 'awaiting_payment' ? '订单已创建。付款链接已发送到你的邮箱，请打开邮箱查看并付款。' : order.unread ?? `订单${statusText(status)}。`) : undefined,
       items: [item('继续说', talk), item('回到首页', home)],
       onShow: () => SETTLING.includes(status) && follow(orderId, status),
     });
@@ -379,6 +381,9 @@ export function createFlow({ api, agent, open, listen, say, render, wait }) {
       return true;
     },
     /** Stops what waits in the background when the page is closed. */
-    stop: () => { turn++; },
+    stop: () => {
+      turn++;
+      hush();
+    },
   };
 }

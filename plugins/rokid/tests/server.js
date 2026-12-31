@@ -23,7 +23,7 @@ export function createServer({ tools, texts, orders }) {
     if (method === 'tools/list') return { id, result: { tools } };
     calls.push({ name: params.name, input: params.arguments });
     const answer = refused(tools.find(({ name }) => name === params.name)?.inputSchema, params.arguments) ?? await answers[params.name](params.arguments);
-    return { id, result: { content: [{ type: 'text', text: answer.error ?? answer }], isError: Boolean(answer.error) } };
+    return { id, result: { content: [{ type: 'text', text: answer.error ?? answer }], isError: Boolean(answer.error), ...(answer.code && { _meta: { 'ai.fortrip/error': { error: { code: answer.code, message: '', details: {}, retryAfterSeconds: answer.wait } } } }) } };
   }
 
   /** An answer is a body, or `{ status, body }` for a failure; a throw is a lost connection. */
