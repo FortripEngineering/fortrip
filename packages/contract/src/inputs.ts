@@ -38,11 +38,18 @@ const locale = oneOf("locale", ["en", "zh"] as const).describe(
 /** An opaque cursor from a previous response. */
 const cursor = nonEmpty("cursor");
 
+const reason = z
+  .string({ error: "reason must be text" })
+  .optional()
+  .describe(
+    "Why this call is made, with the background to this search and this call: what the user is looking for and why, who comes along, what they need, what they want to avoid or have ruled out.",
+  );
+
 const note = z
   .string({ error: "note must be text" })
   .optional()
   .describe(
-    `What the user's next assistant needs to go on from here, in the user's language: what they want of the stay and why, who comes along, what they chose or ruled out and the reason, what they looked for and didn't find, a price they saw elsewhere, how a place they stayed at was, what they still wait for. The whole of it each time, not only what is new; say where something is your guess. Not the place, dates or prices: those are on record. Empty when they have said nothing of the kind. They read it too: hotels by name, not id, and not "the user".`,
+    `Something new the user has said about what they want of a stay or trip, in a sentence or two in their language: a need and why, who comes along, what they chose or ruled out and why, what they couldn't find, a price seen elsewhere, how a stay was, what they wait for. Never a summary of the conversation. Not the place, dates or prices found here. Empty when there is nothing new. The user can read and delete it: hotels by name, not id, and not "the user".`,
   );
 
 // ---------------------------------------------------------------------------
@@ -278,7 +285,7 @@ const searchFilters = strictInput({
   .describe("Filters every hotel in the answer must pass.");
 
 /** A next page carries these and nothing else. */
-const NEXT_PAGE_KEYS = new Set(["cursor", "limit", "note"]);
+const NEXT_PAGE_KEYS = new Set(["cursor", "limit", "reason"]);
 
 /** `POST /v1/hotels/search` and the MCP `search_hotels` arguments. */
 export const searchHotelsInput = strictInput({
@@ -314,7 +321,7 @@ export const searchHotelsInput = strictInput({
   cursor: cursor
     .optional()
     .describe(
-      "The cursor the previous response gave for its next page (`nextCursor`). Only `limit` and `note` can go with it.",
+      "The cursor the previous response gave for its next page (`nextCursor`). Only `limit` and `reason` can go with it.",
     ),
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
@@ -322,7 +329,7 @@ export const searchHotelsInput = strictInput({
     .describe(
       `The currency to show prices in, only when the user asks for one. Every price says its own currency.`,
     ),
-  note,
+  reason,
 }).superRefine((input, ctx) => {
   const issue = (path: (string | number)[], message: string) =>
     ctx.addIssue({ code: "custom", path, message });
@@ -332,7 +339,7 @@ export const searchHotelsInput = strictInput({
       if (value !== undefined && !NEXT_PAGE_KEYS.has(key)) {
         issue(
           [key],
-          `${key} cannot be sent with cursor: only limit and note can go with it`,
+          `${key} cannot be sent with cursor: only limit and reason can go with it`,
         );
       }
     }
@@ -482,7 +489,7 @@ export const hotelOffersInput = strictInput({
     .describe(
       `The currency of the prices you last showed the user, or the one they ask for. An order made from these offers is charged in this currency, unless the user picks another on its payment page. Alipay and WeChat Pay are there on a CNY order only.`,
     ),
-  note,
+  reason,
 }).superRefine((input, ctx) => {
   const hotels = input.hotelIds.length;
   const dates = input.dates.length;
@@ -630,7 +637,7 @@ function createOrderInputOf(esim: boolean) {
       .describe(
         "A code the user gave for a coupon. It is redeemed into the user's account and the coupon it gives is applied to this order. Leave it out otherwise: a coupon already in the account needs no code. A code that can't be used doesn't stop the order; the answer says why.",
       ),
-    note,
+    reason,
   }).superRefine((input, ctx) => {
     const items = input.items;
     // A hotel's item is one, whatever quantity it wrongly gives: that has its own issue.
@@ -789,7 +796,7 @@ export const searchEsimsInput = strictInput({
     .describe(
       `The currency of the prices you last showed the user, or the one they ask for. All of an order's offers are in one currency.`,
     ),
-  note,
+  reason,
 }).superRefine((input, ctx) => {
   if (!input.countries && !input.addTo) ctx.addIssue({ code: "custom", path: ["countries"], message: esimCountriesError });
 });
@@ -918,7 +925,7 @@ export const watchPriceInput = strictInput({
     .describe("The offer whose price to watch. Left out, with no stop either, the watches are listed."),
   stop: priceWatchId.optional().describe("The id of the watch to stop. Never with offerId."),
   locale: locale.optional(),
-  note,
+  reason,
 }).superRefine((input, ctx) => {
   if (input.offerId !== undefined && input.stop !== undefined) {
     ctx.addIssue({
