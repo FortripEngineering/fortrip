@@ -693,8 +693,9 @@ describe("hotelOffersInput", () => {
   it("prices the same dates once, and counts them once", () => {
     const [first, second] = dates(2);
     assert.deepEqual(hotelOffersInput.parse({ ...base, dates: [first, second, first] }).dates, [first, second]);
-    const other = { checkIn, checkOut: addIsoDateDays(checkOut, 1) };
-    assert.deepEqual(hotelOffersInput.parse({ ...base, dates: [{ checkIn, checkOut }, other] }).dates.length, 2);
+    // One day in common isn't the same stay.
+    const alike = [{ checkIn, checkOut }, { checkIn, checkOut: addIsoDateDays(checkOut, 1) }, { checkIn: addIsoDateDays(checkIn, -1), checkOut }];
+    assert.deepEqual(hotelOffersInput.parse({ ...base, dates: alike }).dates, alike);
     assertAccepted(hotelOffersInput, { ...base, dates: [...dates(15), first] });
     assertAccepted(hotelOffersInput, { ...base, hotelIds: ids(3), dates: [...dates(5), second] });
   });

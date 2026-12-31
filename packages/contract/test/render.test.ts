@@ -1507,6 +1507,8 @@ describe("offers", () => {
       data.limitPerHotel = 30;
       data.dates = [{ ...a, hotels: [hotel, { ...hotel, hotelId: "htl_Other000000000000000" }] }, { ...a, hotels: [] }];
       assert.equal(text(data).split("\n")[3], `${upTo(25)} For more, send fewer hotels or dates.`);
+      data.limitPerHotel = 25;
+      assert.equal(text(data).split("\n")[3], `${upTo(25)} For more, send fewer hotels or dates with a higher limitPerHotel.`);
     });
 
     it("on the CLI the hints name --room-type and --limit-per-hotel", () => {

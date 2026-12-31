@@ -438,7 +438,7 @@ export const hotelOffersInput = strictInput({
     .array(offerDates, { error: datesError })
     .min(1, { error: datesError })
     // Two orders of a trip can have a stay in common: each is priced once.
-    .overwrite((dates) => dates.filter((a, i) => dates.findIndex((b) => a.checkIn === b.checkIn && a.checkOut === b.checkOut) === i))
+    .overwrite((dates) => [...new Map(dates.map((d) => [`${d.checkIn}:${d.checkOut}`, d])).values()])
     .max(LIMITS.offersDates, { error: `${staysError}. Send the rest in other calls.` })
     .describe(
       `The stays to price, 1 to ${LIMITS.offersDates}: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most ${LIMITS.offersStays}.`,
