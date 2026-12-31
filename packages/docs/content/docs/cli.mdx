@@ -30,6 +30,18 @@ Options of the CLI itself:
 
 <GlobalFlags />
 
+## Compare dates [#dates]
+
+Repeat `--dates` to compare dates in one `hotels offers` call. It takes up to <Fact path="LIMITS.offersStays" /> stays, hotels times dates:
+
+```sh
+fortrip hotels offers --hotel <hotelId> --room 2 \
+  --dates 2027-05-11:2027-05-14 \
+  --dates 2027-05-12:2027-05-15
+```
+
+The offers come [hotel by hotel, with a line for each date](/mcp/results#dates). With `--json`, `dates` has one entry for each `--dates`, in the order given.
+
 ## Raw request body [#raw-body]
 
 `hotels search`, `hotels offers` and `orders create` also take `--body` with a JSON object, or `--body @file.json`. Flags override its fields, which are those of the [HTTP API](/api) bodies.

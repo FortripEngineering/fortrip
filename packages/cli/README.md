@@ -63,7 +63,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 |---|---|
 | `hotels search` | Find hotels in a place, near a point or by name, with indicative prices |
 | `hotels get <hotelId>` | Hotel details: description, policies, amenities and room types |
-| `hotels offers` | Live bookable offers for up to 15 hotels |
+| `hotels offers` | Live bookable offers for up to 15 stays, hotels times dates |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and what a match takes off |
 | `esims search` | Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, the cheapest of each data size |

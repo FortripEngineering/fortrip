@@ -30,6 +30,18 @@ CLI 本身的选项：
 
 <GlobalFlags lang="zh" />
 
+## 比较多组日期 [#dates]
+
+重复使用 `--dates`，一次 `hotels offers` 就能查多组日期的报价，酒店数乘日期数最多 <Fact path="LIMITS.offersStays" />：
+
+```sh
+fortrip hotels offers --hotel <hotelId> --room 2 \
+  --dates 2027-05-11:2027-05-14 \
+  --dates 2027-05-12:2027-05-15
+```
+
+结果[按酒店分组，每组日期各占一行](/mcp/results#dates)。加上 `--json` 时，`dates` 按传入顺序逐一对应每个 `--dates`。
+
 ## 原始请求体 [#raw-body]
 
 `hotels search`、`hotels offers` 和 `orders create` 还接受 `--body`，值为一个 JSON 对象，或 `--body @file.json`。命令行参数会覆盖其中的字段，这些字段与 [HTTP API](/api) 的请求体相同。

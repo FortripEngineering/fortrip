@@ -121,9 +121,9 @@ test("a usage line lists the positionals and the flags of required fields", () =
   const usage = (slug: string) =>
     CLI_COMMANDS.find((command) => command.slug === slug)?.usage;
   assert.equal(usage("hotels-search"), "fortrip hotels search [options]");
-  assert.match(
-    usage("hotels-offers") ?? "",
-    /^fortrip hotels offers --hotel \S+\.\.\. .*\[options\]$/,
+  assert.equal(
+    usage("hotels-offers"),
+    "fortrip hotels offers --hotel <htl_>... --dates <check-in>:<check-out>... --room <adults[:age,…]>... [options]",
   );
   assert.equal(usage("hotels-get"), "fortrip hotels get <hotelId> [options]");
   assert.equal(usage("esims-search"), "fortrip esims search [options]");

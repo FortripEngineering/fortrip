@@ -106,8 +106,32 @@ describe("renderGuide", () => {
   it("the guides put the party on the right field and count hotels on each date", () => {
     assert.match(renderGuide("claude-skill", "main"), /`stay.rooms` for search and `rooms` for offers/);
     for (const surface of SURFACES) {
-      assert.match(renderGuide(surface, "planning"), /15 stays per call, one for each hotel on each date/);
+      assert.match(renderGuide(surface, "planning"), /covers up to 15 stays, one for each hotel on each date/);
     }
+  });
+
+  it("the planning guide prices flexible dates together, a call for each city, and adds up whole trips", () => {
+    for (const surface of SURFACES) {
+      const text = flat(renderGuide(surface, "planning"));
+      const search = renderText("{{tool:hotels search}}", surface);
+      const offers = renderText("{{tool:hotels offers}}", surface);
+      for (const phrase of [
+        `For flexible dates, shortlist hotels with one \`${search}\` on one of the dates, then price every date the user could take. One \`${offers}\` call covers up to ${LIMITS.offersStays} stays`,
+        `For a split stay or several destinations, make one \`${offers}\` call for each city, with every date the user could be there.`,
+        "Add up whole trips from the totals before any coupon and points: an order takes one coupon, and the points once, for all its legs.",
+        "Say which dates couldn't be fetched, and which trips that leaves without a total.",
+      ]) {
+        assert.ok(text.includes(phrase), `${surface}: ${phrase}`);
+      }
+      // The limit is said once.
+      assert.equal(count(text, /\b15 stays\b/g), 1, surface);
+    }
+  });
+
+  it("the commands' table and the command's own summary count hotels on each date", () => {
+    const row = renderGuide("cli", "main").split("\n").find((line) => line.startsWith("| `fortrip hotels offers` |"));
+    assert.equal(row, "| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 stays, hotels times dates |");
+    assert.equal(COMMANDS.find((spec) => commandInvocation(spec) === "fortrip hotels offers")?.summary, "Live bookable offers for up to 15 stays, hotels times dates");
   });
 
   it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {

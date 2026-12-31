@@ -122,10 +122,15 @@ describe("example responses", () => {
     assert.deepEqual(search.stay, body("search").stay);
     assert.equal(search.data[0]?.hotelId, EXAMPLE_IDS.hotelId);
     assert.deepEqual(body("offers").hotelIds, [EXAMPLE_IDS.hotelId]);
-    assert.deepEqual(offers.stay, body("offers").stay);
+    // The same dates and party, which an offers call names apart.
+    const { rooms, ...dates } = body("search").stay;
+    assert.deepEqual(body("offers").dates, [dates]);
+    assert.deepEqual(offers.dates.map(({ checkIn, checkOut }) => ({ checkIn, checkOut })), body("offers").dates);
+    assert.deepEqual(body("offers").rooms, rooms);
+    assert.deepEqual(offers.rooms, rooms);
     assert.equal(RESPONSES.get_hotel.hotelId, EXAMPLE_IDS.hotelId);
     // The order is of the first offer, at its total, for the order request's guests.
-    const first = offers.hotels[0]?.offers[0];
+    const first = offers.dates[0]?.hotels[0]?.offers[0];
     assert.equal(body("order").items[0].offerId, EXAMPLE_IDS.offerId);
     assert.equal(first?.offerId, EXAMPLE_IDS.offerId);
     const [hotel, esim] = created.items;

@@ -628,7 +628,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     group: "hotels",
     name: "offers",
-    summary: `Live bookable offers for up to ${LIMITS.offersHotels} hotels`,
+    summary: `Live bookable offers for up to ${LIMITS.offersStays} stays, hotels times dates`,
     tool: "get_hotel_offers",
     flags: offersFlags,
     options: [BODY_OPTION],

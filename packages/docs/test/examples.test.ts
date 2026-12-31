@@ -401,7 +401,9 @@ ${scripts.join("\n")}`,
           assert.ok(tool);
           tool.input.parse(requests[i]);
         }
-        assert.deepEqual(requests[0].stay, requests[1].stay);
+        const { rooms, ...dates } = requests[0].stay;
+        assert.deepEqual(requests[1].dates, [dates]);
+        assert.deepEqual(requests[1].rooms, rooms);
         assert.deepEqual(requests[1].hotelIds, [HOTEL]);
         assert.ok(result.stdout.includes(OFFER));
       }
@@ -409,7 +411,7 @@ ${scripts.join("\n")}`,
       assert.notEqual(unknown.status, 0);
       assert.equal(unknown.stderr, "");
       assert.notEqual(run("standard", { data: [] }).status, 0);
-      assert.notEqual(run("standard", undefined, { hotels: [] }).status, 0);
+      assert.notEqual(run("standard", undefined, { dates: [{ hotels: [] }] }).status, 0);
     });
   }
 });

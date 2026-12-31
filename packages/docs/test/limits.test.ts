@@ -29,6 +29,10 @@ test("each limit row says what it limits and shows its value", () => {
   }
   const row = (name: string) => limitRows(LIMITS).find(([label]) => label === name);
   assert.equal(row("Nights per stay")?.[1], "15");
+  assert.deepEqual(row("Stays per offers call"), ["Stays per offers call", "15", "Hotels times dates: each hotel on each date is one stay."]);
+  assert.equal(row("Hotels per offers call")?.[1], "1–15");
+  assert.equal(row("Dates per offers call")?.[1], "1–15");
+  assert.equal(row("Offers per hotel on each date")?.[1], "1–30, default 15 for one date, 3 for several");
   assert.equal(row("Search radius")?.[1], "1–80,000 m, default 8,000 m");
   assert.equal(row("Token payment")?.[1], "up to $500");
   assert.equal(row("WeChat Pay code"), undefined);

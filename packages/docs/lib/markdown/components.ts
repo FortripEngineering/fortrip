@@ -90,9 +90,10 @@ function statusTable<S extends string>(statuses: readonly S[], docs: Record<S, s
   return [table([head ?? status, meaning], statuses.map((s) => ({ cells: [[code(s)], inline(translate(langOf(lang), docs[s]))] })))];
 }
 
-/** A limit's value in Chinese: "1–30, default 15", "up to 45", "128 characters". */
+/** A limit's value in Chinese: "1–50, default 20", "up to 45", "128 characters". */
 const valueZh = (value: string) =>
   value
+    .replace(/, default (\d+) for one date, (\d+) for several$/, "，默认一组日期 $1，多组日期各 $2")
     .replace(/, default /, "，默认 ")
     .replace(/, up to /, "，最多 ")
     .replace(/^up to /, "最多 ")
@@ -188,9 +189,11 @@ hotel=$(curl -fsS "${url(HTTP_ROUTES.search_hotels)}" -H "$auth" \\
   --json "{\\"destination\\":$place,\\"stay\\":$stay,\\"limit\\":3}" | jq -er '.data[0].hotelId // empty')
 echo "$hotel"`)];
       case "offers":
-        return [codeBlock("sh", `curl -fsS "${url(HTTP_ROUTES.get_hotel_offers)}" -H "$auth" \\
-  --json "{\\"hotelIds\\":[\\"\${hotel:?Run step 2 first}\\"],\\"stay\\":$stay}" |
-  jq -e 'first(.hotels[].offers[]) // empty | {offerId, total, cancellation, payAtProperty}'`)];
+        return [codeBlock("sh", `dates=$(jq -c '[{checkIn, checkOut}]' <<<"$stay")
+rooms=$(jq -c .rooms <<<"$stay")
+curl -fsS "${url(HTTP_ROUTES.get_hotel_offers)}" -H "$auth" \\
+  --json "{\\"hotelIds\\":[\\"\${hotel:?Run step 2 first}\\"],\\"dates\\":$dates,\\"rooms\\":$rooms}" |
+  jq -e 'first(.dates[].hotels[].offers[]) // empty | {offerId, total, cancellation, payAtProperty}'`)];
       default:
         throw new Error(`Unknown read-only step: ${step}`);
     }

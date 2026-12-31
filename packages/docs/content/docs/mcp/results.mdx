@@ -9,6 +9,10 @@ A `get_hotel_offers` result:
 
 <ToolResultSample tool="get_hotel_offers" />
 
+### Several dates [#dates]
+
+For several dates, the text goes hotel by hotel, with a line for each date. Its totals are before any coupon and points, because what those take off depends on what is ordered together. The JSON has the `coupon` and `points` an order of each offer alone would use.
+
 ## JSON for your code [#json]
 
 When your code needs the object, read it over the [HTTP API](/api), where each tool has an endpoint that answers JSON for the same input, or run the CLI command with `--json`. The [response schemas](/schemas) list every field.

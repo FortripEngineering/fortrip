@@ -9,6 +9,10 @@ description: 每个工具都以一段文本作答，写给模型看。需要 JSO
 
 <ToolResultSample tool="get_hotel_offers" />
 
+### 多组日期 [#dates]
+
+查多组日期时，文本按酒店分组，每组日期各占一行。这里的总价没有减优惠券和积分，因为能减多少要看哪些项目一起下单。JSON 里每个报价仍带有单独下单时会用的 `coupon` 和 `points`。
+
 ## 供代码使用的 JSON [#json]
 
 如果你的代码需要对象，请通过 [HTTP API](/api) 读取（每个工具都有一个端点，对相同输入返回 JSON），或者给 CLI 命令加上 `--json` 运行。[响应结构](/schemas)列出了每个字段。

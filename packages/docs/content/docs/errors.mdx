@@ -21,7 +21,7 @@ Every failure answers the same envelope:
 ```
 
 - `code` is one of the codes below; act on it, not on `message`, which is English for people. A code you don't know: go by the HTTP status and `retryable`.
-- `pointer`, when present, is the one field of the request the error is about: a JSON Pointer into the body (`/stay/checkIn`), or `/query/<name>` and `/path/<name>`. Each issue of an `invalid_request` has its own `pointer`.
+- `pointer`, when present, is the one field of the request the error is about: a JSON Pointer into the body (`/stay/checkIn`, `/dates/0/checkOut`), or `/query/<name>` and `/path/<name>`. Each issue of an `invalid_request` has its own `pointer`.
 - `details` is the code's own data, listed with each code below. A code without any has no `details`.
 - A retryable error carries `retryAfterSeconds` and the `Retry-After` header.
 - `requestId` is the id to quote to support.
@@ -47,7 +47,7 @@ Per account and per minute, shared by the HTTP API, the MCP tools and the CLI. O
 
 <RateLimitsTable />
 
-**Daily limits.** Each account also has a daily limit on hotel searches, on hotels it gets offers for and on orders it creates. They reset at 00:00 UTC. Over one, the answer is the same `429 rate_limited`: `message` says how much is left, and `retryAfterSeconds` is the time to the reset, which can be hours. A merchant account using its API key has no daily limits.
+**Daily limits.** Each account also has a daily limit on hotel searches, on stays it gets offers for (each hotel on each date) and on orders it creates. They reset at 00:00 UTC. Over one, the answer is the same `429 rate_limited`: `message` says how much is left, and `retryAfterSeconds` is the time to the reset, which can be hours. A merchant account using its API key has no daily limits.
 
 ## Limits [#limits]
 
@@ -55,19 +55,19 @@ Per account and per minute, shared by the HTTP API, the MCP tools and the CLI. O
 
 ### The offers budget [#offers-budget]
 
-One offers call answers a bounded number of offers, however many hotels it prices:
+One offers call answers a bounded number of offers, however many hotels and dates it prices:
 
-- **Without `limitPerHotel`:** up to <Fact path="LIMITS.offersPerHotelDefault" /> per hotel and <Fact path="LIMITS.offersPerCallDefault" /> in all.
-- **With `limitPerHotel`:** up to that many per hotel, from 1 to <Fact path="LIMITS.offersPerHotelMax" />, and <Fact path="LIMITS.offersPerCallMax" /> in all.
+- **Without `limitPerHotel`:** up to <Fact path="LIMITS.offersPerHotelDefault" /> per hotel for one date, or <Fact path="LIMITS.offersPerDateDefault" /> per hotel on each of several, and <Fact path="LIMITS.offersPerCallDefault" /> in all.
+- **With `limitPerHotel`:** up to that many per hotel on each date, from 1 to <Fact path="LIMITS.offersPerHotelMax" />, and <Fact path="LIMITS.offersPerCallMax" /> in all.
 
-Every hotel that has offers gets the same cap: the per-hotel limit, or an even share of the call's total when that is smaller. Each hotel keeps a spread of choices: the cheapest, the cheapest free to cancel, the cheapest with breakfast, and other rooms, listed cheapest first.
+Every hotel gets the same cap on every date it has offers for: the per-hotel limit, or an even share of the call's total when that is smaller. Each keeps a spread of choices: the cheapest, the cheapest free to cancel, the cheapest with breakfast, and other rooms, listed cheapest first.
 
-To see more, call again with fewer hotels, or with one hotel and a higher `limitPerHotel`. Each hotel's `omitted` counts what the call left out, and its `byCallLimit` what a call for that hotel alone would add.
+To see more, call again with fewer hotels or dates, or with one hotel, one date and a higher `limitPerHotel`. Each hotel's `omitted` counts what the call left out on that date: `byLimit` for the limit per hotel, `byCallLimit` for the call's total.
 
 **Lowest price.** Each hotel's `fromTotal` is the lowest total quoted for the stay, before a coupon and points, and before the call's filters, room types and limit. It is a quote, not an offer: nothing can be ordered from it. In a call that sent filters, when it is lower than the `total` of every offer returned and the `fromTotal` of every room type listed, the filters left the cheaper offers out: tell the user, and call again without them to get the offer. A hotel that is `unavailable` because the filters or the room types named left it no offer has it too.
 
-**Room types.** A call for one hotel alone also lists every room type that has an offer for the stay under the call's filters, shown or not, in `roomTypes`, cheapest first. Each entry has the room type's `roomTypeId`, its name and facts (`roomType`), its lowest total (`fromTotal`, before a coupon and points too), how many offers it has (`offerCount`) and up to 3 photos of it (`photos`, `null` when the catalogue lists none). `fromTotal` is a quote, not an offer: nothing can be ordered from it. A hotel that is `unavailable` with nothing to list has an empty list. A call for several hotels has no list (`roomTypes` is `null`: not listed, not none), but each of its offers still has its `roomTypeId`.
+**Room types.** A call for one hotel on one date also lists every room type that has an offer for the stay under the call's filters, shown or not, in `roomTypes`, cheapest first. Each entry has the room type's `roomTypeId`, its name and facts (`roomType`), its lowest total (`fromTotal`, before a coupon and points too), how many offers it has (`offerCount`) and up to 3 photos of it (`photos`, `null` when the catalogue lists none). `fromTotal` is a quote, not an offer: nothing can be ordered from it. A hotel that is `unavailable` with nothing to list has an empty list. A call for several hotels or dates has no list (`roomTypes` is `null`: not listed, not none), but each of its offers still has its `roomTypeId`.
 
-To get the offers of the room types you want, call again for that hotel alone with `roomTypeIds`: up to <Fact path="LIMITS.offersRoomTypes" /> ids (on the CLI, `--room-type`, repeated). Naming room types in a call for several hotels is refused with `invalid_request`. The same limit per hotel applies to the offers of the room types named, and `omitted.byRoomTypes` counts the offers left out because they belong to other room types. When none of the room types named has an offer, the hotel is `unavailable` with the reason `no_matching_offers`, and its `roomTypes` still lists the room types that do. A `roomTypeId` comes from a recent answer: don't store it.
+To get the offers of the room types you want, call again for that hotel alone with `roomTypeIds`: up to <Fact path="LIMITS.offersRoomTypes" /> ids (on the CLI, `--room-type`, repeated). They hold for every date of the call, so one room can be compared across dates. Naming room types in a call for several hotels is refused with `invalid_request`. The same limit per hotel applies to the offers of the room types named, and `omitted.byRoomTypes` counts the offers left out because they belong to other room types. When none of the room types named has an offer, the hotel is `unavailable` with the reason `no_matching_offers`, and its `roomTypes` still lists the room types that do. A `roomTypeId` comes from a recent answer: don't store it.
 
 An offer that isn't shown still exists: don't tell the user a room or a rate is unavailable because a call didn't list it.

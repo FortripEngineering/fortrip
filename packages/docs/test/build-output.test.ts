@@ -17,7 +17,7 @@ describe("built site", () => {
   it("states the contract's values on the index page", () => {
     // React separates adjacent text with <!-- -->; the reader sees one run of text.
     const html = pageHtml("/").replaceAll("<!-- -->", "");
-    assert.ok(html.includes(`live offers for up to ${fact("LIMITS.offersHotels")} hotels`));
+    assert.ok(html.includes(`live offers for up to ${fact("LIMITS.offersStays")} stays at a time (hotels times dates)`));
   });
 
   it("ends every page with the footer links", () => {

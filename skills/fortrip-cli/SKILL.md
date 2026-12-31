@@ -13,7 +13,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 |---|---|
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
-| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
+| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 stays, hotels times dates |
 | `fortrip esims search` | Travel eSIM offers for the countries of a trip, or to add to an eSIM the user has (`--add-to`), the cheapest of each data size |
 | `fortrip esims manage` | The order of an eSIM whose data the user paused or started again |
 | `fortrip prices watch` | Price watches: one email when an offer's price drops (`--offer`), the list of them, or one stopped (`--stop`) |
@@ -73,7 +73,7 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
    fortrip hotels get <hotelId> [--room-types]
    ```
 
-3. **Offers** with `fortrip hotels offers`, for the rooms and dates the user is considering. Repeat `--dates` for each pair of dates. Hotels times dates is at most 15. Price more hotels than you mean to show since some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip hotels offers`, for the rooms the user will order, every date they could take, and more hotels than you mean to show: some turn out full, or dearer than their estimate. One call covers up to 15 stays, hotels times dates. Repeat `--dates` for each pair of dates. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 
    ```bash
    fortrip hotels offers --hotel <hotelId> --hotel <hotelId> \

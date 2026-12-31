@@ -21,6 +21,13 @@ Ask only for what changes which hotels qualify or how they rank.{{#if mcp}} "4 s
 {{/if}}
 - Anything {{#if mcp claude-skill}}the tools{{/if}}{{#if cli}}the CLI{{/if}} didn't return, such as reviews, style, price trends or exchange rates, is unknown. Say so instead of filling it in.
 
+## Several dates or stops
+
+- For flexible dates, shortlist hotels with one `{{tool:hotels search}}` on one of the dates, then price every date the user could take. One `{{tool:hotels offers}}` call covers up to {{limit:offersStays}} stays, one for each hotel on each date: with fewer hotels, more dates fit.{{#if mcp}} It takes about 15 seconds.{{/if}}
+- For a split stay or several destinations, make one `{{tool:hotels offers}}` call for each city, with every date the user could be there. Add up whole trips from the totals before any coupon and points: an order takes one coupon, and the points once, for all its legs.
+- Say which dates couldn't be fetched, and which trips that leaves without a total.
+- Order every leg the user picked in one `{{tool:orders create}}` call: one order, one payment link.
+
 ## Ranking
 
 1. Drop options that break a hard constraint (dates, guests, budget cap, required facility). Compare a budget in the unit the user gave it: per night, per room or for the whole stay.{{#if mcp}} An offer's total covers the whole stay and every room, in the offer's currency.{{/if}}
@@ -30,11 +37,9 @@ Ask only for what changes which hotels qualify or how they rank.{{#if mcp}} "4 s
 
 Use the cheapest comparable offer as the baseline unless the user fixed the room type. Two or three plans usually suffice, each with its price difference from the baseline and what it trades off (meals, cancellation, location, confirmation). Give {{#if mcp}}a hotel's name without the double quotes the text shows it in, exactly as written inside them, and {{/if}}dates in the user's notation.
 
-For a split stay or several destinations, price each leg with its own `{{tool:hotels offers}}` call and add up the legs. Order every leg the user picked in one `{{tool:orders create}}` call: one order, one payment link.
-
 ## Stop and say so
 
-- `{{tool:hotels offers}}` covers up to {{limit:offersStays}} stays per call, one for each hotel on each date.{{#if mcp}} It takes about 15 seconds.{{/if}} An offer can be ordered later too: `{{tool:orders create}}` checks its price and terms again, and answers `offer_changed` with the new offer when they moved. If the request needs more hotels or date combinations than a few calls can cover, narrow it with the user, or present the result as a comparison of the hotels you priced, not the best overall.
+- An offer can be ordered later too: `{{tool:orders create}}` checks its price and terms again, and answers `offer_changed` with the new offer when they moved. If the request needs more hotels or date combinations than a few calls can cover, narrow it with the user, or present the result as a comparison of the hotels you priced, not the best overall.
 {{#if mcp}}
 - When a search is too broad to price, show its localities and ask the user which they prefer, unless the request already names one of them; never pick one yourself.
 - Urgency is not consent. Call `{{tool:orders create}}` once, with every offer the user picked, and give its payment link only after the user confirms the total, currency, stay and terms of the order `{{tool:orders create}}` returned.

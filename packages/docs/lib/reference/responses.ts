@@ -29,7 +29,7 @@ import search from "./fixtures/search-hotels.json" with { type: "json" };
 /** The ids the examples' requests send and these answers carry. */
 export const EXAMPLE_IDS = {
   hotelId: search.data[0]!.hotelId,
-  offerId: offers.hotels[0]!.offers[0]!.offerId,
+  offerId: offers.dates[0]!.hotels[0]!.offers[0]!.offerId,
   esimOfferId: esimSearch.offers[0]!.offerId,
   orderId: order.orderId,
   esimItemId: esimPaused.items[0]!.itemId,
@@ -92,7 +92,7 @@ export const MERCHANT_ME_RESPONSES = {
 /** `GET /v1/me` by account tier: a standard account has `merchant: null`;
  *  a merchant account carries its credit line (`active` or `suspended`). */
 export const ME_RESPONSES = {
-  standard: { ...me, tier: "standard", merchant: null },
+  standard: me,
   "merchant-active": MERCHANT_ME_RESPONSES.active,
   "merchant-suspended": MERCHANT_ME_RESPONSES.suspended,
 } as const;
@@ -199,7 +199,7 @@ export const MERCHANT_ORDER_RESPONSES = {
         penalty: { amount: "0.00", currency: "USD" },
         refund: { amount: "132.40", currency: "USD" },
       },
-      { type: "refund", at: MERCHANT_CANCELLED_AT, amount: merchantTotal, status: "succeeded", succeededAt: MERCHANT_CANCELLED_AT },
+      { type: "refund", at: MERCHANT_CANCELLED_AT, amount: merchantTotal, status: "succeeded", succeededAt: MERCHANT_CANCELLED_AT, points: null },
     ],
   },
 } as const;
@@ -433,7 +433,7 @@ function resolves(node: unknown, [step, ...rest]: string[]): boolean {
 }
 
 /** `value` with only the listed paths kept (`data[0].hotelId`,
- *  `hotels[].offers[0].total`), in its own key order: an abridged answer that
+ *  `dates[0].hotels[].name`), in its own key order: an abridged answer that
  *  is still the real one. A path that leads nowhere throws. */
 export function abridge(value: unknown, paths: readonly string[]): unknown {
   for (const path of paths) if (!resolves(value, steps(path))) throw new Error(`abridge: no ${path}`);
@@ -466,12 +466,12 @@ export const ABRIDGED: Record<string, { answer: unknown; paths: readonly string[
   offers: {
     answer: offers,
     paths: [
-      "hotels[0].hotelId",
-      "hotels[0].offers[0].offerId",
-      "hotels[0].offers[0].total",
-      "hotels[0].offers[0].cancellation.status",
-      "hotels[0].offers[0].cancellation.freeCancellationEndsAt",
-      "hotels[0].offers[0].confirmation.mode",
+      "dates[0].hotels[0].hotelId",
+      "dates[0].hotels[0].offers[0].offerId",
+      "dates[0].hotels[0].offers[0].total",
+      "dates[0].hotels[0].offers[0].cancellation.status",
+      "dates[0].hotels[0].offers[0].cancellation.freeCancellationEndsAt",
+      "dates[0].hotels[0].offers[0].confirmation.mode",
     ],
   },
   order: { answer: order, paths: ["orderId", "reference", "status", "total", "payment.url", "payment.expiresAt"] },
