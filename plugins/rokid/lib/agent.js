@@ -43,6 +43,8 @@ const ENDED = ['cancelling', 'cancelled', 'closed', 'expired', 'failed'];
 const unsure = ({ isError, error }) => isError && ['internal', 'service_unavailable'].includes(error?.code);
 // A price check that failed, for all or for the only hotel asked about.
 const unread = ({ isError, text }) => isError || /offers (?:could not be fetched this time|couldn't be read)/.test(text);
+// One of its hotels may be readable when asked again: not one whose offers came back unreadable.
+const missed = ({ isError, text }) => isError || /offers could not be fetched this time/.test(text);
 const thrown = ({ isError, error }) => ({ code: error?.code ?? (isError ? 'service_unavailable' : 'unread'), retryAfter: error?.retryAfterSeconds });
 
 const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用户查酒店、订酒店、管理订单和买旅行流量卡。今天是 ${today}。${calendarOf(today.slice(0, 10))}
@@ -95,7 +97,7 @@ export function createAgent({ mcp, api, model, today }) {
   let offers = new Map();
   // The hotels of the last search, in its order.
   let searched = [];
-  // What the last search was for, its next page, and the hotels seen of it.
+  // What the last search was for, its next page, and the hotels seen of it, for each stay.
   let search = {};
   let cursor = null;
   let seen = new Set();
@@ -114,6 +116,10 @@ export function createAgent({ mcp, api, model, today }) {
   // The question or the look-up being worked on. One the user left goes on
   // until its answer comes, and must then touch nothing of the next.
   let asking = null;
+
+  const seenFor = (hotelId, stay) => `${hotelId} ${JSON.stringify(stay)}`;
+  const see = (hotelIds, stay) => hotelIds.forEach((hotelId) => seen.add(seenFor(hotelId, stay)));
+  const unseen = (hotelIds, stay) => hotelIds.filter((hotelId) => !seen.has(seenFor(hotelId, stay)));
 
   /** Runs `work` as the only one. */
   async function alone(work) {
@@ -279,7 +285,7 @@ export function createAgent({ mcp, api, model, today }) {
         const hotels = hotelsOf(gave);
         if (undated?.length) {
           picking = true;
-          for (const { hotelId } of undated) seen.add(hotelId);
+          see(undated.map(({ hotelId }) => hotelId));
           carry.push(...texts, '应用已把这些酒店列给用户选，还没有日期和价格。等用户说下一步。');
           turns.push(`用户说：${question}\n结果：列出了 ${undated.map(({ name }) => name).slice(0, 10).join('、')}`);
           return { hotels: undated };
@@ -414,34 +420,40 @@ export function createAgent({ mcp, api, model, today }) {
     cursor = /cursor: "([^"]+)"/.exec(text)?.[1] ?? null;
   }
 
-  const pricing = (hotelIds) => ({ hotelIds: hotelIds.slice(0, PRICED), stay: search.stay, limitPerHotel: 1, ...(search.currency && { currency: search.currency }), ...(search.offerFilters && { filters: search.offerFilters }) });
+  const pricing = (hotelIds, { stay, currency, filters } = search) => ({ hotelIds: hotelIds.slice(0, PRICED), stay, limitPerHotel: 1, ...(currency && { currency }), ...(filters && { filters }) });
 
   /** More hotels of the last search, as `ask` answers them: those not seen of
-   *  its page, then of the next. No model in it. Null when there are none. */
-  const more = () => alone(async () => {
+   *  its page, then of the next, priced as the list they follow was (its
+   *  hotels' `query`), or without prices as it was. No model in it. Null when
+   *  there are none. */
+  const more = (query) => alone(async () => {
     const budget = budgetOf(trip());
     for (let page = 0; page < PAGES; page++) {
-      let left = searched.filter((hotelId) => !seen.has(hotelId));
+      let left = query ? unseen(searched, query.stay) : [];
       if (!left.length) {
         if (!cursor) return null;
         const answer = await read('search_hotels', { cursor });
         if (answer.isError) throw thrown(answer);
+        const before = searched;
         found(answer.text);
-        if (!search.stay) {
-          const hotels = readHotels(answer.text).filter(({ hotelId }) => !seen.has(hotelId));
-          for (const { hotelId } of hotels) seen.add(hotelId);
+        if (!query) {
+          const fresher = unseen(searched);
+          const hotels = readHotels(answer.text).filter(({ hotelId }) => fresher.includes(hotelId));
+          see(fresher);
+          // Those before have no price yet either.
+          searched = [...new Set([...before, ...searched])];
           carry.push(`应用又列出了这些酒店给用户选：\n${answer.text}`);
           return hotels.length ? { hotels } : null;
         }
-        left = searched.filter((hotelId) => !seen.has(hotelId));
+        left = unseen(searched, query.stay);
         if (!left.length) continue;
       }
-      const { hotelIds, ...same } = pricing(left);
+      const { hotelIds, ...same } = pricing(left, query);
       fresh = [];
       const answer = await read('get_hotel_offers', { hotelIds, ...same, locale: 'zh' });
       const hotels = hotelsOf(fresh);
-      if (!hotels.length && unread(answer)) throw thrown(answer);
-      for (const hotelId of hotelIds) seen.add(hotelId);
+      if (!hotels.length && missed(answer)) throw thrown(answer);
+      see(hotelIds, query.stay);
       if (hotels.length && (!budget || hotels.some((hotel) => fits(hotel, budget)))) {
         carry.push(`应用又列出了这些酒店给用户选：\n${answer.text}`);
         return { hotels, budget };
@@ -496,9 +508,9 @@ export function createAgent({ mcp, api, model, today }) {
       const answer = await read(name, sent);
       if (name === 'get_hotel_offers' && !answer.isError) {
         const { hotelIds, stay, currency, filters } = sent;
-        for (const hotelId of hotelIds) seen.add(hotelId);
-        // The next hotels are priced for the same stay, and held to what a list was.
-        search = { stay, currency, offerFilters: hotelIds.length > 1 ? filters : search.offerFilters };
+        see(hotelIds, stay);
+        // The next page is priced for the same stay, and held to what a list was.
+        search = { stay, currency, filters: hotelIds.length > 1 ? filters : search.filters };
       }
       if (name === 'search_hotels') failed = answer.isError;
       if (name === 'search_hotels' && !answer.isError) {

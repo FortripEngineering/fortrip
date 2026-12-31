@@ -1413,6 +1413,88 @@ test('more hotels are priced for the dates of the list, also when the search had
   }
 });
 
+const HANGZHOU_CITY = { kind: 'place_name', name: 'Hangzhou', countryCode: 'CN' };
+const pageOf = (from, n, next) => [...Array.from({ length: n }, (_, i) => `${i + 1}. Hotel: "店${from + i}" · 3★ · htl_No${from + i}`), ...(next ? [`Next page: call again with { cursor: "${next}" }. Only limit and note can go with it.`] : [])].join('\n');
+const lastPage = async (a) => {
+  while (a.screen().items.includes('更多酒店')) await a.pick('更多酒店');
+};
+
+test('more hotels are priced for the stay the list shows, not the one priced last', async () => {
+  const ids = ['htl_No0', 'htl_No1'];
+  const a = app({
+    said: ['杭州，11月14号或者21号住两晚，两个人，哪个便宜'],
+    script: [call('search_hotels', { destination: HANGZHOU_CITY, stay: NOV_14 }), { calls: [NOV_14, NOV_21].map((stay) => call('get_hotel_offers', { hotelIds: ids, stay }).calls[0]) }],
+  });
+  a.server.answers.search_hotels = ({ cursor }) => (cursor ? pageOf(14, 4) : pageOf(0, 14, 'c_two'));
+  a.server.answers.get_hotel_offers = byDate;
+  await begun(a);
+  // The rest of the page, then the next.
+  for (const first of ['htl_No10', 'htl_No14']) {
+    assert.match(a.screen().lines[0], /^11月14日到11月16日/);
+    await lastPage(a);
+    await a.pick('再找几家');
+    const asked = a.sent('get_hotel_offers').at(-1);
+    assert.deepEqual([asked.hotelIds[0], asked.stay], [first, NOV_14]);
+  }
+  assert.match(a.screen().lines[0], /^11月14日到11月16日/);
+});
+
+test('a hotel whose offers are unreadable does not keep the next ones away, one not reached can be asked again', async () => {
+  for (const reason of ['offers_unreadable', 'temporarily_unavailable']) {
+    const a = app({ said: ['杭州，11月14号住两晚，两个人'], script: [call('search_hotels', { destination: HANGZHOU_CITY, stay: NOV_14 }), call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: NOV_14 })] });
+    a.server.answers.search_hotels = ({ cursor }) => (cursor ? pageOf(12, 4) : pageOf(0, 12, 'c_two'));
+    let down = true;
+    a.server.answers.get_hotel_offers = (input) => (down && input.hotelIds.includes('htl_No10')
+      ? offersText({ ...data.offers, hotels: [], unavailable: input.hotelIds.map((hotelId, i) => ({ hotelId, name: '店', localName: null, reason: i ? 'sold_out' : reason, omitted: null, fromTotal: null, roomTypes: null })) })
+      : byDate(input));
+    await begun(a);
+    await lastPage(a);
+    await a.pick('再找几家');
+    if (reason === 'temporarily_unavailable') {
+      assert.match(a.screen().lines[0], /房价没有读到/);
+      down = false;
+      await a.pick('重试');
+      assert.match(a.screen().items[0], /湖边10号酒店/);
+    } else assert.match(a.screen().items[0], /湖边12号酒店/);
+  }
+});
+
+test('hotels listed before there were dates are still to be priced', async () => {
+  for (const paged of [false, true]) {
+    const a = app({ said: ['杭州的酒店', '11月14号住两晚，两个人'], script: [call('search_hotels', { destination: HANGZHOU_CITY }), call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: NOV_14 })] });
+    a.server.answers.search_hotels = ({ cursor }) => (cursor ? pageOf(14, 2) : pageOf(0, 14, 'c_two'));
+    a.server.answers.get_hotel_offers = byDate;
+    await begun(a);
+    assert.match(a.screen().lines[0], /还没有日期/);
+    if (paged) {
+      await lastPage(a);
+      await a.pick('再找几家');
+      assert.deepEqual(a.screen().items.slice(0, 2), ['3星 店14', '3星 店15']);
+    }
+    await a.pick('换个要求');
+    assert.match(a.screen().lines[0], /^11月14日到11月16日/);
+    await lastPage(a);
+    await a.pick('再找几家');
+    const left = ['htl_No10', 'htl_No11', 'htl_No12', 'htl_No13'];
+    assert.deepEqual(a.sent('get_hotel_offers').at(-1).hotelIds, paged ? [...left, 'htl_No14', 'htl_No15'] : left);
+  }
+});
+
+test('hotels priced for parties of their own are each listed with them', async () => {
+  const four = { ...NOV_14, rooms: [{ adults: 4, childrenAges: [] }] };
+  const list = async (stays) => {
+    const a = app({ said: ['湖边0号酒店和湖边1号酒店，11月14号或者21号住两晚，两个人或者四个人'], script: [{ calls: stays.map((stay, i) => priced(`htl_No${i}`, stay)) }] });
+    a.server.answers.get_hotel_offers = byDate;
+    await begun(a);
+    return a;
+  };
+  const a = await list([NOV_14, four]);
+  assert.match(a.screen().lines[0], /^11月14日到11月16日，2 晚，各家人数不同/);
+  assert.deepEqual(a.screen().items.slice(0, 2), ['2 成人 400元（每晚200） 湖边0号酒店', '4 成人 400元（每晚200） 湖边1号酒店']);
+  const b = await list([NOV_14, { ...NOV_21, rooms: four.rooms }]);
+  assert.deepEqual(b.screen().items.slice(0, 2), ['11月14日到11月16日 2 成人 400元（每晚200） 湖边0号酒店', '11月21日到11月23日 4 成人 520元（每晚260） 湖边1号酒店']);
+});
+
 test('room types whose offers were left out of an answer are asked for and listed', async () => {
   const [hotel] = data.offers.hotels;
   const text = offersText({ ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] });

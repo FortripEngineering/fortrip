@@ -29,6 +29,7 @@ writeFileSync(
 const script = ${JSON.stringify(script)};
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const listen = async () => { await wait(500); return said.shift() ?? '你好'; };
+export const hush = () => {};
 export const model = {
   start: async () => ({ prompt: async () => { await wait(500); return { text: '', calls: [], ...(script.shift() ?? { text: '演示到这里结束。' }) }; }, destroy() {} }),
   once: async () => '["张伟"]',

@@ -227,11 +227,16 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     const wanted = budget && budgetText(budget);
     const [best] = hotels;
     const dated = best.each !== undefined;
-    // Hotels priced for different stays are each listed with their dates.
-    const together = hotels.every(({ brief }) => brief === best.brief);
+    // Hotels priced for different stays are each listed with what differs.
+    const stayOf = ({ brief = '' }) => {
+      const [dates, nights, ...party] = brief.split('，');
+      return { dates, nights, party: party.join('，') };
+    };
+    const differs = (key) => hotels.some((hotel) => stayOf(hotel)[key] !== stayOf(best)[key]);
+    const own = ['dates', 'party'].filter(differs);
     const label = (hotel) => {
       const text = `${dated ? about(hotel) : hotel.stars ? `${hotel.stars}星` : ''} ${hotel.name}`.trim();
-      return together ? oneLine(text) : `${hotel.brief.split('，')[0]} ${text}`;
+      return own.length ? [...own.map((key) => stayOf(hotel)[key]), text].join(' ') : oneLine(text);
     };
     const pick = (hotel) => (dated ? roomList(hotel, again) : ask(
       `选${hotel.name}`,
@@ -239,27 +244,28 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     ));
     show({
       title: '选一家酒店',
-      lines: [dated ? [together ? best.brief : '各家的日期或人数不同', wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
+      lines: [dated ? [own.includes('dates') ? `各家的日期${own.includes('party') ? '和人数' : ''}不同` : own.length ? `${stayOf(best).dates}，${stayOf(best).nights}，各家人数不同` : best.brief, wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
       say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，${aboutSaid(best)}` : ''}。请选择一家。` : undefined,
       items: [
         ...hotels.slice(from, from + SHOWN).map((hotel) => item(label(hotel), () => pick(hotel))),
         from + SHOWN < hotels.length
           ? item('更多酒店', () => hotelList({ hotels, budget, fitting }, from + SHOWN, false))
-          : item('再找几家', () => moreHotels(again)),
+          : item('再找几家', () => moreHotels(again, best.query)),
         item('换个要求', talk),
       ],
       leave: from ? () => hotelList({ hotels, budget, fitting }, from - SHOWN, false) : home,
     });
   }
 
-  async function moreHotels(leave) {
+  /** `query`: what the hotels of the list were priced for. */
+  async function moreHotels(leave, query) {
     const ui = handle('', '再找几家');
     ui.step('搜索酒店');
     let done;
     try {
-      done = await agent.more();
+      done = await agent.more(query);
     } catch (error) {
-      return ui.alive() && failed(error, () => moreHotels(leave), leave);
+      return ui.alive() && failed(error, () => moreHotels(leave, query), leave);
     }
     if (!ui.alive()) return;
     if (done) return hotelList(done);
