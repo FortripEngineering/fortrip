@@ -37,6 +37,8 @@ const STEPS = {
 // A guest's name as a hotel takes it.
 const LATIN = /^[A-Za-z][A-Za-z' .-]*$/;
 const SAME = /不变|一样|同样|照旧|还是|也是/;
+// What an order, or one of its items, reads once cancelled or never to be paid.
+const ENDED = ['cancelling', 'cancelled', 'closed', 'expired', 'failed'];
 // Errors that may come after the change was made.
 const unsure = ({ isError, error }) => isError && ['internal', 'service_unavailable'].includes(error?.code);
 // A price check that failed, for all or for the only hotel asked about.
@@ -117,8 +119,14 @@ export function createAgent({ mcp, api, model, today }) {
   /** What `promise` answers, unless it was left meanwhile for another. */
   async function still(promise) {
     const mine = asking;
-    const answer = await promise;
-    if (mine !== asking) throw { code: 'left' };
+    const check = () => {
+      if (mine !== asking) throw { code: 'left' };
+    };
+    const answer = await promise.catch((error) => {
+      check();
+      throw error;
+    });
+    check();
     return answer;
   }
 
@@ -171,6 +179,9 @@ export function createAgent({ mcp, api, model, today }) {
    *  { text } to read out, { order } the user just made or cancelled, or what
    *  they can pick from: { hotels } or { esims }. `context` is for the model. */
   const ask = (question, ui, context) => alone(async (mine) => {
+    const leave = () => {
+      if (mine === asking) end();
+    };
     const opened = await still(mcp.open());
     const tools = opened.tools.filter(({ name }) => !HIDDEN.includes(name));
     // New dates after a trip was priced are another trip: who came along on
@@ -199,7 +210,7 @@ export function createAgent({ mcp, api, model, today }) {
         const input = [...carry.splice(0), next].join('\n\n');
         ui.step('正在思考');
         const { text, calls: asks } = await still(session.prompt(input));
-        if (!ui.alive()) return end();
+        if (!ui.alive()) return leave();
         session.chars += input.length + text.length;
         // The model often stops at the search's estimates, which nobody can book.
         const calls = !asks.length && unpriced ? [{ name: 'get_hotel_offers', input: unpriced }] : asks;
@@ -238,7 +249,7 @@ export function createAgent({ mcp, api, model, today }) {
         looked = true;
         for (const { name, input: asked } of calls) {
           const done = await use(tools.find((tool) => tool.name === name), name, asked, ui);
-          if (!ui.alive()) return end();
+          if (!ui.alive()) return leave();
           if (done.order) {
             carry.push(`${done.text}。应用已把结果显示给用户。`);
             turns.push(`用户说：${question}\n结果：${done.text}`);
@@ -285,10 +296,8 @@ export function createAgent({ mcp, api, model, today }) {
       throw { code: 'too_long' };
     } catch (error) {
       // The session may be left between a question and its answer.
-      if (mine === asking) {
-        end();
-        if (!context) said.pop();
-      }
+      leave();
+      if (mine === asking && !context) said.pop();
       throw error;
     }
   });
@@ -493,7 +502,7 @@ export function createAgent({ mcp, api, model, today }) {
     const { locale, ...shown } = input;
     const lines = {
       manage_esim: async () => {
-        const order = await api.call('get_order', { orderId: input.itemId, locale: 'zh' });
+        const order = await still(api.call('get_order', { orderId: input.itemId, locale: 'zh' }));
         const item = order.items.find(({ itemId }) => itemId === input.itemId);
         return [item ? itemTitle(item) : order.reference, input.action === 'pause' ? '暂停流量：如果正用它上网，会马上断网；有效期照常计算' : '恢复流量'];
       },
@@ -518,7 +527,7 @@ export function createAgent({ mcp, api, model, today }) {
 
   /** The model's answer to `question` as a list. */
   async function listed(question) {
-    const answer = await model.once(question);
+    const answer = await still(model.once(question));
     try {
       const list = JSON.parse(answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1));
       return Array.isArray(list) ? list : [];
@@ -643,7 +652,7 @@ export function createAgent({ mcp, api, model, today }) {
       const status = statusIn(text);
       return {
         orderId, reference: /reference (\S+)/.exec(text)?.[1] ?? orderId, status,
-        unread: status === 'awaiting_payment' ? '订单已创建，付款链接已发送到你的邮箱，请打开邮箱查看并付款' : '订单已创建，详情暂时读不到，请稍后在“我的订单”里查看',
+        unread: status === 'awaiting_payment' ? '订单已创建，付款链接已发送到你的邮箱，稍等片刻就能收到，请打开邮箱查看并付款' : '订单已创建，详情暂时读不到，请稍后在“我的订单”里查看',
       };
     }
   }
@@ -651,7 +660,7 @@ export function createAgent({ mcp, api, model, today }) {
   async function cancelOrder(input, ui) {
     ui.step('读取订单');
     // What is agreed to is what the order says now, not what the model says.
-    const order = await api.call('get_order', { orderId: input.orderId, locale: 'zh' });
+    const order = await still(api.call('get_order', { orderId: input.orderId, locale: 'zh' }));
     const some = Array.isArray(input.items) && input.items.length ? order.items.filter(({ itemId }) => input.items.includes(itemId)) : null;
     if (some && some.length !== input.items.length) return refuse('订单里没有要取消的这一项，请重新读取订单。');
     const parts = some ? some.map(({ cancel }) => cancel) : [order.cancel];
@@ -687,11 +696,17 @@ export function createAgent({ mcp, api, model, today }) {
     // The order itself says whether it was cancelled.
     try {
       const now = await api.call('get_order', { orderId: order.orderId, locale: 'zh' });
+      const over = ({ status }) => ENDED.includes(status);
+      const asked = some ? now.items.filter(({ itemId }) => input.items.includes(itemId)) : now.items;
+      if ((!answer || answer.isError) && !(!some && over(now)) && !asked.every(over)) {
+        const note = '还没有取消成功，请稍后再试';
+        return { order: { orderId: now.orderId, reference: now.reference, status: now.status, unread: note }, text: `订单 ${now.reference} ${note}，现在是：${statusText(now.status)}` };
+      }
       return { order: now, text: `订单 ${now.reference} 现在是：${statusText(now.status)}` };
     } catch {
       const done = answer && !answer.isError;
-      const unread = done ? '取消已提交，详情暂时读不到，请稍后在“我的订单”里查看' : '还不知道有没有取消成功，请稍后在“我的订单”里查看';
-      return { order: { orderId: order.orderId, reference: order.reference, status: done ? statusIn(answer.text) : undefined, unread }, text: `订单 ${order.reference}：${unread}` };
+      const note = done ? '取消已提交，详情暂时读不到，请稍后在“我的订单”里查看' : '还不知道有没有取消成功，请稍后在“我的订单”里查看';
+      return { order: { orderId: order.orderId, reference: order.reference, status: done ? statusIn(answer.text) : undefined, unread: note }, text: `订单 ${order.reference}：${note}` };
     }
   }
 

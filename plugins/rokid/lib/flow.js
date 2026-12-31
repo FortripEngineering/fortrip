@@ -333,7 +333,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     pages({
       title: statusText(status),
       lines,
-      say: spoken ? (status === 'awaiting_payment' ? '订单已创建。付款链接已发送到你的邮箱，请打开邮箱查看并付款。' : order.unread ?? `订单${statusText(status)}。`) : undefined,
+      say: spoken ? order.unread ?? (status === 'awaiting_payment' ? '订单已创建。付款链接已发送到你的邮箱，稍等片刻就能收到，请打开邮箱查看并付款。' : `订单${statusText(status)}。`) : undefined,
       items: [item('继续说', talk), item('回到首页', home)],
       onShow: () => SETTLING.includes(status) && follow(orderId, status),
     });

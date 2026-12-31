@@ -190,7 +190,7 @@ export function orderLines({ reference, items, total, contact, coupon, points, p
     ...(status === 'awaiting_payment'
       ? [
         `付款链接已发送到 ${contact.email}`,
-        '请打开邮箱查看并付款',
+        '稍等片刻就能收到，请打开邮箱查看并付款',
         ...(payment.expiresAt ? [`请在 ${when(payment.expiresAt)} 前付款`] : []),
       ]
       : []),

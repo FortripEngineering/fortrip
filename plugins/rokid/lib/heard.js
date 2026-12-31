@@ -89,15 +89,28 @@ export const dialled = (phone) => (/^1[3-9]\d{9}$/.test(digitsOf(phone)) && !pho
 /** Whether `text` has the whole of `phone`, with or without its country code. */
 export function saysPhone(text, phone) {
   const number = digitsOf(phone);
-  const mobile = /^(?:86)?(1[3-9]\d{9})$/.exec(number)?.[1];
+  const mobile = /^(?:\+?86)?(1[3-9]\d{9})$/.exec(phone.replace(/[^\d+]/g, ''))?.[1];
   if (mobile) return digitsOf(text).includes(mobile);
-  const said = ([...text].map((c) => DIGIT[c] ?? c).join('').match(/\d(?:[\s().-]*\d)*/g) ?? []).map((run) => digitsOf(run).replace(/^0+/, ''));
-  return number.length >= 7 && said.some((run) => run.length >= 6 && [0, 1, 2, 3].some((code) => number.slice(code).replace(/^0+/, '') === run));
+  const told = [number.replace(/^0+/, ''), ...[1, 2, 3].map((code) => number.slice(code))].filter((one) => one.length >= 6);
+  // A pause is heard as a comma: the number may be any parts next to each other.
+  const runs = [...text].map((c) => DIGIT[c] ?? c).join('').match(/\d(?:[\s().,，、-]*\d)*/g) ?? [];
+  return runs.some((run) => {
+    const parts = run.split(/[,，、]/).map(digitsOf);
+    return parts.some((_, i) => parts.slice(i).some((__, j) => told.includes(parts.slice(i, i + j + 1).join('').replace(/^0+/, ''))));
+  });
 }
 
 /** `text` with an address as it is written: 艾特 is @, 点 a dot. */
-const spelledOut = (text) => [...text.toLowerCase()].map((c) => DIGIT[c] ?? c).join('').replace(/艾特|\bat\b/g, '@').replace(/点/g, '.').replace(/\s/g, '');
-export const saysEmail = (text, email) => spelledOut(text).includes(email.toLowerCase());
+const spelledOut = (text) => [...text.toLowerCase()].map((c) => DIGIT[c] ?? c).join('')
+  .replace(/艾特|\bat\b/g, '@').replace(/下划线/g, '_').replace(/中划线|横杠|减号|杠/g, '-').replace(/小数点|点/g, '.').replace(/\s/g, '');
+/** Whether `text` has the whole of `email`, not the end or the start of a longer one. */
+export function saysEmail(text, email) {
+  const said = spelledOut(text);
+  const address = email.toLowerCase();
+  for (let at = said.indexOf(address); at >= 0; at = said.indexOf(address, at + 1))
+    if (!/[a-z0-9._%+-]$/.test(said.slice(0, at)) && !/^[._-]?[a-z0-9]/.test(said.slice(at + address.length))) return true;
+  return false;
+}
 /** Whether `text` has an address at all. */
 export const hasEmail = (text) => spelledOut(text).includes('@');
 

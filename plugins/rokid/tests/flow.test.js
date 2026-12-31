@@ -165,8 +165,8 @@ test('an order is made only by the key, with what Fortrip said of the offer', as
   await a.pick('确认下单');
   contract.createOrderInput.parse(a.sent('create_order')[0]);
   assert.equal(a.screen().title.slice(0, 3), '待付款');
-  assert.match(await a.pages(), /付款链接已发送到 kenji\.sato@example\.com\n请打开邮箱查看并付款/);
-  assert.match(a.spoken.at(-1), /付款链接已发送到你的邮箱，请打开邮箱查看并付款/);
+  assert.match(await a.pages(), /付款链接已发送到 kenji\.sato@example\.com\n稍等片刻就能收到，请打开邮箱查看并付款/);
+  assert.match(a.spoken.at(-1), /付款链接已发送到你的邮箱，稍等片刻就能收到，请打开邮箱查看并付款/);
 });
 
 test('an order as Fortrip words it is checked on one screen', () => {
@@ -896,6 +896,34 @@ test('a cancellation whose order can\'t be read back says what is known of it', 
   }
 });
 
+test('a cancellation that did not go through is told as such, not as an order just made', async () => {
+  const lost = () => { throw new Error('offline'); };
+  for (const order of [data.confirmed, data.awaiting]) for (const answer of [() => failing('service_unavailable'), lost]) {
+    const a = app({ said: ['取消订单'], script: [call('cancel_order', { orderId: order.orderId })] });
+    a.server.answers.get_order_json = () => order;
+    a.server.answers.cancel_order = answer;
+    await begun(a);
+    await a.pages();
+    await a.pick('确定取消');
+    assert.match(a.screen().lines.join(), /还没有取消成功/);
+    assert.match(a.spoken.at(-1), /^还没有取消成功/);
+    assert.doesNotMatch(a.screen().lines.join(), /付款链接/);
+  }
+  // Of one item, by that item: the rest of the order stands.
+  const [item] = data.confirmed.items;
+  const other = { ...item, itemId: 'itm_Other00000000000000' };
+  for (const [status, told] of [['cancelled', false], ['confirmed', true]]) {
+    const a = app({ said: ['取消第二个'], script: [call('cancel_order', { orderId: data.confirmed.orderId, items: [other.itemId] })] });
+    let reads = 0;
+    a.server.answers.get_order_json = () => ({ ...data.confirmed, items: [item, { ...other, status: reads++ ? status : 'confirmed' }] });
+    a.server.answers.cancel_order = () => failing('internal');
+    await begun(a);
+    await a.pages();
+    await a.pick('确定取消');
+    assert.equal(/还没有取消成功/.test(await a.pages()), told, status);
+  }
+});
+
 test('a cancellation Fortrip refuses, or one of an order that can\'t be cancelled, is not told as done', async () => {
   const a = await talk({ said: ['取消订单'], script: [call('cancel_order', { orderId: data.confirmed.orderId }), { text: '取消不了' }] });
   a.server.answers.cancel_order = () => failing('order_not_cancellable');
@@ -955,26 +983,66 @@ test('more hotels that could not be priced can be asked for again', async () => 
   assert.deepEqual(asked.at(-1).hotelIds, asked.at(-2).hotelIds);
 });
 
+test('a next page that could not be read can be asked for again', async () => {
+  const page = (from, next) => [...Array.from({ length: 10 }, (_, i) => `${i + 1}. Hotel: "店${from + i}" · 3★ · htl_No${from + i}`), ...(next ? [`Next page: call again with { cursor: "${next}" }. Only limit and note can go with it.`] : [])].join('\n');
+  const a = app({ said: [LAKE], script: LOOK });
+  a.server.answers.search_hotels = () => page(0, 'c_two');
+  a.server.answers.get_hotel_offers = () => priceList([205, 195]);
+  await begun(a);
+  a.server.answers.search_hotels = () => failing('service_unavailable');
+  await a.pick('再找几家');
+  assert.equal(a.screen().title, '没有完成');
+  a.server.answers.search_hotels = () => page(10);
+  await a.pick('重试');
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.deepEqual(a.sent('search_hotels').slice(1), [{ cursor: 'c_two' }, { cursor: 'c_two' }]);
+});
+
+test('a read that was lost is asked once more', async () => {
+  const a = app({ said: [LAKE], script: LOOK });
+  let tries = 0;
+  a.server.answers.get_hotel_offers = () => {
+    if (!tries++) throw new Error('offline');
+    return priceList([205, 195]);
+  };
+  await begun(a);
+  assert.equal(a.screen().title, '选一家酒店');
+  assert.equal(tries, 2);
+});
+
+test('a token the server no longer takes is refreshed, and the call made again', async () => {
+  const a = app();
+  const { me } = a.server.answers;
+  a.server.answers.me = () => (a.sent('token').length ? me() : { status: 401, body: { error: { code: 'unauthenticated' } } });
+  assert.equal((await a.api.me()).userId, 'user_1');
+  assert.equal(a.sent('token').length, 1);
+  assert.deepEqual(a.server.calls.filter(({ name }) => name === 'me').map(({ headers }) => headers.Authorization), ['Bearer old', 'Bearer at']);
+});
+
 /** An agent on its own, whose model answers when the test says. */
 function slow() {
   const storage = signedIn();
   const server = createServer({ tools, texts: { ...texts }, orders: [data.confirmed] });
   const api = createApi({ request: server.request, storage, clientId: 'rokid' });
   const sessions = [];
+  const names = {};
   const model = {
     start: async () => {
       const one = { destroyed: false, answers: [] };
       sessions.push(one);
       return { destroy() { one.destroyed = true; }, prompt: () => new Promise((resolve) => one.answers.push(resolve)) };
     },
-    once: async () => '["张伟"]',
+    once: async () => {
+      await names.wait;
+      return '["张伟"]';
+    },
   };
   const agent = createAgent({ mcp: createMcp({ api, storage }), api, model, today: () => '2026-11-01（周日）' });
   const ask = (text) => {
     const ui = { live: true, step() {}, locked() {}, confirm: async () => false, alive: () => ui.live };
     return { ui, done: agent.ask(text, ui).then((value) => value, (error) => ({ error })) };
   };
-  return { agent, server, sessions, ask };
+  return { agent, server, sessions, names, ask };
 }
 
 test('a question left for another touches nothing of it', async () => {
@@ -992,6 +1060,40 @@ test('a question left for another touches nothing of it', async () => {
   sessions[1].answers[0]({ text: '新回答', calls: [] });
   assert.deepEqual(await next.done, { text: '新回答' });
   assert.equal(sessions[1].destroyed, false);
+});
+
+test('a question left while anything of it is read touches nothing of the next', async () => {
+  const order = call('create_order', ORDER).calls[0];
+  for (const [name, turns, hold] of [
+    ['the order to cancel', [call('cancel_order', { orderId: data.confirmed.orderId }).calls[0]], 'get_order_json'],
+    ['the account', [PRICES.calls[0], order], 'me'],
+    ['the prices, lost and asked for again', [PRICES.calls[0]], 'get_hotel_offers'],
+    ['the names', [PRICES.calls[0], order], 'names'],
+  ]) {
+    const { sessions, ask, server, names } = slow();
+    let release;
+    const real = server.answers[hold];
+    const old = ask(BOOK);
+    await settle();
+    for (const [i, one] of turns.entries()) {
+      if (i === turns.length - 1) {
+        if (hold === 'names') names.wait = new Promise((resolve) => { release = resolve; });
+        else server.answers[hold] = (path) => new Promise((resolve, reject) => { release = () => (hold === 'get_hotel_offers' ? reject(new Error('offline')) : resolve(real(path))); });
+      }
+      sessions[0].answers[i]({ text: '', calls: [one] });
+      await settle();
+    }
+    old.ui.live = false;
+    const next = ask('第二个问题');
+    await settle();
+    const asked = server.calls.length;
+    release();
+    await settle();
+    assert.equal(server.calls.length, asked, name);
+    assert.equal(sessions[1].destroyed, false, name);
+    sessions[1].answers[0]({ text: '新回答', calls: [] });
+    assert.deepEqual(await next.done, { text: '新回答' }, name);
+  }
 });
 
 test('signing out while a question is asked leaves nothing of it to the next account', async () => {
@@ -1050,8 +1152,6 @@ test('leaving while it listens lets go of the microphone', async () => {
 });
 
 test('several of one eSIM are not read out at the price of one', async () => {
-  const a = await talk({ said: ['订三张'], script: [call('search_esims', { countries: ['JP'] })] });
-  a.said.push('订三张');
   const item = { offerId: 'off_Esim0000000000000000', quantity: 3 };
   const b = await talk({ said: ['日本流量卡', '订三张'], script: [call('search_esims', { countries: ['JP'] }), call('create_order', { items: [item], contact: { name: 'x', email: 'kenji@example.com' } })] });
   await b.pick(b.screen().items[0]);
@@ -1064,10 +1164,13 @@ test('a phone number and an address are the user\'s to the last character', asyn
   for (const [said, phone, yes] of [
     ['电话13800138000', '+8613800138000', true], ['电话13800138000', '+8613900138000', false], ['电话一三八 零零一三，八零零零', '13800138000', true],
     ['电话13800138000，2个人', '+86 138 0013 8000', true], ['090 1234 5678', '+81 90 1234 5678', true], ['090 1234 5678', '+81 80 1234 5678', false],
-    ['351 912 345 678', '+351912345678', true], ['1月20到21号', '+8613800138000', false],
+    ['351 912 345 678', '+351912345678', true], ['415 555 0123', '+14155550123', true], ['415 555 0123', '+14155550124', false],
+    ['电话090，1234，5678，2个人', '+81 90 1234 5678', true], ['1月20号，415，555，0123', '+1 415 555 0123', true], ['1234，5678', '+81 90 1234 5678', false], ['1月20到21号', '+8613800138000', false],
   ]) assert.equal(saysPhone(said, phone), yes, `${said} ${phone}`);
   for (const [said, email, yes] of [
     ['发到 a.b@example.com', 'A.b@example.com', true], ['邮箱是 zhang 艾特 example 点 com', 'zhang@example.com', true], ['邮箱是一二三艾特qq点com', '123@qq.com', true],
+    ['邮箱是 zhang.wei@example.com', 'zhang.wei@example.com', true], ['邮箱是 zhang.wei@example.com', 'wei@example.com', false], ['a@example.com.cn', 'a@example.com', false],
+    ['邮箱 zhang下划线wei艾特example点com，谢谢', 'zhang_wei@example.com', true], ['邮箱 zhang杠wei艾特example点com', 'zhang-wei@example.com', true],
     ['付款邮件记得发', 'made.up@example.com', false], ['发到我邮箱', 'made.up@example.com', false],
   ]) assert.equal(saysEmail(said, email), yes, `${said} ${email}`);
   for (const [extra, email, sent] of [['，付款邮件记得发', 'made.up@example.com', 'kenji@example.com'], ['，邮箱是 zhang 艾特 example 点 com', 'zhang@example.com', 'zhang@example.com']]) {
