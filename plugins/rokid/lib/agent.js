@@ -707,15 +707,21 @@ export function createAgent({ mcp, api, model, today }) {
       return { currency, amount: parts.reduce((n, part) => n + Number(part[key]?.amount ?? 0), 0).toFixed(decimals) };
     };
     const penalty = sum('penalty');
+    const used = (some ?? [order]).reduce((n, { points }) => n + (points?.used ?? 0), 0);
+    const back = parts.reduce((n, { returnsPoints }, i) => n + (returnsPoints ?? ((some ?? [order])[i].points && returnsPoints === undefined ? NaN : 0)), 0);
+    // Points a cancellation doesn't give back are lost as money is.
+    const lost = used - back;
+    const elsewhere = some && order.items.some((item) => !some.includes(item) && item.discount && !ENDED.includes(item.status));
     const agreed = await ui.confirm({
       title: '确定取消吗？',
       lines: [
         ...(some ?? order.items).map(itemTitle),
         `订单号 ${order.reference}，${statusText(order.status)}`,
-        order.status === 'awaiting_payment' ? '还没有付款，取消不收费' : `取消要扣 ${money(penalty)}，退回 ${money(sum('refund'))}`,
-        ...(parts.some(({ returnsCoupon }) => returnsCoupon) ? ['优惠券会退回'] : []),
+        order.status === 'awaiting_payment' ? '还没有付款，取消不收费' : `取消要扣 ${money(penalty)}，${order.payment?.status === 'authorized' ? `其余 ${money(sum('refund'))} 不会扣款` : `退回 ${money(sum('refund'))}`}`,
+        ...(used ? [Number.isNaN(back) ? '能退回多少积分，现在还不知道' : lost > 0 ? `用掉的 ${used} 积分退回 ${back}，损失 ${lost}` : `用掉的 ${used} 积分全部退回`] : []),
+        ...(parts.some(({ returnsCoupon }) => returnsCoupon) ? ['优惠券会退回'] : parts.some(({ returnsCoupon }) => returnsCoupon === false) && !elsewhere ? ['优惠券不退回'] : []),
       ],
-      say: order.status === 'awaiting_payment' ? '取消不收费，确定取消吗？' : `取消要扣 ${money(penalty)}，确定取消吗？`,
+      say: order.status === 'awaiting_payment' ? '取消不收费，确定取消吗？' : `取消要扣 ${money(penalty)}${lost > 0 ? `，损失 ${lost} 积分` : ''}，确定取消吗？`,
       yes: '确定取消',
       no: '不取消',
     });

@@ -1425,6 +1425,38 @@ test('a sign-in left for another code, or signed out of, is not stored', async (
   }
 });
 
+test('cancelling says what becomes of the points, the coupon and money only held', async () => {
+  const { confirmed } = data;
+  const [item] = confirmed.items;
+  const points = (used) => ({ used, off: { amount: '150.00', currency: 'USD' } });
+  const shown = async (order, items) => {
+    const a = app({ said: ['取消订单'], script: [call('cancel_order', { orderId: confirmed.orderId, ...(items && { items }) })] });
+    a.server.answers.get_order_json = () => order;
+    await begun(a);
+    assert.equal(a.sent('cancel_order').length, 0);
+    return { all: await a.pages(), spoken: a.spoken.at(-1) };
+  };
+  const whole = (cancel, extra) => ({ ...confirmed, points: points(15000), ...extra, cancel: { ...confirmed.cancel, ...cancel } });
+  const lost = await shown(whole({ returnsPoints: 10000, returnsCoupon: false }));
+  assert.match(lost.all, /用掉的 15000 积分退回 10000，损失 5000/);
+  assert.match(lost.all, /优惠券不退回/);
+  assert.match(lost.spoken, /损失 5000 积分/);
+  assert.match((await shown(whole({ returnsPoints: 0 }))).all, /用掉的 15000 积分退回 0，损失 15000/);
+  const free = await shown(whole({ returnsPoints: 15000, returnsCoupon: true }));
+  assert.match(free.all, /用掉的 15000 积分全部退回/);
+  assert.match(free.all, /优惠券会退回/);
+  assert.doesNotMatch(free.spoken, /积分/);
+  assert.match((await shown(whole({ returnsPoints: undefined }))).all, /能退回多少积分，现在还不知道/);
+  assert.doesNotMatch((await shown({ ...confirmed, points: null })).all, /积分/);
+  assert.match((await shown(whole({}, { points: null, payment: { ...confirmed.payment, status: 'authorized' } }))).all, /取消要扣 USD 120\.00，其余 USD 246\.00 不会扣款/);
+  // One item: its own share, and a coupon the other still uses isn't lost.
+  const other = { ...item, itemId: 'itm_Other00000000000000', points: points(6000), discount: { amount: '5.00', currency: 'USD' }, cancel: { ...item.cancel, returnsPoints: 2000, returnsCoupon: false } };
+  const order = { ...confirmed, points: points(15000), items: [{ ...item, discount: { amount: '5.00', currency: 'USD' } }, other] };
+  const one = await shown(order, [other.itemId]);
+  assert.match(one.all, /用掉的 6000 积分退回 2000，损失 4000/);
+  assert.doesNotMatch(one.all, /优惠券/);
+});
+
 test('no to any other change does not make it', async () => {
   for (const [tool, input] of [['manage_account', { redeem: 'ABC123' }], ['watch_price', { offerId: OFFER }], ['request_price_match', { offerId: OFFER, site: 'example.com' }]]) {
     for (const no of [(a) => a.pick('不要'), async (a) => { a.flow.back(); await settle(); }]) {
