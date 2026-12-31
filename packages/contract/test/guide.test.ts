@@ -103,6 +103,13 @@ function flagHelp(command: string, flag: string): string {
 }
 
 describe("renderGuide", () => {
+  it("the guides put the party on the right field and count hotels on each date", () => {
+    assert.match(renderGuide("claude-skill", "main"), /`stay.rooms` for search and `rooms` for offers/);
+    for (const surface of SURFACES) {
+      assert.match(renderGuide(surface, "planning"), /15 stays per call, one for each hotel on each date/);
+    }
+  });
+
   it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
@@ -224,8 +231,8 @@ describe("the settled rules (design §3.4)", () => {
       overMcp("offers-one-hotel-room-types"),
       /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
     );
-    // One party per call: the stay field of get_hotel_offers, and the error.
-    assert.equal(inputOf("get_hotel_offers").properties.stay.description, "Dates and party, the same in every room. Rooms that differ take a call per party, and go in one order.");
+    // One party per call: the rooms field of get_hotel_offers, and the error.
+    assert.equal(inputOf("get_hotel_offers").properties.rooms.description, "The party, the same in every room and on every date. Rooms that differ take a call per party, and go in one order.");
     assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party, with each child's own age, then order the offers together."));
     // Offer changed: the error's text.
     const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
@@ -554,10 +561,11 @@ describe("consent before cancelling an order", () => {
   it("no guide gives an example with a calendar date", () => {
     for (const surface of ["claude-skill", "cli", "mcp"] as const) {
       for (const topic of ["main", "planning"] as const) {
-        assert.doesNotMatch(renderGuide(surface, topic), /--check-(?:in|out) \d|"check(?:In|Out)": "\d/, `${surface} ${topic}`);
+        assert.doesNotMatch(renderGuide(surface, topic), /--(?:check-in|check-out|dates) \d|"check(?:In|Out)": "\d/, `${surface} ${topic}`);
       }
     }
     assert.match(renderGuide("cli", "main"), /--check-in YYYY-MM-DD/);
+    assert.match(renderGuide("cli", "main"), /--dates YYYY-MM-DD:YYYY-MM-DD/);
   });
 
   // An unpaid order is cancelled only on the user's word, by the call its own

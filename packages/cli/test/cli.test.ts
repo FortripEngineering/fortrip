@@ -101,12 +101,13 @@ async function errorFixture(name: string): Promise<{ status: number; envelope: u
 
 const today = new Date().toISOString().slice(0, 10);
 const STAY = ["--check-in", addIsoDateDays(today, 30), "--check-out", addIsoDateDays(today, 32)];
+const DATES = ["--dates", `${STAY[1]}:${STAY[3]}`];
 const HOTEL = `htl_${"a1".repeat(10)}`;
 const OFFER = `off_${"c3".repeat(10)}`;
 const ORDER = `ord_${"d4".repeat(10)}`;
 
 const SEARCH = ["hotels", "search", "--place-name", "Bangkok", "--country", "TH", ...STAY, "--room", "2"];
-const OFFERS = ["hotels", "offers", "--hotel", HOTEL, ...STAY, "--room", "2:6", "--room", "2:6"];
+const OFFERS = ["hotels", "offers", "--hotel", HOTEL, ...DATES, "--room", "2:6", "--room", "2:6"];
 const BOOK = [
   ...["orders", "create", "--offer", OFFER, "--guest", "1:John:Smith"],
   ...["--name", "John Smith", "--email", "john@example.com"],
@@ -374,7 +375,7 @@ describe("requests", () => {
   });
 
   it("a request the contract refuses exits 2 and sends nothing", async () => {
-    const { code, stdout, stderr } = await cli(["hotels", "offers", "--hotel", "266000", ...STAY, "--room", "2"]);
+    const { code, stdout, stderr } = await cli(["hotels", "offers", "--hotel", "266000", ...DATES, "--room", "2"]);
     assert.equal(code, 2);
     assert.equal(stdout, "");
     assert.equal(
@@ -386,7 +387,7 @@ describe("requests", () => {
       ].join("\n"),
     );
     // With --json the issue is the API's, pointer and message, and the message names the flag.
-    const json = JSON.parse((await cli(["hotels", "offers", "--hotel", "1", ...STAY, "--room", "2", "--json"])).stderr);
+    const json = JSON.parse((await cli(["hotels", "offers", "--hotel", "1", ...DATES, "--room", "2", "--json"])).stderr);
     assert.deepEqual(json.error.details.issues, [
       { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
     ]);
@@ -758,7 +759,7 @@ describe("errors", () => {
     const runs = [
       await cli(["hotels", "search", "--nope", "--json"]),
       await cli(["hotels", "nope", "--json"]),
-      await cli(["hotels", "offers", "--hotel", "1", ...STAY, "--room", "2", "--json"]),
+      await cli(["hotels", "offers", "--hotel", "1", ...DATES, "--room", "2", "--json"]),
       await cli(["whoami", "--json"], { FORTRIP_TOKEN: "a\nb" }),
       await cli(["orders", "list", "--json"], { FORTRIP_API_URL: "http://127.0.0.1:1" }),
       await cli(["orders", "list", "--json"], { FORTRIP_TOKEN: "", XDG_CONFIG_HOME: "/dev/null/nope" }),

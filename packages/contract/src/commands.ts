@@ -233,22 +233,6 @@ const currencyFlag: FlagDef = {
   placeholder: CURRENCIES.join("|"),
 };
 
-/** `stay` as flags, the same in search and offers. */
-function stayFlags(roomDescription: string): FlagDef[] {
-  return [
-    { flag: "check-in", field: "stay.checkIn", type: "string", placeholder: DATE },
-    { flag: "check-out", field: "stay.checkOut", type: "string", placeholder: DATE },
-    {
-      flag: "room",
-      field: "stay.rooms",
-      type: "string",
-      multiple: true,
-      placeholder: ROOM,
-      description: roomDescription,
-    },
-  ];
-}
-
 const ROOM_FORMAT =
   "as `adults` or `adults:age,age` with each child's age, e.g. `2` or `2:6,9`";
 
@@ -316,9 +300,16 @@ const searchFlags = flagsOf(searchHotelsInput, [
     placeholder: "<text>",
     description: `Hotel name, brand or area to match, 1 to ${LIMITS.textLength} characters. A first page needs this or a destination.`,
   },
-  ...stayFlags(
-    `A room, ${ROOM_FORMAT}. Repeat for each room, up to ${LIMITS.rooms}; rooms may differ.`,
-  ),
+  { flag: "check-in", field: "stay.checkIn", type: "string", placeholder: DATE },
+  { flag: "check-out", field: "stay.checkOut", type: "string", placeholder: DATE },
+  {
+    flag: "room",
+    field: "stay.rooms",
+    type: "string",
+    multiple: true,
+    placeholder: ROOM,
+    description: `A room, ${ROOM_FORMAT}. Repeat for each room, up to ${LIMITS.rooms}; rooms may differ.`,
+  },
   {
     flag: "pricing",
     field: "pricing",
@@ -391,9 +382,22 @@ const offersFlags = flagsOf(hotelOffersInput, [
     placeholder: "<htl_>",
     description: `A hotel to price, by hotelId from \`hotels search\`; repeat for each, up to ${LIMITS.offersHotels}.`,
   },
-  ...stayFlags(
-    `A room, ${ROOM_FORMAT}. Repeat for each room, up to ${LIMITS.rooms}; every room must be the same.`,
-  ),
+  {
+    flag: "dates",
+    field: "dates",
+    type: "string",
+    multiple: true,
+    placeholder: "<check-in>:<check-out>",
+    description: `One stay as ${DATE}:${DATE}. Repeat for each pair of dates. Hotels times dates is at most ${LIMITS.offersStays}.`,
+  },
+  {
+    flag: "room",
+    field: "rooms",
+    type: "string",
+    multiple: true,
+    placeholder: ROOM,
+    description: `A room, ${ROOM_FORMAT}. Repeat for each room, up to ${LIMITS.rooms}; every room must be the same.`,
+  },
   { flag: "require-breakfast", field: "filters.requireBreakfast", type: "boolean" },
   {
     flag: "require-free-cancellation",

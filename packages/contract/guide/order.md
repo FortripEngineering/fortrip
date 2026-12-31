@@ -24,12 +24,12 @@ For a lower price elsewhere, use `{{tool:hotels price-match}}` only if available
    ```
 
 {{/if}}
-3. **Offers** with `{{tool:hotels offers}}`, for the dates and rooms the user will order and more hotels than you mean to show (up to {{limit:offersHotels}} in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `{{tool:hotels offers}}`, for the rooms and dates the user is considering. {{#if cli}}Repeat `{{arg:dates}}` for each pair of dates.{{/if}}{{#if claude-skill}}List each pair of dates in `{{arg:dates}}` as `{ checkIn, checkOut }`.{{/if}} Hotels times dates is at most {{limit:offersStays}}. Price more hotels than you mean to show since some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 {{#if cli}}
 
    ```bash
-   {{tool:hotels offers}} --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2
+   {{tool:hotels offers}} --hotel <hotelId> --hotel <hotelId> \
+     --dates YYYY-MM-DD:YYYY-MM-DD --room 2
    ```
 {{/if}}
 {{#if esim}}

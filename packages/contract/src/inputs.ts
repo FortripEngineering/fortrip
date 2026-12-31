@@ -48,13 +48,27 @@ const note = z
 // ---------------------------------------------------------------------------
 // Stay
 
-export const stay = strictInput({
+export const offerDates = strictInput({
   checkIn: localDate.describe(
     "Check-in date in the hotel's calendar, yyyy-MM-dd.",
   ),
   checkOut: localDate.describe(
     `Check-out date in the hotel's calendar, yyyy-MM-dd, after check-in. Stays are 1 to ${LIMITS.nights} nights; a longer one answers stay_unsupported (max_nights): ask the user whether to split it into consecutive stays.`,
   ),
+}).superRefine((value, ctx) => {
+  if (!isIsoDate(value.checkIn) || !isIsoDate(value.checkOut)) return;
+  if (countIsoDateDays(value.checkIn, value.checkOut) < 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["checkOut"],
+      message: "checkOut must be after the check-in date",
+    });
+  }
+});
+
+export type OfferDates = z.output<typeof offerDates>;
+
+export const stay = offerDates.safeExtend({
   rooms: z
     .array(
       strictInput({
@@ -81,15 +95,6 @@ export const stay = strictInput({
     .describe(
       `The rooms wanted, 1 to ${LIMITS.rooms}, each with its party.`,
     ),
-}).superRefine((value, ctx) => {
-  if (!isIsoDate(value.checkIn) || !isIsoDate(value.checkOut)) return;
-  if (countIsoDateDays(value.checkIn, value.checkOut) < 1) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["checkOut"],
-      message: "checkOut must be after the check-in date",
-    });
-  }
 });
 
 export type Stay = z.infer<typeof stay>;
@@ -388,29 +393,34 @@ export type GetHotelInput = z.input<typeof getHotelInput>;
 
 const hotelIdsError = `hotelIds must list 1 to ${LIMITS.offersHotels} distinct hotelIds`;
 
+const datesError = `dates must list 1 to ${LIMITS.offersDates} stays`;
+
 const roomTypeIdsError = `roomTypeIds must list 1 to ${LIMITS.offersRoomTypes} distinct roomTypeIds`;
 
 /**
- * How many offers each hotel of an offers call gets: what `limitPerHotel`
- * resolves to, on every surface. `limitPerHotel` is the request's, or
- * undefined when it gave none; `hotelsWithOffers` counts the call's hotels
- * that have any offer. The limit (the default one when none was given) holds
- * while every such hotel can have it within the call's budget; past that the
- * budget is split evenly among them. A call has at most
- * `LIMITS.offersHotels` hotels, so a share is never under 3, and needs no
- * floor; with no hotel that has offers, the limit stands. The budget is
- * smaller when no limit was given.
+ * How many offers each hotel of an offers call gets on each date: what
+ * `limitPerHotel` resolves to, on every surface. `limitPerHotel` is the
+ * request's, or undefined when it gave none; `staysWithOffers` counts the
+ * call's hotels on its dates that have any offer; `severalDates` says the
+ * request had more than one date, whatever came of them. The limit (the
+ * default one when none was given) holds while every such stay can have it
+ * within the call's budget; past that the budget is split evenly among them.
+ * A call has at most `LIMITS.offersStays` stays, so a share is never under 3,
+ * and needs no floor; with no stay that has offers, the limit stands. The
+ * budget is smaller when no limit was given.
  */
 export function offersPerHotel(
   limitPerHotel: number | undefined,
-  hotelsWithOffers: number,
+  staysWithOffers: number,
+  severalDates = false,
 ): number {
   const budget =
     limitPerHotel === undefined
       ? LIMITS.offersPerCallDefault
       : LIMITS.offersPerCallMax;
-  const share = Math.floor(budget / hotelsWithOffers);
-  return Math.min(limitPerHotel ?? LIMITS.offersPerHotelDefault, share);
+  const share = Math.floor(budget / staysWithOffers);
+  const defaultLimit = severalDates ? LIMITS.offersPerDateDefault : LIMITS.offersPerHotelDefault;
+  return Math.min(limitPerHotel ?? defaultLimit, share);
 }
 
 /** `POST /v1/hotels/offers` and the MCP `get_hotel_offers` arguments. */
@@ -423,8 +433,25 @@ export const hotelOffersInput = strictInput({
       error: hotelIdsError,
     })
     .describe(`Hotels to price, 1 to ${LIMITS.offersHotels}, no repeats.`),
-  stay: stay.describe(
-    "Dates and party, the same in every room. Rooms that differ take a call per party, and go in one order.",
+  dates: z
+    .array(offerDates, { error: datesError })
+    .min(1, { error: datesError })
+    .max(LIMITS.offersDates, { error: datesError })
+    .superRefine((dates, ctx) => {
+      const seen = new Set<string>();
+      dates.forEach(({ checkIn, checkOut }, i) => {
+        const key = `${checkIn}:${checkOut}`;
+        if (seen.has(key)) {
+          ctx.addIssue({ code: "custom", path: [i], message: "These dates are already listed" });
+        }
+        seen.add(key);
+      });
+    })
+    .describe(
+      `The stays to price, 1 to ${LIMITS.offersDates}, no repeats: one for fixed dates, or every one the user is choosing between, of any length. Hotels times dates is at most ${LIMITS.offersStays}.`,
+    ),
+  rooms: stay.shape.rooms.describe(
+    "The party, the same in every room and on every date. Rooms that differ take a call per party, and go in one order.",
   ),
   filters: strictInput({
     requireBreakfast: flag("requireBreakfast")
@@ -454,7 +481,7 @@ export const hotelOffersInput = strictInput({
   limitPerHotel: wholeNumber("limitPerHotel", 1, LIMITS.offersPerHotelMax)
     .optional()
     .describe(
-      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
+      `Offers of a hotel for each date, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
     ),
   locale: locale.optional(),
   currency: oneOf("currency", CURRENCIES)
@@ -464,6 +491,17 @@ export const hotelOffersInput = strictInput({
     ),
   note,
 }).superRefine((input, ctx) => {
+  const hotels = input.hotelIds.length;
+  const dates = input.dates.length;
+  const stays = hotels * dates;
+  if (hotels <= LIMITS.offersHotels && dates <= LIMITS.offersDates && stays > LIMITS.offersStays) {
+    const maxDates = Math.floor(LIMITS.offersStays / hotels);
+    ctx.addIssue({
+      code: "custom",
+      path: ["dates"],
+      message: `A call prices at most ${LIMITS.offersStays} stays, one for each hotel on each date: ${hotels} hotels on ${dates} dates are ${stays}. Send at most ${maxDates} ${maxDates === 1 ? "date" : "dates"} in a call with these hotels, and the rest in another.`,
+    });
+  }
   if (input.roomTypeIds !== undefined && input.hotelIds.length > 1) {
     ctx.addIssue({
       code: "custom",

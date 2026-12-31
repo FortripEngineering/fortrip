@@ -35,8 +35,9 @@ describe("README", () => {
   // A dated example goes stale, and a stay in the past is refused: dates are placeholders.
   it("gives no example with a calendar date", async () => {
     const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
-    assert.doesNotMatch(readme, /--check-(?:in|out) \d/);
+    assert.doesNotMatch(readme, /--(?:check-in|check-out|dates) \d/);
     assert.match(readme, /--check-in YYYY-MM-DD --check-out YYYY-MM-DD/);
+    assert.match(readme, /hotels offers .*--dates YYYY-MM-DD:YYYY-MM-DD --room 2/);
   });
 
   it("lists every command of the contract, as typed, with its summary", async () => {

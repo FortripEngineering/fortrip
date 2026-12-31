@@ -73,11 +73,11 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
    fortrip hotels get <hotelId> [--room-types]
    ```
 
-3. **Offers** with `fortrip hotels offers`, for the dates and rooms the user will order and more hotels than you mean to show (up to 15 in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip hotels offers`, for the rooms and dates the user is considering. Repeat `--dates` for each pair of dates. Hotels times dates is at most 15. Price more hotels than you mean to show since some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 
    ```bash
-   fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2
+   fortrip hotels offers --hotel <hotelId> --hotel <hotelId> \
+     --dates YYYY-MM-DD:YYYY-MM-DD --room 2
    ```
 4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries. An iPhone sold in mainland China takes no eSIM, except the Air, 17e, 18 Pro, 18 Pro Max and Duo, and those install these only once outside mainland China.
 

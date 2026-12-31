@@ -70,6 +70,7 @@ const today = new Date().toISOString().slice(0, 10);
 const CHECK_IN = addIsoDateDays(today, 30);
 const CHECK_OUT = addIsoDateDays(today, 32);
 const STAY = ["--check-in", CHECK_IN, "--check-out", CHECK_OUT];
+const DATES = ["--dates", `${CHECK_IN}:${CHECK_OUT}`];
 
 const HOTEL = `htl_${"a1".repeat(10)}`;
 const HOTEL_2 = `htl_${"b2".repeat(10)}`;
@@ -188,7 +189,7 @@ const CASES: {
   {
     name: "hotels offers",
     argv: [
-      ...["--hotel", HOTEL, "--hotel", HOTEL_2, ...STAY, "--room", "2:6", "--room", "2:6"],
+      ...["--hotel", HOTEL, "--hotel", HOTEL_2, ...DATES, "--room", "2:6", "--room", "2:6"],
       ...["--require-breakfast", "--require-free-cancellation", "--limit-per-hotel", "3"],
       ...["--locale", "en", "--currency", "usd"],
     ],
@@ -196,14 +197,11 @@ const CASES: {
     path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL, HOTEL_2],
-      stay: {
-        checkIn: CHECK_IN,
-        checkOut: CHECK_OUT,
-        rooms: [
-          { adults: 2, childrenAges: [6] },
-          { adults: 2, childrenAges: [6] },
-        ],
-      },
+      dates: [{ checkIn: CHECK_IN, checkOut: CHECK_OUT }],
+      rooms: [
+        { adults: 2, childrenAges: [6] },
+        { adults: 2, childrenAges: [6] },
+      ],
       filters: { requireBreakfast: true, requireFreeCancellation: true },
       limitPerHotel: 3,
       locale: "en",
@@ -213,7 +211,7 @@ const CASES: {
   {
     name: "hotels offers",
     argv: [
-      ...["--hotel", HOTEL, ...STAY, "--room", "2"],
+      ...["--hotel", HOTEL, ...DATES, "--room", "2"],
       ...["--room-type", ROOM_TYPE, "--room-type", ROOM_TYPE_2],
       "--note", "Needs a lift.",
     ],
@@ -221,7 +219,8 @@ const CASES: {
     path: "/v1/hotels/offers",
     body: {
       hotelIds: [HOTEL],
-      stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] },
+      dates: [{ checkIn: CHECK_IN, checkOut: CHECK_OUT }],
+      rooms: [{ adults: 2, childrenAges: [] }],
       roomTypeIds: [ROOM_TYPE, ROOM_TYPE_2],
       note: "Needs a lift.",
     },
@@ -512,10 +511,68 @@ describe("every command builds the request the contract accepts", () => {
   });
 });
 
+describe("hotels offers dates", () => {
+  it("sends each --dates in order with one party for all dates", () => {
+    assert.deepEqual(body("hotels offers", [
+      "--hotel", HOTEL, "--dates", "2027-05-11:2027-05-14", "--dates", "2027-05-12:2027-05-15", "--room", "2",
+    ]), {
+      hotelIds: [HOTEL],
+      dates: [
+        { checkIn: "2027-05-11", checkOut: "2027-05-14" },
+        { checkIn: "2027-05-12", checkOut: "2027-05-15" },
+      ],
+      rooms: [{ adults: 2, childrenAges: [] }],
+    });
+  });
+
+  it("requires a check-in and check-out separated by one colon", () => {
+    for (const value of ["2027-05-11", "2027-05-11:", ":2027-05-14", "2027-05-11:2027-05-14:"]) {
+      assert.throws(
+        () => parse("hotels offers", ["--hotel", HOTEL, "--dates", value, "--room", "2"]),
+        (error) => isUsage(error) && (error as Error).message === "--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14",
+      );
+    }
+  });
+
+  it("reports the search date flags as unknown", () => {
+    for (const flag of ["--check-in", "--check-out"]) {
+      assert.throws(
+        () => parse("hotels offers", [flag, "2027-05-11"]),
+        (error) => isUsage(error) && (error as Error).message.startsWith(`Unknown option '${flag}'`),
+      );
+    }
+  });
+
+  it("points to the offending --dates when a later pair repeats or ends too early", () => {
+    const args = ["--hotel", HOTEL, "--room", "2", "--dates", "2027-04-09:2027-04-11", "--dates", "2027-04-10:2027-04-12"];
+    assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-09:2027-04-11"])), [
+      { pointer: "/dates/2", message: "--dates: These dates are already listed" },
+    ]);
+    assert.deepEqual(issuesOf(() => parse("hotels offers", [...args, "--dates", "2027-04-12:2027-04-14", "--dates", "2027-05-11:2027-05-10"])), [
+      { pointer: "/dates/3/checkOut", message: "--dates: checkOut must be after the check-in date" },
+    ]);
+  });
+
+  it("tells a caller pricing eight hotels to send one date at a time", () => {
+    const input = {
+      hotelIds: Array.from({ length: 8 }, (_, i) => `htl_${String(i).padStart(20, "a")}`),
+      dates: [
+        { checkIn: "2027-05-11", checkOut: "2027-05-14" },
+        { checkIn: "2027-05-12", checkOut: "2027-05-15" },
+      ],
+      rooms: [{ adults: 2, childrenAges: [] }],
+    };
+    assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify(input)])), [{
+      pointer: "/dates",
+      message: "A call prices at most 15 stays, one for each hotel on each date: 8 hotels on 2 dates are 16. Send at most 1 date in a call with these hotels, and the rest in another.",
+    }]);
+  });
+});
+
 describe("a request the contract refuses is not sent", () => {
   it("exits 2 with each bad field as an invalid_request issue", () => {
     const issues = issuesOf(() =>
-      parse("hotels offers", ["--hotel", "266000", ...STAY, "--room", "2", "--limit-per-hotel", "99"]),
+      parse("hotels offers", ["--hotel", "266000", ...DATES, "--room", "2", "--limit-per-hotel", "99"]),
     );
     assert.deepEqual(
       issues.map((issue) => issue.pointer),
@@ -581,7 +638,7 @@ describe("a request the contract refuses is not sent", () => {
    */
   describe("an issue names the flag its value was typed as, and a pointer alone for a value from --body", () => {
     it("a value from a flag or an argument: the message starts with it", () => {
-      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", "266000", ...STAY, "--room", "2", "--limit-per-hotel", "99"])), [
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", "266000", ...DATES, "--room", "2", "--limit-per-hotel", "99"])), [
         { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "--limit-per-hotel: limitPerHotel must be a whole number from 1 to 30" },
       ]);
@@ -590,8 +647,8 @@ describe("a request the contract refuses is not sent", () => {
         { pointer: "/query/locale", message: "--locale: locale must be one of: en, zh" },
       ]);
       // A flag that sets a field inside an object or a list is named for every field under it.
-      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", HOTEL, ...STAY, "--room", "9"])), [
-        { pointer: "/stay/rooms/0/adults", message: "--room: adults must be a whole number from 1 to 8" },
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--hotel", HOTEL, ...DATES, "--room", "9"])), [
+        { pointer: "/rooms/0/adults", message: "--room: adults must be a whole number from 1 to 8" },
       ]);
       assert.deepEqual(
         issuesOf(() => parse("orders create", ["--offer", OFFER, "--guest", "1:J0hn:Smith", ...CONTACT])).map((issue) => [issue.pointer, issue.message.split(":")[0]]),
@@ -630,7 +687,7 @@ describe("a request the contract refuses is not sent", () => {
     });
 
     it("a value from --body: its pointer, and no flag, though a flag could give it", () => {
-      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: ["266000"], stay: { checkIn: CHECK_IN, checkOut: CHECK_OUT, rooms: [{ adults: 2, childrenAges: [] }] } })])), [
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: ["266000"], dates: [{ checkIn: CHECK_IN, checkOut: CHECK_OUT }], rooms: [{ adults: 2, childrenAges: [] }] })])), [
         { pointer: "/hotelIds/0", message: "hotelId must be htl_ followed by letters or digits" },
       ]);
       // Missing from a body: the pointer too, as the API would say it.
@@ -638,7 +695,7 @@ describe("a request the contract refuses is not sent", () => {
         { pointer: "/contact", message: "Expected a JSON object" },
       ]);
       // A flag over a body: the flag's value is the flag's.
-      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: [HOTEL], limitPerHotel: 99 }), ...STAY, "--room", "2", "--hotel", "266000"])), [
+      assert.deepEqual(issuesOf(() => parse("hotels offers", ["--body", JSON.stringify({ hotelIds: [HOTEL], limitPerHotel: 99 }), ...DATES, "--room", "2", "--hotel", "266000"])), [
         { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
         { pointer: "/limitPerHotel", message: "limitPerHotel must be a whole number from 1 to 30" },
       ]);
@@ -709,7 +766,7 @@ describe("a request the contract refuses is not sent", () => {
     // Offers take one party per call; mixed rooms are the API's answer
     // (stay_unsupported), not a local refusal: the contract accepts them.
     assert.equal(
-      parse("hotels offers", ["--hotel", HOTEL, ...STAY, "--room", "2", "--room", "1"]).method,
+      parse("hotels offers", ["--hotel", HOTEL, ...DATES, "--room", "2", "--room", "1"]).method,
       "POST",
     );
   });
@@ -983,7 +1040,7 @@ describe("--body", () => {
 
 describe("currency", () => {
   const SEARCH = ["--text", "x"];
-  const OFFERS = ["--hotel", HOTEL, ...STAY, "--room", "2"];
+  const OFFERS = ["--hotel", HOTEL, ...DATES, "--room", "2"];
 
   it("FORTRIP_CURRENCY is the default of search and offers", () => {
     const env = { FORTRIP_CURRENCY: " cny " };
@@ -1236,7 +1293,7 @@ describe("prices watch", () => {
     const lines = [...text.matchAll(/`(fortrip hotels offers [^`]+)`/g)].map(([, line]) => line as string);
     assert.equal(lines.length, 1);
     const [, , , ...argv] = lines[0]!.split(" ");
-    const { hotelId, stay, roomTypeId } = fixture.data.watches[1].hotel;
-    assert.deepEqual(parse("hotels offers", argv).body, { hotelIds: [hotelId], stay, roomTypeIds: [roomTypeId], currency: "USD" });
+    const { hotelId, stay: { checkIn, checkOut, rooms }, roomTypeId } = fixture.data.watches[1].hotel;
+    assert.deepEqual(parse("hotels offers", argv).body, { hotelIds: [hotelId], dates: [{ checkIn, checkOut }], rooms, roomTypeIds: [roomTypeId], currency: "USD" });
   });
 });

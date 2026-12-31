@@ -3681,8 +3681,8 @@ describe("price watches", () => {
     const listed = data("price-watch-listed");
     const literal = /: call get_hotel_offers (\{.*\})\.$/m.exec(text(listed))![1]!;
     const sent = JSON.parse(literal.replace(/([{,] )([A-Za-z]+):/g, '$1"$2":'));
-    const { hotelId, stay, roomTypeId } = listed.watches[1].hotel;
-    assert.deepEqual(sent, { hotelIds: [hotelId], stay, roomTypeIds: [roomTypeId], currency: "USD" });
+    const { hotelId, stay: { checkIn, checkOut, rooms }, roomTypeId } = listed.watches[1].hotel;
+    assert.deepEqual(sent, { hotelIds: [hotelId], dates: [{ checkIn, checkOut }], rooms, roomTypeIds: [roomTypeId], currency: "USD" });
     assert.deepEqual(TOOLS.find((t) => t.name === "get_hotel_offers")!.input.safeParse(sent).error?.issues ?? [], []);
   });
 

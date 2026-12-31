@@ -80,7 +80,7 @@ describe("a note for the next assistant", () => {
   const order = { items: [{ offerId: offer }], contact: { name: "Ada", email: "ada@example.com" } };
   for (const [name, schema, input] of [
     ["search_hotels", searchHotelsInput, { text: "Kyoto" }],
-    ["get_hotel_offers", hotelOffersInput, { hotelIds: [hotel], stay: goodStay }],
+    ["get_hotel_offers", hotelOffersInput, { hotelIds: [hotel], dates: [{ checkIn, checkOut }], rooms: [room] }],
     ["search_esims", searchEsimsInput, { countries: ["JP"] }],
     ["create_order", createOrderInput, order],
     ["watch_price", watchPriceInput, { offerId: offer }],
@@ -659,7 +659,77 @@ describe("getHotelInput", () => {
 });
 
 describe("hotelOffersInput", () => {
-  const base = { hotelIds: [hotel], stay: goodStay };
+  const base = { hotelIds: [hotel], dates: [{ checkIn, checkOut }], rooms: [room] };
+  const ids = (n: number) =>
+    Array.from({ length: n }, (_, i) => `htl_${String(i).padStart(20, "a")}`);
+  const dates = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      checkIn: addIsoDateDays(checkIn, i),
+      checkOut: addIsoDateDays(checkOut, i),
+    }));
+
+  it("takes 15 dates of one hotel, 5 of three, 1 of fifteen", () => {
+    assertAccepted(hotelOffersInput, { ...base, dates: dates(15) });
+    assertAccepted(hotelOffersInput, { ...base, hotelIds: ids(3), dates: dates(5) });
+    assertAccepted(hotelOffersInput, { ...base, hotelIds: ids(15) });
+  });
+
+  it("refuses 3 hotels on 6 dates and says how to split", () => {
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, hotelIds: ids(3), dates: dates(6) }), [{
+      path: "dates",
+      message: "A call prices at most 15 stays, one for each hotel on each date: 3 hotels on 6 dates are 18. Send at most 5 dates in a call with these hotels, and the rest in another.",
+    }]);
+    assert.match(
+      refusalOf(hotelOffersInput, { ...base, hotelIds: ids(4), dates: dates(4) })[0]!.message,
+      /4 hotels on 4 dates are 16\. Send at most 3 dates/,
+    );
+  });
+
+  it("refuses the same dates twice, at the second", () => {
+    const other = { checkIn, checkOut: addIsoDateDays(checkOut, 1) };
+    assertAccepted(hotelOffersInput, { ...base, dates: [{ checkIn, checkOut }, other] });
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: [{ checkIn, checkOut }, other, { checkIn, checkOut }] }), [
+      { path: "dates.2", message: "These dates are already listed" },
+    ]);
+  });
+
+  it("refuses a check-out not after its check-in, at its date", () => {
+    for (const end of [checkIn, addIsoDateDays(checkIn, -1)]) {
+      assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: [...dates(3), { checkIn, checkOut: end }] }), [
+        { path: "dates.3.checkOut", message: "checkOut must be after the check-in date" },
+      ]);
+    }
+  });
+
+  it("refuses no dates, and 16", () => {
+    for (const n of [0, 16]) {
+      assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: dates(n) }), [
+        { path: "dates", message: "dates must list 1 to 15 stays" },
+      ]);
+    }
+  });
+
+  it("names stay as unknown, and dates and rooms as missing", () => {
+    assert.deepEqual(refusalOf(hotelOffersInput, { hotelIds: [hotel], stay: goodStay }), [
+      { path: "dates", message: "dates must list 1 to 15 stays" },
+      { path: "rooms", message: "rooms must list 1 to 8 rooms" },
+      { path: "", message: "Unknown field: stay" },
+    ]);
+  });
+
+  it("roomTypeIds holds with several dates of one hotel", () => {
+    const input = { ...base, dates: dates(3), roomTypeIds: ["rmt_aaaaaaaaaaaaaaaaaaaa"], locale: "zh" };
+    assert.deepEqual(hotelOffersInput.parse(input), input);
+    assertRefusedAt(hotelOffersInput, { ...input, hotelIds: ids(2) }, "roomTypeIds");
+  });
+
+  it("takes rooms once and checks each room and each date", () => {
+    assert.deepEqual(refusalOf(hotelOffersInput, { ...base, dates: [goodStay] }), [
+      { path: "dates.0", message: "Unknown field: rooms" },
+    ]);
+    assertRefusedAt(hotelOffersInput, { ...base, rooms: [{ adults: 2, childrenAges: [18] }] }, "rooms.0.childrenAges.0");
+    assertRefusedAt(hotelOffersInput, { ...base, dates: [{ checkIn: "2027-02-29", checkOut }] }, "dates.0.checkIn");
+  });
 
   it("currency is one of those we take", () => {
     for (const currency of CURRENCIES) {
@@ -699,7 +769,7 @@ describe("hotelOffersInput", () => {
     assert.equal(hotelOffersInput.parse(base).limitPerHotel, undefined);
     const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
     assert.equal(json.properties?.limitPerHotel?.default, undefined);
-    assert.deepEqual(json.required, ["hotelIds", "stay"]);
+    assert.deepEqual(json.required, ["hotelIds", "dates", "rooms"]);
   });
 
   it("exports roomTypeIds as the schema an MCP client sees, one hotel only", () => {
@@ -713,21 +783,18 @@ describe("hotelOffersInput", () => {
       ids.description,
       "The room types to return offers for, by their ids from a recent answer for this hotel (roomTypeId); hotelIds must then be one hotel. 1 to 10, no repeats.",
     );
-    assert.deepEqual(json.required, ["hotelIds", "stay"]);
+    assert.deepEqual(json.required, ["hotelIds", "dates", "rooms"]);
   });
 
   it("describes limitPerHotel by its range and its default", () => {
     const json = z.toJSONSchema(hotelOffersInput, { io: "input" }) as Json;
     assert.equal(
       json.properties?.limitPerHotel?.description,
-      "Offers per hotel, 1 to 30. Default 15, fewer when the call's hotels share its 45 offers.",
+      "Offers of a hotel for each date, 1 to 30. Default 15 for one date, fewer when the call's hotels share its 45 offers, and 3 for each of several dates.",
     );
   });
 
   it("holds hotelIds to 1 to 15, distinct", () => {
-    const ids = (n: number) =>
-      Array.from({ length: n }, (_, i) => `htl_${String(i).padStart(20, "a")}`);
-    assertAccepted(hotelOffersInput, { ...base, hotelIds: ids(15) });
     assertRefusedAt(hotelOffersInput, { ...base, hotelIds: [] }, "hotelIds");
     assertRefusedAt(
       hotelOffersInput,
@@ -746,8 +813,7 @@ describe("hotelOffersInput", () => {
     );
   });
 
-  it("needs a stay, bounds limitPerHotel and is strict", () => {
-    assertRefusedAt(hotelOffersInput, { hotelIds: [hotel] }, "stay");
+  it("bounds limitPerHotel and is strict", () => {
     assertRefusedAt(
       hotelOffersInput,
       { ...base, limitPerHotel: 0 },
@@ -772,20 +838,31 @@ describe("hotelOffersInput", () => {
 
   it("does not check the date against today: the service does, in the hotel's zone", () => {
     assertAccepted(hotelOffersInput, {
-      hotelIds: [hotel],
-      stay: { checkIn: "2020-01-01", checkOut: "2020-01-02", rooms: [room] },
+      ...base,
+      dates: [{ checkIn: "2020-01-01", checkOut: "2020-01-02" }],
     });
   });
 });
 
 describe("offersPerHotel", () => {
   it("pins the budget's limits", () => {
+    assert.equal(LIMITS.offersDates, 15);
+    assert.equal(LIMITS.offersStays, 15);
+    assert.equal(LIMITS.offersPerDateDefault, 3);
     assert.equal(LIMITS.offersPerHotelDefault, 15);
     assert.equal(LIMITS.offersPerHotelMax, 30);
     assert.equal(LIMITS.offersPerCallDefault, 45);
     assert.equal(LIMITS.offersPerCallMax, 50);
     assert.equal(LIMITS.pageSizeMax, 50);
     assert.equal(LIMITS.ordersPageSizeMax, 25);
+  });
+
+  it("defaults to 3 for several dates even when only one stay has offers", () => {
+    assert.equal(offersPerHotel(undefined, 1, true), 3);
+    assert.equal(offersPerHotel(undefined, 15, true), 3);
+    assert.equal(offersPerHotel(10, 2, true), 10);
+    assert.equal(offersPerHotel(10, 15, true), 3);
+    assert.equal(offersPerHotel(undefined, 1), 15);
   });
 
   it("without a limit: 15 per hotel while that fits 45 offers, otherwise 45 split evenly", () => {

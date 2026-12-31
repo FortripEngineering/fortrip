@@ -33,9 +33,11 @@ import { jsonSchemaOf } from "./output-schemas.ts";
  * for the iPhones that take no eSIM and how a phone says it takes one, on search_esims: 29,798.
  * Raised 2026-12-30 for minPerRoomNight, a price filter's lowest price, and for a price about an amount
  * being both limits: 30,398.
+ * Raised 2026-12-31 to 30,632 for the dates list, the shared rooms and the per-date offer limit
+ * on get_hotel_offers.
  * The ceiling is that, rounded up to the next 100.
  */
-const CEILING = 30_400;
+const CEILING = 30_700;
 
 function surfaceSize(): number {
   const tools = toolsFor({ tokenPay: false }).reduce(

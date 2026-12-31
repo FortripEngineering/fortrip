@@ -475,6 +475,15 @@ function readFlag(flag: FlagSpec, raw: NonNullable<Values[string]>, currency: st
   switch (flag.field) {
     case "destination.location":
       return parsePoint(given[0] as string);
+    case "dates":
+      return given.map((value) => {
+        const [checkIn, checkOut, extra] = value.split(":");
+        if (!checkIn || !checkOut || extra !== undefined) {
+          throw usageError("--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14");
+        }
+        return { checkIn, checkOut };
+      });
+    case "rooms":
     case "stay.rooms":
       return given.map(parseRoom);
     case "filters.price.minPerRoomNight":

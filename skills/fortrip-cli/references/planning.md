@@ -27,4 +27,4 @@ For a split stay or several destinations, price each leg with its own `fortrip h
 
 ## Stop and say so
 
-- `fortrip hotels offers` covers up to 15 hotels per call. An offer can be ordered later too: `fortrip orders create` checks its price and terms again, and answers `offer_changed` with the new offer when they moved. If the request needs more hotels or date combinations than a few calls can cover, narrow it with the user, or present the result as a comparison of the hotels you priced, not the best overall.
+- `fortrip hotels offers` covers up to 15 stays per call, one for each hotel on each date. An offer can be ordered later too: `fortrip orders create` checks its price and terms again, and answers `offer_changed` with the new offer when they moved. If the request needs more hotels or date combinations than a few calls can cover, narrow it with the user, or present the result as a comparison of the hotels you priced, not the best overall.

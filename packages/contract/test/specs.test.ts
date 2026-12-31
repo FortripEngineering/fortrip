@@ -670,12 +670,22 @@ describe("TOOLS", () => {
     ]);
   });
 
+  it("exports the date pair that get_hotel_offers takes for each stay", () => {
+    const pair: index.OfferDates = { checkIn: "2027-05-11", checkOut: "2027-05-14" };
+    assert.deepEqual(index.offerDates.parse(pair), pair);
+    const dates = jsonOf(tool("get_hotel_offers").input).properties!.dates!;
+    assert.deepEqual(dates.items?.required, ["checkIn", "checkOut"]);
+    assert.equal(dates.minItems, 1);
+    assert.equal(dates.maxItems, LIMITS.offersDates);
+    assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, of any length. Hotels times dates is at most 15.");
+  });
+
   it("get_hotel_offers names the hotel limit from the code, and its limitPerHotel field the default offers per hotel", () => {
     const { description } = tool("get_hotel_offers");
     assert.ok(description.includes(`up to ${LIMITS.offersHotels} hotels`), description);
     assert.equal(
       jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
-      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
+      `Offers of a hotel for each date, 1 to 30. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
     );
   });
 
@@ -1057,9 +1067,8 @@ describe("COMMANDS", () => {
     });
     assert.deepEqual(fields("hotels offers"), {
       hotel: "hotelIds",
-      "check-in": "stay.checkIn",
-      "check-out": "stay.checkOut",
-      room: "stay.rooms",
+      dates: "dates",
+      room: "rooms",
       "require-breakfast": "filters.requireBreakfast",
       "require-free-cancellation": "filters.requireFreeCancellation",
       "limit-per-hotel": "limitPerHotel",
@@ -1147,6 +1156,7 @@ describe("COMMANDS", () => {
       "hotels search room",
       "hotels search amenity",
       "hotels offers hotel",
+      "hotels offers dates",
       "hotels offers room",
       "hotels offers room-type",
       "esims search country",
@@ -1227,7 +1237,7 @@ describe("COMMANDS", () => {
 
   it("types each flag after its field", () => {
     // One flag value the CLI parses into an object: `lat,lng`,
-    // `adults[:age,…]`, an amount, `room:first:last`.
+    // `adults[:age,…]`, `check-in:check-out`, an amount, `room:first:last`.
     const composite = new Set([
       "hotels search point",
       "hotels search room",
@@ -1236,6 +1246,7 @@ describe("COMMANDS", () => {
       "hotels price-match seen-total",
       "orders pay total",
       "orders cancel max-penalty",
+      "hotels offers dates",
       "hotels offers room",
       "orders create guest",
     ]);
@@ -1349,6 +1360,7 @@ describe("COMMANDS", () => {
     assert.equal(placeholder("hotels search", "price-max-per-room-night"), "<decimal>");
     assert.equal(placeholder("hotels search", "check-in"), "YYYY-MM-DD");
     assert.equal(placeholder("hotels offers", "hotel"), "<htl_>");
+    assert.equal(placeholder("hotels offers", "dates"), "<check-in>:<check-out>");
     assert.equal(placeholder("hotels offers", "room"), "<adults[:age,…]>");
     assert.equal(placeholder("hotels offers", "room-type"), "<rmt_>");
     assert.equal(placeholder("prices watch", "offer"), "<off_>");
@@ -1394,11 +1406,11 @@ describe("COMMANDS", () => {
   });
 
   it("offers have no occupancy defaults", () => {
-    const stayJson = fieldOf(jsonOf(hotelOffersInput), "stay");
-    assert.ok(stayJson?.required?.includes("rooms"));
-    assert.equal(stayJson?.properties?.rooms?.default, undefined);
+    const json = jsonOf(hotelOffersInput);
+    assert.ok(json.required?.includes("rooms"));
+    assert.equal(json.properties?.rooms?.default, undefined);
     for (const flag of command("hotels offers").flags) {
-      if (flag.field !== "stay.rooms") continue;
+      if (flag.field !== "rooms") continue;
       assert.doesNotMatch(flag.description, /default/i);
     }
   });
@@ -1568,14 +1580,17 @@ describe("offers by room type", () => {
   const HTL_B = "htl_0123456789abcdefABCE";
   const RMT_A = "rmt_0123456789abcdefABCD";
   const rmt = (i: number) => `rmt_${String(i).padStart(20, "0")}`;
-  const STAY = { checkIn: "2026-11-14", checkOut: "2026-11-16", rooms: [{ adults: 2, childrenAges: [] }] };
   const fixture = () =>
     JSON.parse(
       readFileSync(new URL("fixtures/v1/offers-two-hotels-one-unavailable.json", import.meta.url), "utf8"),
     ).data;
 
   it("get_hotel_offers takes up to 10 room types, for one hotel only", () => {
-    const base = { hotelIds: [HTL_A], stay: STAY };
+    const base = {
+      hotelIds: [HTL_A],
+      dates: [{ checkIn: "2026-11-14", checkOut: "2026-11-16" }],
+      rooms: [{ adults: 2, childrenAges: [] }],
+    };
     assert.ok(hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A] }).success);
     assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [] }).success);
     assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A, RMT_A] }).success);

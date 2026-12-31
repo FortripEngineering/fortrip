@@ -293,20 +293,21 @@ describe("misplacedKeys: cancel and pay", () => {
 });
 
 describe("misplacedKeys: offers and search", () => {
-  const base = { hotelIds: [hotel], stay: goodStay };
+  const { checkIn, checkOut, rooms } = goodStay;
+  const base = { hotelIds: [hotel], dates: [{ checkIn, checkOut }], rooms };
 
-  it("the stay's and the filters' fields sent at the top belong inside them", () => {
+  it("points to dates, rooms and filters when their fields are sent at the top", () => {
     assert.deepEqual(hints(hotelOffersInput, { hotelIds: [hotel], ...goodStay }), {
-      "/checkIn": ["/stay/checkIn"],
-      "/checkOut": ["/stay/checkOut"],
-      "/rooms": ["/stay/rooms"],
+      "/checkIn": ["/dates/0/checkIn"],
+      "/checkOut": ["/dates/0/checkOut"],
     });
     assert.deepEqual(hints(hotelOffersInput, { ...base, requireBreakfast: true }), {
       "/requireBreakfast": ["/filters/requireBreakfast"],
     });
-    assert.deepEqual(hints(hotelOffersInput, { ...base, stay: { ...goodStay, adults: 2, limitPerHotel: 5 } }), {
-      "/stay/adults": ["/stay/rooms/0/adults"],
-      "/stay/limitPerHotel": ["/limitPerHotel"],
+    assert.deepEqual(hints(hotelOffersInput, { ...base, adults: 2, dates: [{ ...goodStay, limitPerHotel: 5 }] }), {
+      "/adults": ["/rooms/0/adults"],
+      "/dates/0/rooms": ["/rooms"],
+      "/dates/0/limitPerHotel": ["/limitPerHotel"],
     });
     assert.deepEqual(hints(hotelOffersInput, { ...base, limit: 5 }), {});
   });

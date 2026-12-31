@@ -82,10 +82,10 @@ function offersCall(w: HotelPriceWatch, surface: RenderSurface): Ours {
   const { hotelId, stay, roomTypeId } = w.hotel;
   if (surface === "cli") {
     const rooms = stay.rooms.map((r) => ours`--room ${r.adults}${r.childrenAges.length ? ours`:${joined(r.childrenAges.map((age) => ours`${age}`), ",")}` : ""}`);
-    return ours`run \`fortrip hotels offers --hotel ${token("id", hotelId)} --check-in ${token("date", stay.checkIn)} --check-out ${token("date", stay.checkOut)} ${joined(rooms, " ")} --room-type ${token("id", roomTypeId)} --currency ${token("currency", w.seenTotal.currency)}\``;
+    return ours`run \`fortrip hotels offers --hotel ${token("id", hotelId)} --dates ${token("date", stay.checkIn)}:${token("date", stay.checkOut)} ${joined(rooms, " ")} --room-type ${token("id", roomTypeId)} --currency ${token("currency", w.seenTotal.currency)}\``;
   }
   const rooms = stay.rooms.map((r) => ours`{ adults: ${r.adults}, childrenAges: [${joined(r.childrenAges.map((age) => ours`${age}`), ", ")}] }`);
-  return ours`call get_hotel_offers { hotelIds: [${theirs(hotelId)}], stay: { checkIn: ${theirs(stay.checkIn)}, checkOut: ${theirs(stay.checkOut)}, rooms: [${joined(rooms, ", ")}] }, roomTypeIds: [${theirs(roomTypeId)}], currency: ${theirs(w.seenTotal.currency)} }`;
+  return ours`call get_hotel_offers { hotelIds: [${theirs(hotelId)}], dates: [{ checkIn: ${theirs(stay.checkIn)}, checkOut: ${theirs(stay.checkOut)} }], rooms: [${joined(rooms, ", ")}], roomTypeIds: [${theirs(roomTypeId)}], currency: ${theirs(w.seenTotal.currency)} }`;
 }
 
 /** One of the user's watches, in the list. */
