@@ -138,6 +138,8 @@ describe("renderGuide", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
     assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate, for a room or for beds as its line says\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
+    // Eight hotels on two dates are refused: the limit is of stays, not of hotels.
+    assert.ok(hint("search-shanghai-area").includes(" Only get_hotel_offers says which hotels have a room and its price, up to 15 stays a call, hotels times dates. Some are full: price more than you show. "));
     // What a total is stands above the offers, and is said once.
     assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. No room can be held for later: .* A hotel's name is /);
   });
@@ -256,7 +258,7 @@ describe("the settled rules (design §3.4)", () => {
       /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
     );
     // One party per call: the rooms field of get_hotel_offers, and the error.
-    assert.equal(inputOf("get_hotel_offers").properties.rooms.description, "The party, the same in every room and on every date. Rooms that differ take a call per party, and go in one order.");
+    assert.equal(inputOf("get_hotel_offers").properties.rooms.description, "The party (adults, children's ages), the same in every room and on every date. Rooms that differ take a call per party, and go in one order.");
     assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party, with each child's own age, then order the offers together."));
     // Offer changed: the error's text.
     const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.dates[0].hotels[0].offers[0];
@@ -488,6 +490,8 @@ describe("consent before the payment link, on every surface", () => {
       ];
       for (const phrase of phrases) assert.equal(text.includes(phrase), surface === "mcp", phrase);
       if (surface !== "mcp") assert.ok(text.includes("The rules in SKILL.md still apply."));
+      // One order for every leg: said once.
+      assert.equal(count(text, new RegExp(`in one \`${book}\` call|\`${book}\` once`, "g")), 1);
     });
   }
 });

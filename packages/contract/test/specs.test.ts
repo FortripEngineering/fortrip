@@ -677,7 +677,7 @@ describe("TOOLS", () => {
     assert.deepEqual(dates.items?.required, ["checkIn", "checkOut"]);
     assert.equal(dates.minItems, 1);
     assert.equal(dates.maxItems, LIMITS.offersDates);
-    assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, of any length. Hotels times dates is at most 15.");
+    assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.");
   });
 
   it("get_hotel_offers names the stay limit from the code, and its limitPerHotel field the default offers per hotel", () => {

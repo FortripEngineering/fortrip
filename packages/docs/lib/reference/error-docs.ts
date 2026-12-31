@@ -65,7 +65,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   search_too_broad:
     'A price sort or price filter over an area or text with more matches than can be priced (`poolLimit`). Search one of the listed `localities` as `{ kind: "locality", placeId }`.',
   stay_unsupported:
-    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once. A check-in over a year ahead can't be booked yet (`too_far_ahead`), on search too: `latestCheckIn` is the latest any hotel takes today, and one more day opens each day. Many hotels open their dates later than that. On an offers call, `pointer` names the date at fault (`/dates/3/checkIn`).",
+    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once. A check-in over a year ahead can't be booked yet (`too_far_ahead`), on search too: `latestCheckIn` is the latest any hotel takes today, and one more day opens each day. Many hotels open their dates later than that. On an offers call, `pointer` is `/rooms` for `mixed_occupancy`, `/dates/3/checkOut` for `max_nights` and `/dates/3/checkIn` for `too_far_ahead`, 3 being the date's index in `dates`.",
   stay_in_past:
     "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates. An offers call doesn't answer it: a hotel whose check-in has passed is in that date's `unavailable`, with the reason `stay_in_past`.",
   offer_unavailable:
@@ -104,7 +104,7 @@ const MEANINGS_ZH: Record<ErrorCode, string> = {
   destination_ambiguous: "有多个同名地点。用户的话或这个地名的通常所指能说明是哪一个时，按 `placeId` 搜索它；否则展示 `candidates` 请用户选择。",
   destination_not_found: "地点名称或 ID 无匹配。若原因为 `not_a_locality`，可用返回的 `locality`，或按城镇周边搜索。",
   search_too_broad: "符合条件的酒店超过可定价上限。选择 `localities` 中的一个地区缩小范围。",
-  stay_unsupported: "各房间入住人数配置需一致，住宿晚数不能超过 `max`。需要拆分时先征得用户同意。入住日太远（`too_far_ahead`）时还不能预订，`latestCheckIn` 是今天所有酒店中最晚能订的入住日，很多酒店开放得更晚。查报价时，`pointer` 指出是哪组日期（`/dates/3/checkIn`）。",
+  stay_unsupported: "各房间入住人数配置需一致，住宿晚数不能超过 `max`。需要拆分时先征得用户同意。入住日太远（`too_far_ahead`）时还不能预订，`latestCheckIn` 是今天所有酒店中最晚能订的入住日，很多酒店开放得更晚。查报价时，`pointer` 在 `mixed_occupancy` 时是 `/rooms`，在 `max_nights` 时是 `/dates/3/checkOut`，在 `too_far_ahead` 时是 `/dates/3/checkIn`，其中 3 是该组日期在 `dates` 里的下标。",
   stay_in_past: "入住日已过。核对酒店时区并请用户重新选择日期。查报价时不会返回此错误：入住日已过的酒店列在该组日期的 `unavailable` 里，原因为 `stay_in_past`。",
   offer_unavailable: "报价售罄或已失效。重新获取报价，请用户再选。",
   currency_unavailable: "暂时无法按指定币种报价。询问用户是否接受美元报价。",

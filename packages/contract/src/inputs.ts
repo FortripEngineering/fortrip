@@ -449,10 +449,10 @@ export const hotelOffersInput = strictInput({
       });
     })
     .describe(
-      `The stays to price, 1 to ${LIMITS.offersDates}, no repeats: one for fixed dates, or every one the user is choosing between, of any length. Hotels times dates is at most ${LIMITS.offersStays}.`,
+      `The stays to price, 1 to ${LIMITS.offersDates}, no repeats: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most ${LIMITS.offersStays}.`,
     ),
   rooms: stay.shape.rooms.describe(
-    "The party, the same in every room and on every date. Rooms that differ take a call per party, and go in one order.",
+    "The party (adults, children's ages), the same in every room and on every date. Rooms that differ take a call per party, and go in one order.",
   ),
   filters: strictInput({
     requireBreakfast: flag("requireBreakfast")

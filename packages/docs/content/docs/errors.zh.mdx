@@ -68,6 +68,6 @@ description: HTTP API、MCP 工具和 CLI 共用同一个错误信封、同一�
 
 **房型。** 只查一家酒店的一组日期时，`roomTypes` 还会列出该次住宿在当前筛选条件下有报价的所有房型（无论报价有没有显示），按价格从低到高排列。每一项包含房型的 `roomTypeId`、名称和基本信息（`roomType`）、最低总价（`fromTotal`，同样未减优惠券和积分）、该房型的报价数量（`offerCount`），以及最多 3 张房型照片（`photos`，目录里没有照片时为 `null`）。`fromTotal` 只是一个参考价，不是报价，不能据此下单。没有可订房型的 `unavailable` 酒店，列表为空。查多家酒店或多组日期时不返回列表（`roomTypes` 为 `null`，表示没有列出，不是没有房型），但每个报价仍带有自己的 `roomTypeId`。
 
-想看某几个房型的报价，请只查这一家酒店，并传入 `roomTypeIds`：最多 <Fact path="LIMITS.offersRoomTypes" /> 个（CLI 中用 `--room-type`，可重复）。它们对这次调用的每组日期都有效，所以可以比较同一房型在不同日期的价格。查多家酒店时指定房型会被拒绝，返回 `invalid_request`。指定房型后，每家酒店的报价上限不变；`omitted.byRoomTypes` 统计了因属于其他房型而未返回的报价数量。如果指定的房型都没有报价，这家酒店会出现在 `unavailable` 中，原因为 `no_matching_offers`，其 `roomTypes` 仍会列出有报价的房型。`roomTypeId` 取自最近的返回结果，不要保存下来长期使用。
+想看某几个房型的报价，请只查这一家酒店，并传入 `roomTypeIds`：最多 <Fact path="LIMITS.offersRoomTypes" /> 个（CLI 中用 `--room-type`，可重复）。它们对这次调用的每组日期都有效，所以可以比较同一房型在不同日期的价格。查多家酒店时指定房型会被拒绝，返回 `invalid_request`。指定房型后，每家酒店的报价上限不变；`omitted.byRoomTypes` 统计了因属于其他房型而未返回的报价数量。如果指定的房型都没有报价，这家酒店会出现在 `unavailable` 中，原因为 `no_matching_offers`。只查一组日期时，其 `roomTypes` 仍会列出有报价的房型；查多组日期时，这里也是 `null`，单独查那一组日期就会列出。`roomTypeId` 取自最近的返回结果，不要保存下来长期使用。
 
 没有显示的报价仍然存在：不要因为某次调用没有列出，就告诉用户某个房间或价格不可订。

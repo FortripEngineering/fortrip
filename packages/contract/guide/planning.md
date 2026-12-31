@@ -26,7 +26,9 @@ Ask only for what changes which hotels qualify or how they rank.{{#if mcp}} "4 s
 - For flexible dates, shortlist hotels with one `{{tool:hotels search}}` on one of the dates, then price every date the user could take. One `{{tool:hotels offers}}` call covers up to {{limit:offersStays}} stays, one for each hotel on each date: with fewer hotels, more dates fit.{{#if mcp}} It takes about 15 seconds.{{/if}}
 - For a split stay or several destinations, make one `{{tool:hotels offers}}` call for each city, with every date the user could be there. Add up whole trips from the totals before any coupon and points: an order takes one coupon, and the points once, for all its legs.
 - Say which dates couldn't be fetched, and which trips that leaves without a total.
+{{#if claude-skill cli}}
 - Order every leg the user picked in one `{{tool:orders create}}` call: one order, one payment link.
+{{/if}}
 
 ## Ranking
 

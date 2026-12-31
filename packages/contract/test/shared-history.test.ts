@@ -90,7 +90,7 @@ describe("what the user's assistants did and noted", () => {
       assert.deepEqual(sharedHistoryLines({ calls: [compared], notes: [] }, surface), [did, line]);
     }
     assert.deepEqual(strictOutput(historyCall).parse(compared), compared);
-    assert.equal(historyCall.shape.datesCompared.description, "How many dates the call compared, of which stay is the cheapest by the night. null where it was about one stay or none.");
+    assert.equal(historyCall.shape.datesCompared.description, "How many dates the call compared, of which stay is the cheapest by the night. null otherwise.");
   });
 
   it("keeps the stay without calling it cheapest when the comparison has no price", () => {
