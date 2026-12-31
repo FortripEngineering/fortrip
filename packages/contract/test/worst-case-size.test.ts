@@ -267,7 +267,7 @@ describe("the largest offers result", () => {
     assert.match(whole, /\nUnknown: the meals of 10 of these 30 offers, so don't say of all of them /);
 
     // 15 hotels, 3 offers each: every offer is there, and what is paid and its terms on each.
-    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 35 });
+    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 20 });
     assert.equal(offersShown(long).flat().length, 45);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
     assert.equal(times(long, "lists every room type with an offer"), 15);

@@ -8,7 +8,7 @@ Give the user, for each offer, what its line shows:
 {{#if cli}}
 - confirmation: instant, or on request (within the minutes shown);
 {{/if}}
-- fees payable at the property ("fees not in the total"), in the property's currency.
+- fees payable at the property ("fees not in the total"). The property may charge them in its own currency, so what is paid there can differ.
 
 "Not listed" is not "no": "not listed", "not stated" and "unknown" mean the source didn't say. Tell the user it's unknown instead of turning it into "no".
 {{/if}}
