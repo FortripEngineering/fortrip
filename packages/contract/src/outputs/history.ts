@@ -9,7 +9,7 @@ export const HISTORY_ACTIONS = ["search_hotels", "get_hotel", "get_hotel_offers"
 
 const assistant = z.string().nullable().describe("The assistant's name, or null when Fortrip can't name it.");
 
-const keptName = z.string().describe("The name as it was kept with the call, whatever the language of this one.");
+const keptName = z.string().describe("The name as it was in that call, whatever the language of this one.");
 const places = z.array(openObject({ placeId, name: keptName }));
 
 export const historyCall = openObject({
