@@ -652,8 +652,6 @@ describe("the largest page of orders", () => {
         items,
         total,
         subtotal: base.coupon ? usd(Number(total.amount) + Number(base.coupon.discount.amount)) : total,
-        // The longest its line can say: what the items alone tell.
-        ...(base.coupon && { coupon: { ...base.coupon, returned: null } }),
         payment: {
           status: PAYMENT[status],
           charged: status === "partial" ? usd(48.99 * standing) : null,

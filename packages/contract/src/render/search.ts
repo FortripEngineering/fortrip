@@ -7,7 +7,7 @@ import { couponWords } from "./coupon.ts";
 import { km, label, money, named, num, party, plural, stayLine } from "./format.ts";
 import { sharedHistoryLines } from "./history.ts";
 import { balanceText, heldLines, POINTS_NOW, takesText } from "./points.ts";
-import { isObject, withoutUnread } from "./readable.ts";
+import { isObject, readOrNull, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /* `search_hotels` (spec §12, §7.6, §7.8). The names of places and hotels,
@@ -347,21 +347,20 @@ function noteText(note: SearchNote, r: SearchResult, surface: RenderSurface): Ou
  * A search as it came, without the optional parts that do not parse, so that
  * they do not cost the search its text: a note whose details do not parse is
  * worded from its code alone, points that do not parse are left out and
- * unreadable coupons read as null.
+ * missing or unreadable coupons read as null.
  */
 export function readableSearch(value: unknown): unknown {
-  if (!isObject(value)) return value;
-  const search = withoutUnread(value, { points: pointsBalance.nullable(), held: heldField });
-  if (!Array.isArray(search.notes)) return search;
-  const notes = search.notes.map((note: unknown) => {
+  if (!isObject(value) || !Array.isArray(value.notes)) return value;
+  const notes = value.notes.map((note: unknown) => {
     if (!isObject(note) || !("details" in note) || searchNote.safeParse(note).success) return note;
     const { details: _unread, ...coded } = note;
     return coded;
   });
-  if ("coupons" in search && !searchResult.shape.coupons.safeParse(search.coupons).success) {
-    return { ...search, notes, coupons: null };
-  }
-  return { ...search, notes };
+  return {
+    ...withoutUnread(value, { points: pointsBalance.nullable(), held: heldField }),
+    notes,
+    coupons: readOrNull(value.coupons, searchResult.shape.coupons),
+  };
 }
 
 export function renderSearch(r: SearchResult, surface: RenderSurface = "mcp"): string {

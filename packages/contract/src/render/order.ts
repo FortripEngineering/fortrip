@@ -24,7 +24,7 @@ import type { RenderSurface } from "../tools.ts";
 import { countryName, label, money, named, num, party, plural, raw, stayLine, sum, when } from "./format.ts";
 import { BUDGET_CHARS, cancellationText, confirmationText, feesText, mealsWithLabel, roomTypeText } from "./offers.ts";
 import { couponWord, dueText, earnedText, earnsText, heldText, holdsOne, pointsText } from "./points.ts";
-import { isObject, withoutUnread } from "./readable.ts";
+import { isObject, readOrNull, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, theirs, token } from "./third-party.ts";
 
 /*
@@ -983,11 +983,19 @@ function readableTerms(terms: unknown): unknown {
  * happened to the order is not shown, and nothing is said of its points. Each
  * is what the text says of the part when it is absent, and none is a fact about
  * the stay, the money or what can be done now: an order that does not parse
- * there is still shown as JSON.
+ * there is still shown as JSON. A coupon's `returned` and `onlyFor` each read
+ * as null if missing or unreadable.
  */
 export function readableOrder(value: unknown): unknown {
   if (!isObject(value)) return value;
   const order: Record<string, unknown> = { ...withoutUnread(value, { points: orderPoints.nullable(), moreThanOffered: moreThanOffered.optional() }) };
+  if (isObject(order.coupon)) {
+    order.coupon = {
+      ...order.coupon,
+      returned: readOrNull(order.coupon.returned, orderCoupon.shape.returned),
+      onlyFor: readOrNull(order.coupon.onlyFor, orderCoupon.shape.onlyFor),
+    };
+  }
   if (isObject(order.points)) order.points = withoutUnread(order.points, { returned: orderCoupon.shape.returned });
   if (isObject(order.cancel)) order.cancel = readableCancel(order.cancel);
   if (Array.isArray(order.items)) {
@@ -1015,8 +1023,8 @@ export function readableOrder(value: unknown): unknown {
   if (Array.isArray(order.history)) {
     order.history = order.history.map((e) => {
       if (!isObject(e)) return e;
-      if (e.type === "refund" && "points" in e) return { ...e, points: pointCount.safeParse(e.points).data ?? null };
-      if (e.type === "price_lowered" && "returned" in e) return { ...e, returned: priceDropReturned.safeParse(e.returned).data ?? null };
+      if (e.type === "refund") return { ...e, points: readOrNull(e.points, pointCount) };
+      if (e.type === "price_lowered") return { ...e, returned: readOrNull(e.returned, priceDropReturned) };
       return e;
     });
   }

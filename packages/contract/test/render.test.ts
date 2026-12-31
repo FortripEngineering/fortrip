@@ -397,6 +397,15 @@ describe("search results", () => {
     }
   });
 
+  it("a search missing coupons reads as one with coupons set to null", () => {
+    const { coupons: _coupons, ...search } = (load("search-shanghai-area") as ToolFixture).data;
+    for (const surface of ["mcp", "cli"] as const) {
+      const expected = renderToolResult("search_hotels", { ...search, coupons: null }, surface);
+      assert.match(expected, /^Place: "Shanghai" .*also named "上海"/);
+      assert.equal(renderToolResult("search_hotels", search, surface), expected);
+    }
+  });
+
   /** The notes whose fact the counts of that search say, or the line under
    *  them: how many hotels are here, how many match the text anywhere, and how
    *  far the nearest matches reach. */
@@ -1748,6 +1757,28 @@ describe("an order's coupon", () => {
     assert.match(text, /^Coupon code "SPRING10" not applied: the code's last day to redeem has passed, or its coupon has expired\. Tell the user\.$/m);
     assert.doesNotMatch(text, /WELCOME20/);
   });
+
+  it("an unreadable onlyFor still lets the order say its coupon is back", () => {
+    const order = (load("order-mixed-outcome") as ToolFixture).data;
+    const coupon = order.coupon as Record<string, unknown>;
+    for (const surface of ["mcp", "cli"] as const) {
+      const said = (onlyFor: unknown) => renderToolResult("get_order", { ...order, coupon: { ...coupon, onlyFor } }, surface);
+      assert.match(said(null), /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1; it is back in the user's account$/m);
+      assert.equal(said({}), said(null));
+    }
+  });
+
+  for (const key of ["returned", "onlyFor"]) {
+    it(`a coupon missing ${key} reads as one with ${key} set to null`, () => {
+      const order = (load("order-mixed-outcome") as ToolFixture).data;
+      const { [key]: _missing, ...coupon } = order.coupon as Record<string, unknown>;
+      for (const surface of ["mcp", "cli"] as const) {
+        const expected = renderToolResult("get_order", { ...order, coupon: { ...coupon, [key]: null } }, surface);
+        assert.match(expected, /^Coupon: USD 20\.00 off USD 405\.98, named "Spring coupon", all on item 1/m);
+        assert.equal(renderToolResult("get_order", { ...order, coupon }, surface), expected);
+      }
+    });
+  }
 
   it("words every refusal reason, and has none for another account's coupon", () => {
     for (const reason of COUPON_REFUSALS) {
@@ -5183,6 +5214,7 @@ describe("an item cancelled before the charge, and the coupon by item", () => {
         assert.deepEqual(said("back", surface), [`${where}; it is back in the user's account`], name);
         // It has expired, say: nothing is promised.
         assert.deepEqual(said(null, surface), [where], name);
+        assert.deepEqual(said(5, surface), said(null, surface), name);
       }
       // A word this build doesn't know makes no promise.
       assert.deepEqual(said("moved"), [where], name);

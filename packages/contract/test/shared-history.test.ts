@@ -133,7 +133,7 @@ describe("what the user's assistants did and noted", () => {
     ["search_hotels", searchResult, "search-shanghai-area"],
     ["search_esims", esimSearchResult, "esim-search"],
   ] as const) {
-    it(`${tool} accepts older answers, null, empty and full history`, () => {
+    it(`${tool} accepts null, empty or full history and can omit it for API keys or when the assistant saw it recently`, () => {
       const answer = data(fixture);
       const strict = strictOutput(schema);
       strict.parse(answer);

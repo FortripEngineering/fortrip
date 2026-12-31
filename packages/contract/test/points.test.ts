@@ -697,6 +697,20 @@ describe("an order with points", () => {
     }
   });
 
+  for (const [type, key] of [["refund", "points"], ["price_lowered", "returned"]] as const) {
+    it(`a ${type} event missing ${key} keeps the whole history`, () => {
+      for (const surface of ["mcp", "cli"] as const) {
+        const order = data("order-history-rebooked");
+        const event = order.history.find((e: Json) => e.type === type);
+        assert.equal(event[key], null);
+        const expected = text("get_order", order, surface);
+        assert.match(expected, /price lowered: the same stay rebooked for USD 18\.20 less\n- 2026-10-24 08:01 UTC: refund of USD 18\.20, returned 2026-10-26 02:15 UTC/);
+        delete event[key];
+        assert.equal(text("get_order", order, surface), expected);
+      }
+    });
+  }
+
   it("a price drop ends with the price it came off and the points used then", () => {
     const rebooked = data("order-points-rebooked");
     const drop = rebooked.history.at(-1);
