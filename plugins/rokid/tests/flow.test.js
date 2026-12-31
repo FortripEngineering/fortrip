@@ -237,6 +237,31 @@ test('prices of several dates are asked for one stay at a time', { skip: !dated 
   assert.match(a.sessions[0].prompts[1], /没有执行：应用一次只列一组日期的房价/);
 });
 
+test('a talk begun before the server took offers by dates goes on after', { skip: !dated && 'the contract at hand takes one stay' }, async () => {
+  const { stay } = tools.find(({ name }) => name === 'search_hotels').inputSchema.properties;
+  const before = tools.map((tool) => {
+    if (tool.name !== 'get_hotel_offers') return tool;
+    const { dates, rooms, ...properties } = tool.inputSchema.properties;
+    return { ...tool, inputSchema: { ...tool.inputSchema, properties: { ...properties, stay } } };
+  });
+  const storage = signedIn();
+  storage.setItem('fortrip.tools', JSON.stringify({ instructions: '', tools: before }));
+  // The server's new definition is read behind the first question.
+  const { setItem } = storage;
+  let arrive;
+  storage.setItem = (key, value) => (key === 'fortrip.tools' ? (arrive = () => setItem(key, value)) : setItem(key, value));
+  const old = { calls: [{ name: 'get_hotel_offers', input: { hotelIds: ['htl_BundRiverside0000000'], stay: STAY } }] };
+  const a = await talk({ storage, said: ['外滩江畔，11月14号住两晚，两个人', '再看一次价格'], script: [old, { text: '好的' }, old, { text: '好的' }] });
+  arrive();
+  await a.pick('继续说');
+  assert.equal(a.sessions.length, 1);
+  const [first, second] = a.server.calls.filter(({ name }) => name === 'get_hotel_offers').map(({ input }) => input);
+  assert.deepEqual(first.stay, STAY);
+  const { rooms, ...dates } = STAY;
+  const taken = contract.hotelOffersInput.parse(second);
+  assert.deepEqual([taken.dates, taken.rooms], [[dates], rooms]);
+});
+
 test('a name in Chinese, in one piece or left out is spelled by the app, not asked for again', async () => {
   const withGuest = (guests) => ({ ...ORDER, couponCode: '', items: [{ offerId: OFFER, ...(guests && { hotel: { specialRequests: '高层', rooms: [{ guests }] } }) }] });
   for (const guests of [[{ firstName: '伟', lastName: '张' }], [{ firstName: '张伟' }], [{ firstName: '张伟', lastName: '' }], [], null]) {
