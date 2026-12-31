@@ -27,13 +27,6 @@ const DATE = /\d+\s*[月号日]|[一二三四五六七八九十]+[月号日]|(?:
 const NO_DAY = /评分\D{0,4}\d(?:\.\d)?|\d+(?:[-.]\d+)?\s*(?:分(?!钟)|星|公里|千米|米|折|元|块|G|个|人|位|天|晚)|(?:\d+|[一二三四五六七八九十]+)\s*号(?:线|楼|院|馆|门|店|桥|口|出口|航站楼|码头|公路|地铁|附近|旁|周边|周围)/gi;
 /** Whether `text` says a day. */
 export const saysDay = (text) => DATE.test(text.replace(NO_DAY, ' '));
-/** Whether the user weighs days against each other: 14号或者21号, or 14号和21号哪天便宜.
- *  It may be so when they don't: which days is for the model to read. */
-export function weighsDays(said) {
-  const text = [...said].reverse().find(saysDay) ?? '';
-  const days = (by) => text.split(by).filter(saysDay).length;
-  return days(/或者?|还是/) > 1 || (/哪|比/.test(text) && days(/或者?|还是|和|跟|与|[、，,]/) > 1);
-}
 /** Who stays, as people say it: not the 人 of 人民币, nor the 家 of 几家酒店. */
 export const PARTY = /[\d一二两三四五六七八]\s*(?:个(?!晚|月|星期|礼拜|小时|房|单|双|标)|位|名|人(?!民)|大|口)|^\s*[\d一二两三四五六七八]\s*[。.]?\s*$|大人|成人|独自|自己|就我|夫妻|老婆|老公|情侣|女朋友|男朋友|孩|儿子|女儿|爸|妈|父母|家人|全家|一家|朋友|同事|俩|仨/m;
 

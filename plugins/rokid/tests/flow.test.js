@@ -5,7 +5,7 @@ import { createAgent } from '../lib/agent.js';
 import { createApi } from '../lib/api.js';
 import { createFlow } from '../lib/flow.js';
 import { createMcp } from '../lib/mcp.js';
-import { ahead, budgetOf, calendarOf, PARTY, saysDay, saysEmail, saysPhone, weighsDays } from '../lib/heard.js';
+import { ahead, budgetOf, calendarOf, PARTY, saysDay, saysEmail, saysPhone } from '../lib/heard.js';
 import { about, amounts, fitTo, heightOf, packed, promises, readable, readOffers, rowsOn, screenfuls } from '../lib/text.js';
 import { asCall, byStay, contract, data, dated, offersText, priceList, texts, tools } from './fixtures.js';
 import { createServer } from './server.js';
@@ -30,7 +30,7 @@ const ORDER = {
 const BOOK = '11月14号住两晚，两个人，入住人张伟，电话一三八零零一三八零零零，订外滩江畔大床房';
 
 /** `script`: what the model answers, turn by turn: { calls } or { text }. */
-function app({ storage = signedIn(), said = [], script: turns = [], quotes = ['张伟'], stays = [], spelled = [{ said: '张伟', lastName: 'ZHANG', firstName: 'WEI' }], extra = [] } = {}) {
+function app({ storage = signedIn(), said = [], script: turns = [], quotes = ['张伟'], spelled = [{ said: '张伟', lastName: 'ZHANG', firstName: 'WEI' }], extra = [] } = {}) {
   const script = [...turns];
   const server = createServer({ tools: [...tools, ...extra], texts: { ...texts }, orders: [data.confirmed, data.awaiting] });
   const api = createApi({ request: server.request, storage, clientId: 'rokid' });
@@ -50,7 +50,7 @@ function app({ storage = signedIn(), said = [], script: turns = [], quotes = ['�
         },
       };
     },
-    once: async (text) => JSON.stringify(/几组入住日期/.test(text) ? stays : /护照拼音/.test(text) ? spelled : quotes),
+    once: async (text) => JSON.stringify(/护照拼音/.test(text) ? spelled : quotes),
   };
   let screen;
   const spoken = [];
@@ -232,10 +232,9 @@ test('prices of several dates are asked for one stay at a time', { skip: !dated 
   const later = { ...STAY, checkIn: '2026-11-21', checkOut: '2026-11-23' };
   const [one, two] = [STAY, later].map((stay) => call('get_hotel_offers', { hotelIds: ['htl_BundRiverside0000000'], stay }));
   const both = { ...one.calls[0].input, dates: [one, two].flatMap(({ calls: [{ input }] }) => input.dates) };
-  const a = await talk({ said: ['上海外滩江畔，11月14号或者21号住两晚，两个人，哪个便宜'], script: [call('get_hotel_offers', both), two, { text: '一样' }] });
+  const a = await talk({ said: ['上海外滩江畔，11月14号或者21号住两晚，两个人，哪个便宜'], script: [call('get_hotel_offers', both), one, two, { text: '一样' }] });
   assert.deepEqual(a.sent('get_hotel_offers').map(({ stay }) => stay.checkIn), ['2026-11-14', '2026-11-21']);
-  // Asked for again, it is not priced twice.
-  assert.match(a.sessions[0].prompts[2], /已经一起查过了/);
+  assert.match(a.sessions[0].prompts[1], /没有执行：应用一次只列一组日期的房价/);
 });
 
 test('a talk begun before the server took offers by dates goes on after', { skip: !dated && 'the contract at hand takes one stay' }, async () => {
@@ -1481,89 +1480,10 @@ test('hotels listed before there were dates are still to be priced', async () =>
   }
 });
 
-test('stays the user weighs are all priced before any is listed, and compared', async () => {
-  const said = ['杭州，11月14号或者21号住两晚，两个人，哪个便宜'];
-  const search = call('search_hotels', { destination: HANGZHOU_CITY, stay: NOV_14 });
-  const one = call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: NOV_14 });
-  // The later stay is cheaper but at 湖边1号酒店, and the model asks for the first alone.
-  const at = (later, id) => (later ? (id === 'htl_No1' ? 230 : 150) : 200);
-  const list = async (change, stays = [NOV_14, NOV_21]) => {
-    const a = app({ said: [...said], script: [search, one], stays });
-    a.server.answers.search_hotels = () => pageOf(0, 14);
-    a.server.answers.get_hotel_offers = (input) => {
-      const { hotelIds, stay } = byStay(input);
-      const later = stay.checkIn === NOV_21.checkIn;
-      return change?.(later, hotelIds) ?? stayPrices(hotelIds.map((id) => at(later, id)), stay).replace(/(htl|off)_No(\d+)/g, (_, kind, i) => `${kind}_No${hotelIds[i].slice(6)}${kind === 'off' && later ? 'Later' : ''}`);
-    };
-    await begun(a);
-    return a;
-  };
-  const a = await list();
-  const asked = a.sent('get_hotel_offers');
-  assert.deepEqual(asked.map(({ stay }) => stay.checkIn), ['2026-11-14', '2026-11-21']);
-  assert.deepEqual(asked[1].hotelIds, asked[0].hotelIds);
-  assert.match(a.screen().lines.join('\n'), /9 家11月21日便宜，1 家11月14日便宜/);
-  assert.match(a.screen().items[0], /^11月21日到11月23日 300元（每晚150）/);
-  assert.match(a.screen().items[1], /^11月14日到11月16日 400元（每晚200）/);
-  assert.match(a.spoken.at(-1), /11月21日到11月23日，2 晚共 300元[\s\S]*9 家11月21日便宜/);
-  await a.pick(a.screen().items[0]);
-  assert.match(a.screen().lines.join('\n'), /11月21日到11月23日，2 晚，2 成人，总价\n11月14日到11月16日贵 100元/);
-
-  const cheaper = await list((later, ids) => (ids.includes('htl_No10') ? undefined : stayPrices(ids.map(() => (later ? 230 : 200)), later ? NOV_21 : NOV_14)));
-  assert.match(cheaper.screen().lines.join('\n'), /^11月14日到11月16日.*\n11月14日比11月21日便宜$/);
-  await lastPage(cheaper);
-  await cheaper.pick('再找几家');
-  assert.equal(cheaper.sent('get_hotel_offers').at(-1).stay.checkIn, '2026-11-14');
-  assert.match(cheaper.screen().lines.join('\n'), /\n这几家只查了11月14日到11月16日$/);
-
-  const none = (reason) => (later, ids) => (later ? offersText({ ...data.offers, stay: NOV_21, hotels: [], unavailable: ids.map((hotelId) => ({ hotelId, name: '店', localName: null, reason, omitted: null, fromTotal: null, roomTypes: null })) }) : undefined);
-  assert.match((await list(none('sold_out'))).screen().lines.join('\n'), /^11月14日到11月16日.*\n11月21日没有可订的$/);
-  assert.match((await list(none('temporarily_unavailable'))).screen().lines.join('\n'), /\n11月21日的价格没有读到$/);
-  assert.match((await list((later) => (later ? failing('rate_limited') : undefined))).screen().lines.join('\n'), /\n11月21日的价格没有读到$/);
-  // The model could not tell the stays: what was priced is said.
-  assert.match((await list(undefined, [])).screen().lines.join('\n'), /\n只查了11月14日$/);
-  const even = await list((later, ids) => stayPrices(ids.map(() => 200), later ? NOV_21 : NOV_14));
-  assert.match(even.screen().lines.join('\n'), /10 家一样价/);
-});
-
-test('a stay priced for an earlier question is priced again to be weighed', async () => {
-  const one = (stay) => call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay });
-  // The model asks for the stay it has not asked for yet, or for the one it has.
-  for (const next of [NOV_21, NOV_14]) {
-    const a = app({ said: ['湖边0号和1号酒店，11月14号住两晚，两个人', '11月14号或者21号，两个人，哪个便宜'], script: [one(NOV_14), one(next)], stays: [NOV_14, NOV_21] });
-    a.server.answers.get_hotel_offers = byDate;
-    await begun(a);
-    await a.pick('换个要求');
-    assert.match(a.screen().lines.join('\n'), /^11月14日到11月16日.*\n11月14日比11月21日便宜$/);
-    assert.equal(a.sent('get_hotel_offers').length, 3);
-  }
-});
-
-test('a stay asked for first whose prices were not read is not told as sold out', async () => {
-  for (const [reason, words] of [['offers_unreadable', '11月14日的价格没有读到'], ['temporarily_unavailable', '11月14日的价格没有读到'], ['sold_out', '11月14日没有可订的']]) {
-    const a = app({ said: ['湖边0号和1号酒店，11月14号或者21号住两晚，两个人，哪个便宜'], script: [call('get_hotel_offers', { hotelIds: ['htl_No0', 'htl_No1'], stay: NOV_14 })], stays: [NOV_14, NOV_21] });
-    a.server.answers.get_hotel_offers = (input) => {
-      const { hotelIds, stay } = byStay(input);
-      if (stay.checkIn === NOV_21.checkIn) return byDate(input);
-      return offersText({ ...data.offers, stay, hotels: [], unavailable: hotelIds.map((hotelId) => ({ hotelId, name: '店', localName: null, reason, omitted: null, fromTotal: null, roomTypes: null })) });
-    };
-    await begun(a);
-    assert.equal(a.screen().lines.join('\n').split('\n').at(-1), words);
-    assert.match(a.screen().lines[0], /^11月21日到11月23日/);
-  }
-});
-
-test('days weighed against each other, as people say it', () => {
-  for (const text of ['11月14号或者21号住两晚', '14号还是21号便宜', '14号和21号哪天便宜', '1月14号，21号，哪个便宜', '这周五或者下周五', '14到16号或21到23号']) assert.equal(weighsDays([text]), true, text);
-  for (const text of ['1月14号到16号', '西湖或者断桥附近，14号住两晚', '14号住两晚还是三晚', '14号入住，16号退房', '一个人或者两个人，14号', '地铁2号线或者1号线附近，14号']) assert.equal(weighsDays([text]), false, text);
-  assert.equal(weighsDays(['14号或者21号', '那就14号吧']), false);
-  assert.equal(weighsDays(['14号或者21号', '一个人']), true);
-});
-
 test('hotels priced for parties of their own are each listed with them', async () => {
   const four = { ...NOV_14, rooms: [{ adults: 4, childrenAges: [] }] };
   const list = async (stays) => {
-    const a = app({ said: ['湖边0号酒店11月14号住两晚，湖边1号酒店也住两晚，日期照我说的，两个人和四个人'], script: [{ calls: stays.map((stay, i) => priced(`htl_No${i}`, stay)) }] });
+    const a = app({ said: ['湖边0号酒店和湖边1号酒店，11月14号或者21号住两晚，两个人或者四个人'], script: [{ calls: stays.map((stay, i) => priced(`htl_No${i}`, stay)) }] });
     a.server.answers.get_hotel_offers = byDate;
     await begun(a);
     return a;
