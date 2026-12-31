@@ -261,6 +261,7 @@ const ERRORS = {
   access_denied: '登录被拒绝。',
   invalid_client: '登录客户端不可用，请联系 Fortrip。',
   service_unavailable: '服务暂时不可用，请稍后再试。',
+  unread: '房价没有读到，不代表没有房，请稍后再试。',
   client_outdated: '应用版本太旧，请更新后再用。',
   no_speech: '没听清，请再说一次。',
   no_model: '大模型暂时不可用，请稍后再试。',
