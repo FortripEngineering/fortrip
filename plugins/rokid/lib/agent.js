@@ -3,7 +3,7 @@
 // nothing is guessed for the user, nothing changes before they press a key,
 // and no price is shown that a tool didn't give.
 import { ORDERING } from './config.js';
-import { ahead, budgetOf, budgetText, calendarOf, dialled, hasEmail, PARTY, saysDay, saysEmail, saysPhone } from './heard.js';
+import { ahead, budgetOf, budgetText, calendarOf, dialled, hasEmail, PARTY, saysDay, saysEmail, saysPhone, shortDay, weighsDays } from './heard.js';
 import { amounts, blockerText, itemTitle, madeNotes, statusIn, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
 
 const ROUNDS = 10;
@@ -80,6 +80,11 @@ const byDates = ({ stay: { rooms, ...dates }, ...rest }) => ({ ...rest, dates: [
 const asTaken = (tools, input) =>
   input.stay && tools.some(({ name, inputSchema }) => name === 'get_hotel_offers' && inputSchema.properties?.dates) ? byDates(input) : input;
 
+// Stays weighed against each other in one question.
+const STAYS = 5;
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const sameDays = (a, b) => a.checkIn === b.checkIn && a.checkOut === b.checkOut;
+
 // Room types one call may ask for, and the most offers it may ask of a hotel.
 const TYPES = 10;
 const OFFERS = 30;
@@ -112,6 +117,10 @@ export function createAgent({ mcp, api, model, today }) {
   let picking = false;
   // The offers this question's tools gave, each with the `query` it answers.
   let fresh = [];
+  // The stays this question weighs against each other, once known, and those
+  // of them whose prices could not be read.
+  let weighed = null;
+  let unpricedStays = [];
   let me = null;
   // The question or the look-up being worked on. One the user left goes on
   // until its answer comes, and must then touch nothing of the next.
@@ -213,6 +222,8 @@ export function createAgent({ mcp, api, model, today }) {
     else carry.push(context);
     undated = null;
     fresh = [];
+    weighed = null;
+    unpricedStays = [];
     unpriced = null;
     failed = false;
     pointed = false;
@@ -260,7 +271,7 @@ export function createAgent({ mcp, api, model, today }) {
             continue;
           }
           turns.push(`用户说：${question}\n你答：${answer}`);
-          return { text: answer || '没有听懂，请换个说法。', ...(fresh.length && { hotels: hotelsOf(fresh) }), ...(wrong.length && { warning: `注意：${wrong.join('、')} 核对不上，以确认页的价格为准` }) };
+          return { text: answer || '没有听懂，请换个说法。', ...(fresh.length && { hotels: hotelsOf(fresh), note: weighing(hotelsOf(fresh)) }), ...(wrong.length && { warning: `注意：${wrong.join('、')} 核对不上，以确认页的价格为准` }) };
         }
         const texts = [];
         const before = fresh.length;
@@ -299,14 +310,14 @@ export function createAgent({ mcp, api, model, today }) {
           const [hotel] = lowest(gave);
           // Of several stays priced at once, the rooms are of one.
           fresh = gave.filter(({ brief }) => brief === hotel.brief);
-          return { hotel, rooms: await allRooms(hotel, texts.join('\n')) };
+          return { hotel, note: weighing([hotel]), rooms: await allRooms(hotel, texts.join('\n')) };
         }
         const budget = budgetOf(trip());
         const fitting = !budget || hotels.some((hotel) => fits(hotel, budget));
         if (esims.length || (count > 1 && (fitting || widened))) {
           carry.push(...texts, '应用已把上面的结果列给用户选。等用户说下一步。');
           turns.push(`用户说：${question}\n结果：列出了 ${(esims.length ? esims : hotels).map(({ name }) => name).slice(0, 10).join('、')}`);
-          return esims.length ? { esims } : { hotels, budget, fitting };
+          return esims.length ? { esims } : { hotels, budget, fitting, note: weighing(hotels) };
         }
         if (count > 1) {
           widened = true;
@@ -326,14 +337,51 @@ export function createAgent({ mcp, api, model, today }) {
   const fits = ({ each, currency }, budget) =>
     currency !== budget.currency || (budget.about ? Math.abs(each - budget.amount) <= budget.amount * NEAR : each <= budget.amount && each >= (budget.min ?? 0));
 
-  /** The hotels of `list`, each at its lowest price. */
+  /** The hotels of `list`, each at its lowest price, with `others`: its lowest
+   *  for the same party on other days. */
   function lowest(list) {
     const hotels = new Map();
+    const stays = new Map();
     for (const { isHotel, hotelId, hotel, brief, amount, each, per, nights, currency, flags, query } of list) {
+      if (isHotel && hotelId) {
+        const key = `${hotelId} ${brief}`;
+        if (!stays.has(key) || each < stays.get(key).each) stays.set(key, { hotelId, brief, amount, each, nights, query });
+      }
       const known = hotels.get(hotelId);
       if (isHotel && hotelId && (!known || each < known.each)) hotels.set(hotelId, { hotelId, name: hotel, brief, amount, each, per, nights, currency, flags, query });
     }
-    return [...hotels.values()];
+    const party = ({ query }) => JSON.stringify(query?.stay?.rooms);
+    return [...hotels.values()].map((hotel) => {
+      const others = [...stays.values()].filter((one) => one.hotelId === hotel.hotelId && one.brief !== hotel.brief && party(one) === party(hotel)).sort((a, b) => a.each - b.each);
+      return { ...hotel, ...(others.length && { others }) };
+    });
+  }
+
+  /** Which of the stays weighed is cheaper for `hotels`, and which have no
+   *  price. Null when none were weighed. */
+  function weighing(hotels) {
+    const days = [...hotels, ...hotels.flatMap(({ others = [] }) => others)].map(({ brief }) => brief?.split('，')[0]).filter(Boolean);
+    const asked = (weighed ?? []).map(({ checkIn, checkOut }) => `${shortDay(checkIn)}到${shortDay(checkOut)}`);
+    const all = [...new Set([...days, ...asked])];
+    if (!weighed && !hotels.some(({ others }) => others)) return null;
+    // By the first day alone where that tells them apart.
+    const short = (one) => (all.filter((other) => other.split('到')[0] === one.split('到')[0]).length > 1 ? one : one.split('到')[0]);
+    const wins = new Map();
+    let even = 0;
+    for (const { brief, each, others: [next] = [] } of hotels) {
+      if (!next) continue;
+      if (next.each - each < 0.01) even++;
+      else wins.set(brief.split('，')[0], (wins.get(brief.split('，')[0]) ?? 0) + 1);
+    }
+    const said = [...wins].sort((a, b) => b[1] - a[1]);
+    const priced = new Set(fresh.map(({ brief }) => brief?.split('，')[0]));
+    const without = (weighed ?? []).filter((_, i) => !priced.has(asked[i]));
+    const lines = [
+      said.length === 1 && !even ? `${short(said[0][0])}${all.length > 2 ? '最' : `比${short(all.find((one) => one !== said[0][0]))}`}便宜` : [...said.map(([one, n]) => `${n} 家${short(one)}便宜`), ...(even ? [`${even} 家一样价`] : [])].join('，'),
+      ...without.map((stay) => `${short(asked[weighed.indexOf(stay)])}${unpricedStays.includes(stay) ? '的价格没有读到' : '没有可订的'}`),
+      weighed?.length === 1 && !said.length && !even && `只查了${short(asked[0])}`,
+    ].filter(Boolean);
+    return lines.join('，') || null;
   }
 
   /** Those of `lowest` in the user's price, best first; all when none is. */
@@ -473,8 +521,12 @@ export function createAgent({ mcp, api, model, today }) {
     const { note, ...rest } = fitted(tool.inputSchema, asked);
     const properties = tool.inputSchema.properties ?? {};
     let input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
-    if (name === 'get_hotel_offers' && input.dates?.length > 1) return refuse('应用一次只列一组日期的房价。dates 只填一组，要比较别的日期就分开查。');
-    if (name === 'get_hotel_offers' && input.dates?.length) input = byStay(input);
+    // Several stays in one call are priced one by one.
+    let listing = [];
+    if (name === 'get_hotel_offers' && input.dates?.length) {
+      listing = input.dates;
+      input = byStay(input);
+    }
     const heard = trip().join('\n');
     if (input.stay && !saysDay(heard)) {
       if (name !== 'search_hotels') return refuse('用户还没说入住日期，先问用户哪天入住、住几晚；没说过人数就一起问。');
@@ -505,10 +557,13 @@ export function createAgent({ mcp, api, model, today }) {
         unpriced = null;
         settled = true;
       }
+      if (name === 'get_hotel_offers' && weighed?.some((stay) => sameDays(stay, sent.stay)) && fresh.some(({ query }) => query?.stay && JSON.stringify(query.stay) === JSON.stringify(sent.stay)) && !unseen(sent.hotelIds, sent.stay).length)
+        return { text: '这组日期的价格刚才已经一起查过了，看上面的结果。' };
       const answer = await read(name, sent);
       if (name === 'get_hotel_offers' && !answer.isError) {
         const { hotelIds, stay, currency, filters } = sent;
         see(hotelIds, stay);
+        if (listing.length > 1 || weighed || weighsDays(trip())) answer.text += await others(sent, listing, ui);
         // The next page is priced for the same stay, and held to what a list was.
         search = { stay, currency, filters: hotelIds.length > 1 ? filters : search.filters };
       }
@@ -527,6 +582,34 @@ export function createAgent({ mcp, api, model, today }) {
     if (name === 'create_order') return createOrder(input, ui);
     if (name === 'cancel_order') return cancelOrder(input, ui);
     return change(tool, input, ui);
+  }
+
+  /** The offers of a call for the other stays the user weighs, as text. The
+   *  model often asks for one of them, and the list would come up with it. */
+  async function others(sent, listing, ui) {
+    if (!weighed || listing.length > 1) {
+      const found = listing.length > 1 ? listing : await listed(`用户说过的话：${JSON.stringify(trip())}\n今天是 ${today()}。${calendarOf(today().slice(0, 10))}\n用户在比较几组入住日期。写出用户说的每一组，只回答 JSON 数组，每组一项：{"checkIn":"yyyy-MM-dd","checkOut":"yyyy-MM-dd"}。只说了住几晚，就按晚数算退房日期。用户没说的日期不要加；没有比较，就只写一组。`).catch((error) => {
+        if (error.code === 'left') throw error;
+        return [];
+      });
+      const stays = found.map((one) => ahead({ checkIn: one?.checkIn, checkOut: one?.checkOut }, today().slice(0, 10), trip())).filter(({ checkIn, checkOut }) => DAY.test(checkIn ?? '') && DAY.test(checkOut ?? '') && checkIn < checkOut);
+      weighed = [sent.stay, ...stays].filter((stay, i, all) => all.findIndex((other) => sameDays(stay, other)) === i).slice(0, STAYS).map(({ checkIn, checkOut }) => ({ checkIn, checkOut }));
+    }
+    if (!weighed.some((days) => sameDays(days, sent.stay))) weighed.push({ checkIn: sent.stay.checkIn, checkOut: sent.stay.checkOut });
+    let text = '';
+    for (const days of weighed) {
+      const stay = { ...days, rooms: sent.stay.rooms };
+      if (sameDays(days, sent.stay) || !unseen(sent.hotelIds, stay).length) continue;
+      ui.step(`查${shortDay(days.checkIn)}入住的房价`);
+      const answer = await read('get_hotel_offers', { ...sent, stay }).catch((error) => {
+        if (error.code === 'left') throw error;
+        return { isError: true, text: '' };
+      });
+      if (unread(answer)) unpricedStays.push(days);
+      if (!answer.isError) see(sent.hotelIds, stay);
+      text += `\n\n${answer.text}`;
+    }
+    return text;
   }
 
   const keep = (answer, query) => {

@@ -188,6 +188,13 @@ const rounded = (currency, n) => (currency === 'CNY' ? `${round(currency, n)}元
 /** 198元, for a list: the cents are on the next pages. A price is of the whole
  *  stay and every room, as the server gives it: 1400元（每晚200）. */
 export const about = ({ currency, amount, each, per }, from = '') => `${rounded(currency, amount)}${from}${per ? `（${per}${round(currency, each)}）` : ''}`;
+/** What `offer` costs for another of the stays it was priced for, beside what it does for this one. */
+export function versus({ currency, amount, each, nights }, other) {
+  const whole = nights === other.nights;
+  const more = whole ? other.amount - amount : other.each - each;
+  const by = rounded(currency, Math.abs(more));
+  return /^\D*0(?:\.00)?\D*$/.test(by) ? '一样价' : `${more > 0 ? '贵' : '便宜'} ${whole ? '' : '每晚'}${by}`;
+}
 /** The same to be read out. */
 export const aboutSaid = ({ currency, amount, each, per, nights }) => (per ? `${nights} 晚共 ${rounded(currency, amount)}，${per}约 ${rounded(currency, each)}` : `每晚 ${rounded(currency, amount)}`);
 

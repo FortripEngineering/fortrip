@@ -3,7 +3,7 @@
 // (agent.js). A screen is { title, lines, items }; keys come back as `move`,
 // `choose` and `back`.
 import { budgetText } from './heard.js';
-import { about, aboutSaid, errorText, oneLine, orderLines, plain, screenfuls, statusText } from './text.js';
+import { about, aboutSaid, versus, errorText, oneLine, orderLines, plain, screenfuls, statusText } from './text.js';
 
 const FOLLOW_MS = 15_000;
 // Hotels on one screen, with room for the choices below them.
@@ -203,15 +203,15 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     if (!done || !ui.alive()) return;
     if (done.order) return orderPage(done.order);
     if (done.esims) return esimList(done.esims);
-    if (done.rooms) return roomList(done.hotel, home, done.rooms);
+    if (done.rooms) return roomList(done.hotel, home, done.rooms, done.note);
     if (done.hotels && !done.text) return hotelList(done);
     const { hotels = [] } = done;
     const answer = () => pages({
       title: '回答',
       lines: [done.text, ...(done.warning ? [done.warning] : [])],
       items: [
-        ...(hotels.length === 1 ? [item(`选${oneLine(hotels[0].name)}的房型`, () => roomList(hotels[0], answer))] : []),
-        ...(hotels.length > 1 ? [item('选酒店', () => hotelList({ hotels }))] : []),
+        ...(hotels.length === 1 ? [item(`选${oneLine(hotels[0].name)}的房型`, () => roomList(hotels[0], answer, undefined, done.note))] : []),
+        ...(hotels.length > 1 ? [item('选酒店', () => hotelList({ hotels, note: done.note }))] : []),
         item('继续说', talk),
         item('回到首页', home),
       ],
@@ -222,8 +222,9 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
 
   // Picking, without the model
 
-  function hotelList({ hotels, budget, fitting = true }, from = 0, spoken = true) {
-    const again = () => hotelList({ hotels, budget, fitting }, from, false);
+  /** `note`: how the stays the user weighs compare. */
+  function hotelList({ hotels, budget, fitting = true, note }, from = 0, spoken = true) {
+    const again = () => hotelList({ hotels, budget, fitting, note }, from, false);
     const wanted = budget && budgetText(budget);
     const [best] = hotels;
     const dated = best.each !== undefined;
@@ -244,36 +245,37 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
     ));
     show({
       title: '选一家酒店',
-      lines: [dated ? [own.includes('dates') ? `各家的日期${own.includes('party') ? '和人数' : ''}不同` : own.length ? `${stayOf(best).dates}，${stayOf(best).nights}，各家人数不同` : best.brief, wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近'])],
-      say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，${aboutSaid(best)}` : ''}。请选择一家。` : undefined,
+      lines: [dated ? [own.includes('dates') ? `各家的日期${own.includes('party') ? '和人数' : ''}不同` : own.length ? `${stayOf(best).dates}，${stayOf(best).nights}，各家人数不同` : best.brief, wanted].filter(Boolean).join('，') : '还没有日期，选好后再查价格', ...(fitting ? [] : ['没有找到这个价位的，这些最接近']), ...(note ? [note] : [])],
+      say: spoken ? `${fitting ? '' : '没有找到这个价位的。'}找到 ${hotels.length} 家，${best.name}${dated ? `，${own.includes('dates') || best.others ? `${stayOf(best).dates}，` : ''}${aboutSaid(best)}` : ''}。${note ? `${note}。` : ''}请选择一家。` : undefined,
       items: [
         ...hotels.slice(from, from + SHOWN).map((hotel) => item(label(hotel), () => pick(hotel))),
         from + SHOWN < hotels.length
-          ? item('更多酒店', () => hotelList({ hotels, budget, fitting }, from + SHOWN, false))
-          : item('再找几家', () => moreHotels(again, best.query)),
+          ? item('更多酒店', () => hotelList({ hotels, budget, fitting, note }, from + SHOWN, false))
+          : item('再找几家', () => moreHotels(again, best, note)),
         item('换个要求', talk),
       ],
-      leave: from ? () => hotelList({ hotels, budget, fitting }, from - SHOWN, false) : home,
+      leave: from ? () => hotelList({ hotels, budget, fitting, note }, from - SHOWN, false) : home,
     });
   }
 
-  /** `query`: what the hotels of the list were priced for. */
-  async function moreHotels(leave, query) {
+  /** `best`: the first of the list, which the next are priced as. */
+  async function moreHotels(leave, best, note) {
     const ui = handle('', '再找几家');
     ui.step('搜索酒店');
     let done;
     try {
-      done = await agent.more(query);
+      done = await agent.more(best.query);
     } catch (error) {
-      return ui.alive() && failed(error, () => moreHotels(leave, query), leave);
+      return ui.alive() && failed(error, () => moreHotels(leave, best, note), leave);
     }
     if (!ui.alive()) return;
-    if (done) return hotelList(done);
+    // The stays weighed before are not weighed for these.
+    if (done) return hotelList({ ...done, ...(note && { note: `这几家只查了${best.brief.split('，')[0]}` }) });
     show({ title: '没有更多了', lines: ['这个要求下没有找到别的酒店。'], say: '没有找到别的酒店。', items: [item('换个要求', talk), item('返回', leave)], leave });
   }
 
-  /** `known`: its rooms, where they were just read. */
-  async function roomList(hotel, leave, known) {
+  /** `known`: its rooms, where they were just read. `note`: as in the list. */
+  async function roomList(hotel, leave, known, note) {
     const ui = handle('', hotel.name);
     let rooms = known;
     try {
@@ -282,7 +284,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
         rooms = await agent.rooms(hotel);
       }
     } catch (error) {
-      return ui.alive() && failed(error, () => roomList(hotel, leave), leave);
+      return ui.alive() && failed(error, () => roomList(hotel, leave, undefined, note), leave);
     }
     if (!ui.alive()) return;
     const list = (from = 0) => {
@@ -290,7 +292,7 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
       const last = from + ROOMS >= rooms.length;
       show({
         title: oneLine(hotel.name),
-        lines: rooms.length ? [`${hotel.brief}，总价`] : ['现在没有可订的房型，请换一家。'],
+        lines: rooms.length ? [`${hotel.brief}，总价`, ...(hotel.others ? [hotel.others.slice(0, 2).map((other) => `${other.brief.split('，')[0]}${versus(hotel, other)}`).join('，')] : note ? [note] : [])] : ['现在没有可订的房型，请换一家。'],
         items: [
           ...rooms.slice(from, from + ROOMS).map(({ room, ways }) => item(
             oneLine(ways.length > 1 ? `${about(ways[0], '起')} ${room}` : [about(ways[0]), room, ...ways[0].flags].join(' ')),
