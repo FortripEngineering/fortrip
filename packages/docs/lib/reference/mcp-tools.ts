@@ -54,7 +54,7 @@ const DOCS: Record<
     group: "Hotels",
     access: "Read-only",
     human:
-      "Gets the live, bookable offers for one stay at the hotels you name: the total, meals, cancellation terms and confirmation of each. It only reads: nothing is booked or held.",
+      "Gets the live, bookable offers of the hotels you name, for one date or several to compare: the total, meals, cancellation terms and confirmation of each. It only reads: nothing is booked or held.",
   },
   request_price_match: {
     group: "Hotels",

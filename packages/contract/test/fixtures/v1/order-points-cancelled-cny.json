@@ -211,6 +211,7 @@
         "amount": "700.00",
         "currency": "CNY"
       }
-    }
+    },
+    "billing": "guest"
   }
 }

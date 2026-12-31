@@ -74,7 +74,11 @@ test("the meanings say what the contract and its guide say", () => {
   assert.doesNotMatch(meaning("invalid_request"), /filterable|listedShare|`share`/);
   // The cancel asked for: the listed items' together, or the order's (error-details.ts).
   assert.match(meaning("order_not_cancellable"), /`cancel` is that cancel as it is now, the listed items' together or the order's/);
-  assert.match(meaning("client_outdated"), /`message` says so and gives the command that updates it/);
+  // The service names the oldest CLI it takes; it isn't a matter of majors.
+  assert.match(meaning("client_outdated"), /^This version of the Fortrip CLI is too old for the service\. `message` says so and gives the command that updates it\./);
+  // An offers call can have several dates: a past one is told beside the others.
+  assert.match(meaning("stay_in_past"), /An offers call doesn't answer it: a hotel whose check-in has passed is in that date's `unavailable`, with the reason `stay_in_past`\./);
+  assert.match(meaning("stay_unsupported"), /On an offers call, `pointer` is `\/rooms` for `mixed_occupancy`, `\/dates\/3\/checkOut` for `max_nights` and `\/dates\/3\/checkIn` for `too_far_ahead`, 3 being the date's index in `dates`\./);
   assert.match(
     meaning("destination_ambiguous"),
     new RegExp(`lists up to ${LIMITS.candidatesShown} with`),

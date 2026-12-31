@@ -21,7 +21,8 @@
           },
           "minSpend": null,
           "expiresAt": "2027-03-31T15:59:59Z",
-          "firstOrderOnly": true
+          "firstOrderOnly": true,
+          "onlyFor": null
         }
       ]
     },
@@ -41,7 +42,8 @@
         },
         "minSpend": null,
         "expiresAt": "2027-03-31T15:59:59Z",
-        "firstOrderOnly": true
+        "firstOrderOnly": true,
+        "onlyFor": null
       },
       {
         "name": "Welcome coupon",
@@ -60,7 +62,8 @@
           "currency": "USD"
         },
         "expiresAt": "2027-01-31T15:59:59Z",
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       }
     ],
     "points": null,
@@ -81,7 +84,8 @@
           }
         },
         "minSpend": null,
-        "firstOrderOnly": true
+        "firstOrderOnly": true,
+        "onlyFor": null
       },
       "userGets": {
         "points": 3000

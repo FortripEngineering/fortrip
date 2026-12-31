@@ -62,7 +62,7 @@ export const RULE_DOCS: Record<Rule, { name: string; when: string; says: string 
   presentation: {
     name: "the presentation hint",
     when: "the answer shows at least one hotel",
-    says: "it asks the model to show only what Fortrip returned, as cards where the client can draw them",
+    says: "it asks the model to show only what Fortrip returned, as cards where the client can draw them, or to compare the dates first when there are several",
   },
   note: {
     name: "the note reminder",

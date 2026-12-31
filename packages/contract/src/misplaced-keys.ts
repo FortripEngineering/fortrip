@@ -28,7 +28,7 @@ export interface MisplacedKey {
    *  another value: two values were sent, and only the caller knows which
    *  one is meant. Empty when `misplacedKeys` was not given what was sent. */
   differsAt?: Path[];
-  /** For a key this release renamed (`RENAMED_KEYS`): what to send instead,
+  /** For a contact's split name (`RENAMED_KEYS`): what to send instead,
    *  in words. Such a key has no place to belong at. */
   renamed?: string;
 }
@@ -37,22 +37,12 @@ export interface MisplacedKey {
  * Keys the input does not have that a caller sends all the same, by the
  * object they are sent in and the key to send there instead, with what to
  * tell the caller (`says`, which names where that key goes). A model copies
- * a guest's `firstName` and `lastName` onto `contact`, or sends `close` to
- * cancel an unpaid order; it would otherwise be told only "unknown field",
- * since such a key is at no depth of the input and the depth hint has
- * nothing to say of it.
+ * a guest's `firstName` and `lastName` onto `contact`. The depth hint
+ * cannot tell it that the contact takes one name.
  */
 const RENAMED_KEYS: readonly { in: string[]; key: string; now: string; says: string }[] = [
   { in: ["contact"], key: "firstName", now: "name", says: "contact takes one name, the full name: send it as /contact/name" },
   { in: ["contact"], key: "lastName", now: "name", says: "contact takes one name, the full name: send it as /contact/name" },
-  // 8.0: `cancel_order` has one mode. What `close` held is not what
-  // `maximumPenalty` takes, so the words say what to send there.
-  {
-    in: [],
-    key: "close",
-    now: "maximumPenalty",
-    says: "an unpaid order is cancelled with /maximumPenalty instead: 0 in the order's currency, as Money { amount, currency }",
-  },
 ];
 
 type JsonSchema = {
@@ -155,7 +145,7 @@ const pointerOf = (path: Path) => path.map((step) => `/${step}`).join("");
  * parsed), a key inside a union is looked for only in the variant the sent
  * discriminator selects, and a key that what was sent also has where it
  * belongs is reported as already there (`alreadyAt`, the same value) or as
- * a second value (`differsAt`, another one). A key this release renamed is
+ * a second value (`differsAt`, another one). A contact's split name is
  * answered from `RENAMED_KEYS`.
  */
 export function misplacedKeys(
@@ -184,8 +174,7 @@ export function misplacedKeys(
       }
       const path = [...sentIn, key];
       if (belongsAt.size === 0) {
-        // Not a depth. A key this release renamed, sent where the schema
-        // has its new name, is told what replaced it.
+        // Only give a hint where the schema takes the full name.
         const renamed = RENAMED_KEYS.find(
           (was) =>
             was.key === key &&
@@ -219,7 +208,7 @@ export function misplacedKeys(
  *   picked": what was sent has another value there. Never "belongs at",
  *   which would be an order to overwrite the value in its place (the offer
  *   the user picked) with the stray one.
- * - For a key this release renamed, what replaced it.
+ * - For a contact's split name, where the full name goes.
  */
 export function misplacedKeyHint(key: MisplacedKey): string {
   if (key.renamed !== undefined) return key.renamed;

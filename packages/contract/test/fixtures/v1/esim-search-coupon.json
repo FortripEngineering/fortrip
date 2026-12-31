@@ -76,7 +76,8 @@
           "total": {
             "amount": "10.99",
             "currency": "USD"
-          }
+          },
+          "onlyFor": null
         }
       },
       {
@@ -110,7 +111,8 @@
           "total": {
             "amount": "18.00",
             "currency": "USD"
-          }
+          },
+          "onlyFor": null
         }
       }
     ]

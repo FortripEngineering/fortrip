@@ -3,7 +3,7 @@ import { z } from "zod";
 import { hotelId, offerId, roomTypeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
-import { instant } from "../conventions/time.ts";
+import { instant, localDate } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localizedText, localName, photo, stayEcho } from "./common.ts";
 import { heldField } from "./held.ts";
@@ -92,8 +92,7 @@ export const offerCoupon = openObject({
   onlyFor: z
     .string()
     .nullable()
-    .optional()
-    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone. Absent from a server before 9.0."),
+    .describe("The one booking the coupon is for, in words, as a price match's is; null when it isn't for one booking alone."),
 });
 
 export type OfferCoupon = z.infer<typeof offerCoupon>;
@@ -103,7 +102,7 @@ export const offerCouponField = offerCoupon
   .nullable()
   .optional()
   .describe(
-    "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
+    "The coupon create_order applies by itself to an order of this offer alone, and the total with it: the coupon in the user's account that takes the most off it now. A coupon is used on one order: once an order holds it, no other offer's order gets it. null when the account has no coupon an order of this offer alone can take. Absent when the account's coupons couldn't be read this time and where an offer is given outside a search for offers and offer_changed: that doesn't say there is none.",
   );
 
 export const offer = openObject({
@@ -150,11 +149,11 @@ const roomTypes = z
   .array(offersRoomType)
   .nullable()
   .describe(
-    "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel.",
+    "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel or date.",
   );
 
 const hotelFromTotal = money.describe(
-  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without the filters, naming no room types, returns them. Absent from a server before 9.0.",
+  "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters, the room types it named and its limit. A price to compare, not an offer: nothing can be ordered from it. When it is lower than every offer and room type here, the request's filters left the cheaper offers out, and a call without filters and without room types named returns them.",
 );
 
 const removed = (step: string) => z.number().int().describe(`Offers left out ${step}.`);
@@ -169,10 +168,10 @@ export const omitted = openObject({
   ),
   unreadable: removed("because their details came back incomplete or inconsistent"),
   byLimit: removed(
-    `by the request's limitPerHotel, or by the ${LIMITS.offersPerHotelDefault} a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel may show them`,
+    `by limitPerHotel for this hotel on this date. The default is ${LIMITS.offersPerHotelDefault} for one date or ${LIMITS.offersPerDateDefault} for each of several dates`,
   ),
   byCallLimit: removed(
-    `because the call's hotels share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given): a call for this hotel alone shows this many more`,
+    `because the stays with offers share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given), split evenly by hotel and date`,
   ),
   byRoomTypes: removed("because the request named other room types"),
 }).describe("How many offers each selection step left out.");
@@ -190,22 +189,16 @@ export const UNAVAILABLE_REASONS = [
   "stay_in_past",
 ] as const;
 
-export const hotelOffersResult = openObject({
-  stay: stayEcho,
-  limitPerHotel: z
-    .number()
-    .int()
-    .nullable()
-    .describe(
-      `The limitPerHotel the request gave; null when it gave none, and each hotel then gets up to ${LIMITS.offersPerHotelDefault} offers within the call's ${LIMITS.offersPerCallDefault}.`,
-    ),
+const offersOnDates = openObject({
+  checkIn: localDate,
+  checkOut: localDate,
   hotels: z.array(
     openObject({
       hotelId,
       name: displayName,
       localName,
       offers: z.array(offer),
-      fromTotal: hotelFromTotal.optional(),
+      fromTotal: hotelFromTotal,
       roomTypes,
       omitted,
     }),
@@ -215,23 +208,34 @@ export const hotelOffersResult = openObject({
       hotelId,
       name: displayName
         .nullable()
-        .optional()
         .describe("The hotel's name; null when Fortrip has no hotel with this hotelId."),
-      localName: localName.optional(),
+      localName,
       reason: openEnum(UNAVAILABLE_REASONS).describe(
         "Why the hotel has no offers: sold_out (nothing left for the stay), may_not_be_on_sale_yet (nothing for the stay now, and it is far ahead: the hotel may not have opened those dates, so it is not known to be sold out), no_matching_offers (the filters, or the room types named, left none), nationality_restricted (the hotel sells this stay only to guests of some nationalities; Fortrip can't book it), offers_unreadable (its offers came back incomplete or inconsistent), not_found (Fortrip has no bookable hotel with this hotelId), temporarily_unavailable (offers couldn't be fetched this time; try again), stay_in_past (check-in has passed in the hotel's time zone).",
       ),
       omitted: omitted.nullable(),
       fromTotal: money
         .nullable()
-        .optional()
         .describe(
-          "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why. Absent from a server before 9.0.",
+          "The lowest total quoted at this hotel for the stay, before a coupon and points, and before the request's filters and the room types it named: what a call without them starts at. A price to compare, not an offer. null when no offer of the hotel was read for the stay: its reason says why.",
         ),
       roomTypes,
     }),
   ),
+});
+
+export const hotelOffersResult = openObject({
+  rooms: stayEcho.shape.rooms,
+  limitPerHotel: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      `The requested limit per hotel on each date. null for the default of ${LIMITS.offersPerHotelDefault} for one date or ${LIMITS.offersPerDateDefault} for each of several dates, within the call's ${LIMITS.offersPerCallDefault} offers.`,
+    ),
+  dates: z.array(offersOnDates).describe("The stays in the order asked for, each with the hotels that have offers and those that do not."),
   held: heldField,
 });
 
 export type HotelOffersResult = z.infer<typeof hotelOffersResult>;
+export type OffersOnDates = HotelOffersResult["dates"][number];

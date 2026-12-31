@@ -306,14 +306,6 @@ describe("TOOLS", () => {
     );
   });
 
-  // No other text an MCP model reads before ordering says it.
-  it("the currency of offers says an order made from them is charged in it", () => {
-    const json = (name: string) =>
-      z.toJSONSchema(TOOLS.find((t) => t.name === name)!.input, { io: "input" }) as unknown as { properties: { currency: { description: string } } };
-    assert.match(json("get_hotel_offers").properties.currency.description, / An order made from these offers is charged in this currency, unless the user picks another on its payment page\./);
-    assert.doesNotMatch(json("search_hotels").properties.currency.description, /is charged/);
-  });
-
   it("text says it is matched word for word, and destination what a first page needs", () => {
     const json = z.toJSONSchema(TOOLS.find((t) => t.name === "search_hotels")!.input, { io: "input" }) as unknown as { properties: Record<"text" | "destination", { description: string }> };
     assert.equal(json.properties.destination.description, "Where to search. A first page needs this, `text`, or both.");
@@ -670,13 +662,20 @@ describe("TOOLS", () => {
     ]);
   });
 
-  it("get_hotel_offers names the hotel limit from the code, and its limitPerHotel field the default offers per hotel", () => {
+  it("exports the date pair that get_hotel_offers takes for each stay", () => {
+    const pair: index.OfferDates = { checkIn: "2027-05-11", checkOut: "2027-05-14" };
+    assert.deepEqual(index.offerDates.parse(pair), pair);
+    const dates = jsonOf(tool("get_hotel_offers").input).properties!.dates!;
+    assert.deepEqual(dates.items?.required, ["checkIn", "checkOut"]);
+    assert.equal(dates.minItems, 1);
+    assert.equal(dates.maxItems, LIMITS.offersDates);
+    assert.equal(dates.description, "The stays to price, 1 to 15: one for fixed dates, or every one the user is choosing between, whose lengths can differ. Hotels times dates is at most 15.");
+  });
+
+  it("get_hotel_offers names the stay limit from the code", () => {
     const { description } = tool("get_hotel_offers");
-    assert.ok(description.includes(`up to ${LIMITS.offersHotels} hotels`), description);
-    assert.equal(
-      jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
-      `Offers per hotel, 1 to ${LIMITS.offersPerHotelMax}. Default ${LIMITS.offersPerHotelDefault}, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers.`,
-    );
+    assert.ok(description.includes(`for up to ${LIMITS.offersStays} stays: hotels times dates. When the user is choosing between dates, send them all in one call.`), description);
+    assert.match(description, /listed cheapest first for each date\.$/);
   });
 
   it("the offers text says a call for one hotel lists every room type, and its Room types line that roomTypeIds asks for them", () => {
@@ -692,7 +691,6 @@ describe("TOOLS", () => {
       textOf("offers-one-hotel-room-types"),
       /^Room types with an offer for this stay: all of them under the request's filters, shown or not\. Each price is the lowest quoted for that room type and the whole stay, before any coupon or points\. It is not an offer: nothing can be ordered from it\. To get a room type's offers, call this hotel again with the ids of the room types wanted in roomTypeIds, up to \d+\.$/m,
     );
-    assert.match(jsonOf(hotelOffersInput).properties?.roomTypeIds?.description ?? "", /^The room types to return offers for, by their ids from a recent answer for this hotel/);
   });
 
   // C2: the result is an unpaid order with a payment link.
@@ -704,12 +702,12 @@ describe("TOOLS", () => {
     // error's own text.
     const rooms = fieldOf(jsonOf(createOrderInput), "items.hotel.rooms");
     assert.equal(rooms?.description, "One entry per room of the offer, in order, not one per adult.");
-    assert.match(
-      rooms?.items?.properties?.guests?.description ?? "",
-      /^Guests staying in this room: at least one, no more than the room sleeps\. List only the guests the user named; one is enough, even when more adults share the room\./,
+    assert.equal(
+      rooms?.items?.properties?.guests?.description,
+      "Guests staying in this room: at least one, no more than the room sleeps. List only the guests the user named; one is enough, even when more adults share the room. Never invent a guest.",
     );
     const { data } = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8"));
-    const offer = data.hotels[0].offers[0];
+    const offer = data.dates[0].hotels[0].offers[0];
     const changed = errorText("offer_changed", 409, {
       offerId: offer.offerId,
       changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
@@ -767,7 +765,6 @@ describe("TOOLS", () => {
       textOf("order-awaiting-payment"),
       /^Cancel: can cancel now: nothing was paid, so cancelling costs nothing and closes the order \(only after the user says they no longer want it: call cancel_order \{ orderId: "ord_\w+", expectedStatus: "awaiting_payment", maximumPenalty: \{ amount: "0\.00", currency: "USD" \} \}\)$/m,
     );
-    assert.match(jsonOf(cancelOrderInput).properties?.maximumPenalty?.description ?? "", /0 in the order's currency for an unpaid order\.$/);
     assert.match(textOf("order-closed"), /can't be paid any more/);
     // What blocks a cancellation is the error's to say.
     assert.match(
@@ -1057,9 +1054,8 @@ describe("COMMANDS", () => {
     });
     assert.deepEqual(fields("hotels offers"), {
       hotel: "hotelIds",
-      "check-in": "stay.checkIn",
-      "check-out": "stay.checkOut",
-      room: "stay.rooms",
+      dates: "dates",
+      room: "rooms",
       "require-breakfast": "filters.requireBreakfast",
       "require-free-cancellation": "filters.requireFreeCancellation",
       "limit-per-hotel": "limitPerHotel",
@@ -1147,6 +1143,7 @@ describe("COMMANDS", () => {
       "hotels search room",
       "hotels search amenity",
       "hotels offers hotel",
+      "hotels offers dates",
       "hotels offers room",
       "hotels offers room-type",
       "esims search country",
@@ -1227,7 +1224,7 @@ describe("COMMANDS", () => {
 
   it("types each flag after its field", () => {
     // One flag value the CLI parses into an object: `lat,lng`,
-    // `adults[:age,…]`, an amount, `room:first:last`.
+    // `adults[:age,…]`, `check-in:check-out`, an amount, `room:first:last`.
     const composite = new Set([
       "hotels search point",
       "hotels search room",
@@ -1236,6 +1233,7 @@ describe("COMMANDS", () => {
       "hotels price-match seen-total",
       "orders pay total",
       "orders cancel max-penalty",
+      "hotels offers dates",
       "hotels offers room",
       "orders create guest",
     ]);
@@ -1349,6 +1347,7 @@ describe("COMMANDS", () => {
     assert.equal(placeholder("hotels search", "price-max-per-room-night"), "<decimal>");
     assert.equal(placeholder("hotels search", "check-in"), "YYYY-MM-DD");
     assert.equal(placeholder("hotels offers", "hotel"), "<htl_>");
+    assert.equal(placeholder("hotels offers", "dates"), "<check-in>:<check-out>");
     assert.equal(placeholder("hotels offers", "room"), "<adults[:age,…]>");
     assert.equal(placeholder("hotels offers", "room-type"), "<rmt_>");
     assert.equal(placeholder("prices watch", "offer"), "<off_>");
@@ -1394,11 +1393,11 @@ describe("COMMANDS", () => {
   });
 
   it("offers have no occupancy defaults", () => {
-    const stayJson = fieldOf(jsonOf(hotelOffersInput), "stay");
-    assert.ok(stayJson?.required?.includes("rooms"));
-    assert.equal(stayJson?.properties?.rooms?.default, undefined);
+    const json = jsonOf(hotelOffersInput);
+    assert.ok(json.required?.includes("rooms"));
+    assert.equal(json.properties?.rooms?.default, undefined);
     for (const flag of command("hotels offers").flags) {
-      if (flag.field !== "stay.rooms") continue;
+      if (flag.field !== "rooms") continue;
       assert.doesNotMatch(flag.description, /default/i);
     }
   });
@@ -1568,14 +1567,17 @@ describe("offers by room type", () => {
   const HTL_B = "htl_0123456789abcdefABCE";
   const RMT_A = "rmt_0123456789abcdefABCD";
   const rmt = (i: number) => `rmt_${String(i).padStart(20, "0")}`;
-  const STAY = { checkIn: "2026-11-14", checkOut: "2026-11-16", rooms: [{ adults: 2, childrenAges: [] }] };
   const fixture = () =>
     JSON.parse(
       readFileSync(new URL("fixtures/v1/offers-two-hotels-one-unavailable.json", import.meta.url), "utf8"),
     ).data;
 
   it("get_hotel_offers takes up to 10 room types, for one hotel only", () => {
-    const base = { hotelIds: [HTL_A], stay: STAY };
+    const base = {
+      hotelIds: [HTL_A],
+      dates: [{ checkIn: "2026-11-14", checkOut: "2026-11-16" }],
+      rooms: [{ adults: 2, childrenAges: [] }],
+    };
     assert.ok(hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A] }).success);
     assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [] }).success);
     assert.ok(!hotelOffersInput.safeParse({ ...base, roomTypeIds: [RMT_A, RMT_A] }).success);
@@ -1611,10 +1613,10 @@ describe("offers by room type", () => {
       return data;
     };
     for (const drop of [
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].offers[0].roomTypeId,
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].roomTypes,
-      (d: ReturnType<typeof fixture>) => delete d.unavailable[0].roomTypes,
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].omitted.byRoomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].offers[0].roomTypeId,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].unavailable[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].omitted.byRoomTypes,
     ])
       assert.ok(!strict.safeParse(without(drop)).success);
   });

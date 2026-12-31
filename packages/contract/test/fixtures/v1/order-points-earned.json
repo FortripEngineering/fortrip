@@ -201,7 +201,9 @@
       "discount": {
         "amount": "90.00",
         "currency": "USD"
-      }
+      },
+      "onlyFor": null,
+      "returned": null
     },
     "payment": {
       "status": "paid",
@@ -252,6 +254,7 @@
         "amount": "165.00",
         "currency": "USD"
       }
-    }
+    },
+    "billing": "guest"
   }
 }

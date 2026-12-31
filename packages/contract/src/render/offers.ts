@@ -1,10 +1,12 @@
+import { countIsoDateDays } from "../dates.ts";
+import { offersPerHotel } from "../inputs.ts";
 import type { RoomType } from "../outputs/hotel.ts";
 import { heldField } from "../outputs/held.ts";
-import { type HotelOffersResult, type Offer, type OffersRoomType, offerCoupon } from "../outputs/offer.ts";
+import { type HotelOffersResult, type Offer, type OffersOnDates, type OffersRoomType, offerCoupon } from "../outputs/offer.ts";
 import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
-import { label, money, named, num, party, plural, roomFacts, stayLine, when } from "./format.ts";
+import { label, money, named, num, party, partyOf, plural, roomFacts, stayLine, when } from "./format.ts";
 import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, pointsText, totalText, uncountedLines } from "./points.ts";
 import { isObject, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
@@ -133,8 +135,8 @@ export function roomTypeText(r: RoomType): Ours {
 
 /** How an offer names its coupon and says what it earns, null when it
  *  doesn't: in full, or beside lines above its list. */
-type OfferWords = { coupon: typeof couponText; earns: typeof earnsText | null };
-const ALONE: OfferWords = { coupon: couponText, earns: earnsText };
+type OfferWords = { coupon: typeof couponText; earns: typeof earnsText | null; cancellation: typeof cancellationHead };
+const ALONE: OfferWords = { coupon: couponText, earns: earnsText, cancellation: cancellationText };
 
 /** What the offer costs. The average is of the price before a coupon and
  *  points: with either it is of a price nobody pays, and is left out. */
@@ -153,7 +155,7 @@ export function offerLine(o: Offer, words: OfferWords = ALONE): Ours {
       ours`room type ${token("id", o.roomTypeId)}`,
       priceText(o, words.coupon),
       mealsWithLabel(o.meals),
-      cancellationText(o.cancellation),
+      words.cancellation(o.cancellation),
       confirmationText(o.confirmation),
       feesText(o.payAtProperty),
       o.earns && words.earns && ours`earns ${words.earns(o.earns)}`,
@@ -244,7 +246,7 @@ function cutTo(keep: number, offers: Offer[], guests: number): { shown: Offer[];
 
 /** A hotel as the text shows it: the offers it shows, and those the text
  *  had no room for. */
-type ShownHotel = HotelOffersResult["hotels"][number] & ReturnType<typeof cutTo>;
+type ShownHotel = OffersOnDates["hotels"][number] & ReturnType<typeof cutTo>;
 
 /** Offers left out because the call's hotels share its offers, or its text:
  *  a call for the hotel alone shows them, with the limit the call gave when
@@ -388,11 +390,11 @@ function omittedText(o: Record<string, unknown>): Ours {
  * The hotel's lowest total, when the request's filters left out every offer
  * that cheap: lower than each offer and each room type the answer has, which
  * are the cheapest that pass the filters. Then it is the one price the
- * answer would not otherwise show, and a call without the filters returns
+ * answer would not otherwise show, and a call `WITHOUT_FILTERS` returns
  * its offer. null when the answer already shows it, or has none.
  */
 function cheaperWithoutFilters(entry: {
-  fromTotal?: Offer["total"] | null;
+  fromTotal: Offer["total"] | null;
   offers?: Offer[];
   roomTypes: OffersRoomType[] | null;
   omitted: { byFilters: number } | null;
@@ -402,6 +404,10 @@ function cheaperWithoutFilters(entry: {
   const shown = [...(entry.offers ?? []).map((o) => o.total), ...(entry.roomTypes ?? []).map((r) => r.fromTotal)];
   return shown.every((m) => m.currency === from.currency && Number(from.amount) < Number(m.amount)) ? from : null;
 }
+
+/** The call that returns that offer. It can be of a room type the call didn't
+ *  name, and the filters come first, so `byRoomTypes` doesn't tell. */
+const WITHOUT_FILTERS = ours`without filters and without room types named`;
 
 const UNAVAILABLE: Record<string, string> = {
   sold_out: "sold out",
@@ -416,11 +422,27 @@ const UNAVAILABLE: Record<string, string> = {
 
 /** Why a hotel has no offers. A hotel whose named room types had none says
  *  so, not that the filters left none. */
-function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
+function unavailableReason(u: OffersOnDates["unavailable"][number]): Ours {
   if (u.reason === "no_matching_offers" && u.omitted && u.omitted.byRoomTypes > 0) {
     return u.omitted.byFilters > 0 ? ours`no offer of the room types named under the filters` : ours`no offer of the room types named`;
   }
   return label(UNAVAILABLE, u.reason, ours`reason not recognized`);
+}
+
+/** Whether a hotel with no offers has some of room types the call didn't name,
+ *  and no list of them that says so. */
+const hasOtherRooms = (u: OffersOnDates["unavailable"][number]): boolean =>
+  u.roomTypes === null && u.omitted !== null && u.omitted.byRoomTypes > 0;
+
+function noOffers(unavailable: OffersOnDates["unavailable"], hotels: number, dates: Ours): Ours {
+  // Other room types with an offer at an unavailable hotel, or its price without the filters: it is not that no hotel has offers.
+  if (unavailable.some((u) => roomTypesOf(u) !== null || hasOtherRooms(u) || cheaperWithoutFilters(u) !== null)) return ours`No offers to show for this request.`;
+  // Full is about these hotels: models took it for the place, and asked the user for other dates.
+  const full = unavailable.some((u) => u.reason === "sold_out" || u.reason === "may_not_be_on_sale_yet");
+  const asked = hotels === 1 ? ours`this hotel` : ours`these ${hotels} hotels`;
+  // What couldn't be fetched may have offers.
+  const where = unavailable.some((u) => u.reason === "temporarily_unavailable") ? ours`${asked} where they could be fetched` : asked;
+  return joined([ours`No offers ${dates} at ${where}.`, full && ours`Other hotels may have rooms: get offers for more of the search's.`], " ");
 }
 
 /**
@@ -431,6 +453,8 @@ function unavailableReason(u: HotelOffersResult["unavailable"][number]): Ours {
  * and an offer its price and terms. The JSON is never shortened.
  */
 export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp", reserve = 0): string {
+  if (r.dates.length !== 1) return severalDatesText(r, surface, reserve);
+  const date = r.dates[0]!;
   const fits = (form: Form) => {
     const text = offersText(r, surface, form);
     return text.length + reserve < BUDGET_CHARS ? text : null;
@@ -441,7 +465,7 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
     if (text !== null) return text;
   }
   // Fewer lines is shorter: the most that fit.
-  const longest = Math.max(...r.hotels.map((h) => h.offers.length), ...[...r.hotels, ...r.unavailable].map((h) => h.roomTypes?.length ?? 0));
+  const longest = Math.max(...date.hotels.map((h) => h.offers.length), ...[...date.hotels, ...date.unavailable].map((h) => h.roomTypes?.length ?? 0));
   let [low, high] = [0, longest - 1];
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
@@ -449,6 +473,93 @@ export function renderOffers(r: HotelOffersResult, surface: RenderSurface = "mcp
     else high = mid - 1;
   }
   return offersText(r, surface, only(low));
+}
+
+/** What gets more than `limit` offers of a hotel on each of several dates,
+ *  null when nothing does. Fewer stays do where the text was `cut` or the
+ *  call's `stays` share its offers, and fewer dates alone may not when it has
+ *  several `hotels`: they can all have their offers on one. A stay that has
+ *  the limit it was asked for (`sent`, or the default one) needs a higher one. */
+function moreOffers(limit: number, cut: boolean, sent: number | null, stays: number, hotels: number, surface: RenderSurface): Ours | null {
+  const name = limitName(surface);
+  const fewer = hotels > 1 ? ours`send fewer hotels or dates` : ours`send fewer dates`;
+  if (cut || limit < (sent ?? LIMITS.offersPerDateDefault)) return fewer;
+  const most = offersPerHotel(LIMITS.offersPerHotelMax, stays, true);
+  if (limit < most) return ours`send ${name}, up to ${most}`;
+  return limit < LIMITS.offersPerHotelMax ? ours`${fewer} with a higher ${name}` : null;
+}
+
+/** Compare whole stays before discounts. Cancellation costs depend on what the order pays. */
+function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve: number): string {
+  const priced = r.dates.flatMap((d) => d.hotels);
+  const allUnavailable = r.dates.flatMap((d) => d.unavailable);
+  const groups = new Map<string, { title: Ours; dates: { line: Ours; offers: Offer[] }[] }>();
+  // A hotel first seen without a room takes its place when it first has one.
+  for (const h of [...priced, ...allUnavailable]) {
+    if (groups.has(h.hotelId)) continue;
+    const hotel = h.name ? ours`${named(h.name, h.localName)} · ${token("id", h.hotelId)}` : token("id", h.hotelId);
+    groups.set(h.hotelId, { title: ours`Hotel: ${hotel}`, dates: [] });
+  }
+  for (const { checkIn, checkOut, hotels, unavailable } of r.dates) {
+    const date = ours`${token("date", checkIn)} → ${token("date", checkOut)} · ${plural(countIsoDateDays(checkIn, checkOut), "night")}`;
+    for (const h of hotels) {
+      const cheaper = cheaperWithoutFilters(h);
+      const line = cheaper ? ours`${date}: from ${money(cheaper)} ${WITHOUT_FILTERS}` : date;
+      const offers = h.offers.map((o) => ({ ...o, coupon: null, points: null, earns: null }));
+      groups.get(h.hotelId)!.dates.push({ line, offers });
+    }
+    for (const u of unavailable) {
+      const why = ours`${date}: no offers, ${unavailableReason(u)}`;
+      const cheaper = cheaperWithoutFilters(u);
+      const lowest = cheaper
+        ? ours`from ${money(cheaper)} ${WITHOUT_FILTERS}`
+        : hasOtherRooms(u) && u.fromTotal && ours`other rooms from ${money(u.fromTotal)}`;
+      groups.get(u.hotelId)!.dates.push({ line: joined([why, lowest], "; "), offers: [] });
+    }
+  }
+
+  const guests = Math.max(...r.rooms.map((room) => room.adults + room.childrenAges.length));
+  const words = { ...ALONE, cancellation: cancellationHead };
+  const who = r.rooms.length === 1 ? ours`1 room, ${partyOf(r.rooms[0]!)}` : party(r.rooms);
+  const longest = Math.max(...priced.map((h) => h.offers.length));
+  function compare(once: boolean, keep: number): string {
+    const header = [
+      ours`Live offers · ${plural(r.dates.length, "date")} · ${who}`,
+      ours`total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total may be charged in the property's own currency. What cancelling costs isn't given here: offers for one date alone have it.`,
+    ];
+    if (priced.length === 0) {
+      header.push(noOffers(allUnavailable, groups.size, ours`on these dates`));
+    } else {
+      const roomType = surface === "cli" ? ours`--room-type` : ours`roomTypeIds`;
+      const cut = keep < longest;
+      const limit = cut ? keep : offersPerHotel(r.limitPerHotel ?? undefined, priced.length, true);
+      const more = moreOffers(limit, cut, r.limitPerHotel, priced.length, groups.size, surface);
+      header.push(
+        ours`Rooms can differ from one date to the next. To compare one room on every date, send its id in ${roomType}, for one hotel.`,
+        joined([ours`Up to ${plural(limit, "offer")} of a hotel for each date.`, more && ours`For more, ${more}.`], " "),
+      );
+    }
+    const lines: Ours[] = [];
+    let legend = false;
+    for (const { title, dates } of groups.values()) {
+      lines.push(ours``, title);
+      for (const { line, offers } of dates) {
+        lines.push(line);
+        if (!offers.length) continue;
+        const { shown } = cutTo(keep, offers, guests);
+        shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, words)}`));
+        const unknown = unknownTermLines(shown, once);
+        if (once && unknown.length) legend = true;
+        lines.push(...unknown);
+      }
+    }
+    return [...header, ...(legend ? [UNKNOWN_LEGEND] : []), ...lines].join("\n");
+  }
+  let text = compare(false, Infinity);
+  for (let keep = longest; text.length + reserve >= BUDGET_CHARS && keep >= 1; keep--) {
+    text = compare(true, keep);
+  }
+  return text;
 }
 
 /** What an offer, a hotel's or an eSIM's, can do without: each reads as not
@@ -470,30 +581,35 @@ export function readableDiscounts(value: Record<string, unknown>, price: unknown
 
 /** Hotels' offers as they came, each read by `readableOffer`. */
 export function readableOffers(value: unknown): unknown {
-  if (!isObject(value) || !Array.isArray(value.hotels)) return value;
-  const hotels = value.hotels.map((hotel: unknown) => {
-    if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
-    return { ...hotel, offers: hotel.offers.map(readableOffer) };
+  if (!isObject(value) || !Array.isArray(value.dates)) return value;
+  const dates = value.dates.map((date: unknown) => {
+    if (!isObject(date) || !Array.isArray(date.hotels)) return date;
+    const hotels = date.hotels.map((hotel: unknown) => {
+      if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
+      return { ...hotel, offers: hotel.offers.map(readableOffer) };
+    });
+    return { ...date, hotels };
   });
-  return { ...withoutUnread(value, { held: heldField }), hotels };
+  return { ...withoutUnread(value, { held: heldField }), dates };
 }
 
 function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): string {
-  const guests = Math.max(...r.stay.rooms.map((room) => room.adults + room.childrenAges.length));
-  const hotels = r.hotels.map((h) => ({ ...h, ...cutTo(form.keep, h.offers, guests) }));
+  const date = r.dates[0]!;
+  const guests = Math.max(...r.rooms.map((room) => room.adults + room.childrenAges.length));
+  const hotels = date.hotels.map((h) => ({ ...h, ...cutTo(form.keep, h.offers, guests) }));
   const offers = hotels.flatMap((h) => h.shown);
   const less = offers.flatMap((o) => discounted(o.total, o) ?? []);
   const comeOff = comeOffText(less, offers.length);
   const averages = less.length === 0 || less.length < offers.length;
   const above = form.once ? couponsOf(offers) : { legend: [], text: couponText };
   const earnings = earningsOf(offers);
-  const words: OfferWords = { coupon: above.text, earns: form.earns ? earnings.text : null };
+  const words: OfferWords = { ...ALONE, coupon: above.text, earns: form.earns ? earnings.text : null };
   const charged = comeOff ? ours`what an order of that offer alone is charged` : ours`the amount charged`;
   const average = averages
     ? ours`; the average per room-night is that total divided by rooms and nights, for comparison only`
     : ours``;
   const lines: Ours[] = [
-    ours`Live offers · ${stayLine(r.stay.checkIn, r.stay.checkOut)} · ${party(r.stay.rooms)}`,
+    ours`Live offers · ${stayLine(date.checkIn, date.checkOut)} · ${party(r.rooms)}`,
     ours`total = the whole stay and every room, ${charged}${average}. Fees not in the total may be charged in the property's own currency.`,
   ];
   if (comeOff) lines.push(comeOff);
@@ -502,25 +618,15 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   if (form.earns) lines.push(...earnings.legend);
   else if (offers.some((o) => o.earns)) lines.push(ours`Left out to fit: the points each booking earns.`);
   if (form.once && hotels.some((h) => unknownTermLines(h.shown, true).length > 0)) lines.push(UNKNOWN_LEGEND);
-  if (hotels.length === 0) {
-    // Room types with an offer under an unavailable hotel's name, or its price without the filters: it is not that no hotel has offers.
-    const listed = r.unavailable.some((u) => roomTypesOf(u) !== null || cheaperWithoutFilters(u) !== null);
-    // Full is about these hotels: models took it for the place, and asked the user for other dates.
-    const full = r.unavailable.some((u) => u.reason === "sold_out" || u.reason === "may_not_be_on_sale_yet");
-    const asked = r.unavailable.length === 1 ? ours`this hotel` : ours`these ${r.unavailable.length} hotels`;
-    const none = joined([ours`No offers for this stay at ${asked}.`, full && ours`Other hotels may have rooms: get offers for more of the search's.`], " ");
-    lines.push(ours``, listed ? ours`No offers to show for this request.` : none);
-  }
+  if (hotels.length === 0) lines.push(ours``, noOffers(date.unavailable, date.unavailable.length, ours`for this stay`));
   for (const h of hotels) {
     lines.push(ours``, ours`Hotel: ${named(h.name, h.localName)} · ${token("id", h.hotelId)} · ${plural(h.shown.length, "offer")}`);
     h.shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, words)}`));
     lines.push(...unknownTermLines(h.shown, form.once));
     const cheaper = cheaperWithoutFilters(h);
     if (cheaper) {
-      // The cheaper offers can be of a room type the call did not name.
-      const without = h.omitted.byRoomTypes > 0 ? ours`the filters and the room types named` : ours`the filters`;
       lines.push(
-        ours`Cheaper without the filters: this hotel has offers from ${money(cheaper)} for this stay, ${BEFORE_DISCOUNTS} — tell the user. That is a price, not an offer: call again without ${without} to get its offers.`,
+        ours`Cheaper without the filters: this hotel has offers from ${money(cheaper)} for this stay, ${BEFORE_DISCOUNTS} — tell the user. That is a price, not an offer: call again ${WITHOUT_FILTERS} to get its offers.`,
       );
     }
     const omitted = omittedText(h.omitted);
@@ -532,10 +638,10 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
     if (limit) lines.push(ours`Limit: ${limit}.`);
     lines.push(...roomTypeLines(roomTypes, surface, form));
   }
-  if (r.unavailable.length > 0) {
+  if (date.unavailable.length > 0) {
     lines.push(ours``, ours`Unavailable:`);
-    for (const u of r.unavailable) {
-      const hotel = u.name ? ours`${named(u.name, u.localName ?? null)} · ${token("id", u.hotelId)}` : token("id", u.hotelId);
+    for (const u of date.unavailable) {
+      const hotel = u.name ? ours`${named(u.name, u.localName)} · ${token("id", u.hotelId)}` : token("id", u.hotelId);
       const why = ours`- Hotel ${hotel}: ${unavailableReason(u)}`;
       const roomTypes = roomTypesOf(u);
       const cheaper = cheaperWithoutFilters(u);
@@ -545,7 +651,7 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
           [
             omittedText(u.omitted),
             limitText(u.omitted, r.limitPerHotel, u.roomTypes, surface),
-            cheaper !== null && ours`without the filters it has offers from ${money(cheaper)} for this stay, ${BEFORE_DISCOUNTS} — tell the user`,
+            cheaper !== null && ours`${WITHOUT_FILTERS} it has offers from ${money(cheaper)} for this stay, ${BEFORE_DISCOUNTS} — tell the user`,
           ],
           "; ",
         );

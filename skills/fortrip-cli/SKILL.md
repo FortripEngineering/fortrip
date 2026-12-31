@@ -13,7 +13,7 @@ The `fortrip` CLI (npm package `fortrip`) calls Fortrip as the signed-in user an
 |---|---|
 | `fortrip hotels search` | Hotels in a place, near a point or matching a name (`--text`), with indicative prices |
 | `fortrip hotels get` | One hotel's address, check-in and check-out times, description, policies, amenities and room types; no prices |
-| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 hotels |
+| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 stays, hotels times dates |
 | `fortrip esims search` | Travel eSIM offers for the countries of a trip, or to add to an eSIM the user has (`--add-to`), the cheapest of each data size |
 | `fortrip esims manage` | The order of an eSIM whose data the user paused or started again |
 | `fortrip prices watch` | Price watches: one email when an offer's price drops (`--offer`), the list of them, or one stopped (`--stop`) |
@@ -38,7 +38,7 @@ Reuse Fortrip MCP tools when available. Prefer remote MCP with OAuth at `https:/
 
 ### Shell only
 
-Run every command as `npx -y fortrip@9.0.0-rc.44 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
+Run every command as `npx -y fortrip@9.0.0-rc.45 <command>` (Node.js 22 or newer). The examples below shorten that to `fortrip`; `fortrip <command> --help` lists a command's flags.
 
 Start with `fortrip whoami --json`. For a connection test, run `fortrip hotels search --place-name Kyoto --country JP --limit 3` and stop. If the service rejects an old CLI (exit 5), use the exact version it recommends for subsequent commands, including the bridge.
 
@@ -73,11 +73,11 @@ For a lower price elsewhere, use `fortrip hotels price-match` only if available.
    fortrip hotels get <hotelId> [--room-types]
    ```
 
-3. **Offers** with `fortrip hotels offers`, for the dates and rooms the user will order and more hotels than you mean to show (up to 15 in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip hotels offers`, for the rooms the user will order, every date they could take, and more hotels than you mean to show: some turn out full, or dearer than their estimate. One call covers up to 15 stays, hotels times dates. Repeat `--dates` for each pair of dates. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 
    ```bash
-   fortrip hotels offers --hotel <hotelId> --hotel <hotelId> --check-in YYYY-MM-DD \
-     --check-out YYYY-MM-DD --room 2
+   fortrip hotels offers --hotel <hotelId> --hotel <hotelId> \
+     --dates YYYY-MM-DD:YYYY-MM-DD --room 2
    ```
 4. **eSIMs** with `fortrip esims search` when the user wants mobile data abroad, by the trip's countries. An iPhone sold in mainland China takes no eSIM, except the Air, 17e, 18 Pro, 18 Pro Max and Duo, and those install these only once outside mainland China.
 

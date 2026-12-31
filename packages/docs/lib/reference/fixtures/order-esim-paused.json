@@ -58,6 +58,7 @@
     "currency": "USD"
   },
   "coupon": null,
+  "billing": "guest",
   "payment": {
     "status": "paid",
     "charged": {

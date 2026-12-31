@@ -8,10 +8,10 @@ cancellation terms, book with a payment link, and cancel bookings on
 
 - **The Fortrip connector**, Fortrip's hosted MCP server at
   `https://mcp.fortrip.ai/`. Its tools search hotels, read a hotel's
-  details, get live offers for up to 15 hotels at a time, create an order
-  with a payment link, check an order's status or list your orders, cancel
-  an order under its cancellation terms, and close an unpaid order you no
-  longer want.
+  details, get live offers for up to 15 stays at a time (hotels times
+  dates), create an order with a payment link, check an order's status or
+  list your orders, cancel an order under its cancellation terms, and close
+  an unpaid order you no longer want.
 - **The `fortrip` skill**, which tells Claude the order to use the tools in,
   how to read prices, meal plans and cancellation terms, how to plan trips
   with flexible dates, budgets or several stops, and to show you the price,

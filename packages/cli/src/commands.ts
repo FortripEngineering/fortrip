@@ -44,31 +44,6 @@ const GUEST_FIELD = "items.hotel.rooms.guests";
 const ROOMS_FIELD = "items.hotel.rooms";
 
 /**
- * Flags that a release removed, by the release and the command that took
- * them (or the one that replaced it), each with the way to say the same
- * now. For callers of the earlier version, who would otherwise get the
- * argument parser's advice about an unknown option. A release's can go once
- * no caller of the version before it is left to tell.
- */
-const REMOVED_FLAGS: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = {
-  "6.0": {
-    "fortrip orders create": {
-      "--first-name": "give the contact's full name as --name",
-      "--last-name": "give the contact's full name as --name",
-    },
-    "fortrip orders pay": {
-      "--method": "an order is paid here with --token and --total only; any other way, the user pays on the order's payment link",
-    },
-    "fortrip hotels get": { "--rooms": "use --room-types" },
-  },
-  "8.0": {
-    "fortrip orders cancel": {
-      "--close": "close an unpaid order with --expected-status awaiting_payment and --max-penalty 0",
-    },
-  },
-};
-
-/**
  * Parses `argv` with the options a command's spec declares. Unknown flags,
  * missing values, a single-value flag given twice (which value would win?)
  * and arguments the command doesn't take all exit 2.
@@ -82,14 +57,6 @@ export function parseOptions(spec: CommandSpec, argv: string[]) {
       ...("short" in option && option.short ? { short: option.short } : {}),
       ...(isItemFlag(option.flag) || ("multiple" in option && option.multiple) ? { multiple: true } : {}),
     };
-  }
-  for (const arg of argv) {
-    if (arg === "--") break;
-    const flag = arg.split("=")[0] as string;
-    for (const [release, removed] of Object.entries(REMOVED_FLAGS)) {
-      const now = removed[commandInvocation(spec)]?.[flag];
-      if (now) throw usageError(`${flag} is no flag of ${commandInvocation(spec)} since ${release}: ${now}`);
-    }
   }
   let parsed;
   try {
@@ -161,7 +128,8 @@ export function parseCommand(
 ): ApiRequest {
   const route = spec.tool ? HTTP_ROUTES[spec.tool] : undefined;
   if (!route) throw new Error(`${commandInvocation(spec)} sends no request`);
-  const { values, positionals, itemFlags, guestsWithoutOffer } = parseOptions(spec, argv);
+  const options = parseOptions(spec, argv);
+  const { values, positionals, itemFlags, guestsWithoutOffer } = options;
   const input = baseBody(values.body);
 
   const wanted = spec.positionals ?? [];
@@ -198,7 +166,7 @@ export function parseCommand(
   }
 
   const given = new Set(spec.flags.filter((flag) => values[flag.flag] !== undefined).map((flag) => flag.flag));
-  check(spec, input, route, { given, body: values.body !== undefined, fromEnv });
+  check(spec, input, route, { given, options, body: values.body !== undefined, fromEnv });
   const path = routePath(route, input);
   if (route.method === "GET") return { method: "GET", path };
   const body = Object.fromEntries(Object.entries(input).filter(([field]) => !route.pathFields.includes(field)));
@@ -260,6 +228,8 @@ export function cancelRequest(
 interface Source {
   /** The flags given on the command line, by name. */
   given: ReadonlySet<string>;
+  /** The command line, for the value of a flag given more than once. */
+  options?: ReturnType<typeof parseOptions>;
   /** Whether `--body` gave a body. */
   body?: boolean;
   /** Fields the environment set, by pointer, and the variable that did. */
@@ -269,7 +239,8 @@ interface Source {
 /** An issue of a refused request, in the API's shape: a `pointer` and a
  *  `message`. The message of a value typed as a flag or an argument starts
  *  with it ("--hotel: …", "--total is required"), which no message of the
- *  contract's does. */
+ *  contract's does, and with the value too when the flag was given more than
+ *  once ("--dates 2027-05-14:2027-05-11: …"). */
 interface Issue {
   pointer: string;
   message: string;
@@ -288,6 +259,21 @@ function valueAt(input: unknown, path: readonly PropertyKey[]): unknown {
     at = (at as Record<PropertyKey, unknown>)[key];
   }
   return at;
+}
+
+/** What was typed for the value at `path` of a flag given more than once, or
+ *  undefined when the path is of all its values. An order's flags are by
+ *  item, and its guests by room, in the order they were typed. */
+function typedValue(flag: string, path: readonly PropertyKey[], options: ReturnType<typeof parseOptions>): string | undefined {
+  const all = options.values[flag];
+  const [at, room, guest] = path.filter((key) => typeof key === "number");
+  if (!Array.isArray(all) || all.length < 2 || at === undefined) return undefined;
+  const item = options.itemFlags[at];
+  if (flag === "guest") {
+    const guests = (item?.guest ?? options.guestsWithoutOffer) as string[];
+    return guests.filter((value) => Number.parseInt(value, 10) - 1 === room)[guest as number];
+  }
+  return (item ? item[flag] : all[at]) as string | undefined;
 }
 
 /**
@@ -328,7 +314,10 @@ export function check(
     const given = spec.flags
       .filter((flag) => source.given.has(flag.flag) && (field === flag.field || field.startsWith(`${flag.field}.`)))
       .sort((a, b) => b.field.length - a.field.length)[0];
-    if (given) return { flag: `--${given.flag}`, missing: false };
+    if (given) {
+      const value = source.options && typedValue(given.flag, path, source.options);
+      return { flag: value === undefined ? `--${given.flag}` : `--${given.flag} ${value}`, missing: false };
+    }
     if (source.body || valueAt(input, path) !== undefined || field === "contact.phone") return undefined;
     // A flag gives a missing field when it is required, or when another
     // flag made the object the field is missing from (a hotel's rooms,
@@ -475,6 +464,15 @@ function readFlag(flag: FlagSpec, raw: NonNullable<Values[string]>, currency: st
   switch (flag.field) {
     case "destination.location":
       return parsePoint(given[0] as string);
+    case "dates":
+      return given.map((value) => {
+        const [checkIn, checkOut, extra] = value.split(":").map((part) => part.trim());
+        if (!checkIn || !checkOut || extra !== undefined) {
+          throw usageError(`--dates takes <check-in>:<check-out>, such as 2027-05-11:2027-05-14, got "${value}"`);
+        }
+        return { checkIn, checkOut };
+      });
+    case "rooms":
     case "stay.rooms":
       return given.map(parseRoom);
     case "filters.price.minPerRoomNight":

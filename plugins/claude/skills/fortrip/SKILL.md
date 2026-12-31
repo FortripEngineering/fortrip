@@ -32,7 +32,7 @@ For a lower price elsewhere, use `fortrip:request_price_match` only if available
 
 1. **Search** with `fortrip:search_hotels` for candidate hotels: a destination, `text` or both, and the stay's dates and rooms for indicative prices.
 2. **Details** (optional) with `fortrip:get_hotel`, when the user asks about a hotel or a stated preference needs evidence (a pool, a policy, room size). For a details-only question, call it directly when you know the hotel's `hotelId`; otherwise find the hotel with `fortrip:search_hotels`.
-3. **Offers** with `fortrip:get_hotel_offers`, for the dates and rooms the user will order and more hotels than you mean to show (up to 15 in one call): some turn out full, or dearer than their estimate. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
+3. **Offers** with `fortrip:get_hotel_offers`, for the rooms the user will order, every date they could take, and more hotels than you mean to show: some turn out full, or dearer than their estimate. One call covers up to 15 stays, hotels times dates. List each pair of dates in `dates` as `{ checkIn, checkOut }`. It takes about 15 seconds. A hotel is available only once this returns an offer for it.
 4. **eSIMs** with `fortrip:search_esims` when the user wants mobile data abroad, by the trip's countries.
 
 ## Search
@@ -63,7 +63,7 @@ For a lower price elsewhere, use `fortrip:request_price_match` only if available
 
 ## Rooms and guests
 
-- `stay.rooms` lists each room's party as `{ adults, childrenAges }`: two rooms, each of 2 adults and a child of 6, is `[{ adults: 2, childrenAges: [6] }, { adults: 2, childrenAges: [6] }]`.
+- Each room's party is `{ adults, childrenAges }`, in `stay.rooms` for search and `rooms` for offers: two rooms, each of 2 adults and a child of 6, is `[{ adults: 2, childrenAges: [6] }, { adults: 2, childrenAges: [6] }]`.
 - Ask each child's age; offers need it.
 - If the party doesn't split evenly across the rooms (3 adults in 2 rooms), ask the user how it splits.
 - Offers take one party per call, every room the same: for different parties, get offers once per party, then order them together.

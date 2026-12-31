@@ -26,8 +26,18 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
   ],
   offersHotels: (l) => [
     "Hotels per offers call",
-    String(l.offersHotels),
+    `1–${l.offersHotels}`,
     "`hotelIds` in one offers request.",
+  ],
+  offersDates: (l) => [
+    "Dates per offers call",
+    `1–${l.offersDates}`,
+    "`dates` in one offers request, each a check-in and a check-out.",
+  ],
+  offersStays: (l) => [
+    "Stays per offers call",
+    String(l.offersStays),
+    "Hotels times dates: each hotel on each date is one stay.",
   ],
   offersRoomTypes: (l) => [
     "Room types per offers call",
@@ -35,10 +45,11 @@ const ROWS: Record<keyof Limits, ((l: Limits) => [string, string, string]) | nul
     "`roomTypeIds` in one offers request, which then names one hotel.",
   ],
   offersPerHotelDefault: (l) => [
-    "Offers per hotel",
-    `1–${l.offersPerHotelMax}, default ${l.offersPerHotelDefault}`,
+    "Offers per hotel on each date",
+    `1–${l.offersPerHotelMax}, default ${l.offersPerHotelDefault} for one date, ${l.offersPerDateDefault} for several`,
     "`limitPerHotel`. A hotel gets fewer when the call's total is reached.",
   ],
+  offersPerDateDefault: null,
   offersPerHotelMax: null,
   offersPerCallDefault: (l) => [
     "Offers per call",

@@ -6,10 +6,10 @@ import { describe, it } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { META_KEYS } from "@fortrip/agent-contract";
+import { LIMITS, META_KEYS } from "@fortrip/agent-contract";
 
 import { ERROR_ROWS } from "../lib/reference/error-docs.ts";
-import { pageHtml, pageText } from "./built-page.ts";
+import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
 const meaning = (code: string) => ERROR_ROWS.find((row) => row.code === code)?.meaning ?? "";
 
@@ -58,6 +58,20 @@ describe("stale statements stay fixed", () => {
     assert.deepEqual(STALE.filter((pattern) => pattern.test(changelog)).map(String), []);
     assert.doesNotMatch(changelog, /^## [0-5]\./m);
     assert.match(changelog, /^## Before 6\.0$/m);
+  });
+
+  it("/mcp/results, /cli and /errors: what an offers call for several dates takes and answers, in both languages", () => {
+    assert.match(pageText("/mcp/results"), /For several dates, the text goes hotel by hotel, with a line for each date\. Its totals are before any coupon and points/);
+    assert.match(pageText("/zh/mcp/results"), /查多组日期时，文本按酒店分组，每组日期各占一行。这里的总价没有减优惠券和积分/);
+    for (const [route, limit] of [
+      ["/cli", `It takes up to ${LIMITS.offersStays} stays, hotels times dates:`],
+      ["/zh/cli", `酒店数乘日期数最多 ${LIMITS.offersStays}：`],
+    ] as const) {
+      assert.ok(pageText(route).includes(limit), route);
+      assert.ok(pageMarkdown(route).includes("fortrip hotels offers --hotel <hotelId> --room 2 \\\n  --dates 2027-05-11:2027-05-14 \\\n  --dates 2027-05-12:2027-05-15\n"), route);
+    }
+    assert.match(pageText("/errors"), /up to 15 per hotel for one date, or 3 per hotel on each of several, and 45 in all\./);
+    assert.match(pageText("/zh/errors"), /查一组日期时每家酒店最多 15 个，查多组日期时每家酒店每组日期最多 3 个，总共最多 45 个。/);
   });
 
   it("/mcp/results: no nextStep field, the consent rule ends the text", () => {

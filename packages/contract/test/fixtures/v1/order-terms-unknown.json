@@ -129,6 +129,13 @@
       "refund": null,
       "returnsCoupon": null
     },
-    "manageUrl": "https://fortrip.ai/orders/ord_CanalTermsUnknown000"
+    "manageUrl": "https://fortrip.ai/orders/ord_CanalTermsUnknown000",
+    "subtotal": {
+      "amount": "236.00",
+      "currency": "EUR"
+    },
+    "coupon": null,
+    "billing": "guest",
+    "history": null
   }
 }

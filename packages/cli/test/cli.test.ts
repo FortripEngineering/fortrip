@@ -101,12 +101,13 @@ async function errorFixture(name: string): Promise<{ status: number; envelope: u
 
 const today = new Date().toISOString().slice(0, 10);
 const STAY = ["--check-in", addIsoDateDays(today, 30), "--check-out", addIsoDateDays(today, 32)];
+const DATES = ["--dates", `${STAY[1]}:${STAY[3]}`];
 const HOTEL = `htl_${"a1".repeat(10)}`;
 const OFFER = `off_${"c3".repeat(10)}`;
 const ORDER = `ord_${"d4".repeat(10)}`;
 
 const SEARCH = ["hotels", "search", "--place-name", "Bangkok", "--country", "TH", ...STAY, "--room", "2"];
-const OFFERS = ["hotels", "offers", "--hotel", HOTEL, ...STAY, "--room", "2:6", "--room", "2:6"];
+const OFFERS = ["hotels", "offers", "--hotel", HOTEL, ...DATES, "--room", "2:6", "--room", "2:6"];
 const BOOK = [
   ...["orders", "create", "--offer", OFFER, "--guest", "1:John:Smith"],
   ...["--name", "John Smith", "--email", "john@example.com"],
@@ -199,16 +200,11 @@ describe("requests", () => {
     assert.deepEqual(requests[1]?.body, { expectedStatus: "confirmed", maximumPenalty: { amount: "12.50", currency: "EUR" } });
   });
 
-  // 8.0: one command cancels any order. The flag that closed an unpaid one
-  // answers with what does so now.
-  it("orders cancel --close is refused with what replaced it: exit 2, nothing read or sent", async () => {
+  it("orders cancel --close is unknown: exit 2, nothing read or sent", async () => {
     for (const args of [["--close"], ["--close", "--max-penalty", "0.00"]]) {
       const { code, stderr } = await cli(["orders", "cancel", ORDER, ...args]);
       assert.equal(code, 2);
-      assert.equal(
-        stderr,
-        "Error: --close is no flag of fortrip orders cancel since 8.0: close an unpaid order with --expected-status awaiting_payment and --max-penalty 0\n",
-      );
+      assert.match(stderr, /^Error: Unknown option '--close'/);
       assert.equal(requests.length, 0);
     }
   });
@@ -374,7 +370,7 @@ describe("requests", () => {
   });
 
   it("a request the contract refuses exits 2 and sends nothing", async () => {
-    const { code, stdout, stderr } = await cli(["hotels", "offers", "--hotel", "266000", ...STAY, "--room", "2"]);
+    const { code, stdout, stderr } = await cli(["hotels", "offers", "--hotel", "266000", ...DATES, "--room", "2"]);
     assert.equal(code, 2);
     assert.equal(stdout, "");
     assert.equal(
@@ -386,7 +382,7 @@ describe("requests", () => {
       ].join("\n"),
     );
     // With --json the issue is the API's, pointer and message, and the message names the flag.
-    const json = JSON.parse((await cli(["hotels", "offers", "--hotel", "1", ...STAY, "--room", "2", "--json"])).stderr);
+    const json = JSON.parse((await cli(["hotels", "offers", "--hotel", "1", ...DATES, "--room", "2", "--json"])).stderr);
     assert.deepEqual(json.error.details.issues, [
       { pointer: "/hotelIds/0", message: "--hotel: hotelId must be htl_ followed by letters or digits" },
     ]);
@@ -553,15 +549,11 @@ describe("output", () => {
       const { code, stdout, stderr } = await cli(["orders", "pay", ORDER, flag, "--total", "365.00"]);
       assert.equal(code, 2, flag);
       assert.equal(stdout, "", flag);
-      assert.match(stderr, new RegExp(flag));
+      assert.ok(stderr.startsWith(`Error: Unknown option '${flag}'`), stderr);
       assert.equal(requests.length, 0, flag);
     }
-    // --method was one in 5.x: the answer is what to do in 6.0, in one line.
-    const { stderr } = await cli(["orders", "pay", ORDER, "--method", "stripe_alipay_wechat_pay", "--total", "365.00"]);
-    assert.equal(stderr, "Error: --method is no flag of fortrip orders pay since 6.0: an order is paid here with --token and --total only; any other way, the user pays on the order's payment link\n");
   });
 
-  // 6.0: the contact is one name.
   it("orders create takes the contact's name as --name: --first-name and --last-name are no flags", async () => {
     const { code, stderr } = await cli(BOOK);
     assert.equal(code, 0, stderr);
@@ -574,12 +566,12 @@ describe("output", () => {
       requests = [];
       const refused = await cli([...BOOK, flag, "John"]);
       assert.equal(refused.code, 2, flag);
-      assert.equal(refused.stderr, `Error: ${flag} is no flag of fortrip orders create since 6.0: give the contact's full name as --name\n`);
+      assert.ok(refused.stderr.startsWith(`Error: Unknown option '${flag}'`), refused.stderr);
       assert.equal(requests.length, 0, flag);
     }
     const rooms = await cli(["hotels", "get", HOTEL, "--rooms"]);
     assert.equal(rooms.code, 2);
-    assert.equal(rooms.stderr, "Error: --rooms is no flag of fortrip hotels get since 6.0: use --room-types\n");
+    assert.match(rooms.stderr, /^Error: Unknown option '--rooms'/);
   });
 
   it("--json prints the answer as one line of JSON, anywhere before --", async () => {
@@ -758,7 +750,7 @@ describe("errors", () => {
     const runs = [
       await cli(["hotels", "search", "--nope", "--json"]),
       await cli(["hotels", "nope", "--json"]),
-      await cli(["hotels", "offers", "--hotel", "1", ...STAY, "--room", "2", "--json"]),
+      await cli(["hotels", "offers", "--hotel", "1", ...DATES, "--room", "2", "--json"]),
       await cli(["whoami", "--json"], { FORTRIP_TOKEN: "a\nb" }),
       await cli(["orders", "list", "--json"], { FORTRIP_API_URL: "http://127.0.0.1:1" }),
       await cli(["orders", "list", "--json"], { FORTRIP_TOKEN: "", XDG_CONFIG_HOME: "/dev/null/nope" }),
@@ -824,7 +816,7 @@ describe("FORTRIP_TOKEN", () => {
   });
 
   it("is still trimmed of surrounding whitespace", async () => {
-    reply = { status: 200, body: { userId: "user_1", email: "a@b.c", name: "Ada" } };
+    reply = { status: 200, body: { userId: "user_1", email: "a@b.c", name: "Ada", tier: "standard", merchant: null } };
     const { code } = await cli(["whoami"], { FORTRIP_TOKEN: `  ${TOKEN}\n` });
     assert.equal(code, 0);
     assert.equal(requests[0]?.authorization, `Bearer ${TOKEN}`);
@@ -833,7 +825,7 @@ describe("FORTRIP_TOKEN", () => {
 
 describe("whoami", () => {
   it("prints the account as text, or as JSON with --json", async () => {
-    reply = { status: 200, body: { userId: "user_1", email: "a@b.c", name: null } };
+    reply = { status: 200, body: { userId: "user_1", email: "a@b.c", name: null, tier: "standard", merchant: null } };
     const text = await cli(["whoami"]);
     assert.equal(text.code, 0);
     assert.equal(requests[0]?.url, "/v1/me");
@@ -842,7 +834,7 @@ describe("whoami", () => {
       `Signed in to ${apiUrl}.\nuserId: user_1\nemail: a@b.c\nname: not given\n`,
     );
     const json = await cli(["whoami", "--json"]);
-    assert.deepEqual(JSON.parse(json.stdout), { userId: "user_1", email: "a@b.c", name: null, apiUrl });
+    assert.deepEqual(JSON.parse(json.stdout), { userId: "user_1", email: "a@b.c", name: null, tier: "standard", merchant: null, apiUrl });
   });
 });
 

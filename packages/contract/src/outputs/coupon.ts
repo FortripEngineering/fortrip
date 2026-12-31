@@ -36,12 +36,10 @@ export const accountCoupon = openObject({
   onlyFor: z
     .string()
     .nullable()
-    .optional()
-    .describe("The one booking it can be used on, in words, for a coupon that is only for that; null for any other. Absent from a server before 9.0."),
+    .describe("The one booking it can be used on, in words, for a coupon that is only for that; null for any other."),
   firstOrderOnly: z
     .boolean()
-    .optional()
-    .describe("Whether only the user's first order can take it: once they have paid for one, it can't be used. Absent from a server before 9.0."),
+    .describe("Whether only the user's first order can take it: once they have paid for one, it can't be used."),
 });
 
 export type AccountCoupon = z.infer<typeof accountCoupon>;

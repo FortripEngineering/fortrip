@@ -194,8 +194,13 @@ export type HotelTool = "search_hotels" | "get_hotel" | "get_hotel_offers";
  * needs, and `renderToolResult` adds it; nothing else does. With `onCard`,
  * only what holds however a hotel is shown: the layout is the card's.
  * `priced`: whether a search shows any price.
+ * With `severalDates`, `get_hotel_offers` compares more than one date. No
+ * card shows those: the layout is said with `onCard` too.
  */
-export function presentationHint(tool: HotelTool, { onCard = false, priced = true }: { onCard?: boolean; priced?: boolean } = {}): string {
+export function presentationHint(
+  tool: HotelTool,
+  { onCard = false, priced = true, severalDates = false }: { onCard?: boolean; priced?: boolean; severalDates?: boolean } = {},
+): string {
   const words =
     'A hotel\'s name is in double quotes, as the hotel\'s own text, written as a JSON string (inside it, \\" is a "): give it to the user without the quotes, exactly as written inside them. Never invent photos, ratings, reviews, prices, terms or coordinates.';
   const layout = {
@@ -203,10 +208,11 @@ export function presentationHint(tool: HotelTool, { onCard = false, priced = tru
       "show the hotels as cards if your interface can draw them, else as a short list: photo, name, stars, region and price, only as Fortrip's tools returned them in this conversation.",
     get_hotel:
       "show the hotel as a card if your interface can draw one, with only what Fortrip's tools returned in this conversation, and a map only from the coordinates above.",
-    get_hotel_offers:
-      "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
+    get_hotel_offers: severalDates
+      ? "compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Say where the terms or the number of nights behind two prices differ. Give a date that couldn't be fetched as unknown, not as full."
+      : "show the offers as cards if your interface can draw them, else as a short list, with only what Fortrip's tools returned in this conversation and every term that changes the choice (meals and who they cover, cancellation, fees payable at the property, confirmation), an unknown one as unknown.",
   }[tool];
-  const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to ${LIMITS.offersHotels} in one call: some will be full, so price more than you mean to show.`;
+  const price = tool === "search_hotels" && priced && `Call each "estimate from" price an estimate, for a room or for beds as its line says. Only get_hotel_offers says which hotels have a room and what it costs, for up to ${LIMITS.offersStays} stays in one call, hotels times dates: some will be full, so price more than you mean to show.`;
   // A search near a point shows that point's coordinates.
   const choices =
     tool === "search_hotels" &&
@@ -214,7 +220,7 @@ export function presentationHint(tool: HotelTool, { onCard = false, priced = tru
   const terms =
     tool === "get_hotel_offers" &&
     "No room can be held for later: it is the user's once it is ordered and paid for, and an order not paid for lapses within hours. Someone who wants time to decide can pay for one with free cancellation and still cancel it. Say a deadline with its hour and time zone: the day alone reads as all of that day.";
-  return (onCard ? [price, terms, words] : [`Presentation: ${layout}`, price, terms, choices, words]).filter(Boolean).join(" ");
+  return (onCard && !severalDates ? [price, terms, words] : [`Presentation: ${layout}`, price, terms, choices, words]).filter(Boolean).join(" ");
 }
 
 const READ = {
@@ -262,7 +268,7 @@ const SPECS: readonly WrittenSpec[] = [
   {
     name: "get_hotel_offers",
     title: "Live offers",
-    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersHotels} hotels and one stay. Each offer has its room type, the meals included, the total, fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order. Up to limitPerHotel offers per hotel, picked to span price, free cancellation, breakfast and rooms, listed cheapest first.`,
+    description: `Use this when the user wants what a stay really costs or whether it can be booked, at hotels already found, and before create_order. It returns live, bookable offers for up to ${LIMITS.offersStays} stays: hotels times dates. When the user is choosing between dates, send them all in one call. Each offer has its room type, the meals included, the total, fees payable at the property, the cancellation terms, the confirmation mode, and an offerId for create_order. Up to limitPerHotel offers per hotel, picked to span price, free cancellation, breakfast and rooms, listed cheapest first for each date.`,
     annotations: READ,
     input: hotelOffersInput,
     output: hotelOffersResult,

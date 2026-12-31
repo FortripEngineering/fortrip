@@ -11,8 +11,9 @@ import { authConfig, meResult } from "../src/outputs/account.ts";
 import { accountCoupon } from "../src/outputs/coupon.ts";
 import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { esimFields } from "../src/outputs/esim.ts";
+import { heldByOrder } from "../src/outputs/held.ts";
 import { hotel, POLICY_TOPICS } from "../src/outputs/hotel.ts";
-import { FEE_KINDS, hotelOffersResult, offer, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
+import { FEE_KINDS, hotelOffersResult, offer, offerCoupon, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import {
   CANCEL_BLOCKERS,
   COUPON_REFUSALS,
@@ -22,6 +23,7 @@ import {
   offerChange,
   order,
   orderEvent,
+  orderCoupon,
   orderCancel,
   orderList,
 } from "../src/outputs/order.ts";
@@ -111,6 +113,7 @@ const searchFixture = {
       photo: { url: "https://fortrip.ai/hotel-photos/hotels/imgs/1/a.webp", caption: null },
     },
   ],
+  coupons: [],
   nextCursor: "c1",
   notes: [{ code: "locality_available", message: "Pudong is a locality: plc_1, 812 hotels." }],
 };
@@ -208,13 +211,17 @@ const offerFixture = {
 
 const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, byLimit: 3, byCallLimit: 4, byRoomTypes: 0 };
 const offersFixture = {
-  stay,
+  rooms: stay.rooms,
   limitPerHotel: null,
-  hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
-  unavailable: [
-    { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
-    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
-  ],
+  dates: [{
+    checkIn: stay.checkIn,
+    checkOut: stay.checkOut,
+    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], fromTotal: offerFixture.total, roomTypes: null, omitted }],
+    unavailable: [
+      { hotelId: "htl_ZYXWVUTSRQponmlkjihg", name: "Hotel B", localName: null, fromTotal: null, reason: "sold_out", omitted, roomTypes: null },
+      { hotelId: "htl_ZYXWVUTSRQponmlkji00", name: "Hotel C", localName: null, fromTotal: null, reason: "temporarily_unavailable", omitted: null, roomTypes: null },
+    ],
+  }],
 };
 
 const orderFixture = {
@@ -277,6 +284,10 @@ const orderFixture = {
     },
   ],
   total: usd("132.40"),
+  subtotal: usd("132.40"),
+  coupon: null,
+  billing: "guest",
+  history: null,
   payment: {
     status: "unpaid",
     charged: null,
@@ -384,6 +395,41 @@ function parsesBoth(schema: z.ZodType, value: unknown) {
   assert.ok(strict.success, JSON.stringify(strict.error?.issues));
 }
 
+describe("required response fields", () => {
+  const date = hotelOffersResult.shape.dates.element.shape;
+  const offers = offersFixture.dates[0]!;
+  const account = { userId: "user_1", email: null, name: "Ann", tier: "standard", merchant: null };
+  const held = { orderId: ORD, reference: "FT-7KQ2MX", until: null, coupon: "Welcome gift", onlyFor: null, points: 0 };
+  const coupon = { name: "Welcome gift", discount: usd("20.00"), onlyFor: null };
+  const at = "2026-12-10T08:00:00Z";
+  const refund = { type: "refund", at, amount: usd("20.00"), status: "pending", succeededAt: null, points: null };
+  const drop = { type: "price_lowered", at, saved: usd("20.00"), returned: null, was: null };
+
+  const required: [string, z.ZodType, Record<string, unknown>, string[]][] = [
+    ["account", meResult, account, ["tier", "merchant"]],
+    ["accountCoupon", accountCoupon, fixture("search-coupons").coupons[0], ["onlyFor", "firstOrderOnly"]],
+    ["heldByOrder", heldByOrder, held, ["onlyFor"]],
+    ["offerCoupon", offerCoupon, { ...coupon, total: usd("112.40") }, ["onlyFor"]],
+    ["orderCoupon", orderCoupon, { ...coupon, returned: null }, ["onlyFor", "returned"]],
+    ["order", order, orderFixture, ["subtotal", "coupon", "billing", "history"]],
+    ["refund", orderEvent, refund, ["points"]],
+    ["price_lowered", orderEvent, drop, ["returned", "was"]],
+    ["hotels", date.hotels.element, offers.hotels[0]!, ["fromTotal"]],
+    ["unavailable", date.unavailable.element, offers.unavailable[0]!, ["fromTotal", "name", "localName"]],
+    ["search", searchResult, searchFixture, ["coupons"]],
+  ];
+  for (const [name, schema, value, fields] of required) {
+    for (const field of fields) {
+      it(`${name}.${field} is required`, () => {
+        parsesBoth(schema, value);
+        const { [field]: _, ...without } = value;
+        assert.equal(schema.safeParse(without).success, false);
+        assert.equal(strictOutput(schema).safeParse(without).success, false);
+      });
+    }
+  }
+});
+
 describe("v1 response fixtures parse, open and strict", () => {
   it("search, with a place and with a point destination", () => {
     parsesBoth(searchResult, searchFixture);
@@ -477,7 +523,7 @@ describe("v1 response fixtures parse, open and strict", () => {
     parsesBoth(orderList, { data: [orderFixture], nextCursor: null });
   });
   it("an order requires a coupon's name and keeps the redeem code on the refusal", () => {
-    const coupon = { name: "Welcome gift", discount: usd("20.00") };
+    const coupon = { name: "Welcome gift", discount: usd("20.00"), onlyFor: null, returned: null };
     const couponRefused = { code: "SPRING10", reason: "category_unsupported" };
     parsesBoth(order, { ...orderFixture, coupon, couponRefused });
     assert.equal(order.safeParse({ ...orderFixture, coupon: { ...coupon, name: null } }).success, false);
@@ -807,9 +853,9 @@ describe("v1 response fixtures parse, open and strict", () => {
       parsesBoth(offerChange, { field, previous: value, current: value, worse: false });
     }
     parsesBoth(offerChange, totalChange);
-    const coupon = { name: "Welcome coupon", discount: usd("10.00"), total: usd("122.40") };
+    const coupon = { name: "Welcome coupon", discount: usd("10.00"), total: usd("122.40"), onlyFor: null };
     parsesBoth(offerChange, { field: "coupon", previous: coupon, current: null, worse: true });
-    // The field is the offer's key that changed: the 5.x names read as unknown ones.
+    // An unrecognized field still reads as a change.
     for (const field of ["price", "pay_at_property"]) {
       const change = { field, previous: 1, current: 2, worse: false };
       assert.ok(offerChange.safeParse(change).success, field);
@@ -817,7 +863,6 @@ describe("v1 response fixtures parse, open and strict", () => {
     }
   });
   it("account", () => {
-    parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann" });
     parsesBoth(meResult, { userId: "user_1", email: null, name: "Ann", tier: "standard", merchant: null });
     parsesBoth(meResult, {
       userId: "user_2",
@@ -1019,6 +1064,8 @@ const PUBLIC_KEYS = new Set([
   // Price watches in 9.0.
   "afterDiscounts", "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
   "action", "assistant", "calls", "children", "order",
+  // The dates priced and how many a call in history compared.
+  "dates", "datesCompared",
   // What the user's account has, and their invite link, in 9.0.
   "firstOrderOnly", "friendGets", "invite", "link", "redeemed", "userGets",
 ]);
@@ -1113,32 +1160,32 @@ describe("field descriptions", () => {
       "offers",
       hotelOffersResult,
       [
-        "hotels.offers.confirmation",
-        "hotels.offers.confirmation.mode",
-        "hotels.offers.confirmation.withinMinutes",
-        "hotels.offers.total",
-        "hotels.offers.perRoomNight",
-        "hotels.offers.roomType",
-        "hotels.offers.cancellation",
-        "hotels.offers.cancellation.readAt",
-        "hotels.offers.meals",
-        "hotels.offers.meals.unspecifiedMainMeals",
-        "hotels.offers.meals.guestsCoveredPerRoom",
-        "hotels.offers.payAtProperty",
-        "hotels.offers.payAtProperty.items.kind",
-        "hotels.omitted",
-        "hotels.omitted.byNationality",
-        "hotels.omitted.byFilters",
-        "hotels.omitted.dominated",
-        "hotels.omitted.unreadable",
-        "hotels.omitted.byLimit",
-        "hotels.omitted.byCallLimit",
-        "hotels.omitted.byRoomTypes",
-        "hotels.fromTotal",
-        "hotels.roomTypes",
-        "hotels.roomTypes.fromTotal",
-        "unavailable.reason",
-        "unavailable.fromTotal",
+        "dates.hotels.offers.confirmation",
+        "dates.hotels.offers.confirmation.mode",
+        "dates.hotels.offers.confirmation.withinMinutes",
+        "dates.hotels.offers.total",
+        "dates.hotels.offers.perRoomNight",
+        "dates.hotels.offers.roomType",
+        "dates.hotels.offers.cancellation",
+        "dates.hotels.offers.cancellation.readAt",
+        "dates.hotels.offers.meals",
+        "dates.hotels.offers.meals.unspecifiedMainMeals",
+        "dates.hotels.offers.meals.guestsCoveredPerRoom",
+        "dates.hotels.offers.payAtProperty",
+        "dates.hotels.offers.payAtProperty.items.kind",
+        "dates.hotels.omitted",
+        "dates.hotels.omitted.byNationality",
+        "dates.hotels.omitted.byFilters",
+        "dates.hotels.omitted.dominated",
+        "dates.hotels.omitted.unreadable",
+        "dates.hotels.omitted.byLimit",
+        "dates.hotels.omitted.byCallLimit",
+        "dates.hotels.omitted.byRoomTypes",
+        "dates.hotels.fromTotal",
+        "dates.hotels.roomTypes",
+        "dates.hotels.roomTypes.fromTotal",
+        "dates.unavailable.reason",
+        "dates.unavailable.fromTotal",
       ],
     ],
     [
@@ -1205,29 +1252,32 @@ describe("field descriptions", () => {
   }
 
   it("explains every reason a hotel has no offers, nationality_restricted as a rate Fortrip can't book", () => {
-    const text = descriptionAt(hotelOffersResult, "unavailable.reason") ?? "";
+    const text = descriptionAt(hotelOffersResult, "dates.unavailable.reason") ?? "";
     for (const reason of UNAVAILABLE_REASONS) assert.ok(text.includes(reason), reason);
     assert.match(text, /nationality_restricted \([^)]*nationalities[^)]*Fortrip can't book/);
     assert.match(text, /may_not_be_on_sale_yet \([^)]*far ahead[^)]*not known to be sold out/);
   });
 
   it("an offer's perRoomNight is the total divided by rooms and nights, for comparison only", () => {
-    const text = descriptionAt(hotelOffersResult, "hotels.offers.perRoomNight") ?? "";
+    const text = descriptionAt(hotelOffersResult, "dates.hotels.offers.perRoomNight") ?? "";
     assert.match(text, /^total divided by the rooms and the nights, rounded: for comparison only\./);
     assert.match(text, /need not multiply back to total\.$/);
-    assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.offers.total") ?? "", /what is charged/);
   });
 
   it("a search price says it is an estimate, not bookable, and that an offer says what is charged", () => {
     assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: only an offer says what is charged.");
   });
 
-  it("says of each fee kind what it is, and of the offers a call's hotels share that a call for the hotel alone shows them", () => {
-    const kind = descriptionAt(hotelOffersResult, "hotels.offers.payAtProperty.items.kind") ?? "";
+  it("explains each fee kind and how the hotels on each date share the offers", () => {
+    const kind = descriptionAt(hotelOffersResult, "dates.hotels.offers.payAtProperty.items.kind") ?? "";
     for (const value of FEE_KINDS) assert.ok(kind.includes(value), value);
-    const shared = descriptionAt(hotelOffersResult, "hotels.omitted.byCallLimit") ?? "";
+    const shared = descriptionAt(hotelOffersResult, "dates.hotels.omitted.byCallLimit") ?? "";
     assert.ok(shared.includes(`share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given)`), shared);
-    assert.match(shared, /a call for this hotel alone shows this many more\.$/);
+    assert.match(shared, /split evenly by hotel and date\.$/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.omitted.byLimit")!, /15.*one date.*3.*several dates/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.roomTypes")!, /the call priced more than one hotel or date/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.unavailable.roomTypes")!, /the call priced more than one hotel or date/);
   });
 
   it("scope is a search's destination scope and nothing else of a search", () => {
@@ -1325,7 +1375,7 @@ describe("price match", () => {
   });
 
   // Null says "does not apply" or "not on record"; a field left out is a broken answer.
-  it("a price match and a price seen always have every field, but for the two a server before 9.0 doesn't send", () => {
+  it("a price match and a price seen require every field except the coupon and points", () => {
     const strict = strictOutput(priceMatch);
     const matched = fixture("price-match-matched");
     assert.equal(strict.safeParse(matched).success, true);
@@ -1449,11 +1499,14 @@ describe("the 9.0 order", () => {
     assert.equal(order.safeParse({ ...orderFixture, payment: without }).success, false);
   });
 
-  it("gives each item the offer it was ordered from, or null on an order older than offer ids", () => {
-    const { offerId: _gone, ...without } = hotelItemFixture;
-    assert.equal(order.safeParse({ ...orderFixture, items: [without] }).success, false);
-    // An order moved on 12-03 holds "moved:<old id>" on the server, which reaches the order as null.
-    assert.ok(strictOutput(order).safeParse({ ...orderFixture, items: [{ ...hotelItemFixture, offerId: null }] }).success);
+  it("an item's offerId is not null", () => {
+    const { offerId, ...without } = hotelItemFixture;
+    assert.equal(order.parse(orderFixture).items[0]!.offerId, offerId);
+    for (const item of [without, { ...without, offerId: null }]) {
+      const value = { ...orderFixture, items: [item] };
+      assert.equal(order.safeParse(value).success, false);
+      assert.equal(strictOutput(order).safeParse(value).success, false);
+    }
   });
 
   it("takes more than ten items: the limit is the input's, so a later version can raise it", () => {
@@ -1500,10 +1553,12 @@ describe("an account's coupon", () => {
     off: { kind: "amount", amount: { amount: "20.00", currency: "USD" } },
     minSpend: { amount: "100.00", currency: "USD" },
     expiresAt: null,
+    onlyFor: null,
+    firstOrderOnly: false,
   };
 
-  it("onlyFor can name one booking, be null or be absent", () => {
-    for (const onlyFor of ["Superior King, Novotel Bangkok, Jan 19-21", null, undefined])
+  it("onlyFor can name one booking or be null", () => {
+    for (const onlyFor of ["Superior King, Novotel Bangkok, Jan 19-21", null])
       assert.ok(strictOutput(accountCoupon).safeParse({ ...coupon, onlyFor }).success);
     assert.equal(accountCoupon.safeParse({ ...coupon, onlyFor: true }).success, false);
   });

@@ -88,7 +88,7 @@ Its `tier` is `standard`, or `merchant` only with an API key for a [merchant acc
 
 Hotel search results and the order list are pages, with `data` and `nextCursor`. Pass `nextCursor` back as `cursor`. On the next page of a hotel search, only `limit` and `note` can go with it. `nextCursor` is `null` on the last page. An expired or edited cursor answers `400 cursor_invalid`.
 
-Live offers are not a page: one call answers a bounded number of offers, grouped by hotel. [The offers budget](/errors#offers-budget) says how many and how to see more.
+Live offers are not a page: one call answers a bounded number of offers, by date and then by hotel. [The offers budget](/errors#offers-budget) says how many and how to see more.
 
 ## Retries and idempotency [#retries]
 

@@ -45,7 +45,7 @@ export const offerPointsField = offerPoints
   .nullable()
   .optional()
   .describe(
-    "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, from a server before 9.0, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
+    "The points in the user's account that create_order uses by itself on an order of this offer alone, after any coupon. With them, what is really charged is points.total. Their amounts are in the currency of the price beside them. The user can turn them off on the payment page. Points are used once: what one order uses, no other can. null when it would use none. Absent when they couldn't be read this time, for a merchant account, and where an offer is given outside a search for offers and offer_changed: that doesn't say there are none.",
   );
 
 /** The points a booking earns. They are not the user's yet. */

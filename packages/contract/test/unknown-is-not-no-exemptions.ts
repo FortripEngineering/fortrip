@@ -20,6 +20,7 @@ export const UNKNOWN_IS_NOT_NO_EXEMPTIONS: Readonly<Record<string, string>> = {
   items: `${RESULT_LIST} (an order's items).`,
   issues: `${RESULT_LIST} (what was wrong with the request).`,
   changes: `${RESULT_LIST} (every change between the offer and the verify).`,
+  dates: `${REQUEST_ECHO} (each date has an answer, even when no hotel has offers).`,
   hotels: `${RESULT_LIST} (the hotels that have offers).`,
   unavailable: `${RESULT_LIST} (the hotels without offers, each with a reason).`,
   candidates: `${RESULT_LIST} (the places a name could mean).`,

@@ -29,6 +29,7 @@ export {
   listOrdersInput,
   manageAccountInput,
   manageEsimInput,
+  offerDates,
   offersPerHotel,
   PAY_WAYS,
   payOrderInput,
@@ -48,6 +49,7 @@ export {
   type ListOrdersInput,
   type ManageAccountInput,
   type ManageEsimInput,
+  type OfferDates,
   type PayOrderInput,
   type RequestPriceMatchInput,
   type SearchEsimsInput,
@@ -108,6 +110,7 @@ export {
   type HotelOffersResult,
   type Offer,
   type OfferCoupon,
+  type OffersOnDates,
   type OffersRoomType,
   type Omitted,
 } from "./outputs/offer.ts";

@@ -156,7 +156,8 @@
         "amount": "90.00",
         "currency": "USD"
       },
-      "returned": null
+      "returned": null,
+      "onlyFor": null
     },
     "payment": {
       "status": "refund_pending",
@@ -221,6 +222,7 @@
         "amount": "165.00",
         "currency": "USD"
       }
-    }
+    },
+    "billing": "guest"
   }
 }

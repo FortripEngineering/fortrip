@@ -75,7 +75,7 @@ export function stayLine(checkIn: string, checkOut: string): Ours {
   return ours`${token("date", checkIn)} → ${token("date", checkOut)} (${plural(nights, "night")})`;
 }
 
-function partyOf(room: Room): Ours {
+export function partyOf(room: Room): Ours {
   const adults = plural(room.adults, "adult");
   const n = room.childrenAges.length;
   if (n === 0) return adults;

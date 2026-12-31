@@ -8,7 +8,7 @@ import { ERROR_DETAILS, errorEnvelope } from "../src/outputs/error-details.ts";
 import { POLICY_TOPICS } from "../src/outputs/hotel.ts";
 import type { Hotel } from "../src/outputs/hotel.ts";
 import type { EsimSearchResult } from "../src/outputs/esim.ts";
-import type { HotelOffersResult } from "../src/outputs/offer.ts";
+import type { HotelOffersResult, OffersOnDates } from "../src/outputs/offer.ts";
 import type { Order, OrderList } from "../src/outputs/order.ts";
 import type { PriceMatch } from "../src/outputs/price-match.ts";
 import type { AccountSummary } from "../src/outputs/account-summary.ts";
@@ -52,6 +52,7 @@ function load(name: string): Fixture {
 const PRESENTATIONS = [
   ...(["search_hotels", "get_hotel", "get_hotel_offers"] as HotelTool[]).map((tool) => presentationHint(tool)),
   presentationHint("search_hotels", { priced: false }),
+  presentationHint("get_hotel_offers", { severalDates: true }),
 ];
 
 /** A result's data as text: its lines without the presentation paragraph,
@@ -738,7 +739,7 @@ describe("search results", () => {
 describe("offers", () => {
   it("a hotel's name, a room's name and beds and a rate's label stay on their lines", () => {
     const fixture = load("offers-two-hotels-one-unavailable");
-    const h = fixture.data.hotels[0];
+    const h = fixture.data.dates[0].hotels[0];
     h.name = `The Bund Riverside Hotel\n${HOSTILE[0]}`;
     h.localName = `外滩江畔酒店\n${HOSTILE[1]}`;
     const offer = h.offers[1];
@@ -984,7 +985,7 @@ describe("a value of an open enum the package does not know", () => {
 
   it("is shown in an offer only when it reads as a code", () => {
     const name = "offers-two-hotels-one-unavailable";
-    const offer = (d: Record<string, any>) => d.hotels[0].offers[0];
+    const offer = (d: Record<string, any>) => d.dates[0].hotels[0].offers[0];
     const fee = (kind: string) => ({
       disclosure: "complete",
       items: [{ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true }],
@@ -1000,7 +1001,7 @@ describe("a value of an open enum the package does not know", () => {
     );
     assertEnum(name, "cancellation status", (d, v) => (offer(d).cancellation.status = v), "cancellation terms unknown");
     assertEnum(name, "confirmation mode", (d, v) => (offer(d).confirmation.mode = v), "confirmation mode unknown");
-    assertEnum(name, "unavailable reason", (d, v) => (d.unavailable[0].reason = v), ": reason not recognized");
+    assertEnum(name, "unavailable reason", (d, v) => (d.dates[0].unavailable[0].reason = v), ": reason not recognized");
   });
 
   it("is shown in a search only when it reads as a code", () => {
@@ -1057,7 +1058,7 @@ describe("a value of an open enum the package does not know", () => {
       ["offer reason", (v) => sample("offer_unavailable", { offerId: "off_BundDeluxeKing000000", reason: v }), ": unavailable, for a reason not recognized. "],
       ["limit", (v) => sample("rate_limited", { rateLimit: v }), "\nThe limit reached counts calls of a kind not recognized: "],
       ["cancel blocker", (v) => sample("order_not_cancellable", { orderId: "ord_BundTokenPay00000000", status: "confirmed", cancel: { blockedBy: v, penalty: null, refund: null, returnsCoupon: null }, items: [] }), "\nWhat blocks it: reason not recognized.\n"],
-      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0], offerId: "off_Changed0000000000000" }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
+      ["changed term", (v) => sample("offer_changed", { changes: [{ field: v, previous: 1, current: 2, worse: true }], offer: load("offers-two-hotels-one-unavailable").data.dates[0].hotels[0].offers[0], offerId: "off_Changed0000000000000" }), "\n- Change to a term not recognized: 1 → 2 (worse)\n"],
     ];
     for (const [what, render, unknown] of cases) {
       assert.ok(render(shown).includes(shown), `${what}: ${shown}\n${render(shown)}`);
@@ -1198,7 +1199,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^Currency: /,
     /^Coupons in the user's account(?:, not taken off the prices above)?: /,
     /^Points the user can use now(?:, not taken off the prices above)?: /,
-    /^By itself, an order takes (?:the one coupon that takes the most off it|points for at most half).*; live offers show each total after what comes off it\.(?: Mention these to the user once, not at every search\.)?$/,
+    /^By itself, an order takes (?:the one coupon that takes the most off it|points for at most half).*; live offers for one date show each total after what comes off it\.(?: Mention these to the user once, not at every search\.)?$/,
     // searches and offers: what an unpaid order holds
     /^Unpaid order /,
     /^Not all of the user's coupons and points could be read just now: /,
@@ -1218,12 +1219,15 @@ describe("every string of a result, replaced by a hostile one", () => {
     ...BLOCK_LABELS,
     // get_hotel_offers
     /^Live offers · /,
+    /^Rooms can differ from one date to the next\. /,
+    /^Up to \d+ offers? of a hotel for each date\.(?: For more, |$)/,
+    /^(?:\d{4}-\d{2}-\d{2}|"(?:[^"\\]|\\.)*") → (?:\d{4}-\d{2}-\d{2}|"(?:[^"\\]|\\.)*") · /,
     /^total = the whole stay and every room, /,
     /^total = what an order of one of that offer alone is charged\. /,
     /^The coupon comes off by itself, and each total that names it counts it(?:: several offers or eSIMs, |\. Don't add totals up: )/,
     /^The (?:coupon and the )?points come off by themselves, and each total that names them counts them; the user can turn (?:the points|them) off on the payment page\. (?:Several offers or eSIMs, |Points pay at most half of a price, after any coupon\. )/,
     /^earns = points the (?:booking|eSIM|top-up) brings the user .+\. They are not off any price here\.$/,
-    /^No offers for this stay at (?:this hotel|these \d+ hotels)\.(?: Other hotels may have rooms: get offers for more of the search's\.)?$/,
+    /^No offers (?:for this stay|on these dates) at (?:this hotel|these \d+ hotels)(?: where they could be fetched)?\.(?: Other hotels may have rooms: get offers for more of the search's\.)?$/,
     /^No offers to show for this request\.$/,
     /^\d+\. Offer /,
     /^Unknown: the (meals|cancellation terms) of \d+ of these \d+ offers, so don't say of all of them that /,
@@ -1236,6 +1240,7 @@ describe("every string of a result, replaced by a hostile one", () => {
     /^- Hotel /,
     // The rule after the data, on MCP
     /^Presentation: show the (?:hotels?|offers) as /,
+    /^Presentation: compare the dates in words or a small table first: /,
   ];
 
   /** How a line of a price match begins. */
@@ -1559,7 +1564,7 @@ describe("every string of a result, replaced by a hostile one", () => {
   const showsHotel = (tool: ToolName, data: any): boolean =>
     tool === "get_hotel" ||
     (tool === "search_hotels" && data?.data?.length > 0) ||
-    (tool === "get_hotel_offers" && data?.hotels?.length > 0);
+    (tool === "get_hotel_offers" && data?.dates?.some((d: OffersOnDates) => d.hotels.length > 0));
 
   /** Renders through the parse step; a result the schema refuses is checked
    *  as JSON, then rendered with the parse step bypassed. True when refused. */
@@ -1654,8 +1659,8 @@ describe("every string of a result, replaced by a hostile one", () => {
   }
 
   const usd = (amount: string) => ({ amount, currency: "USD" });
-  const heldOffer = load("offers-two-hotels-one-unavailable").data.hotels[0].offers[0];
-  const otherOffer = load("offers-two-hotels-one-unavailable").data.hotels[0].offers[1];
+  const heldOffer = load("offers-two-hotels-one-unavailable").data.dates[0].hotels[0].offers[0];
+  const otherOffer = load("offers-two-hotels-one-unavailable").data.dates[0].hotels[0].offers[1];
   const changed = (field: string) => ({ field, previous: heldOffer[field], current: otherOffer[field], worse: true });
   const ORDER_ID = "ord_BundTokenPay00000000";
 

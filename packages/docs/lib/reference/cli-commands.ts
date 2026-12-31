@@ -125,7 +125,7 @@ function positional({ name }: PositionalSpec): string {
   return `<${name}>`;
 }
 
-/** `fortrip hotels offers --hotel <htl_>... --check-in YYYY-MM-DD ... [options]`: the
+/** `fortrip hotels offers --hotel <htl_>... --dates <check-in>:<check-out>... [options]`: the
  *  positionals and the flags of required fields, then `[options]` when more
  *  can be given. */
 function usageOf(spec: CommandSpec): string {

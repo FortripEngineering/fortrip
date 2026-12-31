@@ -65,9 +65,9 @@ const MEANINGS: Record<ErrorCode, string> = {
   search_too_broad:
     'A price sort or price filter over an area or text with more matches than can be priced (`poolLimit`). Search one of the listed `localities` as `{ kind: "locality", placeId }`.',
   stay_unsupported:
-    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once. A check-in over a year ahead can't be booked yet (`too_far_ahead`), on search too: `latestCheckIn` is the latest any hotel takes today, and one more day opens each day. Many hotels open their dates later than that.",
+    "Offers take one party per call, with every room the same (`mixed_occupancy`). A stay is at most `max` nights (`max_nights`), on search too: ask the user whether to split it into consecutive stays. Get offers for each: one order can hold them all, paid once. A check-in over a year ahead can't be booked yet (`too_far_ahead`), on search too: `latestCheckIn` is the latest any hotel takes today, and one more day opens each day. Many hotels open their dates later than that. On an offers call, `pointer` is `/rooms` for `mixed_occupancy`, `/dates/3/checkOut` for `max_nights` and `/dates/3/checkIn` for `too_far_ahead`, 3 being the date's index in `dates`.",
   stay_in_past:
-    "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates.",
+    "Check-in is already past: in the hotel's time zone (`timeZone`), or, on a search, everywhere on Earth (`timeZone` is then `null`). Ask the user for new dates. An offers call doesn't answer it: a hotel whose check-in has passed is in that date's `unavailable`, with the reason `stay_in_past`.",
   offer_unavailable:
     "The offer can no longer be ordered: it sold out (`sold_out`) or was refused (`refused`). Offers like it may be gone too: get offers again, or search again, and let the user choose again.",
   currency_unavailable:
@@ -79,7 +79,7 @@ const MEANINGS: Record<ErrorCode, string> = {
   service_unavailable:
     "Fortrip, or a service it depends on, couldn't answer this time; the call may or may not have taken effect. Sending the same call again is safe ([retries](/api#retries)): wait `retryAfterSeconds` when it is given. After `pay_order`, read the order first.",
   client_outdated:
-    "The Fortrip CLI that sent the call is a major version behind the service. `message` says so and gives the command that updates it. Only the CLI gets this, on its HTTP calls and through `fortrip mcp`.",
+    "This version of the Fortrip CLI is too old for the service. `message` says so and gives the command that updates it. Only the CLI gets this, on its HTTP calls and through `fortrip mcp`.",
   internal: "An unexpected error. The `requestId` helps support find it.",
 };
 
@@ -104,14 +104,14 @@ const MEANINGS_ZH: Record<ErrorCode, string> = {
   destination_ambiguous: "有多个同名地点。用户的话或这个地名的通常所指能说明是哪一个时，按 `placeId` 搜索它；否则展示 `candidates` 请用户选择。",
   destination_not_found: "地点名称或 ID 无匹配。若原因为 `not_a_locality`，可用返回的 `locality`，或按城镇周边搜索。",
   search_too_broad: "符合条件的酒店超过可定价上限。选择 `localities` 中的一个地区缩小范围。",
-  stay_unsupported: "各房间入住人数配置需一致，住宿晚数不能超过 `max`。需要拆分时先征得用户同意。入住日太远（`too_far_ahead`）时还不能预订，`latestCheckIn` 是今天所有酒店中最晚能订的入住日，很多酒店开放得更晚。",
-  stay_in_past: "入住日已过。核对酒店时区并请用户重新选择日期。",
+  stay_unsupported: "查报价时，一次调用里每个房间的入住人数和儿童年龄必须相同（`mixed_occupancy`），搜索没有这个要求。一次住宿最多 `max` 晚（`max_nights`），搜索也是如此：超过时，先问用户要不要拆成首尾相接的几次住宿，再分别查报价，它们可以放进同一个订单，一次付清。入住日在一年以后的还不能预订（`too_far_ahead`），搜索也是如此：`latestCheckIn` 是今天所有酒店中最晚能订的入住日，每过一天就多开放一天，很多酒店要更晚才开放。查报价时，`pointer` 在 `mixed_occupancy` 时是 `/rooms`，在 `max_nights` 时是 `/dates/3/checkOut`，在 `too_far_ahead` 时是 `/dates/3/checkIn`，其中 3 是该组日期在 `dates` 里的下标。",
+  stay_in_past: "入住日已过：一般按酒店所在时区（`timeZone`）判断；搜索时则是全球各地都已过了这一天，此时 `timeZone` 为 `null`。请用户重新选择日期。查报价时不会返回此错误：入住日已过的酒店列在该组日期的 `unavailable` 里，原因为 `stay_in_past`。",
   offer_unavailable: "报价售罄或已失效。重新获取报价，请用户再选。",
   currency_unavailable: "暂时无法按指定币种报价。询问用户是否接受美元报价。",
   rate_limited: "本分钟或当天的调用次数已达上限。查看 `rateLimit`，等待 `retryAfterSeconds` 指定的秒数再试。",
   ordering_paused: "暂时无法下单；如果来自 eSIM 搜索，或 `pointer` 指向某一项，则只是 eSIM 暂时停售。仍可搜索酒店、查报价和查单。按指定时间稍后重试。",
   service_unavailable: "服务暂时没有响应，请求可能已生效。遵循[重试规则](/api#retries)，支付超时时先查单。",
-  client_outdated: "CLI 或本地 MCP 桥接的主版本过旧。按 `message` 给出的确切版本更新并重试。",
+  client_outdated: "CLI 或本地 MCP 桥接的版本过旧。按 `message` 给出的确切版本更新并重试。",
   internal: "发生意外错误。联系支持时请提供 `requestId`。",
 };
 

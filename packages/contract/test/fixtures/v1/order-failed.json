@@ -135,6 +135,13 @@
       "refund": null,
       "returnsCoupon": null
     },
-    "manageUrl": "https://fortrip.ai/orders/ord_BundFailed0000000000"
+    "manageUrl": "https://fortrip.ai/orders/ord_BundFailed0000000000",
+    "subtotal": {
+      "amount": "365.00",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "billing": "guest",
+    "history": null
   }
 }

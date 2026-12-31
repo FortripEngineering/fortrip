@@ -191,9 +191,11 @@
           "reference": "FT-BTK8UDA9",
           "until": "2026-12-10T11:20:00Z",
           "coupon": "First stay 10%",
-          "points": 11925
+          "points": 11925,
+          "onlyFor": null
         }
       ]
-    }
+    },
+    "billing": "guest"
   }
 }

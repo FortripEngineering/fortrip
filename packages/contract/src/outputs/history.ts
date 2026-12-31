@@ -25,7 +25,8 @@ export const historyCall = openObject({
     adults: z.number().int(),
     children: z.number().int(),
   }).nullable(),
-  from: money.nullable().describe("The lowest total shown at the time, before any coupon and points. null when none was shown."),
+  datesCompared: z.number().int().nullable().describe("How many dates the call compared, of which stay is the cheapest by the night. null otherwise."),
+  from: money.nullable().describe("The lowest total shown for stay at the time, before any coupon and points. null when none was shown."),
   order: openObject({ orderId, reference: orderReference }).nullable().describe("The order made, if any. Read it again for its current status."),
 });
 
@@ -39,6 +40,6 @@ export const historyNote = openObject({
 export const historyField = openObject({
   calls: z.array(historyCall),
   notes: z.array(historyNote),
-}).nullable().optional().describe("Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys and from older servers. A missing or null history says nothing about earlier calls.");
+}).nullable().optional().describe("Recent calls and notes shared across the user's assistants, each oldest first. A search can leave this out if the assistant has seen it recently. Absent for API keys. A missing or null history says nothing about earlier calls.");
 
 export type History = NonNullable<z.infer<typeof historyField>>;

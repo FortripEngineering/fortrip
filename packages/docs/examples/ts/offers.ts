@@ -9,16 +9,18 @@ const body = {
   "hotelIds": [
     "htl_Qm3xK9vT2pLw7Hn4Rb8Z"
   ],
-  "stay": {
-    "checkIn": "2027-09-15",
-    "checkOut": "2027-09-17",
-    "rooms": [
-      {
-        "adults": 2,
-        "childrenAges": []
-      }
-    ]
-  }
+  "dates": [
+    {
+      "checkIn": "2027-09-15",
+      "checkOut": "2027-09-17"
+    }
+  ],
+  "rooms": [
+    {
+      "adults": 2,
+      "childrenAges": []
+    }
+  ]
 };
 
 const response = await fetch("https://api.fortrip.ai/v1/hotels/offers", {

@@ -63,7 +63,7 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 |---|---|
 | `hotels search` | Find hotels in a place, near a point or by name, with indicative prices |
 | `hotels get <hotelId>` | Hotel details: description, policies, amenities and room types |
-| `hotels offers` | Live bookable offers for up to 15 hotels |
+| `hotels offers` | Live bookable offers for up to 15 stays, hotels times dates |
 | `hotels price-match <offerId>` | Ask Fortrip to match a lower price the user saw for an offer on another site |
 | `hotels price-match-status <priceMatchId>` | Show how a price match is going, and what a match takes off |
 | `esims search` | Find travel eSIMs for the countries of a trip, or what can be added to an eSIM, the cheapest of each data size |
@@ -82,12 +82,15 @@ other command that needs to save a sign-in exits 1 too. The error says to set
 
 ```bash
 fortrip hotels search --place-name Tokyo --country JP --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2
-fortrip hotels offers --hotel <hotelId> --check-in YYYY-MM-DD --check-out YYYY-MM-DD --room 2 --room 2
+fortrip hotels offers --hotel <hotelId> --dates YYYY-MM-DD:YYYY-MM-DD --room 2 --room 2
 fortrip esims search --country JP --country KR --days 7
 ```
 
 `hotels search`, `hotels offers` and `orders create` also accept `--body '<json>'`
 or `--body @file.json` with the raw request body; flags override its fields.
+
+For `hotels offers`, repeat `--dates` for each pair of dates to compare.
+One call prices up to 15 stays, one for each hotel on each date.
 
 `--room` gives one room's party, as `adults` or `adults:age,age` with each
 child's age, and is repeated for each room: two rooms of 2 adults, one with a

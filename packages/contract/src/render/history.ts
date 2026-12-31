@@ -17,7 +17,7 @@ function hotelNames(hotels: { name: string }[]): Ours {
 }
 
 function what(call: History["calls"][number], surface: RenderSurface): Ours {
-  const { action, text, stay, from, order } = call;
+  const { action, text, stay, datesCompared, from, order } = call;
   const places = names(call.places);
   const hotels = hotelNames(call.hotels);
   const where = places && ours`in ${places}`;
@@ -29,7 +29,8 @@ function what(call: History["calls"][number], surface: RenderSurface): Ours {
   if (action === "get_hotel") return joined([ours`looked up`, hotels, where], " ");
   if (action === "get_hotel_offers") {
     const rooms = hotels ? ours`looked at the rooms of ${hotels}` : joined([ours`looked at rooms`, where], " ");
-    return joined([from ? ours`${rooms} (from ${money(from)})` : rooms, dates], ", ");
+    const cheapest = from && stay && datesCompared !== null && ours`the cheapest by the night of ${plural(datesCompared, "date")}`;
+    return joined([from ? ours`${rooms} (from ${money(from)})` : rooms, dates, cheapest], ", ");
   }
   if (action === "search_esims") return places ? ours`searched eSIMs for ${places}` : ours`searched eSIMs`;
   if (action === "watch_price") return joined([ours`watched the price of ${hotels}`, dates], ", ");

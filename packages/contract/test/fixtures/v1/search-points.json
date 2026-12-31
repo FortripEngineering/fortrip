@@ -93,7 +93,9 @@
           "amount": "100.00",
           "currency": "USD"
         },
-        "expiresAt": "2027-01-31T15:59:59Z"
+        "expiresAt": "2027-01-31T15:59:59Z",
+        "onlyFor": null,
+        "firstOrderOnly": false
       },
       {
         "name": "Member discount",
@@ -110,7 +112,9 @@
           }
         },
         "minSpend": null,
-        "expiresAt": null
+        "expiresAt": null,
+        "onlyFor": null,
+        "firstOrderOnly": false
       }
     ],
     "points": {

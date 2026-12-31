@@ -131,10 +131,17 @@
         "discount": null
       }
     ],
+    "subtotal": {
+      "amount": "366.00",
+      "currency": "USD"
+    },
+    "coupon": null,
     "total": {
       "amount": "366.00",
       "currency": "USD"
     },
+    "billing": "guest",
+    "history": null,
     "payment": {
       "status": "paid",
       "charged": {

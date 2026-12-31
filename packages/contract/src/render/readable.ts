@@ -9,3 +9,5 @@ export function withoutUnread(value: Record<string, unknown>, parts: Record<stri
   const unread = Object.keys(parts).filter((key) => key in value && !parts[key]!.safeParse(value[key]).success);
   return unread.length ? Object.fromEntries(Object.entries(value).filter(([key]) => !unread.includes(key))) : value;
 }
+
+export const readOrNull = (value: unknown, schema: z.ZodType): unknown => schema.safeParse(value).data ?? null;

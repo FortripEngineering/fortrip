@@ -192,7 +192,9 @@
         "saved": {
           "amount": "18.20",
           "currency": "USD"
-        }
+        },
+        "returned": null,
+        "was": null
       },
       {
         "type": "refund",
@@ -202,13 +204,20 @@
           "currency": "USD"
         },
         "status": "succeeded",
-        "succeededAt": "2026-10-26T02:15:00Z"
+        "succeededAt": "2026-10-26T02:15:00Z",
+        "points": null
       },
       {
         "type": "note",
         "at": "2026-10-28T06:30:00Z",
         "text": "The hotel confirmed your late check-in at 23:00.\nAsk for the \"quiet\" wing at the desk."
       }
-    ]
+    ],
+    "subtotal": {
+      "amount": "366.00",
+      "currency": "USD"
+    },
+    "coupon": null,
+    "billing": "guest"
   }
 }

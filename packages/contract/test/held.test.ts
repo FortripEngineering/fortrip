@@ -18,7 +18,7 @@ const data = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${
 const text = (tool: ToolName, value: unknown) => renderToolResult(tool, value);
 const usd = (amount: string) => ({ amount, currency: "USD" });
 
-const KYOTO = { orderId: "ord_KyotoHeld0000000000", reference: "FT-BTK8UDA9", until: "2026-12-10T11:20:00Z", coupon: "First stay 10%", points: 11925 };
+const KYOTO = { orderId: "ord_KyotoHeld0000000000", reference: "FT-BTK8UDA9", until: "2026-12-10T11:20:00Z", coupon: "First stay 10%", onlyFor: null, points: 11925 };
 const HOLDS = 'Unpaid order FT-BTK8UDA9 holds the coupon "First stay 10%" and 11,925 points until 2026-12-10 11:20 UTC, or until it is cancelled.';
 /** The same while a payment of it is on its way: its time to pay may be over
  *  by then, and it can't be cancelled. */
@@ -115,7 +115,7 @@ describe("what an unpaid order holds", () => {
     // Beside one that any order can use, in either place.
     const other = { ...KYOTO, reference: "FT-7KQ2MX9P" };
     for (const both of [[matched, other], [other, matched]]) assert.equal(said(...both), "No price here has them off. Ordering only these offers leaves those orders as they are.");
-    for (const onlyFor of [null, undefined]) assert.match(said({ ...matched, onlyFor }), /^No price here has it off, and until it is free again an order of these offers can't use it\. /);
+    assert.match(said({ ...matched, onlyFor: null }), /^No price here has it off, and until it is free again an order of these offers can't use it\. /);
   });
 
   it("an eSIM search that found none says it too", () => {

@@ -2,7 +2,7 @@
 // which has no microphone and no model. Nothing in it reaches Fortrip, and
 // none of it is in the release.
 import { cpSync, rmSync, writeFileSync } from "node:fs";
-import { data, priceList, texts, tools } from "../tests/fixtures.js";
+import { asCall, data, priceList, texts, tools } from "../tests/fixtures.js";
 
 const out = "dist/demo";
 rmSync(out, { recursive: true, force: true });
@@ -19,7 +19,7 @@ const order = {
 };
 const script = [
   { calls: [{ name: "search_hotels", input: { destination: { kind: "place_name", name: "Hangzhou", countryCode: "CN" }, stay } }] },
-  { calls: [{ name: "get_hotel_offers", input: { hotelIds: ["htl_No0", "htl_No1"], stay } }] },
+  { calls: [{ name: "get_hotel_offers", input: asCall("get_hotel_offers", { hotelIds: ["htl_No0", "htl_No1"], stay }) }] },
   { text: "入住人叫什么名字？联系电话是多少？" },
   { calls: [{ name: "create_order", input: order }] },
 ];

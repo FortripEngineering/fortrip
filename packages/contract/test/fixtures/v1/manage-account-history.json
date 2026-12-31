@@ -20,7 +20,8 @@
           "currency": "USD"
         },
         "expiresAt": "2027-01-31T15:59:59Z",
-        "firstOrderOnly": false
+        "firstOrderOnly": false,
+        "onlyFor": null
       }
     ],
     "points": null,
@@ -50,6 +51,7 @@
             "adults": 2,
             "children": 0
           },
+          "datesCompared": null,
           "from": null,
           "order": null
         },
@@ -76,6 +78,7 @@
             "adults": 2,
             "children": 0
           },
+          "datesCompared": null,
           "from": {
             "amount": "177.40",
             "currency": "USD"
@@ -105,6 +108,7 @@
             "adults": 2,
             "children": 0
           },
+          "datesCompared": null,
           "from": null,
           "order": {
             "orderId": "ord_ShinjukuBooked000000",

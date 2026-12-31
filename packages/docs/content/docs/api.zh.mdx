@@ -88,7 +88,7 @@ description: Fortrip API v1 是 MCP 工具和 CLI 背后的 HTTP API。HTTP 返�
 
 酒店搜索结果和订单列表是分页的，包含 `data` 和 `nextCursor`。把 `nextCursor` 作为 `cursor` 传回。酒店搜索翻页时，除了 `cursor`，还可以传 `limit` 和 `note`，不能传其他字段。最后一页的 `nextCursor` 为 `null`。过期或被修改的游标会返回 `400 cursor_invalid`。
 
-实时报价不分页：一次调用返回数量有限的报价，按酒店分组。[报价预算](/errors#offers-budget)说明了数量上限以及如何查看更多。
+实时报价不分页：一次调用返回数量有限的报价，先按日期、再按酒店分组。[报价预算](/errors#offers-budget)说明了数量上限以及如何查看更多。
 
 ## 重试与幂等 [#retries]
 

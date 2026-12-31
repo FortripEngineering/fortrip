@@ -28,8 +28,8 @@ It exports:
 - `searchHotelsInput`, `getHotelInput`, `hotelOffersInput`,
   `createOrderInput`, `getOrderInput`, `listOrdersInput`,
   `cancelOrderInput` and `payOrderInput`, the zod schemas of the requests,
-  with `offersPerHotel(limitPerHotel, hotelsWithOffers)`, the offers each
-  hotel of an offers call gets, and `misplacedKeys(schema, issues, sent)`,
+  with `offersPerHotel(limitPerHotel, staysWithOffers, severalDates?)`, the
+  offers each hotel gets on each date, and `misplacedKeys(schema, issues, sent)`,
   where a key sent at the wrong depth belongs, with `misplacedKeyHint(key)`,
   what to tell the caller about it, and `searchResult`, `hotel`,
   `hotelOffersResult`, `order`,

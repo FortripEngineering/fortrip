@@ -103,10 +103,43 @@ function flagHelp(command: string, flag: string): string {
 }
 
 describe("renderGuide", () => {
+  it("the guides put the party on the right field and count hotels on each date", () => {
+    assert.match(renderGuide("claude-skill", "main"), /`stay.rooms` for search and `rooms` for offers/);
+    for (const surface of SURFACES) {
+      assert.match(renderGuide(surface, "planning"), /covers up to 15 stays, one for each hotel on each date/);
+    }
+  });
+
+  it("the planning guide prices flexible dates together, a call for each city, and adds up whole trips", () => {
+    for (const surface of SURFACES) {
+      const text = flat(renderGuide(surface, "planning"));
+      const search = renderText("{{tool:hotels search}}", surface);
+      const offers = renderText("{{tool:hotels offers}}", surface);
+      for (const phrase of [
+        `For flexible dates, shortlist hotels with one \`${search}\` on one of the dates, then price every date the user could take. One \`${offers}\` call covers up to ${LIMITS.offersStays} stays`,
+        `For a split stay or several destinations, make one \`${offers}\` call for each city, with every date the user could be there.`,
+        "Add up whole trips from the totals before any coupon and points: an order takes one coupon, and the points once, for all its legs.",
+        "Say which dates couldn't be fetched, and which trips that leaves without a total.",
+      ]) {
+        assert.ok(text.includes(phrase), `${surface}: ${phrase}`);
+      }
+      // The limit is said once.
+      assert.equal(count(text, /\b15 stays\b/g), 1, surface);
+    }
+  });
+
+  it("the commands' table and the command's own summary count hotels on each date", () => {
+    const row = renderGuide("cli", "main").split("\n").find((line) => line.startsWith("| `fortrip hotels offers` |"));
+    assert.equal(row, "| `fortrip hotels offers` | Live offers (room type, meals, total and currency, cancellation terms) for up to 15 stays, hotels times dates |");
+    assert.equal(COMMANDS.find((spec) => commandInvocation(spec) === "fortrip hotels offers")?.summary, "Live bookable offers for up to 15 stays, hotels times dates");
+  });
+
   it("no guide states how to present hotels: an MCP result that shows a hotel includes it", () => {
     for (const surface of SURFACES) assert.doesNotMatch(renderGuide(surface, "main"), /Presenting hotels|show each hotel as a card/, surface);
     const hint = (name: string) => overMcp(name).split("\n\n").at(-2)!;
     assert.match(hint("search-shanghai-area"), /^Presentation: .* Call each "estimate from" price an estimate, for a room or for beds as its line says\. .* Never invent photos, ratings, reviews, prices, terms or coordinates\.$/);
+    // Eight hotels on two dates are refused: the limit is of stays, not of hotels.
+    assert.ok(hint("search-shanghai-area").includes(" Only get_hotel_offers says which hotels have a room and what it costs, for up to 15 stays in one call, hotels times dates: some will be full, so price more than you mean to show. "));
     // What a total is stands above the offers, and is said once.
     assert.match(hint("offers-one-hotel-room-types"), /^Presentation: .* an unknown one as unknown\. No room can be held for later: .* A hotel's name is /);
   });
@@ -224,11 +257,11 @@ describe("the settled rules (design §3.4)", () => {
       overMcp("offers-one-hotel-room-types"),
       /^total = the whole stay and every room, the amount charged; the average per room-night is that total divided by rooms and nights, for comparison only\./m,
     );
-    // One party per call: the stay field of get_hotel_offers, and the error.
-    assert.equal(inputOf("get_hotel_offers").properties.stay.description, "Dates and party, the same in every room. Rooms that differ take a call per party, and go in one order.");
+    // One party per call: the rooms field of get_hotel_offers, and the error.
+    assert.equal(inputOf("get_hotel_offers").properties.rooms.description, "The party (adults, children's ages), the same in every room and on every date. Rooms that differ take a call per party, and go in one order.");
     assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party, with each child's own age, then order the offers together."));
     // Offer changed: the error's text.
-    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.dates[0].hotels[0].offers[0];
     assert.ok(
       errorOverMcp("offer_changed", 409, {
         changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
@@ -322,7 +355,7 @@ describe("the settled rules (design §3.4)", () => {
   });
 
   it("offer changed: the error's text says to show every change and ask again, for an order and for a price match", () => {
-    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.dates[0].hotels[0].offers[0];
     const details = { offerId: offer.offerId, changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
     for (const surface of ["mcp", "cli"] as const) {
       const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");
@@ -457,6 +490,8 @@ describe("consent before the payment link, on every surface", () => {
       ];
       for (const phrase of phrases) assert.equal(text.includes(phrase), surface === "mcp", phrase);
       if (surface !== "mcp") assert.ok(text.includes("The rules in SKILL.md still apply."));
+      // One order for every leg: said once.
+      assert.equal(count(text, new RegExp(`in one \`${book}\` call|\`${book}\` once`, "g")), 1);
     });
   }
 });
@@ -554,10 +589,11 @@ describe("consent before cancelling an order", () => {
   it("no guide gives an example with a calendar date", () => {
     for (const surface of ["claude-skill", "cli", "mcp"] as const) {
       for (const topic of ["main", "planning"] as const) {
-        assert.doesNotMatch(renderGuide(surface, topic), /--check-(?:in|out) \d|"check(?:In|Out)": "\d/, `${surface} ${topic}`);
+        assert.doesNotMatch(renderGuide(surface, topic), /--(?:check-in|check-out|dates) \d|"check(?:In|Out)": "\d/, `${surface} ${topic}`);
       }
     }
     assert.match(renderGuide("cli", "main"), /--check-in YYYY-MM-DD/);
+    assert.match(renderGuide("cli", "main"), /--dates YYYY-MM-DD:YYYY-MM-DD/);
   });
 
   // An unpaid order is cancelled only on the user's word, by the call its own
