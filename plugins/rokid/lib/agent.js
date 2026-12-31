@@ -4,7 +4,7 @@
 // and no price is shown that a tool didn't give.
 import { ORDERING } from './config.js';
 import { ahead, budgetOf, budgetText, calendarOf, dialled, hasEmail, PARTY, saysDay, saysEmail, saysPhone } from './heard.js';
-import { amounts, blockerText, itemTitle, statusIn, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
+import { amounts, blockerText, itemTitle, madeNotes, statusIn, money, packed, plain, promises, readable, readHotels, readOffers, statusText } from './text.js';
 
 const ROUNDS = 10;
 // How often it may say that it will look before it does.
@@ -666,8 +666,9 @@ export function createAgent({ mcp, api, model, today }) {
           console.log('[order]', answer.text.split('\n').slice(0, 2).join(' ').replace(/"[^"]*"/g, '"…"').slice(0, 200));
           return { ...keep(answer), text: `没有下单成功，也没有扣款。Fortrip 说：\n${readable(answer.text)}\n\n先告诉用户没有下单成功和原因。用户说过的信息不要再问。` };
         }
-        const made = await orderIn(answer.text);
-        return { order: made, text: `已创建订单 ${made.reference}（${made.orderId}），${statusText(made.status)}` };
+        const notes = madeNotes(answer.text);
+        const made = { ...(await orderIn(answer.text)), notes };
+        return { order: made, text: [`已创建订单 ${made.reference}（${made.orderId}），${statusText(made.status)}`, ...notes].join('。') };
       }
       const why = answer ? 'Fortrip 出了点问题' : '网络断了';
       // The same request again answers the order it made, never a second one.

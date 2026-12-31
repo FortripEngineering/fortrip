@@ -1383,6 +1383,48 @@ test('an eSIM says what cannot be undone and what happens when a day\'s data is 
   assert.match(await a.pages(), /不能取消，也不能退款/);
 });
 
+test('what only the answer that made an order says is told: a code not applied, a higher total', async () => {
+  const money = (amount) => ({ amount, currency: 'USD' });
+  const made = (extra) => contract.renderToolResult('create_order', { ...data.awaiting, ...extra }, 'mcp', {});
+  for (const [extra, words] of [
+    [{ couponRefused: { code: 'SAVE10', reason: 'below_min_spend' } }, /优惠码 SAVE10 没有用上：没到最低消费/],
+    [{ couponRefused: { code: 'SAVE10', reason: 'something_new' } }, /优惠码 SAVE10 没有用上/],
+    [{ moreThanOffered: { by: money('12.00'), offered: money('353.00'), held: [] } }, /总价比刚才看到的 USD 353\.00 多 USD 12\.00/],
+  ]) for (const down of [false, true]) {
+    const text = made(extra);
+    assert.match(text, /Tell the user/);
+    const a = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+    a.server.answers.create_order = () => text;
+    if (down) a.server.answers.get_order_json = () => ({ status: 503, body: {} });
+    await a.pages();
+    await a.pick('确认下单');
+    assert.match(a.spoken.at(-1), words);
+    assert.match(a.spoken.at(-1), /付款链接/);
+    assert.match(await a.pages(), words);
+  }
+  const plain = await talk({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
+  await plain.pages();
+  await plain.pick('确认下单');
+  assert.match(plain.spoken.at(-1), /^订单已创建/);
+});
+
+test('a sign-in left for another code, or signed out of, is not stored', async () => {
+  for (const leave of [(api) => api.startLogin(), (api) => api.logout()]) {
+    const storage = memory();
+    const a = app({ storage });
+    const { token } = a.server.answers;
+    const started = await a.api.startLogin();
+    let answer;
+    a.server.answers.token = () => new Promise((resolve) => { answer = () => resolve(token()); });
+    const polled = a.api.pollLogin(started);
+    await settle();
+    await leave(a.api);
+    answer();
+    assert.notEqual(await polled, 'done');
+    assert.equal(a.api.signedIn(), false);
+  }
+});
+
 test('no to any other change does not make it', async () => {
   for (const [tool, input] of [['manage_account', { redeem: 'ABC123' }], ['watch_price', { offerId: OFFER }], ['request_price_match', { offerId: OFFER, site: 'example.com' }]]) {
     for (const no of [(a) => a.pick('不要'), async (a) => { a.flow.back(); await settle(); }]) {

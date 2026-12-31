@@ -220,14 +220,28 @@ export const blockerText = (blocker) => BLOCKERS[blocker] ?? BLOCKERS.order_stat
 
 export const itemTitle = ({ display }) => [display.title, display.subtitle, display.startsAt].filter(Boolean).join(' · ');
 
-export function orderLines({ reference, items, total, contact, coupon, points, payment, status, couponRefused }) {
+const REFUSALS = [
+  [/no code like this/, '没有这个码'], [/has passed/, '已过期'], [/no longer offered/, '已停用'], [/as many times/, '已被领完'], [/redeemed this code before/, '你已经用过'],
+  [/another unpaid order/, '被你另一笔待付款订单占用'], [/minimum spend/, '没到最低消费，券留在你的账号里'], [/covers none/, '不适用于这个订单，券留在你的账号里'], [/first order/, '只限首次下单'],
+];
+/** What only the answer that made an order says, to be told before it is paid. */
+export function madeNotes(text) {
+  const [, by, offered] = /^That is ([A-Z]{3} [\d.,]+) more than the ([A-Z]{3} [\d.,]+) this order would/m.exec(text) ?? [];
+  const [, code, why] = /^Coupon code ("(?:\\.|[^"\\])*") not applied: (.+)$/m.exec(text) ?? [];
+  const reason = REFUSALS.find(([pattern]) => pattern.test(why))?.[1];
+  return [
+    by && `总价比刚才看到的 ${offered} 多 ${by}，因为优惠券或积分被另一笔订单占用`,
+    code && `优惠码 ${unquoted(code)} 没有用上${reason ? `：${reason}` : ''}`,
+  ].filter(Boolean);
+}
+
+export function orderLines({ reference, items, total, contact, coupon, points, payment, status }) {
   return [
     ...items.map(itemTitle),
     ...items.flatMap(({ hotel }) => (hotel?.rooms ?? []).flatMap(({ guests }) => (guests ?? []).map(({ firstName, lastName }) => `入住人 ${lastName} ${firstName}`))),
     ...items.filter(({ hotel }) => hotel?.confirmationNumber).map(({ hotel }) => `酒店确认号 ${hotel.confirmationNumber}`),
     ...(coupon ? [`优惠券“${coupon.name}”减 ${money(coupon.discount)}`] : []),
     ...(points ? [`用 ${points.used} 积分抵 ${money(points.off)}`] : []),
-    ...(couponRefused ? [`优惠码 ${couponRefused.code} 没有用上`] : []),
     `总价 ${money(total)}，订单号 ${reference}`,
     ...(status === 'awaiting_payment'
       ? [

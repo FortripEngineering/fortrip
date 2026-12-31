@@ -24,6 +24,8 @@ export class FortripError extends Error {
 export function createApi({ request, storage, clientId, now = Date.now }) {
   let config;
   let refreshing;
+  // The sign-in under way: one left for another, or by signing out, counts no more.
+  let attempt = 0;
 
   const session = () => JSON.parse(storage.getItem(SESSION) ?? 'null');
 
@@ -121,6 +123,7 @@ export function createApi({ request, storage, clientId, now = Date.now }) {
     },
 
     async startLogin() {
+      const mine = ++attempt;
       const { deviceAuthorizationEndpoint, scopes } = await authConfig();
       const { ok, status, body } = await postForm(deviceAuthorizationEndpoint, { client_id: clientId, scope: scopes });
       if (!ok || !body?.device_code) throw new FortripError(body?.error ?? 'internal', { status });
@@ -129,13 +132,16 @@ export function createApi({ request, storage, clientId, now = Date.now }) {
         userCode: body.user_code,
         url: body.verification_uri.replace('https://', ''),
         interval: body.interval ?? 5,
+        attempt: mine,
       };
     },
 
-    /** `done`, `authorization_pending` or `slow_down`; anything else throws. */
-    async pollLogin({ deviceCode }) {
+    /** `done`, `authorization_pending`, `slow_down`, or `left` for a sign-in
+     *  that counts no more; anything else throws. */
+    async pollLogin({ deviceCode, attempt: mine }) {
       const { tokenEndpoint } = await authConfig();
       const answer = await postForm(tokenEndpoint, { grant_type: DEVICE_CODE_GRANT, device_code: deviceCode, client_id: clientId });
+      if (mine !== attempt) return 'left';
       if (save(answer)) return 'done';
       const error = answer.body?.error;
       if (error === 'authorization_pending' || error === 'slow_down') return error;
@@ -144,6 +150,7 @@ export function createApi({ request, storage, clientId, now = Date.now }) {
 
     /** Forgets the sign-in here even when the server can't be told. */
     async logout() {
+      attempt++;
       const { refreshToken } = session() ?? {};
       storage.removeItem(SESSION);
       if (!refreshToken) return;

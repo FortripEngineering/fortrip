@@ -328,12 +328,13 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
   });
 
   function orderPage(order, spoken = true) {
-    const { status, orderId } = order;
-    const lines = order.unread ? [`订单号 ${order.reference}`, order.unread] : orderLines(order);
+    const { status, orderId, notes = [] } = order;
+    const lines = [...notes, ...(order.unread ? [`订单号 ${order.reference}`, order.unread] : orderLines(order))];
+    const words = order.unread ?? (status === 'awaiting_payment' ? '订单已创建。付款链接已发送到你的邮箱，稍等片刻就能收到，请打开邮箱查看并付款。' : `订单${statusText(status)}。`);
     pages({
       title: statusText(status),
       lines,
-      say: spoken ? order.unread ?? (status === 'awaiting_payment' ? '订单已创建。付款链接已发送到你的邮箱，稍等片刻就能收到，请打开邮箱查看并付款。' : `订单${statusText(status)}。`) : undefined,
+      say: spoken ? [...notes, words].join('。') : undefined,
       items: [item('继续说', talk), item('回到首页', home)],
       onShow: () => SETTLING.includes(status) && follow(orderId, status),
     });
