@@ -1281,6 +1281,56 @@ test('rooms of one name are told apart by their type, and what the server says o
   assert.doesNotMatch(lines('"房", beds not listed, size not stated, max occupancy not listed, window not listed'), /listed|stated|窗|最多住/);
 });
 
+test('more hotels, and their rooms, are held to what the user requires of an offer', async () => {
+  const filters = { requireBreakfast: true, requireFreeCancellation: true };
+  const [search, offers] = LOOK;
+  const a = app({ said: [`${LAKE}，要含早餐，能免费取消`], script: [search, call('get_hotel_offers', { ...offers.calls[0].input, filters })] });
+  a.server.answers.search_hotels = () => Array.from({ length: 14 }, (_, i) => `${i + 1}. Hotel: "店${i}" · 3★ · htl_No${i}`).join('\n');
+  a.server.answers.get_hotel_offers = () => priceList([205, 195]);
+  await begun(a);
+  await a.pick('再找几家');
+  assert.equal(a.screen().title, '选一家酒店');
+  await a.pick(a.screen().items[0]);
+  const asked = a.sent('get_hotel_offers');
+  assert.equal(asked.length, 3);
+  for (const input of asked) {
+    contract.hotelOffersInput.parse(input);
+    assert.deepEqual(input.filters, filters);
+  }
+});
+
+test('room types whose offers were left out of an answer are asked for and listed', async () => {
+  const [hotel] = data.offers.hotels;
+  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] }, 'mcp', {});
+  const line = text.split('\n').find((one) => / Offer off_/.test(one));
+  const offer = (n) => line.replace(/off_\w+/, `off_Type${n}`).replace(/rmt_\w+/, `rmt_Type${n}`).replace(/1 room: "[^"]*"/, `1 room: "房型${n}"`).replace(/[A-Z]{3} [\d.]+ total/, `CNY ${200 + n * 10}.00 total`);
+  const types = Array.from({ length: 13 }, (_, n) => `- Room type rmt_Type${n} · "房型${n}" · from CNY ${200 + n * 10}.00 · 1 offer`);
+  const first = [text.replace(line, offer(0)), ...types].join('\n');
+  for (const down of [false, true]) {
+    const a = app({ said: [BOOK], script: [PRICES, { text: '有房。' }] });
+    a.server.answers.get_hotel_offers = ({ roomTypeIds }) => {
+      if (!roomTypeIds) return first;
+      return down ? failing('rate_limited') : text.replace(line, roomTypeIds.map((id) => offer(Number(id.slice(8)))).join('\n'));
+    };
+    await begun(a);
+    await a.pick(a.screen().items.find((label) => /房型/.test(label)));
+    const asked = a.sent('get_hotel_offers').filter(({ roomTypeIds }) => roomTypeIds);
+    for (const input of asked) contract.hotelOffersInput.parse(input);
+    if (down) {
+      // Those that were read can still be booked.
+      assert.equal(a.screen().items.length, 1);
+      continue;
+    }
+    assert.deepEqual(asked.map(({ roomTypeIds }) => roomTypeIds.length), [10, 2]);
+    const listed = [...a.screen().items];
+    while (a.screen().items.includes('更多房型')) {
+      await a.pick('更多房型');
+      listed.push(...a.screen().items);
+    }
+    assert.equal(listed.filter((label) => /房型\d/.test(label)).length, 13);
+  }
+});
+
 test('no to any other change does not make it', async () => {
   for (const [tool, input] of [['manage_account', { redeem: 'ABC123' }], ['watch_price', { offerId: OFFER }], ['request_price_match', { offerId: OFFER, site: 'example.com' }]]) {
     for (const no of [(a) => a.pick('不要'), async (a) => { a.flow.back(); await settle(); }]) {

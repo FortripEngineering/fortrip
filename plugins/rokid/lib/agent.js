@@ -69,6 +69,10 @@ function fitted(schema, value) {
   return Object.fromEntries(kept.map(([key, one]) => [key, fitted(schema.properties[key], one)]));
 }
 
+// Room types one call may ask for, and the most offers it may ask of a hotel.
+const TYPES = 10;
+const OFFERS = 30;
+
 export function createAgent({ mcp, api, model, today }) {
   let session = null;
   let said = [];
@@ -278,7 +282,8 @@ export function createAgent({ mcp, api, model, today }) {
         if (picked) {
           carry.push(...texts, '应用已把房型列给用户选。等用户说下一步。');
           turns.push(`用户说：${question}\n结果：列出了 ${gave[0].hotel} 的房型`);
-          return { hotel: lowest(gave)[0], rooms: roomsOf(gave) };
+          const [hotel] = lowest(gave);
+          return { hotel, rooms: await allRooms(hotel.hotelId, texts.join('\n')) };
         }
         const budget = budgetOf(trip());
         const fitting = !budget || hotels.some((hotel) => fits(hotel, budget));
@@ -331,8 +336,27 @@ export function createAgent({ mcp, api, model, today }) {
     const answer = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], locale: 'zh' });
     if (unread(answer)) throw thrown(answer);
     carry.push(`用户点开了一家酒店，应用列出了它的房型：\n${answer.text}`);
-    return roomsOf(fresh.filter((offer) => offer.hotelId === hotelId));
+    return allRooms(hotelId, answer.text);
   });
+
+  /** The rooms of a hotel whose offers `text` has. It names every room type,
+   *  but not each one's offers when there are many: those are asked for. */
+  async function allRooms(hotelId, text) {
+    const own = () => fresh.filter((offer) => offer.hotelId === hotelId);
+    const had = new Set(own().map(({ roomTypeId }) => roomTypeId));
+    const left = [...text.matchAll(/^- Room type (rmt_\w+)/gm)].map(([, id]) => id).filter((id) => !had.has(id));
+    for (let at = 0; at < left.length; at += TYPES) {
+      const answer = await read('get_hotel_offers', { ...priced.get(hotelId), hotelIds: [hotelId], roomTypeIds: left.slice(at, at + TYPES), limitPerHotel: OFFERS, locale: 'zh' })
+        .catch((error) => {
+          if (error.code === 'left') throw error;
+          return { isError: true };
+        });
+      // Those already read can be booked all the same.
+      if (answer.isError) break;
+      carry.push(`这家酒店的其他房型：\n${answer.text}`);
+    }
+    return roomsOf(own());
+  }
 
   /** `list` by room type, cheapest first, each with its ways to be booked:
    *  { room, ways }. Types of one name get what differs between them after it. */
@@ -380,7 +404,7 @@ export function createAgent({ mcp, api, model, today }) {
     cursor = /cursor: "([^"]+)"/.exec(text)?.[1] ?? null;
   }
 
-  const pricing = (hotelIds) => ({ hotelIds: hotelIds.slice(0, PRICED), stay: search.stay, limitPerHotel: 1, ...(search.currency && { currency: search.currency }) });
+  const pricing = (hotelIds) => ({ hotelIds: hotelIds.slice(0, PRICED), stay: search.stay, limitPerHotel: 1, ...(search.currency && { currency: search.currency }), ...(search.offerFilters && { filters: search.offerFilters }) });
 
   /** More hotels of the last search, as `ask` answers them: those not seen of
    *  its page, then of the next. No model in it. Null when there are none. */
@@ -461,6 +485,8 @@ export function createAgent({ mcp, api, model, today }) {
         settled = true;
         const { hotelIds, limitPerHotel, roomTypeIds, ...same } = sent;
         for (const hotelId of hotelIds ?? []) priced.set(hotelId, same);
+        // What a list was held to, the next hotels are too.
+        if (hotelIds?.length > 1) search.offerFilters = same.filters;
       }
       const answer = await read(name, sent);
       if (name === 'get_hotel_offers' && !answer.isError) for (const hotelId of sent.hotelIds ?? []) seen.add(hotelId);
