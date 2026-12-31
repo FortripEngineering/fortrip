@@ -111,17 +111,21 @@ function savedText(price) {
  *  can't be ordered either. */
 export function readOffers(text, offers) {
   const added = [];
+  // An answer of several dates names each before its offers.
+  const party = /^Live offers · \d+ dates · (.+)$/m.exec(text)?.[1].replace(/^1 room, /, '1 room: ');
   let stay = {};
   let hotel = {};
   for (const line of text.split('\n')) {
-    const dates = /^Live offers · (\d{4}-\d\d-\d\d) → (\d{4}-\d\d-\d\d) \((\d+) nights?\) · (.+)$/.exec(line);
+    const dates = /^Live offers · (\d{4}-\d\d-\d\d) → (\d{4}-\d\d-\d\d) \((\d+) nights?\) · (.+)$/.exec(line)
+      ?? (party && /^(\d{4}-\d\d-\d\d) → (\d{4}-\d\d-\d\d) · (\d+) nights?/.exec(line));
     if (dates) {
-      const party = partyText(dates[4]);
+      const who = partyText(dates[4] ?? party);
       stay = {
-        full: `${dates[1]}（周${weekday(dates[1])}）入住，${dates[2].slice(5)}（周${weekday(dates[2])}）退房，${dates[3]} 晚，${party.replace(/^1 间房，/, '')}`,
-        brief: `${shortDay(dates[1])}到${shortDay(dates[2])}，${dates[3]} 晚，${party.replace(/^1 间房，/, '')}`,
+        full: `${dates[1]}（周${weekday(dates[1])}）入住，${dates[2].slice(5)}（周${weekday(dates[2])}）退房，${dates[3]} 晚，${who.replace(/^1 间房，/, '')}`,
+        brief: `${shortDay(dates[1])}到${shortDay(dates[2])}，${dates[3]} 晚，${who.replace(/^1 间房，/, '')}`,
         nights: Number(dates[3]),
-        roomNights: Number(dates[3]) * (Number(/^\d+/.exec(dates[4])?.[0]) || 1),
+        ...(party && { days: { checkIn: dates[1], checkOut: dates[2] } }),
+        roomNights: Number(dates[3]) * (Number(/^\d+/.exec(dates[4] ?? party)?.[0]) || 1),
       };
       continue;
     }
@@ -147,7 +151,7 @@ export function readOffers(text, offers) {
     const offer = {
       id,
       isHotel,
-      ...(isHotel && { hotelId: hotel.id, hotel: hotel.name, brief: stay.brief, roomTypeId: / · room type (rmt_\w+)/.exec(line)?.[1], facts }),
+      ...(isHotel && { hotelId: hotel.id, hotel: hotel.name, brief: stay.brief, ...(stay.days && { days: stay.days }), roomTypeId: / · room type (rmt_\w+)/.exec(line)?.[1], facts }),
       room,
       rooms: Number(/^(\d+) rooms?:/.exec(parts[1])?.[1] ?? 0),
       name: isHotel ? `${hotel.name} · ${room}` : room,
