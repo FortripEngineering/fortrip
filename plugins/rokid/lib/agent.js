@@ -52,6 +52,7 @@ const rules = (today) => `你是 Fortrip 的眼镜语音助手，用工具帮用
 - 用户没说预算就不要问，也不要填 sort 和价格上限；没说币种就不要填 currency。
 - 酒店、价格、条款和订单状态只能来自工具结果。金额和币种照抄，不换算，不自己加减。
 - 找酒店时先 search_hotels，再把最合适的 10 家一次交给 get_hotel_offers 查实时价。应用会把结果列成清单给用户选，不用你再念一遍。
+- 用户在几个日期之间选（例如“14号或者21号，哪个便宜”）时，把这些日期一次放进 get_hotel_offers 的 dates，不要分开查；酒店数乘日期数最多 15。查到后由你比较，全部不超过 4 行：第一行说哪天便宜，后面最多说 3 家，每家一行，写简短店名和每天的总价；哪天没房、哪天没查到要说清楚。
 - 用户要靠近某个景点、车站或地标时，destination 用 kind 为 point，location 填它的 WGS84 坐标。不知道坐标时，城市放在 destination，地标放在 text。
 - 用户说“200元一晚”是要 200 元左右的，不是越便宜越好；说“200元以内”才是上限；说“200到300元”就是这个范围。
 - 用户要订时，直接调用 create_order；要取消时，直接调用 cancel_order。应用会让用户按键确认，不要再用话确认。
@@ -71,15 +72,17 @@ function fitted(schema, value) {
   return Object.fromEntries(kept.map(([key, one]) => [key, fitted(schema.properties[key], one)]));
 }
 
-// The app lists one stay's prices at a time, and keeps a call for offers by
-// that stay. The server takes it as dates and rooms, or, till its new
-// definition is live, as the stay.
-const byStay = ({ dates: [dates], rooms, ...rest }) => ({ ...rest, stay: { ...dates, rooms } });
-const byDates = ({ stay: { rooms, ...dates }, ...rest }) => ({ ...rest, dates: [dates], rooms });
+// The app keeps a call for offers by its stay, with the dates it weighs
+// against it in `also`. The server takes it as dates and rooms, or, till its
+// new definition is live, as the stay.
+const byStay = ({ dates: [dates, ...also], rooms, ...rest }) => ({ ...rest, stay: { ...dates, rooms }, ...(also.length && { also }) });
+const byDates = ({ stay: { rooms, ...dates }, also = [], ...rest }) => ({ ...rest, dates: [dates, ...also], rooms });
 /** An offers call kept by its stay, as those `tools` take it. */
 const asTaken = (tools, input) =>
   input.stay && tools.some(({ name, inputSchema }) => name === 'get_hotel_offers' && inputSchema.properties?.dates) ? byDates(input) : input;
 
+// Stays one call prices at most: hotels times dates.
+const STAYS = 15;
 // Room types one call may ask for, and the most offers it may ask of a hotel.
 const TYPES = 10;
 const OFFERS = 30;
@@ -260,7 +263,7 @@ export function createAgent({ mcp, api, model, today }) {
             continue;
           }
           turns.push(`用户说：${question}\n你答：${answer}`);
-          return { text: answer || '没有听懂，请换个说法。', ...(fresh.length && { hotels: hotelsOf(fresh) }), ...(wrong.length && { warning: `注意：${wrong.join('、')} 核对不上，以确认页的价格为准` }) };
+          return { text: answer || '没有听懂，请换个说法。', ...(fresh.length && { hotels: hotelsOf(fresh), stays: staysOf(fresh) }), ...(wrong.length && { warning: `注意：${wrong.join('、')} 核对不上，以确认页的价格为准` }) };
         }
         const texts = [];
         const before = fresh.length;
@@ -289,6 +292,11 @@ export function createAgent({ mcp, api, model, today }) {
           carry.push(...texts, '应用已把这些酒店列给用户选，还没有日期和价格。等用户说下一步。');
           turns.push(`用户说：${question}\n结果：列出了 ${undated.map(({ name }) => name).slice(0, 10).join('、')}`);
           return { hotels: undated };
+        }
+        // The model compares several dates, as the server's answer tells it to.
+        if (gave.some(({ days }) => days)) {
+          next = `${texts.join('\n\n')}\n\n按上面的说明比较这几天，直接回答用户：“${question}”`;
+          continue;
         }
         const count = new Set(gave.map(({ hotelId }) => hotelId).filter(Boolean)).size;
         const picked = picking && count === 1;
@@ -346,6 +354,19 @@ export function createAgent({ mcp, api, model, today }) {
     return budget.about ? chosen.sort((a, b) => Math.abs(a.each - budget.amount) - Math.abs(b.each - budget.amount)) : chosen;
   }
 
+  /** The dates priced in one answer, each with its hotels as a list has them. */
+  function staysOf(list) {
+    const budget = budgetOf(trip());
+    const dated = list.filter(({ days }) => days);
+    const keyOf = ({ days }) => `${days.checkIn} ${days.checkOut}`;
+    // The days alone are the same in two years.
+    const years = new Set(dated.map(({ days }) => days.checkIn.slice(0, 4))).size > 1;
+    return [...new Set(dated.map(keyOf))].map((key) => {
+      const hotels = hotelsOf(dated.filter((offer) => keyOf(offer) === key)).map((hotel) => (years ? { ...hotel, brief: `${key.slice(0, 4)}年${hotel.brief}` } : hotel));
+      return { hotels, budget, fitting: !budget || hotels.some((hotel) => fits(hotel, budget)) };
+    });
+  }
+
   /** The rooms of a hotel the user picked. No model in it. */
   const rooms = (hotel) => alone(async () => {
     fresh = [];
@@ -397,9 +418,12 @@ export function createAgent({ mcp, api, model, today }) {
   function meant(name, input) {
     const next = { ...input };
     if (next.stay) next.stay = ahead(next.stay, today().slice(0, 10), trip());
+    if (next.also) next.also = next.also.map((days) => ahead(days, today().slice(0, 10), trip()));
+    const most = Math.floor(STAYS / (1 + (next.also?.length ?? 0))) || 1;
     // The model often prices two or three of the hotels it found.
     if (name === 'get_hotel_offers' && next.hotelIds?.length > 1 && next.hotelIds.every((id) => searched.includes(id)))
       next.hotelIds = [...new Set([...next.hotelIds, ...searched])].slice(0, Math.max(PRICED, next.hotelIds.length));
+    if (next.also && next.hotelIds) next.hotelIds = next.hotelIds.slice(0, most);
     if (name === 'get_hotel_offers' && next.hotelIds?.length === 1) delete next.limitPerHotel;
     const words = trip().join('\n');
     if ((next.sort === 'price_asc' && !/便宜|最低|省钱|低到高/.test(words)) || (next.sort === 'price_desc' && !/最贵|贵一点|豪华|高到低/.test(words))) delete next.sort;
@@ -473,7 +497,6 @@ export function createAgent({ mcp, api, model, today }) {
     const { note, ...rest } = fitted(tool.inputSchema, asked);
     const properties = tool.inputSchema.properties ?? {};
     let input = { ...rest, ...(name === 'manage_account' && note && { note }), ...(properties.locale && { locale: 'zh' }) };
-    if (name === 'get_hotel_offers' && input.dates?.length > 1) return refuse('应用一次只列一组日期的房价。dates 只填一组，要比较别的日期就分开查。');
     if (name === 'get_hotel_offers' && input.dates?.length) input = byStay(input);
     const heard = trip().join('\n');
     if (input.stay && !saysDay(heard)) {
@@ -507,8 +530,8 @@ export function createAgent({ mcp, api, model, today }) {
       }
       const answer = await read(name, sent);
       if (name === 'get_hotel_offers' && !answer.isError) {
-        const { hotelIds, stay, currency, filters } = sent;
-        see(hotelIds, stay);
+        const { hotelIds, stay, also = [], currency, filters } = sent;
+        for (const days of [stay, ...also]) see(hotelIds, { ...days, rooms: stay.rooms });
         // The next page is priced for the same stay, and held to what a list was.
         search = { stay, currency, filters: hotelIds.length > 1 ? filters : search.filters };
       }
@@ -532,7 +555,11 @@ export function createAgent({ mcp, api, model, today }) {
   const keep = (answer, query) => {
     const text = readable(answer.text);
     results.push(text);
-    fresh.push(...readOffers(text, offers).map((offer) => ({ ...offer, query })));
+    // An answer of several dates leaves out what cancelling costs and what comes
+    // off the price: nothing is ordered from it.
+    const read = readOffers(text, query?.also ? new Map() : offers);
+    const { also, ...one } = query ?? {};
+    fresh.push(...read.map((offer) => ({ ...offer, query: offer.days ? { ...one, stay: { ...one.stay, ...offer.days } } : one })));
     return { text, isError: answer.isError, error: answer.error };
   };
 
