@@ -72,7 +72,7 @@ Reuse an existing Fortrip connection. Prefer remote MCP even when the agent can 
 
 ## Development
 
-Node.js 22 or newer and [pnpm](https://pnpm.io) 11.
+Node.js 26 and [pnpm](https://pnpm.io) 11.
 
 ```bash
 pnpm install
@@ -83,9 +83,9 @@ pnpm build && pnpm validate   # checks the store listings
 ```
 
 `pnpm typecheck` and `pnpm build` run for every package too. CI runs
-typecheck, tests and the build on Node.js 22 and 24, and on 24 also
-`pnpm generate --check`, `pnpm validate` and `claude plugin validate --strict`
-on `.`, `plugins/claude` and `skills`.
+typecheck, tests, the build, `pnpm generate --check`, `pnpm validate` and
+`claude plugin validate --strict` on `.`, `plugins/claude` and `skills`, all on
+Node.js 26.
 
 Publishing the listings, releasing to npm and deploying the docs are in
 [MAINTAINING.md](MAINTAINING.md).
