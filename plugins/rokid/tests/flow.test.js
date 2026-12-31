@@ -802,7 +802,7 @@ test('an eSIM is read whatever its price is worded like', () => {
   const [esim] = data.esims.offers;
   for (const [change, words] of [
     [{ coupon: null }, /首次联网后 7 天[\s\S]*总价 USD 9\.00/],
-    [{ coupon: null, dataPer: 'day', slowsToKbps: 512, refundable: false, earns: { points: 5, on: null } }, /每天 5 GB，用完降到 512 kbps[\s\S]*不可退款[\s\S]*可得 5 积分/],
+    [{ coupon: null, dataPer: 'day', slowsToKbps: 512, refundable: false, earns: { points: 5, on: null } }, /每天 5 GB，用完后当天降到 512 kbps[\s\S]*不可退款[\s\S]*可得 5 积分/],
   ]) {
     const offers = new Map();
     readOffers(readable(contract.renderToolResult('search_esims', { ...data.esims, offers: [{ ...esim, ...change }] }, 'mcp', {})), offers);
@@ -1329,6 +1329,47 @@ test('room types whose offers were left out of an answer are asked for and liste
     }
     assert.equal(listed.filter((label) => /房型\d/.test(label)).length, 13);
   }
+});
+
+test('a token refreshed while the user signs out does not sign them in again', async () => {
+  for (const refused of [false, true]) {
+    const storage = signedIn(0);
+    const a = app({ storage });
+    const { token } = a.server.answers;
+    let answer;
+    a.server.answers.token = () => new Promise((resolve) => { answer = () => resolve(refused ? { status: 400, body: { error: 'invalid_grant' } } : token()); });
+    const asked = a.api.me().catch(({ code }) => code);
+    await settle();
+    await a.api.logout();
+    assert.equal(a.api.signedIn(), false);
+    // Someone signs in before the old answer comes: it leaves them alone.
+    const other = signedIn().getItem('fortrip.session').replace('old', 'other').replace('rt0', 'rt-other');
+    if (refused) storage.setItem('fortrip.session', other);
+    answer();
+    assert.equal(await asked, 'unauthenticated');
+    assert.equal(storage.getItem('fortrip.session'), refused ? other : null);
+  }
+});
+
+test('an eSIM says what cannot be undone and what happens when a day\'s data is used up', async () => {
+  const [esim] = data.esims.offers;
+  const linesOf = (offer, addsTo = null) => readOffers(contract.renderToolResult('search_esims', { ...data.esims, addsTo, offers: [{ ...esim, ...offer }] }, 'mcp', {}), new Map())[0].lines.join('\n');
+  const day = { dataGb: 3, dataPer: 'day' };
+  assert.match(linesOf({ ...day, slowsToKbps: null }), /每天 3 GB，用完后当天不能上网/);
+  assert.match(linesOf({ ...day, slowsToKbps: 512 }), /每天 3 GB，用完后当天降到 512 kbps/);
+  assert.match(linesOf({ ...day, slowsToKbps: 1000 }), /每天 3 GB，用完后当天降到 1 Mbps/);
+  const added = { itemId: 'itm_JapanEsim10000000000', title: 'Japan 10 GB' };
+  const topUp = { installWithinDays: null, coupon: null };
+  assert.match(linesOf(topUp, added), /立即生效，不能取消，也不能退款/);
+  assert.doesNotMatch(linesOf({}), /不能取消/);
+  const a = app({ said: ['给流量卡加 5GB'], script: [call('search_esims', { addTo: added.itemId }), call('create_order', { items: [{ offerId: esim.offerId, addTo: added.itemId }], contact: { name: 'x', email: 'kenji@example.com' } })] });
+  a.server.answers.search_esims = () => contract.renderToolResult('search_esims', { ...data.esims, addsTo: added, offers: [{ ...esim, ...topUp }] }, 'mcp', {});
+  await begun(a);
+  await a.pick(a.screen().items[0]);
+  assert.match(await a.pages(), /不能取消，也不能退款/);
+  await a.pick('预订');
+  assert.match(a.screen().title, /核对订单/);
+  assert.match(await a.pages(), /不能取消，也不能退款/);
 });
 
 test('no to any other change does not make it', async () => {

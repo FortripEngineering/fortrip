@@ -56,7 +56,8 @@ const TERMS = [
   [/^install within (\d+) days/, (m) => `购买后 ${m[1]} 天内安装`],
   [/^no refund once paid/, () => '付款后不可退款'],
   [/^data left can't be shown/, () => '不能查看剩余流量'],
-  [/^([\d.]+) GB a day(?:, then (\d+) kbps)?/, (m) => `每天 ${m[1]} GB${m[2] ? `，用完降到 ${m[2]} kbps` : ''}`],
+  [/^([\d.]+) GB a day, then no data until the next day$/, (m) => `每天 ${m[1]} GB，用完后当天不能上网`],
+  [/^([\d.]+) GB a day, then ([\d.,]+ [kM]bps) until the next day$/, (m) => `每天 ${m[1]} GB，用完后当天降到 ${m[2]}`],
   [/^(\d+) days? from the first connection/, (m) => `首次联网后 ${m[1]} 天`],
   [/^(\d+) days? from (?:the )?installation/, (m) => `安装后 ${m[1]} 天`],
   [/^(\d+) more days?/, (m) => `增加 ${m[1]} 天`],
@@ -160,6 +161,8 @@ export function readOffers(text, offers) {
         ...(isHotel ? [stay.full, facts.join('，')] : [parts.slice(2, at).map(term).join('，')]),
         `总价 ${total}${beside && `（${beside}）`}`,
         savedText(parts[at]),
+        // The server says this under its list, not on the offer.
+        !isHotel && parts.some((part) => /^\d+ more days?$/.test(part)) && '加到流量卡上立即生效，不能取消，也不能退款',
         ...terms.map(term),
       ].filter(Boolean),
     };

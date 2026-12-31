@@ -76,6 +76,8 @@ export function createApi({ request, storage, clientId, now = Date.now }) {
     if (refreshToken) {
       const { tokenEndpoint } = await authConfig();
       const answer = await postForm(tokenEndpoint, { grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId });
+      // The user signed out meanwhile, or someone else signed in: not for them.
+      if (session()?.refreshToken !== refreshToken) throw new FortripError('unauthenticated', { status: 401 });
       if (save(answer, refreshToken)) return;
       // Only a refusal ends the session: a server in trouble may take the token later.
       if (!['invalid_grant', 'invalid_client'].includes(answer.body?.error))
