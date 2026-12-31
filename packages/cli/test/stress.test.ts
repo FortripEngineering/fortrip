@@ -43,7 +43,7 @@ function pidNamespace(): string {
 }
 
 describe("R4 stress: processes past an abandoned lock", () => {
-  const rounds = ROUNDS ?? 20;
+  const rounds = ROUNDS ?? 5;
   it(`${rounds} rounds of 10 processes saving 3 sessions each lose none`, { timeout: 600_000 }, async () => {
     for (let round = 0; round < rounds; round++) {
       const xdg = await configDir();

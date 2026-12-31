@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import { LIMITS, META_KEYS } from "@fortrip/agent-contract";
 
+import { RETIRED, RETIRED_BEFORE_8 } from "../../contract/test/retired.ts";
 import { ERROR_ROWS } from "../lib/reference/error-docs.ts";
 import { pageHtml, pageMarkdown, pageText } from "./built-page.ts";
 
@@ -55,7 +56,7 @@ describe("stale statements stay fixed", () => {
   // that reads it must not learn a tool, field or command that is gone.
   it("/changelog: names nothing a release removed, and lists no release before 6.0", () => {
     const changelog = readFileSync(new URL("../content/docs/changelog.mdx", import.meta.url), "utf8");
-    assert.deepEqual(STALE.filter((pattern) => pattern.test(changelog)).map(String), []);
+    assert.deepEqual(RETIRED_BEFORE_8.filter((pattern) => pattern.test(changelog)).map(String), []);
     assert.doesNotMatch(changelog, /^## [0-5]\./m);
     assert.match(changelog, /^## Before 6\.0$/m);
   });
@@ -165,9 +166,8 @@ describe("stale statements stay fixed", () => {
     assert.doesNotMatch(pageText("/regions"), /\d\s?%/);
   });
 
-  // The facts contracts 5 and 6 changed, as packages/contract/test/no-stale-copy.test.ts
-  // keeps them out of what agents read. Pages say "in USD" of nothing: only
-  // the token is USD-only, and no page needs the phrase for it.
+  // Pages say "in USD" of nothing: only the token is USD-only, and no page
+  // needs the phrase for it.
   // The lib's text (error meanings, pay ways, limits, environment…) renders
   // into pages too.
   it("no page, fixture or lib text states an old fact, or says what is in USD", () => {
@@ -191,76 +191,18 @@ describe("stale statements stay fixed", () => {
       assert.ok(libTexts.some((t) => t.file.endsWith(`/${file}`)), file);
     }
     const found = [...pages, ...fixtureTexts, ...libTexts].flatMap(({ file, text }) =>
-      [...STALE, ...CNY_APART, /\bin USD\b/].filter((pattern) => pattern.test(text)).map((pattern) => `${file}: ${pattern}`),
+      [...RETIRED, ...CNY_APART, /\bin USD\b/].filter((pattern) => pattern.test(text)).map((pattern) => `${file}: ${pattern}`),
     );
     assert.deepEqual(found, []);
   });
 });
 
-const STALE: readonly RegExp[] = [
-  /payment is in USD/,
-  /Charged in USD/,
-  /in USD for offers/,
-  /total in USD/,
-  /the USD total/,
-  // A request's money "must be USD, EUR, … or CNY" is the rule, and stays.
-  /must be USD(?!, EUR)/,
-  /displayCurrency/,
-  /display-currency/,
-  /\bapprox\b/,
-  /--wallet/,
-  /payment\.wallets/,
-  /payment\.handlers/,
-  /credentialLimits/,
-  /cancel\.penalty\.amount/,
-  /get_planning_guide/,
-  /fortrip guide/,
-  /US dollars/,
-  /alipay_wechat_pay/,
-  // Contract 6: one name and one place for each concept.
-  /book_hotel/,
-  /hotels book/,
-  /payment\.methods/,
-  /price\.total/,
-  /chargeCurrency/,
-  /cancel\.available/,
-  /cancel\.reason/,
-  /payment_total_changed/,
-  /perNightAllRooms/,
-  /hubTotal/,
-  /hubIncludes/,
-  /include=rooms/,
-  /collectedAt/,
-  /\basOf\b/,
-  /--method/,
-  /--first-name|--last-name/,
-  /contact\.(?:firstName|lastName)/,
-  /maxAmount/,
-  /pricing\.scope/,
-  /RateLimitScope/,
-  /`param`/,
-  /details_refused/,
-  /WeChat Pay code|qrData/,
-  // One offer is one order: no per-stay check, cap or removed order.
-  /order_exists/,
-  /order_removed/,
-  /order_attempts_exhausted/,
-  /ordersPerStay/,
-  /[Oo]rders per stay/,
-  /hasn't failed or expired/,
-  /unless the offer's order failed/,
-  // Contract 8: a price-match request on an offer whose price moved answers
-  // offer_changed, as create_order does. price_changed was never released.
-  /price_changed/,
-];
-
-/** Words that set CNY apart from the other currencies, and names that left
- *  with them. Pages only: the changelog names what 9.0 removed. */
+/** Words that set CNY apart from the other currencies. Pages only: agents are
+ *  told which iPhones sold in mainland China take an eSIM. */
 const CNY_APART: readonly RegExp[] = [
   /mainland China/i,
-  /no CNY price|refuses CNY/,
+  /refuses CNY/,
   /[Ee]xcept on a CNY order|除(?:人民币| CNY )订单/,
   /没有 CNY 价格|以外的币种经过换算/,
   /in yuan at their own rate|以人民币显示总价/,
-  /currencyHint|currency_unsupported/,
 ];
