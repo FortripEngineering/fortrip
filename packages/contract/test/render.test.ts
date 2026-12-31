@@ -54,6 +54,7 @@ const GOLDENS = [
   "offers-points",
   "offers-points-jpy",
   "offers-points-held",
+  "offers-several-dates",
   "order-awaiting-payment",
   "order-payable-by-token",
   "order-confirmed",
@@ -122,6 +123,10 @@ const ORDER_RESULT_TOOLS = new Set<ToolName>(["manage_esim", "create_order", "ge
 
 function load(name: Golden): Fixture {
   return JSON.parse(readFileSync(new URL(`${name}.json`, DIR), "utf8")) as Fixture;
+}
+
+function firstDate(fixture: ToolFixture) {
+  return (fixture.data.dates as { hotels: Record<string, any>[]; unavailable: Record<string, any>[] }[])[0]!;
 }
 
 /** A deep copy to change in a test. */
@@ -1241,7 +1246,7 @@ describe("other errors", () => {
 
   it("offer_changed lists every change and the new offer", () => {
     const offers = load("offers-two-hotels-one-unavailable") as ToolFixture;
-    const offer = (offers.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers[1]!;
+    const offer = firstDate(offers).hotels[0]!.offers[1]!;
     const before = copy(offer.meals);
     const after = { ...copy(before), included: [], label: null, guestsCoveredPerRoom: null };
     const text = renderError(
@@ -1336,12 +1341,123 @@ describe("hotel detail", () => {
 });
 
 describe("offers", () => {
+  describe("several dates", () => {
+    const answer = () => (load("offers-several-dates") as ToolFixture).data as Record<string, any>;
+    const text = (data: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("get_hotel_offers", data, surface);
+    const first = "2027-05-11 → 2027-05-14 · 3 nights";
+    const second = "2027-05-12 → 2027-05-15 · 3 nights";
+    const third = "2027-05-13 → 2027-05-16 · 3 nights";
+    const unknown = third + ": no offers, offers could not be fetched this time";
+    const bund = 'Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000';
+    const pearl = 'Hotel: "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000';
+    const layout = "Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Give a date that couldn't be fetched as unknown, not as full.";
+
+    it("every hotel has a line for every date, in the order asked", () => {
+      const data = answer();
+      const [a, b, c] = data.dates;
+      data.dates = [b, c, a];
+      for (const date of data.dates) {
+        date.unavailable.unshift({ hotelId: "htl_Unknown0000000000000", name: null, reason: "not_found", omitted: null, roomTypes: null });
+      }
+      for (const surface of ["mcp", "cli"] as const) {
+        const lines = text(data, surface).split("\n").filter((line) => /^(Hotel: |2027-)/.test(line));
+        assert.deepEqual(lines, [
+          pearl, second, unknown, first,
+          bund, second + ": no offers, sold out", unknown, first,
+          "Hotel: htl_Unknown0000000000000",
+          ...[second, third, first].map((date) => date + ": no offers, hotel not found"),
+        ]);
+      }
+    });
+
+    it("no line has a coupon, points, what a booking earns or a cancelling cost", () => {
+      const data = answer();
+      data.held = (load("offers-points-held") as ToolFixture).data.held;
+      const before = copy(data);
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = text(data, surface);
+        const lines = rendered.split("\n").filter((line) => /^\d+\. Offer /.test(line));
+        assert.equal(lines.length, 3);
+        assert.match(lines[0]!, /USD 990\.12 total \(average USD 330\.04 per room-night\).*free cancellation until 2027-05-08 16:00 UTC · instant confirmation/);
+        assert.doesNotMatch(lines.join("\n"), /after|coupon|points|cancelling costs|earns/);
+        assert.doesNotMatch(rendered, /Unpaid order|Not shown:|Limit:/);
+        assert.equal(text(data, surface), rendered);
+        assert.deepEqual(data, before);
+      }
+    });
+
+    it("a cheaper price the filters hid is on its date's line", () => {
+      const data = answer();
+      const [a, b] = data.dates;
+      const hotel = a.hotels[0];
+      const unavailable = b.unavailable[0];
+      unavailable.reason = "no_matching_offers";
+      for (const h of [hotel, unavailable]) {
+        h.omitted.byFilters = 2;
+        h.fromTotal = { amount: "880.00", currency: "USD" };
+      }
+      assert.deepEqual(text(data).split("\n").filter((line) => line.includes("880.00")), [
+        first + ": without the filters from USD 880.00",
+        second + ": no offers, no offer matches the filters; without them from USD 880.00",
+      ]);
+    });
+
+    it("counts only stays with offers when giving the limit and how to get more", () => {
+      const data = answer();
+      const line = () => text(data).split("\n")[3];
+      assert.equal(line(), "Up to 3 offers of a hotel for each date. For more, send fewer dates, or limitPerHotel, up to 16.");
+      data.limitPerHotel = 10;
+      assert.equal(line(), "Up to 10 offers of a hotel for each date. For more, send fewer dates, or limitPerHotel, up to 16.");
+      data.limitPerHotel = 30;
+      assert.equal(line(), "Up to 16 offers of a hotel for each date. For more, send fewer dates.");
+    });
+
+    it("on the CLI the hints name --room-type and --limit-per-hotel", () => {
+      assert.deepEqual(text(answer(), "cli").split("\n").slice(2, 4), [
+        "Rooms can differ from one date to the next. To compare one room on every date, send its id in --room-type, for one hotel.",
+        "Up to 3 offers of a hotel for each date. For more, send fewer dates, or --limit-per-hotel, up to 16.",
+      ]);
+    });
+
+    it("does not name show", () => {
+      for (const surface of ["mcp", "cli"] as const) {
+        const rendered = text(answer(), surface);
+        assert.match(rendered, /^Live offers · 3 dates · 1 room, 2 adults/);
+        assert.doesNotMatch(rendered, /\bshow\b/);
+      }
+    });
+
+    it("howToPresent reads the hotels of every date; a call where none has an offer gets no hint", () => {
+      const data = answer();
+      const [, b, c] = data.dates;
+      data.dates = [c, b];
+      assert.ok(text(data).includes(layout));
+      assert.ok(text(data).includes("\n\n" + presentationHint("get_hotel_offers", { severalDates: true }) + "\n\n"));
+      assert.ok(renderToolResult("get_hotel_offers", data, "mcp", { onCard: true }).includes("No room can be held for later:"));
+      b.hotels = [];
+      b.unavailable.push({ ...c.unavailable[1], reason: "stay_in_past" });
+      assert.ok(text(data).includes(second + ": no offers, check-in is already past"));
+      assert.doesNotMatch(text(data), /Presentation:|No room can be held/);
+    });
+
+    it("still reads the offers when optional parts on different dates and held cannot be read", () => {
+      const data = answer();
+      const full = text(data);
+      data.dates[0].hotels[0].offers[0].coupon = {};
+      const later = data.dates[1].hotels[0].offers[0];
+      later.points = "unreadable";
+      later.earns = { points: -1 };
+      data.held = [{}];
+      assert.match(text(data), /USD 940\.50 total/);
+      assert.equal(text(data), full);
+    });
+  });
 
   describe("room types", () => {
     const single = () => (load("offers-one-hotel-room-types") as ToolFixture).data as Record<string, any>;
-    const ROOM_TYPES: { roomTypeId: string }[] = single().hotels[0].roomTypes;
+    const ROOM_TYPES: { roomTypeId: string }[] = single().dates[0].hotels[0].roomTypes;
     const EMPTY_LIST: { roomTypeId: string }[] = ((load("offers-named-room-type-empty") as ToolFixture).data as Record<string, any>)
-      .unavailable[0].roomTypes;
+      .dates[0].unavailable[0].roomTypes;
     const HEADING = /^Room types with an offer for this stay/m;
     const text = (data: unknown, surface: "mcp" | "cli" = "mcp") => renderToolResult("get_hotel_offers", data, surface);
     const listLines = (t: string) => t.split("\n").filter((l) => l.startsWith("- Room type "));
@@ -1419,7 +1535,7 @@ describe("offers", () => {
 
     it("a hotel without offers is named, or by its id when Fortrip has no name for it", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      const [hotel] = fixture.data.unavailable as Record<string, unknown>[];
+      const [hotel] = firstDate(fixture).unavailable;
       const lineOf = () => text(fixture.data).split("\n").find((l) => l.includes("htl_PearlTower0000000000"));
       assert.equal(lineOf(), '- Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000: sold out');
       hotel!.name = null;
@@ -1428,7 +1544,7 @@ describe("offers", () => {
 
     it("a hotel with nothing for dates far ahead is not said to be sold out", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      (fixture.data.unavailable as { reason: string }[])[0]!.reason = "may_not_be_on_sale_yet";
+      firstDate(fixture).unavailable[0]!.reason = "may_not_be_on_sale_yet";
       assert.ok(strictOutput(hotelOffersResult).safeParse(fixture.data).success);
       const lines = () => text(fixture.data).split("\n");
       assert.ok(
@@ -1439,13 +1555,13 @@ describe("offers", () => {
       );
       assert.doesNotMatch(text(fixture.data), /sold out/);
       // Alone, it doesn't speak for the place: other hotels can have opened the same dates.
-      fixture.data.hotels = [];
+      firstDate(fixture).hotels = [];
       assert.ok(lines().includes("No offers for this stay at this hotel. Other hotels may have rooms: get offers for more of the search's."));
     });
 
     it("several hotels: no list, and the call-limit sentence says where one is", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      (fixture.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = 6;
+      firstDate(fixture).hotels[0]!.omitted.byCallLimit = 6;
       const mcp = text(fixture.data);
       assert.doesNotMatch(mcp, HEADING);
       assert.match(mcp, /A call for this hotel alone[^.]*lists every room type/);
@@ -1454,7 +1570,7 @@ describe("offers", () => {
       const limitLine = (byCallLimit: number, limit: number | null, surface: "mcp" | "cli" = "mcp") => {
         const f = copy(fixture);
         (f.data as Record<string, any>).limitPerHotel = limit;
-        (f.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted.byCallLimit = byCallLimit;
+        firstDate(f).hotels[0]!.omitted.byCallLimit = byCallLimit;
         return text(f.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
       };
       const cut =
@@ -1490,7 +1606,7 @@ describe("offers", () => {
     it("a named room type with no offer says so in the reason, not as a filter's doing", () => {
       const reason = (byRoomTypes: number, byFilters: number, why = "no_matching_offers") => {
         const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
-        const u = (fixture.data.unavailable as { reason: string; omitted: Record<string, number> }[])[0]!;
+        const u = firstDate(fixture).unavailable[0]!;
         u.reason = why;
         Object.assign(u.omitted, { byRoomTypes, byFilters });
         return text(fixture.data).split("\n").find((l) => l.startsWith("- Hotel "));
@@ -1507,10 +1623,10 @@ describe("offers", () => {
 
     it("an empty list says nothing, and a hotel that has no list is not given one", () => {
       const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
-      (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = [];
+      firstDate(fixture).unavailable[0]!.roomTypes = [];
       assert.doesNotMatch(text(fixture.data), HEADING);
       assert.ok(text(fixture.data).split("\n").includes("No offers for this stay at this hotel."));
-      (fixture.data.unavailable as { roomTypes: unknown }[])[0]!.roomTypes = null;
+      firstDate(fixture).unavailable[0]!.roomTypes = null;
       assert.doesNotMatch(text(fixture.data), HEADING);
     });
   });
@@ -1542,7 +1658,7 @@ describe("an offer's total with the account's coupon", () => {
     assert.match(text, / · USD 300\.00 total after .* · non-refundable: cancelling costs USD 300\.00 from booking · /);
     assert.match(text, / · USD 345\.00 total after .*, then cancelling costs USD 172\.50 · /);
     const named = copy(fixture) as ToolFixture;
-    (named.data as { hotels: { offers: { coupon: { name: string } }[] }[] }).hotels[0]!.offers[0]!.coupon.name = "Welcome gift";
+    firstDate(named).hotels[0]!.offers[0]!.coupon.name = "Welcome gift";
     strictOutput(outputOf("get_hotel_offers")).parse(named.data);
     assert.match(render(named), / · USD 300\.00 total after coupon "Welcome gift" \(-USD 20\.00\), USD 320\.00 before · /);
     assert.equal(text.split(LEGEND).length, 2, text);
@@ -1552,7 +1668,7 @@ describe("an offer's total with the account's coupon", () => {
 
   it("an offer no coupon fits, or whose coupons weren't read, has only its total; with none on any offer the line is gone", () => {
     const fixture = copy(load("offers-coupon")) as ToolFixture;
-    const offers = (fixture.data as { hotels: { offers: Record<string, unknown>[] }[] }).hotels[0]!.offers;
+    const offers = firstDate(fixture).hotels[0]!.offers as Record<string, unknown>[];
     offers[0]!.coupon = null;
     delete offers[1]!.coupon;
     strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
@@ -1563,14 +1679,14 @@ describe("an offer's total with the account's coupon", () => {
     assertClean(some);
     delete offers[2]!.coupon;
     const plain = load("offers-two-hotels-one-unavailable") as ToolFixture;
-    const [hotel] = (plain.data as { hotels: { offers: { cancellation: unknown }[] }[] }).hotels;
+    const [hotel] = firstDate(plain).hotels;
     offers.forEach((o, i) => (o.cancellation = hotel!.offers[i]!.cancellation));
     assert.equal(render(fixture), render(plain));
   });
 
   it("a coupon that doesn't parse reads as one that wasn't sent: the offers keep their text", () => {
     const fixture = copy(load("offers-coupon")) as ToolFixture;
-    const offers = (fixture.data as { hotels: { offers: Record<string, unknown>[] }[] }).hotels[0]!.offers;
+    const offers = firstDate(fixture).hotels[0]!.offers as Record<string, unknown>[];
     const sent = offers[0]!.coupon as Record<string, unknown>;
     delete offers[0]!.coupon;
     const unread = render(fixture);
@@ -1641,7 +1757,7 @@ describe("unknowns carry their own negation inline", () => {
 
   it("words every fee kind, and shows one it does not know as it came", () => {
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const offer = (fixture.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers[0]!;
+    const offer = firstDate(fixture).hotels[0]!.offers[0]!;
     const fee = (kind: string) => ({ kind, amount: { amount: "50.00", currency: "CNY" }, mandatory: true });
     offer.payAtProperty = {
       disclosure: "complete",
@@ -1675,7 +1791,7 @@ describe("unknowns carry their own negation inline", () => {
     const CANCELLATION =
       "Unknown: the cancellation terms of 1 of these 3 offers, so don't say of all of them that none is free to cancel or that all are refundable.";
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const offers = (fixture.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers;
+    const offers = firstDate(fixture).hotels[0]!.offers;
     // The golden: one offer of three states no meals, another no cancellation terms.
     for (const surface of ["mcp", "cli"] as const) {
       const lines = renderToolResult("get_hotel_offers", fixture.data, surface).split("\n");
@@ -1692,7 +1808,7 @@ describe("unknowns carry their own negation inline", () => {
     // unnamed or unstated, breakfast is as unknown as on an offer that states none.
     const partly = (meals: Record<string, unknown>) => {
       const one = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      const hotel = (one.data.hotels as { offers: Record<string, any>[] }[])[0]!;
+      const hotel = firstDate(one).hotels[0]!;
       const roomOnly = { known: true, included: [], unspecifiedMainMeals: 0, allInclusive: false, guestsCoveredPerRoom: null, label: null };
       hotel.offers = [
         { ...copy(hotel.offers[1]!), meals: roomOnly },
@@ -1717,19 +1833,19 @@ describe("unknowns carry their own negation inline", () => {
     assert.deepEqual(unknownLines(), [CANCELLATION.replace("1 of these 3", "2 of these 3")]);
     // Every offer stated: nothing to add.
     const stated = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const hotel = (stated.data.hotels as { offers: Record<string, any>[] }[])[0]!;
+    const hotel = firstDate(stated).hotels[0]!;
     hotel.offers = [hotel.offers[1]!, { ...copy(hotel.offers[1]!), offerId: "off_BundKingBreakfast001" }];
     assert.doesNotMatch(render(stated), /^Unknown: /m);
     // One offer alone: its own line says what it leaves unknown.
     const alone = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const only = (alone.data.hotels as { offers: Record<string, any>[] }[])[0]!;
+    const only = firstDate(alone).hotels[0]!;
     only.offers = [only.offers[0]!];
     assert.doesNotMatch(render(alone), /^Unknown: /m);
   });
 
   it("says how many more offers a call for the hotel alone would show", () => {
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const omitted = (fixture.data.hotels as { omitted: Record<string, number> }[])[0]!.omitted;
+    const omitted = firstDate(fixture).hotels[0]!.omitted;
     assert.doesNotMatch(render(fixture), /alone would show/);
     omitted.byCallLimit = 6;
     for (const surface of ["mcp", "cli"] as const) {
@@ -1761,7 +1877,7 @@ describe("unknowns carry their own negation inline", () => {
     // The fixture's cheapest offer is USD 320.00.
     const hotelLines = (fromTotal: unknown, byFilters: number, surface: "mcp" | "cli" = "mcp") => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      const hotel = (fixture.data.hotels as Record<string, any>[])[0]!;
+      const hotel = firstDate(fixture).hotels[0]!;
       if (fromTotal !== undefined) hotel.fromTotal = fromTotal;
       hotel.omitted.byFilters = byFilters;
       strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
@@ -1793,7 +1909,7 @@ describe("unknowns carry their own negation inline", () => {
 
     it("a room type listed at that price already shows it: no line", () => {
       const fixture = copy(load("offers-one-hotel-room-types")) as ToolFixture;
-      const hotel = (fixture.data.hotels as Record<string, any>[])[0]!;
+      const hotel = firstDate(fixture).hotels[0]!;
       hotel.omitted.byFilters = 2;
       // As a call that named the dearer room types: the cheapest room type is listed, its offer is not shown.
       hotel.offers = (hotel.offers as unknown[]).slice(1);
@@ -1812,7 +1928,7 @@ describe("unknowns carry their own negation inline", () => {
       const named = '- Hotel "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000';
       const line = (fromTotal: unknown, byFilters: number) => {
         const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-        const u = (fixture.data.unavailable as Record<string, any>[])[0]!;
+        const u = firstDate(fixture).unavailable[0]!;
         Object.assign(u, { reason: "no_matching_offers", fromTotal });
         u.omitted.byFilters = byFilters;
         strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
@@ -1829,10 +1945,10 @@ describe("unknowns carry their own negation inline", () => {
     it("that hotel alone: the answer does not open by saying no hotel has offers", () => {
       const only = (fromTotal: unknown) => {
         const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-        const u = (fixture.data.unavailable as Record<string, any>[])[0]!;
+        const u = firstDate(fixture).unavailable[0]!;
         Object.assign(u, { reason: "no_matching_offers", fromTotal });
         u.omitted.byFilters = 4;
-        fixture.data.hotels = [];
+        firstDate(fixture).hotels = [];
         return render(fixture).split("\n");
       };
       assert.ok(only(USD("54.73")).includes("No offers to show for this request."));
@@ -1842,10 +1958,10 @@ describe("unknowns carry their own negation inline", () => {
 
     it("full hotels say nothing of the others: the text says to price more of them", () => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-      const [u] = fixture.data.unavailable as Record<string, any>[];
+      const [u] = firstDate(fixture).unavailable;
       Object.assign(u!, { reason: "sold_out", fromTotal: null, roomTypes: null });
-      fixture.data.hotels = [];
-      fixture.data.unavailable = [u, { ...u, hotelId: "htl_another000000000000" }];
+      firstDate(fixture).hotels = [];
+      firstDate(fixture).unavailable = [u!, { ...u, hotelId: "htl_another000000000000" }];
       assert.ok(
         render(fixture)
           .split("\n")
@@ -1855,7 +1971,7 @@ describe("unknowns carry their own negation inline", () => {
 
     it("a room type listed under the hotel at that price already shows it: no clause", () => {
       const fixture = copy(load("offers-named-room-type-empty")) as ToolFixture;
-      const u = (fixture.data.unavailable as Record<string, any>[])[0]!;
+      const u = firstDate(fixture).unavailable[0]!;
       u.omitted.byFilters = 2;
       const lowest = Math.min(...(u.roomTypes as { fromTotal: { amount: string } }[]).map((r) => Number(r.fromTotal.amount)));
       u.fromTotal = USD(lowest.toFixed(2));
@@ -1874,7 +1990,7 @@ describe("unknowns carry their own negation inline", () => {
     const limitLine = (limitPerHotel: number | null, byLimit: number, surface: "mcp" | "cli" = "mcp") => {
       const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
       fixture.data.limitPerHotel = limitPerHotel;
-      (fixture.data.hotels as { omitted: { byLimit: number } }[])[0]!.omitted.byLimit = byLimit;
+      firstDate(fixture).hotels[0]!.omitted.byLimit = byLimit;
       strictOutput(outputOf("get_hotel_offers")).parse(fixture.data);
       return renderToolResult("get_hotel_offers", fixture.data, surface).split("\n").find((l) => l.startsWith("Limit: "));
     };
@@ -1941,7 +2057,7 @@ describe("unknowns carry their own negation inline", () => {
 describe("meals", () => {
   it("does not read unnamed main meals that are not stated as room only", () => {
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const offer = (fixture.data.hotels as { offers: Record<string, any>[] }[])[0]!.offers[1]!;
+    const offer = firstDate(fixture).hotels[0]!.offers[1]!;
     offer.meals = { ...offer.meals, included: [], unspecifiedMainMeals: null, label: null };
     let line = render(fixture).split("\n").find((l) => l.includes(offer.offerId))!;
     assert.doesNotMatch(line, /room only/);
@@ -2988,7 +3104,7 @@ describe("the CLI surface", () => {
 
   it("offers cut by the limit name the CLI's flags", () => {
     const fixture = copy(load("offers-two-hotels-one-unavailable")) as ToolFixture;
-    const hotels = fixture.data.hotels as Record<string, any>[];
+    const hotels = firstDate(fixture).hotels;
     hotels[0]!.omitted.byLimit = 3;
     const text = renderToolResult("get_hotel_offers", fixture.data, "cli");
     assert.match(text, / exist and aren't shown: a hotel gets 15 unless --limit-per-hotel asks for more, up to 30 in a call for this hotel alone\./);
@@ -3686,6 +3802,15 @@ describe("price watches", () => {
     assert.deepEqual(TOOLS.find((t) => t.name === "get_hotel_offers")!.input.safeParse(sent).error?.issues ?? [], []);
   });
 
+  it("a price watch writes dates and rooms over MCP, and --dates in:out on the CLI; neither says stay", () => {
+    const listed = data("price-watch-listed");
+    const mcp = text(listed).split("\n").at(-1)!;
+    const cli = text(listed, "cli").split("\n").at(-1)!;
+    assert.ok(mcp.includes('dates: [{ checkIn: "2026-12-20", checkOut: "2026-12-23" }], rooms: [{ adults: 2, childrenAges: [6, 9] }, { adults: 2, childrenAges: [6, 9] }]'));
+    assert.ok(cli.includes("--dates 2026-12-20:2026-12-23 --room 2:6,9 --room 2:6,9"));
+    assert.doesNotMatch(mcp + cli, /\bstay\b/);
+  });
+
   it("an offer no longer kept is asked for again, and a watch not found is looked up in the list", () => {
     const notFound = (pointer: string, surface: "mcp" | "cli") =>
       renderError(
@@ -3711,7 +3836,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   });
 
   it("offer_changed calls only what the user pays, with the coupon, the total", () => {
-    const [fixture] = data("offers-coupon").hotels[0].offers;
+    const [fixture] = data("offers-coupon").dates[0].hotels[0].offers;
     const usd = (amount: string) => ({ amount, currency: "USD" });
     const coupon = (total: string) => ({ ...fixture.coupon, total: usd(total) });
     const lines = (previous: unknown, current: { total: { amount: string } } | null, worse: boolean) => {
@@ -3741,7 +3866,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   });
 
   it("offer_changed shows the new offer and does not call it held", () => {
-    const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
+    const [was, now] = data("offers-two-hotels-one-unavailable").dates[0].hotels[0].offers;
     const changed = error({
       code: "offer_changed",
       details: { changes: [{ field: "cancellation", previous: was.cancellation, current: now.cancellation, worse: false }], offer: now, offerId: "off_Changed0000000000000" },
@@ -3762,7 +3887,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
   // order. The head says no check was started; the last line asks for the
   // price match on the new offer, never to order it.
   it("a price-match request on an offer whose price moved answers offer_changed, and asks on the new offer", () => {
-    const [was, now] = data("offers-two-hotels-one-unavailable").hotels[0].offers;
+    const [was, now] = data("offers-two-hotels-one-unavailable").dates[0].hotels[0].offers;
     const moved = error({
       code: "offer_changed",
       details: { changes: [{ field: "total", previous: was.total, current: now.total, worse: true }], offer: now, offerId: "off_Changed0000000000000" },
@@ -3882,9 +4007,9 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     const usd = (amount: string) => ({ amount, currency: "USD" });
     const terms = (penalties: { startsAt: string | null; amount: { amount: string; currency: string } }[], freeCancellationEndsAt: string | null = "2026-11-12T16:00:00Z") => {
       const fixture = data(OFFER_FIXTURES[0]);
-      const [offer] = fixture.hotels[0].offers;
+      const [offer] = fixture.dates[0].hotels[0].offers;
       Object.assign(offer.cancellation, { status: "free", freeCancellationEndsAt, penalties });
-      fixture.hotels[0].offers = [offer];
+      fixture.dates[0].hotels[0].offers = [offer];
       return renderToolResult("get_hotel_offers", fixture).split("\n").find((l) => l.startsWith("1. Offer "))!.split(" · ").find((part) => part.startsWith("free cancellation"));
     };
     const first = { startsAt: "2026-11-12T16:00:00Z", amount: usd("50.00") };
@@ -4660,7 +4785,7 @@ describe("an order says a thing once, and an order that replaces it keeps every 
 
   it("says, when an offer changed, that the order after the user's yes carries every item", () => {
     const now = (load("offers-one-hotel-room-types") as ToolFixture).data as Record<string, any>;
-    const offer = now.hotels[0].offers[0];
+    const offer = now.dates[0].hotels[0].offers[0];
     const details = { offerId: offer.offerId, changes: [{ field: "total", previous: usd("300.00"), current: offer.total, worse: true }], offer };
     const asked = "Show the user these changes, then end your reply by asking them whether to order the new offer, and wait for their answer before ordering it.";
     const then = {

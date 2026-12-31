@@ -3,7 +3,7 @@ import { z } from "zod";
 import { hotelId, offerId, roomTypeId } from "../conventions/ids.ts";
 import { money } from "../conventions/money.ts";
 import { openEnum, openObject } from "../conventions/open.ts";
-import { instant } from "../conventions/time.ts";
+import { instant, localDate } from "../conventions/time.ts";
 import { LIMITS } from "../limits.ts";
 import { displayName, localizedText, localName, photo, stayEcho } from "./common.ts";
 import { heldField } from "./held.ts";
@@ -150,7 +150,7 @@ const roomTypes = z
   .array(offersRoomType)
   .nullable()
   .describe(
-    "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel.",
+    "The room types that have an offer for this stay under the request's filters, whether or not their offers are shown, cheapest fromTotal first; to ask for by roomTypeId. An empty array: none has. null: not listed, because the call priced more than one hotel or date.",
   );
 
 const hotelFromTotal = money.describe(
@@ -169,10 +169,10 @@ export const omitted = openObject({
   ),
   unreadable: removed("because their details came back incomplete or inconsistent"),
   byLimit: removed(
-    `by the request's limitPerHotel, or by the ${LIMITS.offersPerHotelDefault} a hotel gets when it gave none (the answer's limitPerHotel says which); a higher limitPerHotel may show them`,
+    `by limitPerHotel for this hotel on this date. The default is ${LIMITS.offersPerHotelDefault} for one date or ${LIMITS.offersPerDateDefault} for each of several dates`,
   ),
   byCallLimit: removed(
-    `because the call's hotels share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given): a call for this hotel alone shows this many more`,
+    `because the stays with offers share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given), split evenly by hotel and date`,
   ),
   byRoomTypes: removed("because the request named other room types"),
 }).describe("How many offers each selection step left out.");
@@ -190,15 +190,9 @@ export const UNAVAILABLE_REASONS = [
   "stay_in_past",
 ] as const;
 
-export const hotelOffersResult = openObject({
-  stay: stayEcho,
-  limitPerHotel: z
-    .number()
-    .int()
-    .nullable()
-    .describe(
-      `The limitPerHotel the request gave; null when it gave none, and each hotel then gets up to ${LIMITS.offersPerHotelDefault} offers within the call's ${LIMITS.offersPerCallDefault}.`,
-    ),
+const offersOnDates = openObject({
+  checkIn: localDate,
+  checkOut: localDate,
   hotels: z.array(
     openObject({
       hotelId,
@@ -231,7 +225,20 @@ export const hotelOffersResult = openObject({
       roomTypes,
     }),
   ),
+});
+
+export const hotelOffersResult = openObject({
+  rooms: stayEcho.shape.rooms,
+  limitPerHotel: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      `The requested limit per hotel on each date. null for the default of ${LIMITS.offersPerHotelDefault} for one date or ${LIMITS.offersPerDateDefault} for each of several dates, within the call's ${LIMITS.offersPerCallDefault} offers.`,
+    ),
+  dates: z.array(offersOnDates).describe("The stays in the order asked for, each with the hotels that have offers and those that do not."),
   held: heldField,
 });
 
 export type HotelOffersResult = z.infer<typeof hotelOffersResult>;
+export type OffersOnDates = HotelOffersResult["dates"][number];

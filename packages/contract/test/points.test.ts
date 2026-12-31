@@ -72,7 +72,7 @@ describe("the shapes of points", () => {
   });
 
   it("an offer, a search and an order read with them, with null for each, and without them", () => {
-    const [hotelOffer] = data("offers-points").hotels[0].offers;
+    const [hotelOffer] = data("offers-points").dates[0].hotels[0].offers;
     const [esim] = data("esim-search-points").offers;
     const paid = data("order-points-earned");
     const cancelled = data("order-points-cancelled");
@@ -207,7 +207,7 @@ describe("an offer with points", () => {
     assert.ok(text("get_hotel_offers", data("offers-points"), "cli").includes(SOME_COME_OFF));
     // No coupon on any of them: nothing says there is one.
     const none = data("offers-points");
-    none.hotels[0].offers = [none.hotels[0].offers[1]];
+    none.dates[0].hotels[0].offers = [none.dates[0].hotels[0].offers[1]];
     const without = text("get_hotel_offers", none);
     assert.ok(without.includes(`\n${POINTS_COME_OFF}\nearns = `), without);
     assert.doesNotMatch(without.replaceAll("before any coupon or points", "").replace(HALF, ""), /coupon/);
@@ -215,7 +215,7 @@ describe("an offer with points", () => {
 
   it("coupons that differ are each named on their own offer, and nothing says that they are one", () => {
     const apart = data("offers-points");
-    const [first, second] = apart.hotels[0].offers;
+    const [first, second] = apart.dates[0].hotels[0].offers;
     second.coupon = { name: "Spring 5%", discount: usd("10.00"), total: usd("190.00") };
     second.points = { used: 9500, off: usd("95.00"), total: usd("95.00") };
     assert.notEqual(first.coupon.name, second.coupon.name);
@@ -237,11 +237,11 @@ describe("an offer with points", () => {
 
   it("two coupons of one name, each for its own booking, are two", () => {
     const answer = data("offers-coupon");
-    const [first, second] = answer.hotels[0].offers;
+    const [first, second] = answer.dates[0].hotels[0].offers;
     const matched = (price: string, total: string, onlyFor: string) => ({ total: usd(price), coupon: { name: "Price match", discount: usd("40.00"), total: usd(total), onlyFor } });
     Object.assign(first, matched("400.00", "360.00", "Deluxe King, Jan 19-21"));
     Object.assign(second, matched("300.00", "260.00", "Superior Twin, Jan 19-21"));
-    answer.hotels[0].offers = [first, second];
+    answer.dates[0].hotels[0].offers = [first, second];
     strictOutput(hotelOffersResult).parse(answer);
     assert.ok(text("get_hotel_offers", answer).includes(`: several ${APART}\n`));
     second.coupon.onlyFor = first.coupon.onlyFor;
@@ -254,10 +254,10 @@ describe("an offer with points", () => {
 
   it("a percentage comes off every stay of one order: nothing says not to add its totals up", () => {
     const stays = data("offers-coupon");
-    const [first, second] = stays.hotels[0].offers;
+    const [first, second] = stays.dates[0].hotels[0].offers;
     Object.assign(first, { total: usd("400.00"), coupon: { name: "First booking gift", discount: usd("40.00"), total: usd("360.00") } });
     Object.assign(second, { total: usd("300.00"), coupon: { name: "First booking gift", discount: usd("30.00"), total: usd("270.00") } });
-    stays.hotels[0].offers = [first, second];
+    stays.dates[0].hotels[0].offers = [first, second];
     const rendered = text("get_hotel_offers", stays);
     assert.match(line(rendered, "1. Offer "), / · USD 360\.00 total after coupon "First booking gift" \(-USD 40\.00\), USD 400\.00 before · /);
     assert.match(line(rendered, "2. Offer "), / · USD 270\.00 total after coupon "First booking gift" \(-USD 30\.00\), USD 300\.00 before · /);
@@ -271,10 +271,10 @@ describe("an offer with points", () => {
 
   it("when some of the offers don't name the coupon, the way to add several up holds for those too", () => {
     const answer = data("offers-coupon");
-    const { offers } = answer.hotels[0];
+    const { offers } = answer.dates[0].hotels[0];
     /** A coupon of USD 5.81 for the first room alone, say, and up to 3,000 points on any. */
     const said = (...prices: [price: number, coupon: number, points: number][]) => {
-      answer.hotels[0].offers = prices.map(([price, coupon, points], i) => {
+      answer.dates[0].hotels[0].offers = prices.map(([price, coupon, points], i) => {
         const after = price - coupon;
         return {
           ...offers[0],
@@ -312,10 +312,10 @@ describe("an offer with points", () => {
 
   it("a coupon alone: how to add up is said only where the offers show that it is a fixed amount", () => {
     const answer = data("offers-coupon");
-    const { offers } = answer.hotels[0];
+    const { offers } = answer.dates[0].hotels[0];
     /** Offers of one coupon, each its price, what comes off and what is left. */
     const said = (...prices: [string, string, string][]) => {
-      answer.hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
+      answer.dates[0].hotels[0].offers = prices.map(([price, off, total], i) => ({ ...offers[i], total: usd(price), coupon: { name: "Gift", discount: usd(off), total: usd(total) } }));
       return text("get_hotel_offers", answer);
     };
     const unsaid = `\nThe coupon comes off by itself, and each total that names it counts it: several ${APART}\n`;
@@ -329,7 +329,7 @@ describe("an offer with points", () => {
 
   it("says nothing of a coupon the offer says there is none of, and drops points in another currency", () => {
     const odd = data("offers-points");
-    const [, second] = odd.hotels[0].offers;
+    const [, second] = odd.dates[0].hotels[0].offers;
     assert.equal(second.coupon, null);
     second.points = { used: 9500, off: usd("95.00"), total: usd("95.00") };
     assert.match(line(text("get_hotel_offers", odd), "2. Offer "), / · USD 95\.00 total after 9,500 points \(-USD 95\.00\), USD 200\.00 before · /);
@@ -355,7 +355,7 @@ describe("an offer with points", () => {
     assert.equal(rendered.split(earnsOn("2026-12-22")).length, 2);
     // The day is said once because it is every offer's. When it isn't, each says its own.
     const apart = data("offers-points");
-    apart.hotels[0].offers[1].earns.on = "2026-12-23";
+    apart.dates[0].hotels[0].offers[1].earns.on = "2026-12-23";
     const each = text("get_hotel_offers", apart);
     assert.doesNotMatch(each, /^earns = /m);
     assert.match(line(each, "1. Offer "), / · earns 3,225 points on 2026-12-22, to use on a later booking$/);
@@ -363,7 +363,7 @@ describe("an offer with points", () => {
     // Whoever has no points to use still earns some: nothing else on the line moves.
     const plain = data("offers-coupon");
     const before = text("get_hotel_offers", plain);
-    plain.hotels[0].offers[0].earns = { points: 1500, on: "2026-11-17" };
+    plain.dates[0].hotels[0].offers[0].earns = { points: 1500, on: "2026-11-17" };
     const first = line(before, "1. Offer ");
     assert.equal(
       text("get_hotel_offers", plain),
@@ -373,9 +373,9 @@ describe("an offer with points", () => {
 
   it("beside an offer with a coupon alone and one with neither, each one's total is what it charges", () => {
     const mixed = data("offers-points");
-    const [first, second] = mixed.hotels[0].offers;
+    const [first, second] = mixed.dates[0].hotels[0].offers;
     delete first.points;
-    mixed.hotels[0].offers.push({ ...second, offerId: "off_BundNeither000000000", points: null });
+    mixed.dates[0].hotels[0].offers.push({ ...second, offerId: "off_BundNeither000000000", points: null });
     const rendered = text("get_hotel_offers", mixed);
     assert.match(line(rendered, "1. Offer "), / · USD 810\.00 total after coupon "First stay 10%" \(-USD 90\.00\), USD 900\.00 before · /);
     assert.match(line(rendered, "2. Offer "), / · USD 100\.00 total after 10,000 points \(-USD 100\.00\), USD 200\.00 before · /);
@@ -441,7 +441,7 @@ describe("an offer with points", () => {
   });
 
   it("offer_changed says what is paid before and now, and shows the new offer by what is paid", () => {
-    const [fresh] = data("offers-points").hotels[0].offers;
+    const [fresh] = data("offers-points").dates[0].hotels[0].offers;
     const changes = [
       { field: "total", previous: usd("850.00"), current: usd("900.00"), worse: true },
       { field: "coupon", previous: { name: "First stay 10%", discount: usd("85.00"), total: usd("765.00") }, current: fresh.coupon, worse: true },

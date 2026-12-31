@@ -61,7 +61,7 @@ const ORDER = "ord_BundAwaiting00000000";
 const fixture = (name: string) =>
   JSON.parse(readFileSync(new URL(`fixtures/v1/${name}.json`, import.meta.url), "utf8"));
 const errorDetails = (name: string) => fixture(name).envelope.error.details;
-const OFFER = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers[0];
+const OFFER = fixture("offers-two-hotels-one-unavailable").data.dates[0].hotels[0].offers[0];
 const DETAILS: Partial<Record<ErrorCode, unknown>> = {
   invalid_request: { issues: [{ pointer: "/stay", message: "must be a stay" }] },
   cursor_invalid: { reason: "expired" },
@@ -221,6 +221,7 @@ export function agentSources(): Record<string, Text[]> {
       { where: "ORDER_NEXT_STEP", text: ORDER_NEXT_STEP },
       { where: "CANCEL_NEXT_STEP", text: CANCEL_NEXT_STEP },
       { where: "PAY_NEXT_STEP", text: PAY_NEXT_STEP, usdAllowed: true },
+      { where: "presentationHint(get_hotel_offers, several dates)", text: presentationHint("get_hotel_offers", { severalDates: true }) },
       ...(["search_hotels", "get_hotel", "get_hotel_offers"] as const).flatMap((tool) =>
         [false, true].map((onCard) => ({ where: `presentationHint(${tool}, onCard ${onCard})`, text: presentationHint(tool, { onCard }) })),
       ),

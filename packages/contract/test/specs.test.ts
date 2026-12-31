@@ -680,9 +680,10 @@ describe("TOOLS", () => {
     assert.equal(dates.description, "The stays to price, 1 to 15, no repeats: one for fixed dates, or every one the user is choosing between, of any length. Hotels times dates is at most 15.");
   });
 
-  it("get_hotel_offers names the hotel limit from the code, and its limitPerHotel field the default offers per hotel", () => {
+  it("get_hotel_offers names the stay limit from the code, and its limitPerHotel field the default offers per hotel", () => {
     const { description } = tool("get_hotel_offers");
-    assert.ok(description.includes(`up to ${LIMITS.offersHotels} hotels`), description);
+    assert.ok(description.includes(`for up to ${LIMITS.offersStays} stays: hotels times dates. When the user is choosing between dates, send them all in one call.`), description);
+    assert.match(description, /listed cheapest first for each date\.$/);
     assert.equal(
       jsonOf(hotelOffersInput).properties?.limitPerHotel?.description,
       `Offers of a hotel for each date, 1 to 30. Default ${LIMITS.offersPerHotelDefault} for one date, fewer when the call's hotels share its ${LIMITS.offersPerCallDefault} offers, and ${LIMITS.offersPerDateDefault} for each of several dates.`,
@@ -719,7 +720,7 @@ describe("TOOLS", () => {
       /^Guests staying in this room: at least one, no more than the room sleeps\. List only the guests the user named; one is enough, even when more adults share the room\./,
     );
     const { data } = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8"));
-    const offer = data.hotels[0].offers[0];
+    const offer = data.dates[0].hotels[0].offers[0];
     const changed = errorText("offer_changed", 409, {
       offerId: offer.offerId,
       changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
@@ -1626,10 +1627,10 @@ describe("offers by room type", () => {
       return data;
     };
     for (const drop of [
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].offers[0].roomTypeId,
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].roomTypes,
-      (d: ReturnType<typeof fixture>) => delete d.unavailable[0].roomTypes,
-      (d: ReturnType<typeof fixture>) => delete d.hotels[0].omitted.byRoomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].offers[0].roomTypeId,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].unavailable[0].roomTypes,
+      (d: ReturnType<typeof fixture>) => delete d.dates[0].hotels[0].omitted.byRoomTypes,
     ])
       assert.ok(!strict.safeParse(without(drop)).success);
   });

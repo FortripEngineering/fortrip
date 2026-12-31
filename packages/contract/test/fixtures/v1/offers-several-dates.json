@@ -1,0 +1,408 @@
+{
+  "tool": "get_hotel_offers",
+  "data": {
+    "rooms": [
+      {
+        "adults": 2,
+        "childrenAges": []
+      }
+    ],
+    "limitPerHotel": null,
+    "dates": [
+      {
+        "checkIn": "2027-05-11",
+        "checkOut": "2027-05-14",
+        "hotels": [
+          {
+            "hotelId": "htl_BundRiverside0000000",
+            "name": "The Bund Riverside Hotel",
+            "localName": "外滩江畔酒店",
+            "offers": [
+              {
+                "offerId": "off_Bund0000000000000011",
+                "hotelId": "htl_BundRiverside0000000",
+                "roomTypeId": "rmt_BundDeluxeKing000000",
+                "roomType": {
+                  "name": {
+                    "text": "Deluxe King Room",
+                    "locale": "en"
+                  },
+                  "beds": {
+                    "text": "1 king bed",
+                    "locale": "en"
+                  },
+                  "areaSqm": {
+                    "min": 35,
+                    "max": 35
+                  },
+                  "maxOccupancy": 2,
+                  "window": "yes"
+                },
+                "roomCount": 1,
+                "meals": {
+                  "known": true,
+                  "included": [
+                    "breakfast"
+                  ],
+                  "unspecifiedMainMeals": 0,
+                  "allInclusive": false,
+                  "guestsCoveredPerRoom": 2,
+                  "label": {
+                    "text": "Breakfast for 2",
+                    "locale": "en"
+                  }
+                },
+                "cancellation": {
+                  "status": "free",
+                  "readAt": "2026-11-01T09:00:00Z",
+                  "freeCancellationEndsAt": "2027-05-08T16:00:00Z",
+                  "penalties": [
+                    {
+                      "startsAt": "2027-05-08T16:00:00Z",
+                      "amount": {
+                        "amount": "870.12",
+                        "currency": "USD"
+                      }
+                    }
+                  ]
+                },
+                "confirmation": {
+                  "mode": "instant",
+                  "withinMinutes": null
+                },
+                "payAtProperty": {
+                  "disclosure": "complete",
+                  "items": []
+                },
+                "total": {
+                  "amount": "990.12",
+                  "currency": "USD"
+                },
+                "perRoomNight": {
+                  "amount": "330.04",
+                  "currency": "USD"
+                },
+                "coupon": {
+                  "name": "Welcome coupon",
+                  "discount": {
+                    "amount": "20.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "970.12",
+                    "currency": "USD"
+                  }
+                },
+                "points": {
+                  "used": 10000,
+                  "off": {
+                    "amount": "100.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "870.12",
+                    "currency": "USD"
+                  }
+                },
+                "earns": {
+                  "points": 4350,
+                  "on": "2027-05-15"
+                }
+              }
+            ],
+            "fromTotal": {
+              "amount": "990.12",
+              "currency": "USD"
+            },
+            "roomTypes": null,
+            "omitted": {
+              "byNationality": 0,
+              "byFilters": 0,
+              "dominated": 0,
+              "unreadable": 0,
+              "byLimit": 0,
+              "byCallLimit": 0,
+              "byRoomTypes": 0
+            }
+          },
+          {
+            "hotelId": "htl_PearlTower0000000000",
+            "name": "Pearl Tower Hotel",
+            "localName": "明珠塔酒店",
+            "offers": [
+              {
+                "offerId": "off_Pearl000000000000011",
+                "hotelId": "htl_PearlTower0000000000",
+                "roomTypeId": "rmt_PearlDeluxeKing00000",
+                "roomType": {
+                  "name": {
+                    "text": "Deluxe King Room",
+                    "locale": "en"
+                  },
+                  "beds": {
+                    "text": "1 king bed",
+                    "locale": "en"
+                  },
+                  "areaSqm": {
+                    "min": 35,
+                    "max": 35
+                  },
+                  "maxOccupancy": 2,
+                  "window": "yes"
+                },
+                "roomCount": 1,
+                "meals": {
+                  "known": true,
+                  "included": [
+                    "breakfast"
+                  ],
+                  "unspecifiedMainMeals": 0,
+                  "allInclusive": false,
+                  "guestsCoveredPerRoom": 2,
+                  "label": {
+                    "text": "Breakfast for 2",
+                    "locale": "en"
+                  }
+                },
+                "cancellation": {
+                  "status": "free",
+                  "readAt": "2026-11-01T09:00:00Z",
+                  "freeCancellationEndsAt": "2027-05-08T16:00:00Z",
+                  "penalties": [
+                    {
+                      "startsAt": "2027-05-08T16:00:00Z",
+                      "amount": {
+                        "amount": "960.00",
+                        "currency": "USD"
+                      }
+                    }
+                  ]
+                },
+                "confirmation": {
+                  "mode": "instant",
+                  "withinMinutes": null
+                },
+                "payAtProperty": {
+                  "disclosure": "complete",
+                  "items": []
+                },
+                "total": {
+                  "amount": "1080.00",
+                  "currency": "USD"
+                },
+                "perRoomNight": {
+                  "amount": "360.00",
+                  "currency": "USD"
+                },
+                "coupon": {
+                  "name": "Welcome coupon",
+                  "discount": {
+                    "amount": "20.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "1060.00",
+                    "currency": "USD"
+                  }
+                },
+                "points": {
+                  "used": 10000,
+                  "off": {
+                    "amount": "100.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "960.00",
+                    "currency": "USD"
+                  }
+                },
+                "earns": {
+                  "points": 4800,
+                  "on": "2027-05-15"
+                }
+              }
+            ],
+            "fromTotal": {
+              "amount": "1080.00",
+              "currency": "USD"
+            },
+            "roomTypes": null,
+            "omitted": {
+              "byNationality": 0,
+              "byFilters": 0,
+              "dominated": 0,
+              "unreadable": 0,
+              "byLimit": 0,
+              "byCallLimit": 0,
+              "byRoomTypes": 0
+            }
+          }
+        ],
+        "unavailable": []
+      },
+      {
+        "checkIn": "2027-05-12",
+        "checkOut": "2027-05-15",
+        "hotels": [
+          {
+            "hotelId": "htl_PearlTower0000000000",
+            "name": "Pearl Tower Hotel",
+            "localName": "明珠塔酒店",
+            "offers": [
+              {
+                "offerId": "off_Pearl000000000000012",
+                "hotelId": "htl_PearlTower0000000000",
+                "roomTypeId": "rmt_PearlDeluxeKing00000",
+                "roomType": {
+                  "name": {
+                    "text": "Deluxe King Room",
+                    "locale": "en"
+                  },
+                  "beds": {
+                    "text": "1 king bed",
+                    "locale": "en"
+                  },
+                  "areaSqm": {
+                    "min": 35,
+                    "max": 35
+                  },
+                  "maxOccupancy": 2,
+                  "window": "yes"
+                },
+                "roomCount": 1,
+                "meals": {
+                  "known": true,
+                  "included": [
+                    "breakfast"
+                  ],
+                  "unspecifiedMainMeals": 0,
+                  "allInclusive": false,
+                  "guestsCoveredPerRoom": 2,
+                  "label": {
+                    "text": "Breakfast for 2",
+                    "locale": "en"
+                  }
+                },
+                "cancellation": {
+                  "status": "free",
+                  "readAt": "2026-11-01T09:00:00Z",
+                  "freeCancellationEndsAt": "2027-05-09T16:00:00Z",
+                  "penalties": [
+                    {
+                      "startsAt": "2027-05-09T16:00:00Z",
+                      "amount": {
+                        "amount": "820.50",
+                        "currency": "USD"
+                      }
+                    }
+                  ]
+                },
+                "confirmation": {
+                  "mode": "instant",
+                  "withinMinutes": null
+                },
+                "payAtProperty": {
+                  "disclosure": "complete",
+                  "items": []
+                },
+                "total": {
+                  "amount": "940.50",
+                  "currency": "USD"
+                },
+                "perRoomNight": {
+                  "amount": "313.50",
+                  "currency": "USD"
+                },
+                "coupon": {
+                  "name": "Welcome coupon",
+                  "discount": {
+                    "amount": "20.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "920.50",
+                    "currency": "USD"
+                  }
+                },
+                "points": {
+                  "used": 10000,
+                  "off": {
+                    "amount": "100.00",
+                    "currency": "USD"
+                  },
+                  "total": {
+                    "amount": "820.50",
+                    "currency": "USD"
+                  }
+                },
+                "earns": {
+                  "points": 4102,
+                  "on": "2027-05-16"
+                }
+              }
+            ],
+            "fromTotal": {
+              "amount": "940.50",
+              "currency": "USD"
+            },
+            "roomTypes": null,
+            "omitted": {
+              "byNationality": 0,
+              "byFilters": 0,
+              "dominated": 0,
+              "unreadable": 0,
+              "byLimit": 0,
+              "byCallLimit": 0,
+              "byRoomTypes": 0
+            }
+          }
+        ],
+        "unavailable": [
+          {
+            "hotelId": "htl_BundRiverside0000000",
+            "name": "The Bund Riverside Hotel",
+            "localName": "外滩江畔酒店",
+            "reason": "sold_out",
+            "omitted": {
+              "byNationality": 0,
+              "byFilters": 0,
+              "dominated": 0,
+              "unreadable": 0,
+              "byLimit": 0,
+              "byCallLimit": 0,
+              "byRoomTypes": 0
+            },
+            "fromTotal": null,
+            "roomTypes": null
+          }
+        ]
+      },
+      {
+        "checkIn": "2027-05-13",
+        "checkOut": "2027-05-16",
+        "hotels": [],
+        "unavailable": [
+          {
+            "hotelId": "htl_BundRiverside0000000",
+            "name": "The Bund Riverside Hotel",
+            "localName": "外滩江畔酒店",
+            "reason": "temporarily_unavailable",
+            "omitted": null,
+            "fromTotal": null,
+            "roomTypes": null
+          },
+          {
+            "hotelId": "htl_PearlTower0000000000",
+            "name": "Pearl Tower Hotel",
+            "localName": "明珠塔酒店",
+            "reason": "temporarily_unavailable",
+            "omitted": null,
+            "fromTotal": null,
+            "roomTypes": null
+          }
+        ]
+      }
+    ],
+    "held": []
+  }
+}

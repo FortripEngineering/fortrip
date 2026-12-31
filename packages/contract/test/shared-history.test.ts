@@ -22,7 +22,7 @@ const hotel = { hotelId: "htl_1", name: "Cross Hotel Kyoto" };
 const stay = { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 0 };
 const call = {
   at: "2026-12-26T10:00:00Z", assistant: "Guide", action: "search_hotels", places: [place],
-  text: null, hotels: [hotel], stay: null, from: null, order: null,
+  text: null, hotels: [hotel], stay: null, datesCompared: null, from: null, order: null,
 };
 const note = {
   at: call.at, assistant: "Guide", places: [place],
@@ -80,6 +80,19 @@ it("a caller whose notes aren't kept is not asked for one", () => {
 });
 
 describe("what the user's assistants did and noted", () => {
+  it("says which stay was cheapest by the night and how many dates were compared", () => {
+    const compared = {
+      ...call, action: "get_hotel_offers", stay: { ...stay, checkIn: "2027-05-11", checkOut: "2027-05-14" },
+      datesCompared: 12, from: { currency: "USD", amount: "990.12" },
+    };
+    const line = '- 2026-12-26 Guide: looked at the rooms of "Cross Hotel Kyoto" (from USD 990.12), 2027-05-11 to 2027-05-14, the cheapest by the night of 12 dates';
+    for (const surface of ["mcp", "cli"] as const) {
+      assert.deepEqual(sharedHistoryLines({ calls: [compared], notes: [] }, surface), [did, line]);
+    }
+    assert.deepEqual(strictOutput(historyCall).parse(compared), compared);
+    assert.equal(historyCall.shape.datesCompared.description, "How many dates the call compared, of which stay is the cheapest by the night. null where it was about one stay or none.");
+  });
+
   it("says that the price it gives is the one before discounts", () => {
     assert.match(historyCall.shape.from.description!, /, before any coupon and points\./);
   });

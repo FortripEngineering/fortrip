@@ -306,7 +306,7 @@ describe("no model-facing text names a JSON path of an answer", () => {
 describe("the three pinned rules are in the result they govern", () => {
   const description = (name: ToolName) => TOOLS.find((spec) => spec.name === name)!.description;
   const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/v1/${name}.json`, import.meta.url), "utf8"));
-  const offer = fixture("offers-two-hotels-one-unavailable").data.hotels[0].offers[0];
+  const offer = fixture("offers-two-hotels-one-unavailable").data.dates[0].hotels[0].offers[0];
 
   it("ask again after an offer changed: the offer_changed error's text, and no longer create_order's description", () => {
     assert.doesNotMatch(description("create_order"), /offer_changed/);
@@ -381,15 +381,16 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
         continue;
       }
       const mcp = renderToolResult(f.tool, f.data, "mcp");
-      const data = f.data as { data?: unknown[]; hotels?: unknown[] };
+      const data = f.data as { data?: unknown[]; dates?: { hotels: unknown[] }[] };
       // A search that matched no hotel, and an offers answer with none, have nothing to present.
-      const none = (f.tool === "search_hotels" && data.data!.length === 0) || (f.tool === "get_hotel_offers" && data.hotels!.length === 0);
+      const none = (f.tool === "search_hotels" && data.data!.length === 0) || (f.tool === "get_hotel_offers" && data.dates!.every((d) => d.hotels.length === 0));
       if (none) without.push(f.tool);
       assert.equal(times(mcp), isHotelTool(f.tool) && !none ? 1 : 0, f.tool);
       if (isHotelTool(f.tool) && !none) {
         hotels++;
         const priced = f.tool !== "search_hotels" || (data.data as { indicativePrice: unknown }[]).some((h) => h.indicativePrice !== null);
-        assert.ok(mcp.endsWith(ending(f.tool, { priced })), f.tool);
+        const severalDates = f.tool === "get_hotel_offers" && data.dates!.length > 1;
+        assert.ok(mcp.endsWith(ending(f.tool, { priced, severalDates })), f.tool);
         // The CLI's text is the same data without it: there the rule is the skill's.
         assert.equal(times(renderToolResult(f.tool, f.data, "cli")), 0, f.tool);
       }
@@ -399,15 +400,17 @@ describe("renderToolResult owns the whole text: it alone adds how to present hot
   });
 
   it("a search or an offers answer with hotels gets it, and one emptied of them does not", () => {
-    for (const [tool, key] of [["search_hotels", "data"], ["get_hotel_offers", "hotels"]] as const) {
-      const f = fixtures.find((x) => x.tool === tool && (x.data as Record<string, unknown[]>)[key]!.length > 0)!;
-      assert.equal(times(renderToolResult(tool, f.data)), 1, tool);
-      assert.equal(times(renderToolResult(tool, { ...(f.data as object), [key]: [] })), 0, tool);
-    }
+    const search = fixtures.find((f) => f.tool === "search_hotels" && (f.data as { data: unknown[] }).data.length)!;
+    assert.equal(times(renderToolResult("search_hotels", search.data)), 1);
+    assert.equal(times(renderToolResult("search_hotels", { ...search.data as object, data: [] })), 0);
+    const offers = fixtures.find((f) => f.tool === "get_hotel_offers" && (f.data as { dates: unknown[] }).dates.length > 1)!.data as { dates: object[] };
+    assert.equal(times(renderToolResult("get_hotel_offers", offers)), 1);
+    const dates = offers.dates.map((date) => ({ ...date, hotels: [] }));
+    assert.equal(times(renderToolResult("get_hotel_offers", { ...offers, dates })), 0);
   });
 
   it("a hotel result that is not in the expected shape includes it when it holds a hotel", () => {
-    const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { hotels: [{}] } };
+    const shown: Record<string, unknown> = { search_hotels: { data: [{}] }, get_hotel: { unexpected: true }, get_hotel_offers: { dates: [{ hotels: [{}] }] } };
     for (const tool of HOTEL_TOOLS) {
       const text = renderToolResult(tool, shown[tool]);
       assert.match(text, /^This [a-z_]+ result is not in the expected shape/);

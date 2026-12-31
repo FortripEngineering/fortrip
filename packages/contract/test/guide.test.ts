@@ -235,7 +235,7 @@ describe("the settled rules (design §3.4)", () => {
     assert.equal(inputOf("get_hotel_offers").properties.rooms.description, "The party, the same in every room and on every date. Rooms that differ take a call per party, and go in one order.");
     assert.ok(errorOverMcp("stay_unsupported", 422, { reason: "mixed_occupancy" }).endsWith("Every room must have the same party: ask once per party, with each child's own age, then order the offers together."));
     // Offer changed: the error's text.
-    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.dates[0].hotels[0].offers[0];
     assert.ok(
       errorOverMcp("offer_changed", 409, {
         changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }],
@@ -329,7 +329,7 @@ describe("the settled rules (design §3.4)", () => {
   });
 
   it("offer changed: the error's text says to show every change and ask again, for an order and for a price match", () => {
-    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.hotels[0].offers[0];
+    const offer = JSON.parse(readFileSync(new URL("./fixtures/v1/offers-one-hotel-room-types.json", import.meta.url), "utf8")).data.dates[0].hotels[0].offers[0];
     const details = { offerId: offer.offerId, changes: [{ field: "total", previous: { amount: "300.00", currency: "USD" }, current: offer.total, worse: true }], offer };
     for (const surface of ["mcp", "cli"] as const) {
       const ordered = errorOn(surface, "offer_changed", 409, details, "create_order");

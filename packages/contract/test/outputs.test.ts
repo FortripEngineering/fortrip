@@ -208,13 +208,17 @@ const offerFixture = {
 
 const omitted = { byNationality: 0, byFilters: 1, dominated: 2, unreadable: 0, byLimit: 3, byCallLimit: 4, byRoomTypes: 0 };
 const offersFixture = {
-  stay,
+  rooms: stay.rooms,
   limitPerHotel: null,
-  hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
-  unavailable: [
-    { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
-    { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
-  ],
+  dates: [{
+    checkIn: stay.checkIn,
+    checkOut: stay.checkOut,
+    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], roomTypes: null, omitted }],
+    unavailable: [
+      { hotelId: "htl_ZYXWVUTSRQponmlkjihg", reason: "sold_out", omitted, roomTypes: null },
+      { hotelId: "htl_ZYXWVUTSRQponmlkji00", reason: "temporarily_unavailable", omitted: null, roomTypes: null },
+    ],
+  }],
 };
 
 const orderFixture = {
@@ -1019,6 +1023,8 @@ const PUBLIC_KEYS = new Set([
   // Price watches in 9.0.
   "afterDiscounts", "checkedAt", "dropPercent", "droppedTotal", "emailTo", "outcome", "seenAt", "seenTotal", "watch", "watches", "watchId",
   "action", "assistant", "calls", "children", "order",
+  // The dates priced and how many a call in history compared.
+  "dates", "datesCompared",
   // What the user's account has, and their invite link, in 9.0.
   "firstOrderOnly", "friendGets", "invite", "link", "redeemed", "userGets",
 ]);
@@ -1113,32 +1119,32 @@ describe("field descriptions", () => {
       "offers",
       hotelOffersResult,
       [
-        "hotels.offers.confirmation",
-        "hotels.offers.confirmation.mode",
-        "hotels.offers.confirmation.withinMinutes",
-        "hotels.offers.total",
-        "hotels.offers.perRoomNight",
-        "hotels.offers.roomType",
-        "hotels.offers.cancellation",
-        "hotels.offers.cancellation.readAt",
-        "hotels.offers.meals",
-        "hotels.offers.meals.unspecifiedMainMeals",
-        "hotels.offers.meals.guestsCoveredPerRoom",
-        "hotels.offers.payAtProperty",
-        "hotels.offers.payAtProperty.items.kind",
-        "hotels.omitted",
-        "hotels.omitted.byNationality",
-        "hotels.omitted.byFilters",
-        "hotels.omitted.dominated",
-        "hotels.omitted.unreadable",
-        "hotels.omitted.byLimit",
-        "hotels.omitted.byCallLimit",
-        "hotels.omitted.byRoomTypes",
-        "hotels.fromTotal",
-        "hotels.roomTypes",
-        "hotels.roomTypes.fromTotal",
-        "unavailable.reason",
-        "unavailable.fromTotal",
+        "dates.hotels.offers.confirmation",
+        "dates.hotels.offers.confirmation.mode",
+        "dates.hotels.offers.confirmation.withinMinutes",
+        "dates.hotels.offers.total",
+        "dates.hotels.offers.perRoomNight",
+        "dates.hotels.offers.roomType",
+        "dates.hotels.offers.cancellation",
+        "dates.hotels.offers.cancellation.readAt",
+        "dates.hotels.offers.meals",
+        "dates.hotels.offers.meals.unspecifiedMainMeals",
+        "dates.hotels.offers.meals.guestsCoveredPerRoom",
+        "dates.hotels.offers.payAtProperty",
+        "dates.hotels.offers.payAtProperty.items.kind",
+        "dates.hotels.omitted",
+        "dates.hotels.omitted.byNationality",
+        "dates.hotels.omitted.byFilters",
+        "dates.hotels.omitted.dominated",
+        "dates.hotels.omitted.unreadable",
+        "dates.hotels.omitted.byLimit",
+        "dates.hotels.omitted.byCallLimit",
+        "dates.hotels.omitted.byRoomTypes",
+        "dates.hotels.fromTotal",
+        "dates.hotels.roomTypes",
+        "dates.hotels.roomTypes.fromTotal",
+        "dates.unavailable.reason",
+        "dates.unavailable.fromTotal",
       ],
     ],
     [
@@ -1205,29 +1211,32 @@ describe("field descriptions", () => {
   }
 
   it("explains every reason a hotel has no offers, nationality_restricted as a rate Fortrip can't book", () => {
-    const text = descriptionAt(hotelOffersResult, "unavailable.reason") ?? "";
+    const text = descriptionAt(hotelOffersResult, "dates.unavailable.reason") ?? "";
     for (const reason of UNAVAILABLE_REASONS) assert.ok(text.includes(reason), reason);
     assert.match(text, /nationality_restricted \([^)]*nationalities[^)]*Fortrip can't book/);
     assert.match(text, /may_not_be_on_sale_yet \([^)]*far ahead[^)]*not known to be sold out/);
   });
 
   it("an offer's perRoomNight is the total divided by rooms and nights, for comparison only", () => {
-    const text = descriptionAt(hotelOffersResult, "hotels.offers.perRoomNight") ?? "";
+    const text = descriptionAt(hotelOffersResult, "dates.hotels.offers.perRoomNight") ?? "";
     assert.match(text, /^total divided by the rooms and the nights, rounded: for comparison only\./);
     assert.match(text, /need not multiply back to total\.$/);
-    assert.match(descriptionAt(hotelOffersResult, "hotels.offers.total") ?? "", /what is charged/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.offers.total") ?? "", /what is charged/);
   });
 
   it("a search price says it is an estimate, not bookable, and that an offer says what is charged", () => {
     assert.equal(descriptionAt(searchResult, "data.indicativePrice"), "An estimate, not bookable: only an offer says what is charged.");
   });
 
-  it("says of each fee kind what it is, and of the offers a call's hotels share that a call for the hotel alone shows them", () => {
-    const kind = descriptionAt(hotelOffersResult, "hotels.offers.payAtProperty.items.kind") ?? "";
+  it("explains each fee kind and how the hotels on each date share the offers", () => {
+    const kind = descriptionAt(hotelOffersResult, "dates.hotels.offers.payAtProperty.items.kind") ?? "";
     for (const value of FEE_KINDS) assert.ok(kind.includes(value), value);
-    const shared = descriptionAt(hotelOffersResult, "hotels.omitted.byCallLimit") ?? "";
+    const shared = descriptionAt(hotelOffersResult, "dates.hotels.omitted.byCallLimit") ?? "";
     assert.ok(shared.includes(`share ${LIMITS.offersPerCallDefault} offers in all (${LIMITS.offersPerCallMax} when limitPerHotel is given)`), shared);
-    assert.match(shared, /a call for this hotel alone shows this many more\.$/);
+    assert.match(shared, /split evenly by hotel and date\.$/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.omitted.byLimit")!, /15.*one date.*3.*several dates/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.hotels.roomTypes")!, /the call priced more than one hotel or date/);
+    assert.match(descriptionAt(hotelOffersResult, "dates.unavailable.roomTypes")!, /the call priced more than one hotel or date/);
   });
 
   it("scope is a search's destination scope and nothing else of a search", () => {

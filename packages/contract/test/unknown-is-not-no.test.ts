@@ -32,15 +32,16 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   data: ["searchResult.data", "orderList.data"],
   notes: ["searchResult.notes"],
   "notes.details.places": ["searchResult.notes.details.places"],
-  offers: ["hotelOffersResult.hotels.offers", "esimSearchResult.offers"],
+  offers: ["hotelOffersResult.dates.hotels.offers", "esimSearchResult.offers"],
   items: [
     "order.items",
     "orderList.data.items",
   ],
   issues: ["errorEnvelope.error.details.issues"],
   changes: ["errorEnvelope.error.details.changes"],
-  hotels: ["hotelOffersResult.hotels"],
-  unavailable: ["hotelOffersResult.unavailable"],
+  dates: ["hotelOffersResult.dates"],
+  hotels: ["hotelOffersResult.dates.hotels"],
+  unavailable: ["hotelOffersResult.dates.unavailable"],
   candidates: ["errorEnvelope.error.details.candidates"],
   "localities.items": [
     "searchResult.coverage.localities.items",
@@ -52,7 +53,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   ],
   rooms: [
     "searchResult.stay.rooms",
-    "hotelOffersResult.stay.rooms",
+    "hotelOffersResult.rooms",
     "order.items.hotel.rooms",
     "orderList.data.items.hotel.rooms",
     "priceWatches.watch.hotel.stay.rooms",
@@ -60,7 +61,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   ],
   childrenAges: [
     "searchResult.stay.rooms.childrenAges",
-    "hotelOffersResult.stay.rooms.childrenAges",
+    "hotelOffersResult.rooms.childrenAges",
     "order.items.hotel.rooms.childrenAges",
     "orderList.data.items.hotel.rooms.childrenAges",
     "priceWatches.watch.hotel.stay.rooms.childrenAges",
@@ -68,7 +69,7 @@ const EXEMPT_PATHS: Record<string, readonly string[]> = {
   ],
   retryable: ["errorEnvelope.error.retryable"],
   mandatory: [
-    "hotelOffersResult.hotels.offers.payAtProperty.items.mandatory",
+    "hotelOffersResult.dates.hotels.offers.payAtProperty.items.mandatory",
     "order.items.hotel.payAtProperty.items.mandatory",
     "orderList.data.items.hotel.payAtProperty.items.mandatory",
     "errorEnvelope.error.details.offer.payAtProperty.items.mandatory",
@@ -212,6 +213,7 @@ describe("the exemption list", () => {
       "items",
       "issues",
       "changes",
+      "dates",
       "hotels",
       "unavailable",
       "candidates",
@@ -316,14 +318,14 @@ describe("the unknown-is-not-no walk itself", () => {
   it("fails a published schema that loses its flag", () => {
     assert.deepEqual(
       violations(
-        withoutField("hotelOffersResult", "hotels.offers.payAtProperty", "disclosure"),
+        withoutField("hotelOffersResult", "dates.hotels.offers.payAtProperty", "disclosure"),
         "hotelOffersResult",
       ),
-      ["hotelOffersResult.hotels.offers.payAtProperty.items: array that is neither nullable nor flagged"],
+      ["hotelOffersResult.dates.hotels.offers.payAtProperty.items: array that is neither nullable nor flagged"],
     );
     assert.deepEqual(
-      violations(withoutField("hotelOffersResult", "hotels.offers.cancellation", "status"), "hotelOffersResult"),
-      ["hotelOffersResult.hotels.offers.cancellation.penalties: array that is neither nullable nor flagged"],
+      violations(withoutField("hotelOffersResult", "dates.hotels.offers.cancellation", "status"), "hotelOffersResult"),
+      ["hotelOffersResult.dates.hotels.offers.cancellation.penalties: array that is neither nullable nor flagged"],
     );
   });
 });

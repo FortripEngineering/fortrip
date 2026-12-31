@@ -44,15 +44,20 @@ export type RenderedTool = ToolName;
 
 /** How to present the hotels `data`, the answer of `tool`, shows; null when
  *  it shows none. A search has them in its `data`, an offers answer in its
- *  `hotels`, and every `get_hotel` answer is one. Read from the data as it
+ *  dates' `hotels`, and every `get_hotel` answer is one. Read from the data as it
  *  came, as the other rules are, so a result that does not parse still gets
  *  what it holds. */
 function howToPresent(tool: RenderedTool, data: unknown, onCard?: boolean): string | null {
   if (tool === "get_hotel") return presentationHint(tool, { onCard });
-  if (tool !== "search_hotels" && tool !== "get_hotel_offers") return null;
-  const hotels = (data as Record<string, unknown> | null)?.[tool === "search_hotels" ? "data" : "hotels"];
+  if (tool === "get_hotel_offers") {
+    const dates = (data as Record<string, unknown> | null)?.dates;
+    if (!Array.isArray(dates) || !dates.some((d) => Array.isArray(d?.hotels) && d.hotels.length > 0)) return null;
+    return presentationHint(tool, { onCard, severalDates: dates.length > 1 });
+  }
+  if (tool !== "search_hotels") return null;
+  const hotels = (data as Record<string, unknown> | null)?.data;
   if (!Array.isArray(hotels) || hotels.length === 0) return null;
-  const priced = tool !== "search_hotels" || hotels.some((h) => h.indicativePrice != null);
+  const priced = hotels.some((h) => h.indicativePrice != null);
   return presentationHint(tool, { onCard, priced });
 }
 

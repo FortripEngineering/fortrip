@@ -6,7 +6,7 @@ import { strictOutput } from "../src/conventions/open.ts";
 import { offersPerHotel } from "../src/inputs.ts";
 import { LIMITS } from "../src/limits.ts";
 import { type AccountSummary, accountSummary } from "../src/outputs/account-summary.ts";
-import { type HotelOffersResult, hotelOffersResult, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
+import { type HotelOffersResult, hotelOffersResult, type OffersOnDates, UNAVAILABLE_REASONS } from "../src/outputs/offer.ts";
 import { type ItemStatus, ORDER_STATUSES, type Order, type OrderStatus, orderList, type PaymentStatus } from "../src/outputs/order.ts";
 import { type SearchResult, searchResult } from "../src/outputs/search.ts";
 import { noteHint } from "../src/render/history.ts";
@@ -34,7 +34,8 @@ const fixture = (
     readFileSync(new URL("./fixtures/v1/offers-two-hotels-one-unavailable.json", import.meta.url), "utf8"),
   ) as { data: HotelOffersResult }
 ).data;
-const hotel = fixture.hotels[0]!;
+const date = fixture.dates[0]!;
+const hotel = date.hotels[0]!;
 const usd = (amount: number) => ({ amount: amount.toFixed(2), currency: "USD" });
 const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a).length ? b : a));
 
@@ -88,8 +89,8 @@ const fromTotal = { ...longest.total, amount: (Number(longest.total.amount) - 0.
 
 const omittedEvery = { byNationality: 12, byFilters: 12, dominated: 12, unreadable: 12, byLimit: 12, byCallLimit: 12, byRoomTypes: 12 };
 
-function unavailableLine(u: HotelOffersResult["unavailable"][number]): string {
-  return renderToolResult("get_hotel_offers", { ...fixture, hotels: [], unavailable: [u] })
+function unavailableLine(u: OffersOnDates["unavailable"][number]): string {
+  return renderToolResult("get_hotel_offers", { ...fixture, dates: [{ ...date, hotels: [], unavailable: [u] }] })
     .split("\n")
     .find((line) => line.startsWith("- Hotel "))!;
 }
@@ -112,18 +113,21 @@ function result(limitPerHotel: number | undefined, hotels: number, unavailable =
   return {
     ...fixture,
     limitPerHotel: limitPerHotel ?? null,
-    hotels: Array.from({ length: hotels }, (_, h) => ({
-      ...hotel,
-      hotelId: id("htl", h),
-      offers: Array.from({ length: each }, (_, o) => ({
-        ...offerWith(extras, o, length),
+    dates: [{
+      ...date,
+      hotels: Array.from({ length: hotels }, (_, h) => ({
+        ...hotel,
         hotelId: id("htl", h),
-        offerId: id("off", h * LIMITS.offersPerCallMax + o),
+        offers: Array.from({ length: each }, (_, o) => ({
+          ...offerWith(extras, o, length),
+          hotelId: id("htl", h),
+          offerId: id("off", h * LIMITS.offersPerCallMax + o),
+        })),
+        fromTotal,
+        omitted: omittedEvery,
       })),
-      fromTotal,
-      omitted: omittedEvery,
-    })),
-    unavailable: Array.from({ length: unavailable }, (_, u) => ({ ...longestUnavailable, hotelId: id("htl", hotels + u) })),
+      unavailable: Array.from({ length: unavailable }, (_, u) => ({ ...longestUnavailable, hotelId: id("htl", hotels + u) })),
+    }],
   };
 }
 
@@ -131,8 +135,8 @@ function result(limitPerHotel: number | undefined, hotels: number, unavailable =
  *  in a currency worth `rate` to the dollar. */
 function longer(data: HotelOffersResult, nameLength: number, currency: string, rate: number, digits: number): HotelOffersResult {
   const name = "N".repeat(nameLength);
-  const named = { ...data, hotels: data.hotels.map((h) => ({ ...h, name })), unavailable: data.unavailable.map((u) => ({ ...u, name })) };
-  return JSON.parse(JSON.stringify(named), (_key, value) =>
+  const dates = data.dates.map((d) => ({ ...d, hotels: d.hotels.map((h) => ({ ...h, name })), unavailable: d.unavailable.map((u) => ({ ...u, name })) }));
+  return JSON.parse(JSON.stringify({ ...data, dates }), (_key, value) =>
     value?.currency === "USD" ? { amount: (Number(value.amount) * rate).toFixed(digits), currency } : value,
   ) as HotelOffersResult;
 }
@@ -153,8 +157,8 @@ function size(data: HotelOffersResult): number {
   strictOutput(hotelOffersResult).parse(data);
   const text = renderToolResult("get_hotel_offers", data);
   const shown = offersShown(text);
-  assert.equal(shown.length, data.hotels.length);
-  data.hotels.forEach(({ offers, omitted }, h) => {
+  assert.equal(shown.length, data.dates[0]!.hotels.length);
+  data.dates[0]!.hotels.forEach(({ offers, omitted }, h) => {
     const ids = shown[h]!;
     assert.equal(ids[0], offers[0]!.offerId);
     assert.deepEqual(ids, offers.map((o) => o.offerId).filter((offerId) => ids.includes(offerId)));
@@ -166,7 +170,7 @@ function size(data: HotelOffersResult): number {
       assert.equal(more.includes(words), has && !line.test(section), section);
     }
   });
-  assert.equal(text.split("\n").filter((line) => line.startsWith("- Hotel ")).length, data.unavailable.length);
+  assert.equal(text.split("\n").filter((line) => line.startsWith("- Hotel ")).length, data.dates[0]!.unavailable.length);
   assert.ok(text.endsWith(`\n\n${presentationHint("get_hotel_offers")}\n\n${noteHint("mcp")}`));
   return text.length;
 }
@@ -182,6 +186,47 @@ function sizes(limitPerHotel: number | undefined, fill = false) {
 }
 
 describe("the largest offers result", () => {
+  it("15 dates of one hotel and 3 hotels on 5 dates keep every date and its cheapest total under the budget", () => {
+    const count = LIMITS.offersStays;
+    const each = offersPerHotel(undefined, count, true);
+    for (const hotels of [1, 3]) {
+      const dates = Array.from({ length: count / hotels }, (_, d) => ({
+        checkIn: `2027-05-${10 + d}`,
+        checkOut: `2027-05-${13 + d}`,
+        hotels: Array.from({ length: hotels }, (_, h) => ({
+          ...hotel,
+          hotelId: id("htl", h),
+          name: "N".repeat(FAR_BEYOND.hotelName),
+          offers: Array.from({ length: each }, (_, o) => ({
+            ...offerWith(o === 0 ? PLAIN : EVERY, o, { ...FAR_BEYOND, roomName: 1_000 }),
+            hotelId: id("htl", h),
+            offerId: id("off", (d * hotels + h) * each + o),
+            // The higher total costs less after a coupon and points.
+            total: usd(o === 0 ? 810 : 900),
+            perRoomNight: usd(o === 0 ? 270 : 300),
+          })),
+        })),
+        unavailable: [],
+      }));
+      const data = { ...fixture, dates };
+      strictOutput(hotelOffersResult).parse(data);
+      for (const surface of ["mcp", "cli"] as const) {
+        const text = renderToolResult("get_hotel_offers", data, surface);
+        assert.ok(text.length < BUDGET_CHARS, `${hotels} hotels on ${dates.length} dates: ${text.length} characters`);
+        assert.equal(text.split("\n")[3], "Up to 3 offers of a hotel for each date. For more, send fewer dates.");
+        const groups = text.split("\nHotel: ").slice(1);
+        assert.equal(groups.length, hotels);
+        groups.forEach((group, h) => {
+          assert.ok(group.split("\n")[0]!.endsWith(id("htl", h)));
+          assert.deepEqual(group.split("\n").filter((line) => line.startsWith("2027-")), dates.map((d) => `${d.checkIn} → ${d.checkOut} · 3 nights`));
+          const shown = [...group.matchAll(/^\d+\. Offer (off_\d+) /gm)].map((m) => m[1]);
+          assert.deepEqual(shown, dates.map((d) => d.hotels[h]!.offers[0]!.offerId));
+        });
+        if (surface === "mcp") assert.ok(text.endsWith(`\n\n${presentationHint("get_hotel_offers", { severalDates: true })}\n\n${noteHint("mcp")}`));
+      }
+    }
+  });
+
   it(`at the default budget is under ${BUDGET_CHARS} characters`, () => {
     const all = sizes(undefined);
     const most = all.at(-1)!;
@@ -243,7 +288,7 @@ describe("the largest offers result", () => {
         const data = full(hotels, { names: NAMES, points: true, earns: true }, currency, FAR_BEYOND);
         const chars = size(data);
         assert.ok(chars < BUDGET_CHARS, `${hotels} hotels: ${chars} characters`);
-        const each = data.hotels[0]!.offers.length;
+        const each = data.dates[0]!.hotels[0]!.offers.length;
         const shown = offersShown(renderToolResult("get_hotel_offers", data)).map((ids) => ids.length);
         assert.ok(shown.every((n) => n < each && n === shown[0]), `${hotels} hotels show ${shown} of ${each}`);
       }
@@ -274,7 +319,7 @@ describe("the largest offers result", () => {
     for (const name of names) assert.equal(times(long, name), 1);
     // Two of one name are told apart by the booking each is for.
     const apart = full(15, every, CURRENCY[1]);
-    for (const hotel of apart.hotels)
+    for (const hotel of apart.dates[0]!.hotels)
       for (const o of hotel.offers) if (o.coupon) Object.assign(o.coupon, { name: "Price match", onlyFor: o.coupon.name === names[0] ? "Deluxe King" : "Superior Twin" });
     const matched = renderToolResult("get_hotel_offers", apart);
     assert.ok(matched.includes('\ndiscount #1 = "Price match", only for "Deluxe King".\ndiscount #2 = "Price match", only for "Superior Twin".\n'), matched);
@@ -315,19 +360,16 @@ describe("the largest offers result of a call for one hotel", () => {
       photos,
     }));
     const offers = Array.from({ length: LIMITS.offersPerHotelMax }, (_, o) => ({ ...offer, roomType, offerId: id("off", o), roomTypeId: id("rmt", o) }));
-    const data: HotelOffersResult = unavailable
-      ? {
-          ...one,
-          limitPerHotel: LIMITS.offersPerHotelMax,
-          hotels: [],
-          unavailable: [{ hotelId: id("htl", 0), reason: "no_matching_offers", omitted: omittedEvery, fromTotal, roomTypes }],
-        }
-      : {
-          ...one,
-          limitPerHotel: LIMITS.offersPerHotelMax,
-          hotels: [{ ...one.hotels[0]!, offers, fromTotal, roomTypes, omitted: { ...omittedEvery, byCallLimit: 0 } }],
-          unavailable: [],
-        };
+    const stay = one.dates[0]!;
+    const data: HotelOffersResult = {
+      ...one,
+      limitPerHotel: LIMITS.offersPerHotelMax,
+      dates: [{
+        ...stay,
+        hotels: unavailable ? [] : [{ ...stay.hotels[0]!, offers, fromTotal, roomTypes, omitted: { ...omittedEvery, byCallLimit: 0 } }],
+        unavailable: unavailable ? [{ hotelId: id("htl", 0), reason: "no_matching_offers", omitted: omittedEvery, fromTotal, roomTypes }] : [],
+      }],
+    };
     strictOutput(hotelOffersResult).parse(data);
     return data;
   }
@@ -339,7 +381,7 @@ describe("the largest offers result of a call for one hotel", () => {
       assert.ok(text.length < BUDGET_CHARS, `${surface}: ${text.length} characters`);
       const [ids] = offersShown(text);
       assert.ok(ids!.length > 1 && ids!.length < LIMITS.offersPerHotelMax, `${ids!.length} offers`);
-      assert.deepEqual(ids, data.hotels[0]!.offers.slice(0, ids!.length).map((o) => o.offerId));
+      assert.deepEqual(ids, data.dates[0]!.hotels[0]!.offers.slice(0, ids!.length).map((o) => o.offerId));
       assert.ok(text.includes(`\nLeft out to fit: ${LIMITS.offersPerHotelMax - ids!.length} more offers. Ask for them by room type, as below.\n`), text.slice(0, 1_500));
       assert.doesNotMatch(text, /hotel alone/);
       // As many room types, under the line that says how to ask for one's offers.
@@ -416,14 +458,17 @@ describe("the offers left when not all of them fit", () => {
    *  non-refundable but for what it gives, each USD 10 dearer than the last. */
   const answer = (offers: Partial<typeof longest>[], hotels = 15): HotelOffersResult => ({
     ...fixture,
-    unavailable: [],
-    hotels: Array.from({ length: hotels }, (_, h) => ({
-      ...hotel,
-      hotelId: id("htl", h),
-      fromTotal: usd(100),
-      omitted: { ...omittedEvery, byCallLimit: 0 },
-      offers: offers.map((offer, o) => ({ ...breakfast, ...plain, total: usd(100 + 10 * o), ...offer, hotelId: id("htl", h), offerId: id("off", 50 * h + o) })),
-    })),
+    dates: [{
+      ...date,
+      unavailable: [],
+      hotels: Array.from({ length: hotels }, (_, h) => ({
+        ...hotel,
+        hotelId: id("htl", h),
+        fromTotal: usd(100),
+        omitted: { ...omittedEvery, byCallLimit: 0 },
+        offers: offers.map((offer, o) => ({ ...breakfast, ...plain, total: usd(100 + 10 * o), ...offer, hotelId: id("htl", h), offerId: id("off", 50 * h + o) })),
+      })),
+    }],
   });
 
   /** The text once it leaves `each` offers of each hotel: which offers those
@@ -484,7 +529,7 @@ describe("the offers left when not all of them fit", () => {
     const offers = Array.from({ length: 30 }, (_, o) => (o === 28 ? fed : o === 29 ? free : {}));
     const data = answer(offers, 1);
     const roomType = { roomTypeId: id("rmt", 0), roomType: roomNamed(50), fromTotal: usd(100), offerCount: 30, photos: null };
-    data.hotels[0]!.roomTypes = [roomType];
+    data.dates[0]!.hotels[0]!.roomTypes = [roomType];
     const twelve = cut(data, 12);
     assert.deepEqual([twelve.shown, twelve.left], [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 28, 29], "18 more offers"]);
     const { shown, text } = cut(data, 1);
@@ -654,7 +699,7 @@ describe("the largest page of search results", () => {
       at, assistant: "Claude", action: "get_hotel_offers" as const, places, text: null,
       hotels: Array.from({ length: 15 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
       stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
-      from: usd(900), order: null,
+      datesCompared: null, from: usd(900), order: null,
     };
     const { result } = fixtures.find(({ name }) => name === most.name)!;
     const page: SearchResult = {
@@ -687,7 +732,7 @@ describe("the largest answer on the user's account", () => {
       at, assistant: "Claude", action: "get_hotel_offers" as const, places, text: null,
       hotels: Array.from({ length: 15 }, () => ({ hotelId: "htl_1", name: "N".repeat(63) })),
       stay: { checkIn: "2027-01-23", checkOut: "2027-01-25", adults: 2, children: 1 },
-      from: usd(900), order: null,
+      datesCompared: null, from: usd(900), order: null,
     };
     const account: AccountSummary = {
       ...data,

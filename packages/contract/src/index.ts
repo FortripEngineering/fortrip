@@ -110,6 +110,7 @@ export {
   type HotelOffersResult,
   type Offer,
   type OfferCoupon,
+  type OffersOnDates,
   type OffersRoomType,
   type Omitted,
 } from "./outputs/offer.ts";
