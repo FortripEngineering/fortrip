@@ -70,6 +70,14 @@ const term = (part) => {
   return part;
 };
 
+const BEDS = { single: '单人床', twin: '单人床', double: '双人床', queen: '大床', king: '特大床', bunk: '上下铺', sofa: '沙发床' };
+/** Beds in Chinese, as the catalogue has most in English: 1 queen bed + 1
+ *  single bed. In its own words when any of it isn't known. */
+function bedsText(text) {
+  const beds = text.split(/ \+ /).map((one) => /^(\d+) (\w+) beds?$/i.exec(one.trim()));
+  return beds.every((bed) => bed && BEDS[bed[2].toLowerCase()]) ? beds.map(([, n, kind]) => `${n} 张${BEDS[kind.toLowerCase()]}`).join('加 ') : text;
+}
+
 /** What the server says of a room besides its name: beds, size, how many
  *  sleep in it, its window. What isn't listed is left out. */
 function factsOf(part) {
@@ -78,7 +86,7 @@ function factsOf(part) {
   const rest = facts.replace(/"(?:\\.|[^"\\])*"/, '');
   const most = /max (\d+) guests?/.exec(rest)?.[1];
   return [
-    /^beds: "/.test(facts) && unquoted(facts),
+    /^beds: "/.test(facts) && bedsText(unquoted(facts)),
     /[\d.–]+ m²/.exec(rest)?.[0],
     most && `最多住 ${most} 人`,
     { window: '有窗', 'no window': '无窗', 'window in some rooms': '部分房间有窗' }[/[^,]+$/.exec(rest)?.[0].trim()],

@@ -1275,6 +1275,8 @@ test('rooms of one name are told apart by their type, and what the server says o
 
   const lines = (room) => readOffers(text.replace(line, offer('One', 'One', room, 200)), new Map())[0].lines.join('\n');
   assert.match(lines(TWIN), /2张单人床，20 m²，最多住 2 人，无窗/);
+  for (const [beds, said] of [['1 queen bed', '1 张大床'], ['1 queen bed + 1 single bed', '1 张大床加 1 张单人床'], ['2 single beds', '2 张单人床'], ['1 king bed or 2 twin beds', '1 king bed or 2 twin beds'], ['1 round bed + 1 single bed', '1 round bed + 1 single bed']])
+    assert.ok(lines(`"房", beds: "${beds}", 20 m², max 2 guests, window`).includes(`\n${said}，20 m²`), beds);
   assert.match(lines('"房", beds not listed, size not stated, max 1 guest, window in some rooms'), /\n最多住 1 人，部分房间有窗\n/);
   assert.doesNotMatch(lines('"房", beds not listed, size not stated, max occupancy not listed, window not listed'), /listed|stated|窗|最多住/);
 });
