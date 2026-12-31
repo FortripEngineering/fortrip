@@ -715,7 +715,7 @@ test('saying that it will look is no answer: it is made to look', async () => {
   const b = await talk({ said: ['1月20号郑州住一晚，一位成人'], script: [promise, promise, promise, promise] });
   assert.equal(b.sessions.length, 2);
   assert.equal(b.screen().title, '没有完成');
-  assert.match(b.screen().lines[0], /重新开始/);
+  assert.match(b.screen().lines[0], /换个说法/);
 });
 
 test('what is a promise and what is an answer', () => {
@@ -816,7 +816,7 @@ test('what the model reads has no way to pay, and times on the user\'s clock', (
 });
 
 test('a size no glasses have does not hide the choices', () => {
-  const home = ['酒店预订', '我的订单', '买流量卡', '优惠券和积分', '重新开始对话', '退出登录'];
+  const home = ['酒店预订', '我的订单', '优惠券和积分', '退出登录'];
   for (const [width, tall] of [[480, 352], [480, 0], [480, 120], [0, 0], [undefined, undefined], [480, 640]]) {
     fitTo(width, tall);
     assert.equal(rowsOn(['酒店和价格由 Fortrip 提供'], home, 0).count, home.length, `${width} by ${tall}`);
@@ -1006,7 +1006,6 @@ test('signing out while a question is asked leaves nothing of it to the next acc
   agent.forget();
   answer(texts.get_hotel_offers);
   await old.done;
-  assert.equal(agent.started(), false);
   const next = ask(BOOK);
   await settle();
   sessions[1].answers[0]({ text: '', calls: [call('create_order', ORDER).calls[0]] });
@@ -1014,6 +1013,15 @@ test('signing out while a question is asked leaves nothing of it to the next acc
   sessions[1].answers[1]({ text: '好的', calls: [] });
   assert.equal((await next.done).text, '好的');
   assert.equal(server.calls.filter(({ name }) => name === 'create_order').length, 0);
+});
+
+test('the first screen stays as it is after a talk, which goes on from there', async () => {
+  const a = await talk({ said: ['你好', '再见'], script: [{ text: '你好' }, { text: '再见' }] });
+  a.flow.back();
+  assert.deepEqual(a.screen().items, ['酒店预订', '我的订单', '优惠券和积分', '退出登录']);
+  await a.pick('酒店预订');
+  assert.equal(a.sessions.length, 1);
+  assert.equal(a.sessions[0].prompts.length, 2);
 });
 
 test('signing out forgets the sign-in here, and the talk', async () => {

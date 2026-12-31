@@ -122,7 +122,6 @@ export function createFlow({ api, agent, open, listen, hush, say, render, wait }
         item('酒店预订', talk),
         item('我的订单', () => ask('我的订单有哪些？')),
         item('优惠券和积分', () => ask('我有哪些可用的优惠券和积分？')),
-        ...(agent.started() ? [item('重新开始对话', () => { agent.forget(); home(); })] : []),
         item('退出登录', async () => {
           await api.logout().catch(() => {});
           login();

@@ -695,5 +695,5 @@ export function createAgent({ mcp, api, model, today }) {
     }
   }
 
-  return { ask, more, rooms, forget, started: () => turns.length > 0 };
+  return { ask, more, rooms, forget };
 }

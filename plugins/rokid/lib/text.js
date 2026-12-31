@@ -209,7 +209,7 @@ const ERRORS = {
   no_speech: '没听清，请再说一次。',
   no_model: '大模型暂时不可用，请稍后再试。',
   too_long: '查了很久还没有结果，请换个说法。',
-  stuck: '助手没有去查，请重试，或重新开始对话。',
+  stuck: '助手没有去查，请重试，或换个说法。',
 };
 export const errorText = ({ code, retryAfter }) => (code === 'rate_limited'
   ? `操作太频繁，请${retryAfter ? ` ${Math.ceil(retryAfter / 60)} 分钟后` : '稍后'}再试。`
