@@ -170,7 +170,7 @@ test('an order is made only by the key, with what Fortrip said of the offer', as
 });
 
 test('an order as Fortrip words it is checked on one screen', () => {
-  const lines = packed(['2027-01-20（周三）入住，01-21（周四）退房，1 晚，1 成人', '总价 CNY 199.19（优惠前 CNY 221.32）', '优惠券“首订礼包”减 CNY 22.13', '不含餐', '北京时间2027-01-19 22:00前免费取消，之后取消扣 CNY 199.19', '付款后 10 分钟内由酒店确认', '没有列出到店费用']);
+  const lines = packed(['2027-01-20（周三）入住，01-21（周四）退房，1 晚，1 成人', '1张1.8米大床，20–25 m²，最多住 2 人，有窗', '总价 CNY 199.19（优惠前 CNY 221.32）', '优惠券“首订礼包”减 CNY 22.13', '不含餐', '北京时间2027-01-19 22:00前免费取消，之后取消扣 CNY 199.19', '付款后 10 分钟内由酒店确认', '没有列出到店费用']);
   const all = ['汉庭酒店（杭州西湖湖滨解放路店） · 大床房', ...lines, '入住人：姓 ZHANG，名 WEI（要与护照一致）', '联系电话：+8613800138000', '下单不扣款，下单后付款链接马上发到 someone.name@example.com'];
   assert.equal(screenfuls(all, 2, 0).length, 1);
 });
@@ -214,9 +214,10 @@ test('the coupon and the points that come off are named before ordering', async 
   const points = { used: 1500, off: money('5.00'), total: money('194.19') };
   const textOf = (extra) => contract.renderToolResult('get_hotel_offers', { ...data.offers, hotels: [{ ...hotel, offers: [{ ...hotel.offers[1], total: money('221.32'), perRoomNight: money('221.32'), ...extra }] }] }, 'mcp', {});
   const linesOf = (extra) => readOffers(textOf(extra), new Map())[0].lines;
-  assert.equal(linesOf({ coupon, points: null })[2], '优惠券“新人九折 · 首单”减 CNY 22.13');
-  assert.match(linesOf({ coupon: null, points })[2], /^1,?500 积分抵 CNY 5\.00$/);
-  assert.match(linesOf({ coupon, points })[2], /^优惠券“新人九折 · 首单”减 CNY 22\.13，1,?500 积分抵 CNY 5\.00$/);
+  const savedOf = (extra) => linesOf(extra).find((line) => /^优惠券|积分抵/.test(line));
+  assert.equal(savedOf({ coupon, points: null }), '优惠券“新人九折 · 首单”减 CNY 22.13');
+  assert.match(savedOf({ coupon: null, points }), /^1,?500 积分抵 CNY 5\.00$/);
+  assert.match(savedOf({ coupon, points }), /^优惠券“新人九折 · 首单”减 CNY 22\.13，1,?500 积分抵 CNY 5\.00$/);
   assert.doesNotMatch(linesOf({ coupon: null, points: null }).join(), /优惠|积分抵/);
   const a = app({ said: [BOOK], script: [PRICES, call('create_order', ORDER)] });
   a.server.answers.get_hotel_offers = () => textOf({ coupon, points: null });
@@ -1243,6 +1244,39 @@ test('a price is of the whole stay, with what a night comes to beside it', async
   assert.equal(about(lineOf(night)), '200元');
   assert.equal(about(lineOf({ ...week, rooms: [room, room] })), '2800元（每间每晚200）');
   assert.equal(about(lineOf({ ...night, rooms: [room, room] }), '起'), '400元起（每间200）');
+});
+
+test('rooms of one name are told apart by their type, and what the server says of a room is shown', async () => {
+  const [hotel] = data.offers.hotels;
+  const text = contract.renderToolResult('get_hotel_offers', { ...data.offers, unavailable: [], hotels: [{ ...hotel, offers: [hotel.offers[1]] }] }, 'mcp', {});
+  const line = text.split('\n').find((one) => / Offer off_/.test(one));
+  const facts = /1 room: .*? · room type rmt_\w+/;
+  assert.match(line, facts);
+  const offer = (id, type, room, price) => line.replace(/off_\w+/, `off_${id}`).replace(facts, `1 room: ${room} · room type rmt_${type}`)
+    .replace(/[A-Z]{3} [\d.]+ total \(average [A-Z]{3} [\d.]+/, `CNY ${price}.00 total (average CNY ${price / 2}.00`);
+  const TWIN = '"标准房", beds: "2张单人床", 20 m², max 2 guests, no window';
+  const KING = '"标准房", beds: "1张大床", 30–35 m², max 2 guests, window';
+  const a = app({ said: [BOOK], script: [PRICES, { text: '有房。' }] });
+  a.server.answers.get_hotel_offers = () => text.replace(line, [
+    offer('Twin', 'Twin', TWIN, 200), offer('TwinDear', 'Twin', TWIN, 220), offer('King', 'King', KING, 260),
+    offer('Suite', 'Suite', '"套房", beds not listed, size not stated, max occupancy not listed, window not listed', 400),
+    offer('NoName', 'NoName', 'room name not listed, beds: "1张圆床", size not stated, max 1 guest, window in some rooms', 500),
+  ].join('\n'));
+  await begun(a);
+  await a.pick(a.screen().items.find((label) => /房型/.test(label)));
+  const rooms = a.screen().items;
+  assert.equal(rooms.length, 4, rooms.join());
+  assert.match(rooms[0], /^200元.* 标准房 2张单人床/);
+  assert.match(rooms[1], /^260元.* 标准房 1张大床/);
+  assert.match(rooms[2], /^400元.* 套房 含早/);
+  assert.match(rooms[3], /^500元.* 房型未注明/);
+  await a.pick(rooms[1]);
+  assert.match(await a.pages(), /1张大床，30–35 m²，最多住 2 人，有窗/);
+
+  const lines = (room) => readOffers(text.replace(line, offer('One', 'One', room, 200)), new Map())[0].lines.join('\n');
+  assert.match(lines(TWIN), /2张单人床，20 m²，最多住 2 人，无窗/);
+  assert.match(lines('"房", beds not listed, size not stated, max 1 guest, window in some rooms'), /\n最多住 1 人，部分房间有窗\n/);
+  assert.doesNotMatch(lines('"房", beds not listed, size not stated, max occupancy not listed, window not listed'), /listed|stated|窗|最多住/);
 });
 
 test('no to any other change does not make it', async () => {

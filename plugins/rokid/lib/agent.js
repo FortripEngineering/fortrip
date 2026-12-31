@@ -334,16 +334,22 @@ export function createAgent({ mcp, api, model, today }) {
     return roomsOf(fresh.filter((offer) => offer.hotelId === hotelId));
   });
 
-  /** `list` by room, cheapest first, each with its ways to be booked:
-   *  { room, ways }. */
+  /** `list` by room type, cheapest first, each with its ways to be booked:
+   *  { room, ways }. Types of one name get what differs between them after it. */
   function roomsOf(list) {
     const kinds = new Map();
     for (const offer of [...list].sort((a, b) => a.each - b.each)) {
-      const ways = kinds.get(offer.room) ?? kinds.set(offer.room, []).get(offer.room);
+      const type = offer.roomTypeId ?? offer.room;
+      const ways = kinds.get(type) ?? kinds.set(type, []).get(type);
       // Of two on the same terms the cheaper is enough.
       if (!ways.some(({ terms }) => terms === offer.terms)) ways.push(offer);
     }
-    return [...kinds].map(([room, ways]) => ({ room, ways }));
+    const types = [...kinds.values()];
+    return types.map((ways) => {
+      const [{ room, facts }] = ways;
+      const namesakes = types.filter(([one]) => one.room === room);
+      return { room: [room, ...facts.filter((fact) => !namesakes.every(([one]) => one.facts.includes(fact)))].join(' '), ways };
+    });
   }
 
   /** The search as the user meant it: the model asks for the cheapest unasked,

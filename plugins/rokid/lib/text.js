@@ -70,6 +70,21 @@ const term = (part) => {
   return part;
 };
 
+/** What the server says of a room besides its name: beds, size, how many
+ *  sleep in it, its window. What isn't listed is left out. */
+function factsOf(part) {
+  const [, facts] = /^\d+ rooms?: (?:"(?:\\.|[^"\\])*"|[^,]*), (.+)$/.exec(part) ?? [];
+  if (!facts) return [];
+  const rest = facts.replace(/"(?:\\.|[^"\\])*"/, '');
+  const most = /max (\d+) guests?/.exec(rest)?.[1];
+  return [
+    /^beds: "/.test(facts) && unquoted(facts),
+    /[\d.–]+ m²/.exec(rest)?.[0],
+    most && `最多住 ${most} 人`,
+    { window: '有窗', 'no window': '无窗', 'window in some rooms': '部分房间有窗' }[/[^,]+$/.exec(rest)?.[0].trim()],
+  ].filter(Boolean);
+}
+
 /** What came off a price by itself, and by how much; '' for nothing. */
 function savedText(price) {
   const [, word, name, off] = /(coupon|discount) ("(?:\\.|[^"\\])*") \(-([A-Z]{3} [\d.,]+)\)/.exec(price) ?? [];
@@ -107,7 +122,8 @@ export function readOffers(text, offers) {
     const [, total] = price.exec(parts[at]);
     const before = /, ([A-Z]{3} [\d.,]+) before/.exec(parts[at])?.[1];
     const isHotel = /^\d+ rooms?:/.test(parts[1]);
-    const room = isHotel ? (/: "/.test(parts[1]) ? unquoted(parts[1]) : '房型未注明') : unquoted(parts[1]) ?? parts[1];
+    const room = isHotel ? (/^\d+ rooms?: "/.test(parts[1]) ? unquoted(parts[1]) : '房型未注明') : unquoted(parts[1]) ?? parts[1];
+    const facts = isHotel ? factsOf(parts[1]) : [];
     const [currency, amount] = [total.slice(0, 3), Number(total.slice(4).replace(/,/g, ''))];
     const terms = parts.slice(at + 1);
     const until = /^free cancellation until \D*(\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(terms.find((part) => part.startsWith('free cancellation')) ?? '');
@@ -117,7 +133,7 @@ export function readOffers(text, offers) {
     const offer = {
       id,
       isHotel,
-      ...(isHotel && { hotelId: hotel.id, hotel: hotel.name, brief: stay.brief }),
+      ...(isHotel && { hotelId: hotel.id, hotel: hotel.name, brief: stay.brief, roomTypeId: / · room type (rmt_\w+)/.exec(line)?.[1], facts }),
       room,
       rooms: Number(/^(\d+) rooms?:/.exec(parts[1])?.[1] ?? 0),
       name: isHotel ? `${hotel.name} · ${room}` : room,
@@ -133,7 +149,7 @@ export function readOffers(text, offers) {
       terms: terms.filter((part) => !/^earns|confirmation/.test(part)).map((part) => term(part).replace(total, '全款')).join(),
       flags: terms.map((part) => (/^breakfast/.test(part) ? '含早' : /^free cancellation/.test(part) ? '可免费取消' : /^non-refundable/.test(part) ? '不可退' : '')).filter(Boolean),
       lines: [
-        ...(isHotel ? [stay.full] : [parts.slice(2, at).map(term).join('，')]),
+        ...(isHotel ? [stay.full, facts.join('，')] : [parts.slice(2, at).map(term).join('，')]),
         `总价 ${total}${beside && `（${beside}）`}`,
         savedText(parts[at]),
         ...terms.map(term),
