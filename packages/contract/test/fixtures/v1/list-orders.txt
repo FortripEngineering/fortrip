@@ -1,12 +1,12 @@
 Orders, newest first: 4 on this page.
 
 Order ord_OtherStore0000000000 · reference FT-R8ZK4C · awaiting payment · created 2026-11-02 10:00 UTC · updated 2026-11-02 10:00 UTC
-  - "Canal House Lisbon" · 2026-12-03 → 2026-12-05 · awaiting payment · EUR 410.00
+  - "Canal House Lisbon" · "Lisbon, Portugal" · 2026-12-03 → 2026-12-05 · awaiting payment · EUR 410.00
 Total: EUR 410.00 · payment unpaid
 Payment link: get_order shows it. It expires 2026-11-02 10:30 UTC.
 
 Order ord_KataNoLink0000000000 · reference FT-N4V6TB · awaiting payment · created 2026-11-01 11:00 UTC · updated 2026-11-01 11:00 UTC
-  - "Kata Beach Resort" · 2026-12-20 → 2026-12-27 · awaiting payment · USD 1235.50
+  - "Kata Beach Resort" · "Phuket, Thailand" · 2026-12-20 → 2026-12-27 · awaiting payment · USD 1235.50
 Total: USD 1235.50 · payment authorized (held, not yet charged)
 
 Order ord_BundAwaiting00000000 · reference FT-7KQ2MX · awaiting payment · created 2026-11-01 09:05 UTC · updated 2026-11-01 09:05 UTC
