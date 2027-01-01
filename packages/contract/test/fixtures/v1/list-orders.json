@@ -25,7 +25,7 @@
               "startsAt": "2026-12-03T15:00",
               "endsAt": "2026-12-05T11:00",
               "timeZone": null,
-              "place": null
+              "place": "Lisbon, Portugal"
             },
             "total": {
               "amount": "410.00",
@@ -155,7 +155,7 @@
               "startsAt": "2026-12-20T15:00",
               "endsAt": "2026-12-27T11:00",
               "timeZone": "Asia/Bangkok",
-              "place": null
+              "place": "Phuket, Thailand"
             },
             "total": {
               "amount": "1235.50",

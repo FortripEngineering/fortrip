@@ -1,7 +1,7 @@
 Orders, newest first: 1 on this page.
 
 Order ord_TokyoBundle000000000 · reference FT-7KQ2MX9P · confirmed · created 2026-12-10 09:05 UTC · updated 2026-12-17 07:30 UTC
-  - "Lakeside Garden Resort" · 2026-12-18 → 2026-12-21 · confirmed · USD 648.98
+  - "Lakeside Garden Resort" · "Hangzhou, China" · 2026-12-18 → 2026-12-21 · confirmed · USD 648.98
   - "Japan 10 GB · 7 days" · confirmed · installed, not connected yet: once there, the user picks it for mobile data and turns on data roaming for it · USD 16.02
 Total: USD 665.00 · payment paid
 

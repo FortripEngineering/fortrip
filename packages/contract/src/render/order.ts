@@ -225,13 +225,19 @@ function titleOf(item: Item): Ours {
   return ours`Item of type ${code(String(item.type), ours`not recognized`)}`;
 }
 
+/** Where an item is, by its display: null when that is not on record. */
+function placeOf(item: Item): Ours | null {
+  const display = (item as { display?: unknown }).display;
+  return isObjectValue(display) && typeof display.place === "string" ? theirs(display.place) : null;
+}
+
 /** "title · subtitle · place · 2027-03-14T15:00 → 2027-03-16T11:00 (Asia/Tokyo)":
  *  what an item's display says, for a type this text has no words for. */
 function displayLine(item: Item): Ours {
   const d = (item as { display?: unknown }).display;
   if (!isObjectValue(d)) return titleOf(item);
   const str = (v: unknown) => (typeof v === "string" ? v : null);
-  const [subtitle, place, startsAt, endsAt, timeZone] = [d.subtitle, d.place, d.startsAt, d.endsAt, d.timeZone].map(str);
+  const [subtitle, startsAt, endsAt, timeZone] = [d.subtitle, d.startsAt, d.endsAt, d.timeZone].map(str);
   // A local date and time, `2027-03-14T15:00`, shown as `2027-03-14 15:00`;
   // a date alone, when the time is not on record, as it is.
   const at = (v: string) =>
@@ -245,7 +251,7 @@ function displayLine(item: Item): Ours {
     [
       titleOf(item),
       subtitle && theirs(subtitle),
-      place && theirs(place),
+      placeOf(item),
       dates && (timeZone ? ours`${dates} (${token("timeZone", timeZone)})` : dates),
     ],
     " · ",
@@ -352,6 +358,7 @@ function itemLines(item: Item, offer = false): Ours[] {
     joined(
       [
         ours`Hotel: ${named(h.name, h.localName)}`,
+        placeOf(item),
         offer && offerOf(item),
         h.hotelId === null ? ours`not in the hotel catalogue` : token("id", h.hotelId),
         stayLine(h.checkIn, h.checkOut),
@@ -558,7 +565,7 @@ function displayDates(item: Item): Ours | null {
   return from && to ? ours`${from} → ${to}` : from ? ours`from ${from}` : null;
 }
 
-/** An item as one line, for a page of orders: its title, dates, status
+/** An item as one line, for a page of orders: its title, place, dates, status
  *  and total. */
 function itemSummary(item: Item): Ours {
   const status = (item as { status?: unknown }).status;
@@ -566,6 +573,8 @@ function itemSummary(item: Item): Ours {
   return joined(
     [
       ours`  - ${titleOf(item)}`,
+      // An eSIM's title has it already.
+      item.type !== "esim" && placeOf(item),
       displayDates(item),
       typeof status === "string" && label(ITEM_STATUS_WORDS, status, ours`status not recognized`),
       esim && label(ESIM_STATE_WORDS, esim.state, ours`state not recognized`),

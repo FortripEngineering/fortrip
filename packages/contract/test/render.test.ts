@@ -2474,6 +2474,15 @@ describe("orders and the consent rule", () => {
     assert.equal(renderToolResult("get_order", paid, "mcp", { onCard: true }), renderToolResult("get_order", paid));
   });
 
+  it("an order says where each stay is, where that is on record, in a page of orders and by itself: a hotel's name seldom does", () => {
+    const { data } = load("list-orders") as ToolFixture;
+    const page = renderToolResult("list_orders", data);
+    assert.match(page, /^  - "Kata Beach Resort" · "Phuket, Thailand" · 2026-12-20 → 2026-12-27 · /m);
+    assert.match(page, /^  - "Lakeside Garden Resort" · 2026-11-20 → 2026-11-23 · /m);
+    const order = (data.data as Record<string, any>[])[1]!;
+    assert.match(renderToolResult("get_order", order), /^Hotel: "Kata Beach Resort" · "Phuket, Thailand" · /m);
+  });
+
   it("a page of orders says how each stands and gives no way to pay or cancel one: it ends by saying what does", () => {
     const page = (load("list-orders") as ToolFixture).data;
     const mcp = renderToolResult("list_orders", page);
