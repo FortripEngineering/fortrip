@@ -566,8 +566,8 @@ function displayDates(item: Item): Ours | null {
 }
 
 /** An item as one line, for a page of orders: its title, place, dates, status
- *  and total. */
-function itemSummary(item: Item): Ours {
+ *  and total, and where the link is that installs it. */
+function itemSummary(item: Item, orderId: string, surface: RenderSurface): Ours {
   const status = (item as { status?: unknown }).status;
   const esim = item.type === "esim" && status === "confirmed" && (item as EsimItem).esim;
   return joined(
@@ -578,6 +578,7 @@ function itemSummary(item: Item): Ours {
       displayDates(item),
       typeof status === "string" && label(ITEM_STATUS_WORDS, status, ours`status not recognized`),
       esim && label(ESIM_STATE_WORDS, esim.state, ours`state not recognized`),
+      esim && esim.state === "ready" && ours`install link: ${getOrder(orderId, surface)} shows it`,
       isKnown(item) ? money(item.total) : unknownTotal(item),
     ],
     " · ",
@@ -1180,7 +1181,7 @@ function listedLines(o: Order, surface: RenderSurface, counted: boolean): Ours[]
   return [
     orderLine(o),
     ...outcomeLines(o),
-    ...(counted && o.items.length > 1 ? [ours`  - ${num(o.items.length)} items`] : o.items.map(itemSummary)),
+    ...(counted && o.items.length > 1 ? [ours`  - ${num(o.items.length)} items`] : o.items.map((item) => itemSummary(item, o.orderId, surface))),
     totalLine(o),
     chargedLine(o),
     url === null
@@ -1211,7 +1212,7 @@ export function orderRules(o: Order, surface: RenderSurface = "mcp"): string[] {
   }
   const known = o.items.filter(isKnown);
   if (known.some((i) => i.type === "esim" && (i as EsimItem).esim.installUrl !== null && !OVER.has(i.status))) {
-    rules.push(ours`Each install link installs one eSIM: give each traveller their own.`);
+    rules.push(ours`An install link opens a page that installs its eSIM on the phone it is opened on, with no code to scan. Each installs one: give each traveller their own.`);
   }
   // The one of an order has its id nowhere else in the text; several have
   // theirs on their own lines.

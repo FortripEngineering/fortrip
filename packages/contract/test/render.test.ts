@@ -4360,7 +4360,7 @@ describe("orders of several items, and eSIMs", () => {
   });
 
   it("tells the agent to give each traveller their own eSIM", () => {
-    assert.match(render(load("order-hotel-and-esims")), /Each install link installs one eSIM: give each traveller their own\./);
+    assert.match(render(load("order-hotel-and-esims")), /An install link opens a page that installs its eSIM on the phone it is opened on, with no code to scan\. Each installs one: give each traveller their own\./);
   });
 
   it("asks whether to keep what stands when an item failed", () => {
@@ -4490,13 +4490,16 @@ describe("orders of several items, and eSIMs", () => {
     assert.equal(line("confirmed", "ready"), `${plan} · not installed yet: it does nothing until the user installs it, on Wi-Fi, before they leave, or once abroad on an iPhone sold in mainland China · install by 2027-01-09 08:30 UTC`);
     assert.match(line("confirmed", "installed"), / · installed, not connected yet: once there, the user picks it for mobile data and turns on data roaming for it · /);
     // On a page of orders too: confirmed alone reads as if nothing were left to do.
-    const page = (status: string) => {
+    const page = (status: string, state = "ready", surface: "mcp" | "cli" = "mcp") => {
       const o = copy((load("order-hotel-and-esims") as ToolFixture).data) as Record<string, any>;
-      o.items = [{ ...o.items[2], status, esim: { ...o.items[2].esim, state: "ready" } }];
-      return renderToolResult("list_orders", { data: [o], nextCursor: null });
+      o.items = [{ ...o.items[2], status, failure: status === "failed" ? { reason: "unknown" } : null, esim: { ...o.items[2].esim, state } }];
+      return renderToolResult("list_orders", { data: [o], nextCursor: null }, surface);
     };
-    assert.match(page("confirmed"), /^  - "Japan 10 GB · 7 days" · confirmed · not installed yet: .* · USD 12\.99$/m);
-    assert.doesNotMatch(page("failed"), /installed/);
+    // The link isn't there, and without a word of it the agent tells them to scan a code.
+    assert.match(page("confirmed"), /^  - "Japan 10 GB · 7 days" · confirmed · not installed yet: .* · install link: get_order shows it · USD 12\.99$/m);
+    assert.match(page("confirmed", "ready", "cli"), /install link: `fortrip orders get ord_\S+` shows it/);
+    assert.doesNotMatch(page("confirmed", "installed"), /install link/);
+    assert.match(page("failed"), /^  - "Japan 10 GB · 7 days" · failed · USD 12\.99$/m);
   });
 
   it("writes each standing item's own cancel call on a partial order", () => {
