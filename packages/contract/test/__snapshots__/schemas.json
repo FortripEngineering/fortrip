@@ -7283,6 +7283,16 @@
                     ],
                     "description": "The name to recognise it by where it is: in the local language when Fortrip has it, otherwise in English. null when it is the same as name, or not known."
                   },
+                  "timeZone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "offers": {
                     "type": "array",
                     "items": {
@@ -8363,6 +8373,7 @@
                   "hotelId",
                   "name",
                   "localName",
+                  "timeZone",
                   "offers",
                   "fromTotal",
                   "roomTypes",

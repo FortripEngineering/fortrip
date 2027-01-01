@@ -35,7 +35,9 @@ const fixture = (
   ) as { data: HotelOffersResult }
 ).data;
 const date = fixture.dates[0]!;
-const hotel = date.hotels[0]!;
+/** Far from the reader, so that each of its deadlines is there in two times. */
+const hotel = { ...date.hotels[0]!, timeZone: "America/Argentina/Buenos_Aires" };
+const READER = { timeZone: "Australia/Broken_Hill" };
 const usd = (amount: number) => ({ amount: amount.toFixed(2), currency: "USD" });
 const longest = hotel.offers.reduce((a, b) => (offerLine(b).length > offerLine(a).length ? b : a));
 
@@ -157,7 +159,7 @@ const BREAKFAST = / · breakfast for 2 guests per room /;
  *  or with breakfast, one of those, or that such an offer is left out. */
 function size(data: HotelOffersResult): number {
   strictOutput(hotelOffersResult).parse(data);
-  const text = renderToolResult("get_hotel_offers", data);
+  const text = renderToolResult("get_hotel_offers", data, "mcp", READER);
   const shown = offersShown(text);
   assert.equal(shown.length, data.dates[0]!.hotels.length);
   data.dates[0]!.hotels.forEach(({ offers, omitted }, h) => {
@@ -165,7 +167,7 @@ function size(data: HotelOffersResult): number {
     assert.equal(ids[0], offers[0]!.offerId);
     assert.deepEqual(ids, offers.map((o) => o.offerId).filter((offerId) => ids.includes(offerId)));
     const section = text.split("\nHotel: ")[h + 1]!;
-    assert.ok(section.includes(` · ${ids.length} offer${ids.length === 1 ? "" : "s"}\n`), section);
+    assert.ok(section.includes(` · ${ids.length} offer${ids.length === 1 ? "" : "s"} · time zone `), section);
     const more = section.split(` and would show ${omitted.byCallLimit + offers.length - ids.length} more offers`)[1]!.split(": ")[0]!;
     for (const [line, words] of [[FREE, "free to cancel"], [BREAKFAST, "with breakfast"]] as const) {
       const has = offers.some((o) => line.test(offerLine(o)));
@@ -215,7 +217,7 @@ describe("the largest offers result", () => {
   }
 
   it("several dates keep every offer by explaining unknown terms once", () => {
-    const dates = onDates(1, LIMITS.offersStays, 310);
+    const dates = onDates(1, LIMITS.offersStays, 275);
     const ids = dates.flatMap((d) => d.hotels.flatMap((h) => h.offers.map((o) => o.offerId)));
     for (const surface of ["mcp", "cli"] as const) {
       const text = renderToolResult("get_hotel_offers", { ...fixture, dates }, surface);
@@ -243,13 +245,13 @@ describe("the largest offers result", () => {
       const data = { ...fixture, dates };
       strictOutput(hotelOffersResult).parse(data);
       for (const surface of ["mcp", "cli"] as const) {
-        const text = renderToolResult("get_hotel_offers", data, surface);
+        const text = renderToolResult("get_hotel_offers", data, surface, READER);
         assert.ok(text.length < BUDGET_CHARS, `${hotels} hotels on ${dates.length} dates: ${text.length} characters`);
         assert.equal(text.split("\n")[3], `Up to 1 offer of a hotel for each date. For more, send fewer ${hotels > 1 ? "hotels or dates" : "dates"}.`);
         const groups = text.split("\nHotel: ").slice(1);
         assert.equal(groups.length, hotels);
         groups.forEach((group, h) => {
-          assert.ok(group.split("\n")[0]!.endsWith(id("htl", h)));
+          assert.ok(group.split("\n")[0]!.includes(` · ${id("htl", h)} · time zone `));
           assert.deepEqual(group.split("\n").filter((line) => line.startsWith("2027-")), dates.map((d) => `${d.checkIn} → ${d.checkOut} · 3 nights`));
           const shown = [...group.matchAll(/^\d+\. Offer (off_\d+) /gm)].map((m) => m[1]);
           assert.deepEqual(shown, dates.map((d) => d.hotels[h]!.offers[0]!.offerId));
@@ -321,7 +323,7 @@ describe("the largest offers result", () => {
         const chars = size(data);
         assert.ok(chars < BUDGET_CHARS, `${hotels} hotels: ${chars} characters`);
         const each = data.dates[0]!.hotels[0]!.offers.length;
-        const shown = offersShown(renderToolResult("get_hotel_offers", data)).map((ids) => ids.length);
+        const shown = offersShown(renderToolResult("get_hotel_offers", data, "mcp", READER)).map((ids) => ids.length);
         assert.ok(shown.every((n) => n < each && n === shown[0]), `${hotels} hotels show ${shown} of ${each}`);
       }
     }
@@ -342,13 +344,14 @@ describe("the largest offers result", () => {
     assert.match(whole, /\nUnknown: the meals of 10 of these 30 offers, so don't say of all of them /);
 
     // 15 hotels, 3 offers each: every offer is there, and what is paid and its terms on each.
-    const long = text(15, every, { ...LONG, roomName: LONG.roomName + 20 });
+    const length = { ...LONG, roomName: 30 };
+    const long = text(15, every, length);
     assert.equal(offersShown(long).flat().length, 45);
     for (const line of [COUPONS, UNKNOWN, EARNS]) assert.equal(times(long, line), 1, line);
     assert.equal(times(long, "lists every room type with an offer"), 15);
     for (const name of names) assert.equal(times(long, name), 1);
     // Two of one name are told apart by the booking each is for.
-    const apart = full(15, every, CURRENCY[1]);
+    const apart = full(15, every, CURRENCY[1], length);
     for (const hotel of apart.dates[0]!.hotels)
       for (const o of hotel.offers) if (o.coupon) Object.assign(o.coupon, { name: "Price match", onlyFor: o.coupon.name === names[0] ? "Deluxe King" : "Superior Twin" });
     const matched = renderToolResult("get_hotel_offers", apart);

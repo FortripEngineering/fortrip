@@ -362,7 +362,7 @@ function itemLines(item: Item, offer = false): Ours[] {
     ),
     ...roomLines(h.rooms),
     h.specialRequests === null ? ours`Special requests: none` : ours`Special requests: ${theirs(h.specialRequests)}`,
-    ours`Terms: ${cancellationText(h.cancellation)} · ${confirmationText(h.confirmation)} · ${feesText(h.payAtProperty)}`,
+    ours`Terms: ${cancellationText(h.cancellation, h.timeZone)} · ${confirmationText(h.confirmation)} · ${feesText(h.payAtProperty)}`,
     h.confirmationNumber === null
       ? ours`Hotel confirmation number: none yet`
       : ours`Hotel confirmation number: ${theirs(h.confirmationNumber)}`,

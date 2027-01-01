@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { countIsoDateDays } from "../dates.ts";
 import { offersPerHotel } from "../inputs.ts";
 import type { RoomType } from "../outputs/hotel.ts";
@@ -6,9 +7,9 @@ import { type HotelOffersResult, type Offer, type OffersOnDates, type OffersRoom
 import { offerPoints, pointsEarned } from "../outputs/points.ts";
 import { LIMITS } from "../limits.ts";
 import type { RenderSurface } from "../tools.ts";
-import { label, money, named, num, party, partyOf, plural, roomFacts, stayLine, when } from "./format.ts";
+import { hotelDeadline, label, money, named, num, party, partyOf, plural, roomFacts, stayLine } from "./format.ts";
 import { BEFORE_DISCOUNTS, comeOffText, couponsOf, couponText, discounted, earningsOf, earnsText, pointsText, totalText, uncountedLines } from "./points.ts";
-import { isObject, withoutUnread } from "./readable.ts";
+import { isObject, readOrNull, withoutUnread } from "./readable.ts";
 import { code, joined, type Ours, ours, own, theirs, token } from "./third-party.ts";
 
 /* `get_hotel_offers` (spec §9), and the terms orders and errors share. */
@@ -60,9 +61,10 @@ export function mealsWithLabel(m: Meals): Ours {
 /** The cancellation statuses that charge something, in our words. */
 const PENALTY_STATUSES: Record<string, string> = { partial_penalty: "partial penalty now", non_refundable: "non-refundable" };
 
-/** The terms without an amount: "free cancellation until 2026-11-12 16:00 UTC". */
-export function cancellationHead(c: Cancellation): Ours {
-  if (c.status === "free") return ours`free cancellation until ${c.freeCancellationEndsAt === null ? "check-in" : when(c.freeCancellationEndsAt)}`;
+/** The terms without an amount: "free cancellation until 2026-11-12 16:00 UTC".
+ *  With the hotel's zone, in its time too (`hotelDeadline`). */
+export function cancellationHead(c: Cancellation, hotelZone: string | null = null): Ours {
+  if (c.status === "free") return ours`free cancellation until ${c.freeCancellationEndsAt === null ? "check-in" : hotelDeadline(c.freeCancellationEndsAt, hotelZone)}`;
   const unknown = ours`cancellation terms unknown`;
   return c.status === "unknown" ? unknown : label(PENALTY_STATUSES, c.status, unknown);
 }
@@ -70,14 +72,14 @@ export function cancellationHead(c: Cancellation): Ours {
 /** "free cancellation until 2026-11-12 16:00 UTC, then cancelling costs
  *  USD 182.50", or "USD 182.50 and 4,500 points": an amount says that it is
  *  what cancelling costs, or it is read as the price. */
-export function cancellationText(c: Omit<Cancellation, "penalties"> & { penalties: Penalty[] }): Ours {
-  const head = cancellationHead(c);
+export function cancellationText(c: Omit<Cancellation, "penalties"> & { penalties: Penalty[] }, hotelZone: string | null = null): Ours {
+  const head = cancellationHead(c, hotelZone);
   if (c.status === "unknown" || c.penalties.length === 0) return head;
   const amounts = joined(
     c.penalties.map(({ amount, points, startsAt }) => {
       const cost = points ? ours`${money(amount)} and ${pointsText(points)}` : money(amount);
       // The free time's end, just said, is where the first one starts.
-      return startsAt !== null && startsAt === c.freeCancellationEndsAt ? cost : ours`${cost} from ${startsAt === null ? "booking" : when(startsAt)}`;
+      return startsAt !== null && startsAt === c.freeCancellationEndsAt ? cost : ours`${cost} from ${startsAt === null ? "booking" : hotelDeadline(startsAt, hotelZone)}`;
     }),
     "; ",
   );
@@ -128,6 +130,10 @@ export function confirmationText(c: Confirmation): Ours {
   return ours`confirmation ${code(c.mode, ours`mode unknown`)}`;
 }
 
+/** The zone of a hotel's line, whose offers say "hotel time" alone; false when
+ *  it isn't known. */
+const zonePart = (hotelZone: string | null): Ours | false => hotelZone !== null && ours`time zone ${token("timeZone", hotelZone)}`;
+
 /** A room type's name and facts, for an offer's line and an order's room. */
 export function roomTypeText(r: RoomType): Ours {
   return joined([r.name ? theirs(r.name.text) : ours`room name not listed`, ...roomFacts(r)], ", ");
@@ -147,7 +153,7 @@ function priceText(o: Offer, coupon: typeof couponText): Ours {
 
 /** One offer on one line: "Offer", then its id. It names its room type's id
  *  after the room's facts. */
-export function offerLine(o: Offer, words: OfferWords = ALONE): Ours {
+export function offerLine(o: Offer, hotelZone: string | null = null, words: OfferWords = ALONE): Ours {
   return joined(
     [
       ours`Offer ${token("id", o.offerId)}`,
@@ -155,7 +161,7 @@ export function offerLine(o: Offer, words: OfferWords = ALONE): Ours {
       ours`room type ${token("id", o.roomTypeId)}`,
       priceText(o, words.coupon),
       mealsWithLabel(o.meals),
-      words.cancellation(o.cancellation),
+      words.cancellation(o.cancellation, hotelZone),
       confirmationText(o.confirmation),
       feesText(o.payAtProperty),
       o.earns && words.earns && ours`earns ${words.earns(o.earns)}`,
@@ -493,12 +499,13 @@ function moreOffers(limit: number, cut: boolean, sent: number | null, stays: num
 function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve: number): string {
   const priced = r.dates.flatMap((d) => d.hotels);
   const allUnavailable = r.dates.flatMap((d) => d.unavailable);
-  const groups = new Map<string, { title: Ours; dates: { line: Ours; offers: Offer[] }[] }>();
+  const groups = new Map<string, { title: Ours; timeZone: string | null; dates: { line: Ours; offers: Offer[] }[] }>();
   // A hotel first seen without a room takes its place when it first has one.
   for (const h of [...priced, ...allUnavailable]) {
     if (groups.has(h.hotelId)) continue;
     const hotel = h.name ? ours`${named(h.name, h.localName)} · ${token("id", h.hotelId)}` : token("id", h.hotelId);
-    groups.set(h.hotelId, { title: ours`Hotel: ${hotel}`, dates: [] });
+    const timeZone = "timeZone" in h ? h.timeZone : null;
+    groups.set(h.hotelId, { title: joined([ours`Hotel: ${hotel}`, zonePart(timeZone)], " · "), timeZone, dates: [] });
   }
   for (const { checkIn, checkOut, hotels, unavailable } of r.dates) {
     const date = ours`${token("date", checkIn)} → ${token("date", checkOut)} · ${plural(countIsoDateDays(checkIn, checkOut), "night")}`;
@@ -541,13 +548,13 @@ function severalDatesText(r: HotelOffersResult, surface: RenderSurface, reserve:
     }
     const lines: Ours[] = [];
     let legend = false;
-    for (const { title, dates } of groups.values()) {
+    for (const { title, timeZone, dates } of groups.values()) {
       lines.push(ours``, title);
       for (const { line, offers } of dates) {
         lines.push(line);
         if (!offers.length) continue;
         const { shown } = cutTo(keep, offers, guests);
-        shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, words)}`));
+        shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, timeZone, words)}`));
         const unknown = unknownTermLines(shown, once);
         if (once && unknown.length) legend = true;
         lines.push(...unknown);
@@ -579,14 +586,15 @@ export function readableDiscounts(value: Record<string, unknown>, price: unknown
   return withoutUnread(value, { ...OPTIONAL_PARTS, points: inCurrency });
 }
 
-/** Hotels' offers as they came, each read by `readableOffer`. */
+/** Hotels' offers as they came, each read by `readableOffer`. A hotel whose
+ *  time zone was not sent reads as one whose zone isn't known. */
 export function readableOffers(value: unknown): unknown {
   if (!isObject(value) || !Array.isArray(value.dates)) return value;
   const dates = value.dates.map((date: unknown) => {
     if (!isObject(date) || !Array.isArray(date.hotels)) return date;
     const hotels = date.hotels.map((hotel: unknown) => {
       if (!isObject(hotel) || !Array.isArray(hotel.offers)) return hotel;
-      return { ...hotel, offers: hotel.offers.map(readableOffer) };
+      return { ...hotel, timeZone: readOrNull(hotel.timeZone, z.string()), offers: hotel.offers.map(readableOffer) };
     });
     return { ...date, hotels };
   });
@@ -620,8 +628,8 @@ function offersText(r: HotelOffersResult, surface: RenderSurface, form: Form): s
   if (form.once && hotels.some((h) => unknownTermLines(h.shown, true).length > 0)) lines.push(UNKNOWN_LEGEND);
   if (hotels.length === 0) lines.push(ours``, noOffers(date.unavailable, date.unavailable.length, ours`for this stay`));
   for (const h of hotels) {
-    lines.push(ours``, ours`Hotel: ${named(h.name, h.localName)} · ${token("id", h.hotelId)} · ${plural(h.shown.length, "offer")}`);
-    h.shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, words)}`));
+    lines.push(ours``, joined([ours`Hotel: ${named(h.name, h.localName)}`, token("id", h.hotelId), plural(h.shown.length, "offer"), zonePart(h.timeZone)], " · "));
+    h.shown.forEach((o, i) => lines.push(ours`${i + 1}. ${offerLine(o, h.timeZone, words)}`));
     lines.push(...unknownTermLines(h.shown, form.once));
     const cheaper = cheaperWithoutFilters(h);
     if (cheaper) {

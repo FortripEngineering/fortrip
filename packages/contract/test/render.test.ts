@@ -1368,8 +1368,8 @@ describe("offers", () => {
     const second = "2027-05-12 → 2027-05-15 · 3 nights";
     const third = "2027-05-13 → 2027-05-16 · 3 nights";
     const unknown = third + ": no offers, offers could not be fetched this time";
-    const bund = 'Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000';
-    const pearl = 'Hotel: "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000';
+    const bund = 'Hotel: "The Bund Riverside Hotel" ("外滩江畔酒店") · htl_BundRiverside0000000 · time zone Asia/Shanghai';
+    const pearl = 'Hotel: "Pearl Tower Hotel" ("明珠塔酒店") · htl_PearlTower0000000000 · time zone Asia/Shanghai';
     const layout = "Presentation: compare the dates in words or a small table first: what each hotel costs on each, which is the cheapest and which has no room. Say where the terms or the number of nights behind two prices differ. Give a date that couldn't be fetched as unknown, not as full.";
 
     it("every hotel has a line for every date, in the order asked", () => {
@@ -1401,7 +1401,7 @@ describe("offers", () => {
         const rendered = text(data, surface);
         const lines = rendered.split("\n").filter((line) => /^\d+\. Offer /.test(line));
         assert.equal(lines.length, 3);
-        assert.match(lines[0]!, /USD 990\.12 total \(average USD 330\.04 per room-night\).*free cancellation until 2027-05-08 16:00 UTC · instant confirmation/);
+        assert.match(lines[0]!, /USD 990\.12 total \(average USD 330\.04 per room-night\).*free cancellation until 2027-05-08 16:00 UTC \(2027-05-09 00:00 hotel time\) · instant confirmation/);
         assert.doesNotMatch(lines.join("\n"), /after|coupon|points|cancelling costs|earns/);
         assert.doesNotMatch(rendered, /Unpaid order|Not shown|Limit:|Left out|would show|more offer|removed by/);
         assert.equal(text(data, surface), rendered);
@@ -1445,7 +1445,7 @@ describe("offers", () => {
           "total = the whole stay and every room, before any coupon and points: what those take off depends on what is ordered together. Fees not in the total may be charged in the property's own currency. What cancelling costs isn't given here: offers for one date alone have it.",
           "No offers on these dates at these 3 hotels where they could be fetched. Other hotels may have rooms: get offers for more of the search's.",
           "",
-          bund,
+          bund.replace(" · time zone Asia/Shanghai", ""),
         ]);
       }
     });
@@ -2324,7 +2324,7 @@ describe("orders and the consent rule", () => {
   it("the terms are the stay's: cancellation, confirmation and fees, a confirmation mode not on record written as unknown", () => {
     assert.match(
       render(load("order-confirmed")),
-      /^Terms: partial penalty now: cancelling costs USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC · confirmation on request, within 60 min · fees not in the total: /m,
+      /^Terms: partial penalty now: cancelling costs USD 120\.00 from booking; USD 366\.00 from 2026-11-18 16:00 UTC \(2026-11-19 00:00 hotel time\) · confirmation on request, within 60 min · fees not in the total: /m,
     );
     assert.match(
       render(load("order-made-on-website")),
@@ -3974,7 +3974,7 @@ describe("price watches", () => {
   });
 });
 
-describe("an offer has no time of its own, and a cancellation time one clock", () => {
+describe("an offer has no time of its own, and a cancellation time the reader's clock and the hotel's", () => {
   const OFFER_FIXTURES = ["offers-named-room-types", "offers-one-hotel-room-types", "offers-two-hotels-one-unavailable"] as const;
   const data = (name: Golden) => (load(name) as ToolFixture).data as Record<string, any>;
   const error = (body: Record<string, unknown>) => ({ error: { message: "Something happened.", retryable: false, requestId: "req_1", ...body } });
@@ -4139,16 +4139,84 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
     }
   });
 
-  it("a cancellation time is printed in UTC and in no second clock", () => {
-    for (const name of GOLDENS) {
-      const fixture = load(name);
+  it("without the hotel's time zone, a cancellation time is printed in UTC alone", () => {
+    // Not on record, and not sent at all, as before the field was added.
+    for (const timeZone of [null, undefined]) {
+      const offers = data(OFFER_FIXTURES[0]);
+      for (const h of offers.dates[0].hotels) h.timeZone = timeZone;
       for (const surface of ["mcp", "cli"] as const) {
-        const text = "tool" in fixture ? renderToolResult(fixture.tool, fixture.data, surface) : renderError(fixture.envelope, fixture.status, surface);
-        assert.doesNotMatch(text, /UTC \(\d{4}-\d{2}-\d{2} \d{2}:\d{2} /, `${name} (${surface})`);
+        const text = renderToolResult("get_hotel_offers", offers, surface);
+        assert.match(text, /free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 182\.50 · /);
+        assert.match(text, /^Hotel: .* · \d+ offers?$/m);
       }
     }
-    assert.match(renderToolResult("get_hotel_offers", data(OFFER_FIXTURES[0])), /free cancellation until 2026-11-12 16:00 UTC, then cancelling costs USD 182\.50 · /);
-    assert.match(renderToolResult("get_order", data("order-confirmed")), /USD 366\.00 from 2026-11-18 16:00 UTC · /);
+    const order = data("order-confirmed");
+    order.items[0].hotel.timeZone = null;
+    assert.match(renderToolResult("get_order", order), /USD 366\.00 from 2026-11-18 16:00 UTC · /);
+  });
+
+  it("an offer's cancellation times are in the hotel's time too, whose zone its own line names", () => {
+    const answer = data("offers-two-hotels-one-unavailable");
+    const [bund] = answer.dates[0].hotels;
+    bund.timeZone = "Europe/Lisbon";
+    Object.assign(bund.offers[0].cancellation, {
+      status: "free",
+      freeCancellationEndsAt: "2026-06-10T00:00:00Z",
+      penalties: [
+        { startsAt: "2026-06-10T00:00:00Z", amount: { amount: "50.00", currency: "USD" } },
+        { startsAt: "2026-06-11T18:00:00Z", amount: { amount: "320.00", currency: "USD" } },
+      ],
+    });
+    // Each hotel's offers are in its own time.
+    answer.dates[0].hotels.push({ ...copy(bund), hotelId: "htl_InTokyo0000000000000", timeZone: "Asia/Tokyo" });
+    for (const surface of ["mcp", "cli"] as const) {
+      const text = renderToolResult("get_hotel_offers", answer, surface, { timeZone: "Asia/Shanghai" });
+      for (const [lisbon, tokyo] of [["2026-06-10 01:00", "2026-06-10 09:00"], ["2026-06-11 19:00", "2026-06-12 03:00"]]) {
+        assert.ok(text.indexOf(`(${lisbon} hotel time)`) < text.indexOf("htl_InTokyo0000000000000"));
+        assert.ok(text.indexOf(`(${tokyo} hotel time)`) > text.indexOf("htl_InTokyo0000000000000"));
+      }
+      assert.match(
+        text,
+        /free cancellation until 2026-06-10 08:00 Asia\/Shanghai \(2026-06-10 01:00 hotel time\), then cancelling costs USD 50\.00; USD 320\.00 from 2026-06-12 02:00 Asia\/Shanghai \(2026-06-11 19:00 hotel time\) · /,
+      );
+      // Once, however many offers the hotel has.
+      assert.equal(text.match(/Europe\/Lisbon/g)?.length, 1);
+      assert.match(text, new RegExp(`^Hotel: .* · ${bund.hotelId} · \\d+ offers · time zone Europe/Lisbon$`, "m"));
+    }
+  });
+
+  it("the same where several dates are compared", () => {
+    const answer = data("offers-several-dates");
+    const { hotelId } = answer.dates[0].hotels[0];
+    const text = renderToolResult("get_hotel_offers", answer, "mcp", { timeZone: "Europe/London" });
+    assert.match(text, new RegExp(`^Hotel: .* · ${hotelId} · time zone Asia/Shanghai$`, "m"));
+    assert.match(text, /free cancellation until 2027-05-08 17:00 Europe\/London \(2027-05-09 00:00 hotel time\) · /);
+    assert.equal(text.match(/Asia\/Shanghai/g)?.length, 2);
+  });
+
+  it("an order's cancellation times are in its hotel's time too, and no other time is", () => {
+    const order = data("order-awaiting-payment");
+    Object.assign(order.items[0].hotel, { timeZone: "Europe/Lisbon" });
+    Object.assign(order.items[0].hotel.cancellation, {
+      status: "free",
+      freeCancellationEndsAt: "2026-06-10T00:00:00Z",
+      penalties: [{ startsAt: "2026-06-10T00:00:00Z", amount: { amount: "50.00", currency: "USD" } }],
+    });
+    const text = renderToolResult("create_order", order, "mcp", { timeZone: "Asia/Shanghai" });
+    assert.match(text, /^Hotel: .* · time zone Europe\/Lisbon$/m);
+    assert.match(text, /^Terms: free cancellation until 2026-06-10 08:00 Asia\/Shanghai \(2026-06-10 01:00 hotel time\), then cancelling costs USD 50\.00 · /m);
+    assert.match(text, /\(expires 2026-\d\d-\d\d \d\d:\d\d Asia\/Shanghai\)/);
+    assert.equal(text.match(/hotel time/g)?.length, 1);
+  });
+
+  it("a time is said once where the hotel's clock says the same, and where its zone can't be read", () => {
+    const order = data("order-confirmed");
+    const inZone = (timeZone: string) => {
+      order.items[0].hotel.timeZone = timeZone;
+      return renderToolResult("get_order", order, "mcp", { timeZone: "Asia/Shanghai" });
+    };
+    for (const same of ["Asia/Shanghai", "Asia/Singapore", "Mars/Olympus"]) assert.doesNotMatch(inZone(same), /hotel time/, same);
+    assert.match(inZone("Asia/Tokyo"), /from 2026-11-19 00:00 Asia\/Shanghai \(2026-11-19 01:00 hotel time\)/);
   });
 
   it("an amount says that it is what cancelling costs, and from when, unless that is the free time's end just said", () => {
@@ -4157,7 +4225,7 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       const fixture = data(OFFER_FIXTURES[0]);
       const [offer] = fixture.dates[0].hotels[0].offers;
       Object.assign(offer.cancellation, { status: "free", freeCancellationEndsAt, penalties });
-      fixture.dates[0].hotels[0].offers = [offer];
+      Object.assign(fixture.dates[0].hotels[0], { timeZone: null, offers: [offer] });
       return renderToolResult("get_hotel_offers", fixture).split("\n").find((l) => l.startsWith("1. Offer "))!.split(" · ").find((part) => part.startsWith("free cancellation"));
     };
     const first = { startsAt: "2026-11-12T16:00:00Z", amount: usd("50.00") };
@@ -4180,9 +4248,10 @@ describe("an offer has no time of its own, and a cancellation time one clock", (
       if (!("tool" in fixture)) continue;
       const inUtc = renderToolResult(fixture.tool, fixture.data);
       const local = renderToolResult(fixture.tool, fixture.data, "mcp", { timeZone: "Asia/Shanghai" });
+      const withoutHotelTime = (text: string) => text.replace(/ \(\S+ \S+ hotel time\)/g, "");
       assert.equal(
-        local,
-        inUtc.replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, (_, day, time) => {
+        withoutHotelTime(local),
+        withoutHotelTime(inUtc).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, (_, day, time) => {
           const there = new Date(Date.parse(`${day}T${time}Z`) + 8 * 3_600_000).toISOString();
           return `${there.slice(0, 10)} ${there.slice(11, 16)} Asia/Shanghai`;
         }),

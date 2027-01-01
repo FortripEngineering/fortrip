@@ -17,6 +17,7 @@
             "hotelId": "htl_BundRiverside0000000",
             "name": "The Bund Riverside Hotel",
             "localName": "外滩江畔酒店",
+            "timeZone": "Asia/Shanghai",
             "offers": [
               {
                 "offerId": "off_BundKingRoomOnly0000",

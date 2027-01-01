@@ -100,15 +100,12 @@ export function party(rooms: Room[]): Ours {
 const UTC = "UTC";
 /** The time zone of the text being written (`inTimeZone`). */
 let zone = UTC;
-/** The formatter of the last zone alone: a text has one, and a caller can name
- *  a zone in any case, so one kept for each would have no limit. */
-let clock: { zone: string; format: Intl.DateTimeFormat } | undefined;
 
 /** What `render` writes, with its times in `timeZone`; in UTC when it is not
  *  a zone. A renderer is synchronous, so one text's zone is never another's. */
 export function inTimeZone<T>(timeZone: string | null | undefined, render: () => T): T {
   const before = zone;
-  zone = timeZone && isTimeZone(timeZone) ? timeZone : UTC;
+  zone = timeZone && clockOf(timeZone) ? timeZone : UTC;
   try {
     return render();
   } finally {
@@ -116,12 +113,26 @@ export function inTimeZone<T>(timeZone: string | null | undefined, render: () =>
   }
 }
 
-function isTimeZone(name: string): boolean {
+/** Each zone's formatter, null for a name that is no zone's. A caller can name
+ *  a zone in any case, so they are not kept without end. */
+const clocks = new Map<string, Intl.DateTimeFormat | null>();
+
+function clockOf(timeZone: string): Intl.DateTimeFormat | null {
+  let clock = clocks.get(timeZone);
+  if (clock === undefined) {
+    if (clocks.size === 50) clocks.clear();
+    clock = newClock(timeZone);
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+}
+
+function newClock(timeZone: string): Intl.DateTimeFormat | null {
   try {
-    new Intl.DateTimeFormat("en", { timeZone: name });
-    return true;
+    // Swedish writes a date and a time as ISO 8601 does.
+    return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone });
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -132,22 +143,26 @@ export function when(instant: string): Ours {
   return at === null ? theirs(instant) : ours`${own(at)} ${token("timeZone", zone)}`;
 }
 
+/** A hotel's deadline, in its own time too where its clock says another:
+ *  "2026-11-13 00:00 Asia/Shanghai (2026-11-12 16:00 hotel time)". The hotel's
+ *  line names its zone, once for all its deadlines. */
+export function hotelDeadline(instant: string, hotelZone: string | null): Ours {
+  const there = hotelZone === null ? null : local(instant, hotelZone);
+  return there === null || there === local(instant) ? when(instant) : ours`${when(instant)} (${own(there)} hotel time)`;
+}
+
 /** The day of an instant, where only the day is told: "2026-11-12". */
 export function day(instant: string): Ours {
   const at = local(instant);
   return at === null ? theirs(instant) : own(at.slice(0, 10));
 }
 
-/** "2026-11-12 16:00", in the text's zone. Null for anything but an RFC 3339
- *  instant: it is not one of ours, and is shown whole, in quotes. */
-function local(instant: string): string | null {
+/** "2026-11-12 16:00", in the text's zone unless another is given. Null for
+ *  anything but an RFC 3339 instant: it is not one of ours, and is shown whole,
+ *  in quotes. */
+function local(instant: string, timeZone = zone): string | null {
   const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(instant) ? Date.parse(instant) : Number.NaN;
-  if (Number.isNaN(at)) return null;
-  if (clock?.zone !== zone) {
-    // Swedish writes a date and a time as ISO 8601 does.
-    clock = { zone, format: new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: zone }) };
-  }
-  return clock.format.format(at);
+  return Number.isNaN(at) ? null : (clockOf(timeZone)?.format(at) ?? null);
 }
 
 /** The characters `JSON.stringify` leaves as they are that a reader or a

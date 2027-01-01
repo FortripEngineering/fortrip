@@ -197,6 +197,7 @@ const offersOnDates = openObject({
       hotelId,
       name: displayName,
       localName,
+      timeZone: z.string().nullable(),
       offers: z.array(offer),
       fromTotal: hotelFromTotal,
       roomTypes,

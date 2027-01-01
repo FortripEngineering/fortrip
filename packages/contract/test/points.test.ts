@@ -853,10 +853,10 @@ describe("an order with points", () => {
   it("the terms say what a late cancellation costs in points too, on an order; a list of offers keeps to the money", () => {
     const o = data("order-points");
     const terms = () => line(text("create_order", o), "Terms: ");
-    assert.match(terms(), /^Terms: free cancellation until 2026-12-16 16:00 UTC, then cancelling costs USD 216\.33 and 5,368 points · instant /);
+    assert.match(terms(), /^Terms: free cancellation until 2026-12-16 16:00 UTC \(2026-12-17 00:00 hotel time\), then cancelling costs USD 216\.33 and 5,368 points · instant /);
     const { cancellation } = o.items[0].hotel;
     cancellation.penalties.push({ startsAt: "2026-12-18T07:00:00Z", amount: usd("648.98"), points: 16102 });
-    assert.match(terms(), /, then cancelling costs USD 216\.33 and 5,368 points; USD 648\.98 and 16,102 points from 2026-12-18 07:00 UTC · /);
+    assert.match(terms(), /, then cancelling costs USD 216\.33 and 5,368 points; USD 648\.98 and 16,102 points from 2026-12-18 07:00 UTC \(2026-12-18 15:00 hotel time\) · /);
     // None kept, none said and none that can be read are the money alone.
     const [{ points: _gone, ...penalty }] = cancellation.penalties;
     for (const points of [0, null, undefined, -1, "5368"]) {
