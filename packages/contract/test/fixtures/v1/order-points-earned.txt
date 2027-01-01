@@ -26,7 +26,7 @@ What happened, oldest first:
 - 2026-12-10 09:20 UTC: "Lakeside Garden Resort" (itm_TokyoHotel0000000000): confirmed by the supplier
 - 2026-12-10 09:21 UTC: "Japan 10 GB · 7 days" (itm_JapanEsim10000000000): confirmed by the supplier
 
-Each install link installs one eSIM: give each traveller their own.
+An install link opens a page that installs its eSIM on the phone it is opened on, with no code to scan. Each installs one: give each traveller their own.
 
 For more data or days on the eSIM: search_esims { addTo: "itm_JapanEsim10000000000" }.
 

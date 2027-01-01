@@ -7,4 +7,4 @@ Total: USD 12.99 · payment paid
 Cancel: not available: it has begun, and takes no cancellation from then on (for an eSIM, once it has been on a phone)
 Manage: https://fortrip.ai/orders/ord_JapanTrip00000000000
 
-Each install link installs one eSIM: give each traveller their own.
+An install link opens a page that installs its eSIM on the phone it is opened on, with no code to scan. Each installs one: give each traveller their own.

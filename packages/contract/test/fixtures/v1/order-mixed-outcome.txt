@@ -31,7 +31,7 @@ What happened, oldest first:
 - 2026-10-20 03:30 UTC: paid USD 25.98
 - 2026-10-20 03:30 UTC: the hold of USD 360.00 released, never charged
 
-Each install link installs one eSIM: give each traveller their own.
+An install link opens a page that installs its eSIM on the phone it is opened on, with no code to scan. Each installs one: give each traveller their own.
 
 The items ended differently: "Lakeside Garden Resort" could not be booked, and the user doesn't pay for it. 2 × "Japan 10 GB · 7 days" can be cancelled for a full refund until installed, by 2027-01-09 08:30 UTC. Ask the user whether to keep them.
 
