@@ -216,7 +216,7 @@ const offersFixture = {
   dates: [{
     checkIn: stay.checkIn,
     checkOut: stay.checkOut,
-    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, offers: [offerFixture], fromTotal: offerFixture.total, roomTypes: null, omitted }],
+    hotels: [{ hotelId: HTL, name: "Hotel A", localName: null, timeZone: "Asia/Shanghai", offers: [offerFixture], fromTotal: offerFixture.total, roomTypes: null, omitted }],
     unavailable: [
       { hotelId: "htl_ZYXWVUTSRQponmlkjihg", name: "Hotel B", localName: null, fromTotal: null, reason: "sold_out", omitted, roomTypes: null },
       { hotelId: "htl_ZYXWVUTSRQponmlkji00", name: "Hotel C", localName: null, fromTotal: null, reason: "temporarily_unavailable", omitted: null, roomTypes: null },

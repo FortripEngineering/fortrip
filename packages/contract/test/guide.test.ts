@@ -1102,12 +1102,11 @@ describe("a client not offered payment by token", () => {
   });
 });
 
-describe("an offer has no lifetime, and a cancellation time one clock", () => {
+describe("an offer has no lifetime, and a cancellation time says whose it is", () => {
   it("the guide says in whose clock to give a cancellation time", () => {
     for (const surface of ["claude-skill", "cli"] as const) {
       const text = flat(renderGuide(surface, "main"));
-      assert.match(text, /Times are in UTC: give the user the time in their own time zone when you know it, and otherwise in UTC, saying so;/, surface);
-      assert.doesNotMatch(text, /give the user the hotel's/, surface);
+      assert.match(text, /Times are in UTC, and a hotel's deadline often in its own time too, in parentheses: give the user the time in their own time zone when you know it, and otherwise as the text gives it, saying whose time it is;/, surface);
     }
   });
 

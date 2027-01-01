@@ -17,6 +17,7 @@
             "hotelId": "htl_BundRiverside0000000",
             "name": "The Bund Riverside Hotel",
             "localName": "外滩江畔酒店",
+            "timeZone": "Asia/Shanghai",
             "offers": [
               {
                 "offerId": "off_Bund0000000000000011",
@@ -130,6 +131,7 @@
             "hotelId": "htl_PearlTower0000000000",
             "name": "Pearl Tower Hotel",
             "localName": "明珠塔酒店",
+            "timeZone": "Asia/Shanghai",
             "offers": [
               {
                 "offerId": "off_Pearl000000000000011",
@@ -250,6 +252,7 @@
             "hotelId": "htl_PearlTower0000000000",
             "name": "Pearl Tower Hotel",
             "localName": "明珠塔酒店",
+            "timeZone": "Asia/Shanghai",
             "offers": [
               {
                 "offerId": "off_Pearl000000000000012",

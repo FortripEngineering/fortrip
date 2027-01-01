@@ -381,9 +381,9 @@ describe("the helpers", () => {
       "account-summary.ts": 1,
       // What happened, by code; the cancel rule.
       "errors.ts": 3,
-      // A number's digits (2), a count's noun, a table's entry, an instant's digits (2), JSON text,
+      // A number's digits (2), a count's noun, a table's entry, an instant's digits (3), JSON text,
       // a country's English name from its code.
-      "format.ts": 8,
+      "format.ts": 9,
       // The tool's or the command's name.
       "index.ts": 1,
       // What an omitted count is of.

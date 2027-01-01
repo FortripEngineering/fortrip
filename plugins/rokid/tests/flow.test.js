@@ -695,7 +695,7 @@ test('offers of a room that differ in their terms are all there to pick, told ap
   const text = offersText({ ...data.offers, hotels: [{ ...hotel, offers: [offer(1, '200.00'), offer(2, '210.00'), offer(3, '220.00')] }] });
   // The third may be cancelled a week later, and each costs its own price once it may not.
   let n = 0;
-  const words = text.replace(/free cancellation until (\S+ \S+ UTC), then cancelling costs [A-Z]{3} [\d.]+/g, () => `free cancellation until ${++n === 3 ? '2026-11-12' : '2026-11-05'} 14:00 UTC, then cancelling costs CNY ${['200.00', '210.00', '220.00'][n - 1]}`);
+  const words = text.replace(/free cancellation until (\S+ \S+ UTC)(?: \([^)]+\))?, then cancelling costs [A-Z]{3} [\d.]+/g, () => `free cancellation until ${++n === 3 ? '2026-11-12' : '2026-11-05'} 14:00 UTC, then cancelling costs CNY ${['200.00', '210.00', '220.00'][n - 1]}`);
   assert.equal(n, 3);
   const a = app({ said: [BOOK], script: [PRICES, { text: '有房。' }] });
   a.server.answers.get_hotel_offers = () => words;
@@ -873,6 +873,9 @@ test('a narrow screen gets shorter pages', () => {
 
 test('a deadline is told by Beijing\'s clock, whatever the runtime makes of local time', () => {
   assert.equal(readable('free cancellation until 2027-01-18 20:30 UTC'), 'free cancellation until 北京时间2027-01-19 04:30');
+  // The hotel's own time comes after it, unless that is Beijing's.
+  assert.equal(readable('until 2027-01-18 20:30 UTC (2027-01-19 05:30 hotel time), then'), 'until 北京时间2027-01-19 04:30（酒店当地 2027-01-19 05:30）, then');
+  assert.equal(readable('until 2027-01-18 20:30 UTC (2027-01-19 04:30 hotel time), then'), 'until 北京时间2027-01-19 04:30, then');
   assert.doesNotMatch(readFileSync(new URL('../lib/text.js', import.meta.url), 'utf8') + readFileSync(new URL('../lib/heard.js', import.meta.url), 'utf8'), /\.get(FullYear|Month|Date|Hours|Minutes)\(/);
 });
 

@@ -19,9 +19,10 @@ export const readable = (text) => text
   .join('\n')
   .replace(/ · photo https:\S+/g, '')
   .replace(/https:\/\/fortrip\.ai\/pay\/\S+/g, '（付款链接会发到邮箱）')
-  .replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/g, (_, date, time) => {
+  .replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(?: \((\S+ \S+) hotel time\))?/g, (_, date, time, atHotel) => {
     const there = inBeijing(`${date}T${time}:00Z`);
-    return `北京时间${there.date} ${there.time}`;
+    const beijing = `${there.date} ${there.time}`;
+    return `北京时间${beijing}${atHotel && atHotel !== beijing ? `（酒店当地 ${atHotel}）` : ''}`;
   });
 
 /** Markdown the glasses don't draw. */
